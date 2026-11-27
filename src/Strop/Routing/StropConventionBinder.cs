@@ -29,7 +29,7 @@ internal static class StropConventionBinder
                 .ToArray();
 
             var marked =
-                matchedByType.FirstOrDefault(static p => p.GetCustomAttribute<StropModelAttribute>() is not null);
+                matchedByType.FirstOrDefault(static p => p.GetCustomAttribute<ModelAttribute>() is not null);
             if (marked is not null)
             {
                 result[marked.Name] = item;

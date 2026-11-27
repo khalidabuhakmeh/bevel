@@ -4,16 +4,16 @@ namespace Strop;
 ///     Marks a static Razor component as opting out of <see cref="StropOptions.DefaultLayout" />.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
-public sealed class StropNoLayoutAttribute : Attribute;
+public sealed class NoLayoutAttribute : Attribute;
 
 /// <summary>
 ///     Provides metadata for a prebuild <see cref="IStropDataLoader" />, including optional route constant generation.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
-public sealed class StropDataSetAttribute : Attribute
+public sealed class DataSetAttribute : Attribute
 {
     /// <summary>Marks a class as a data set, optionally with an explicit dataset name.</summary>
-    public StropDataSetAttribute(string? name = null)
+    public DataSetAttribute(string? name = null)
     {
         Name = name;
     }
@@ -40,10 +40,10 @@ public sealed class StropDataSetAttribute : Attribute
 ///     Declares that a prebuild data loader depends on one or more named datasets running first.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
-public sealed class StropDependsOnAttribute : Attribute
+public sealed class DependsOnAttribute : Attribute
 {
     /// <summary>Declares the datasets that must be loaded before this one.</summary>
-    public StropDependsOnAttribute(params string[] datasetNames)
+    public DependsOnAttribute(params string[] datasetNames)
     {
         DatasetNames = datasetNames ?? [];
     }
@@ -56,16 +56,16 @@ public sealed class StropDependsOnAttribute : Attribute
 ///     Controls execution ordering among prebuild data loaders. Lower values run first.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
-public sealed class StropOrderAttribute : Attribute
+public sealed class LoadOrderAttribute : Attribute
 {
     /// <summary>Sets the load order of a dataset relative to others.</summary>
-    public StropOrderAttribute(int order)
+    public LoadOrderAttribute(int order)
     {
-        Order = order;
+        LoadOrder = order;
     }
 
     /// <summary>The load order value; lower values load first.</summary>
-    public int Order { get; }
+    public int LoadOrder { get; }
 }
 
 /// <summary>
@@ -94,7 +94,7 @@ public sealed class StropDataRegistrationAttribute : Attribute
 ///     more than one parameter assignable from the item type (<c>MapStatic&lt;TPage&gt;(pattern, items)</c>).
 /// </summary>
 [AttributeUsage(AttributeTargets.Property)]
-public sealed class StropModelAttribute : Attribute;
+public sealed class ModelAttribute : Attribute;
 
 /// <summary>
 ///     Declares a file-backed prebuild dataset directly on a record/class, without writing an
@@ -104,12 +104,12 @@ public sealed class StropModelAttribute : Attribute;
 ///     A root array/sequence yields <c>IReadOnlyList&lt;T&gt;</c>; a root object/mapping yields <c>T</c>.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false, AllowMultiple = true)]
-public sealed class StropDataSourceAttribute : Attribute
+public sealed class DataSourceAttribute : Attribute
 {
     private int? _order;
 
     /// <summary>Declares a dataset loaded from a file or directory at build time.</summary>
-    public StropDataSourceAttribute(string name, string path)
+    public DataSourceAttribute(string name, string path)
     {
         Name = name;
         Path = path;
@@ -137,14 +137,14 @@ public sealed class StropDataSourceAttribute : Attribute
     public string? RouteKeyProperty { get; set; }
 
     /// <summary>Tie-breaker among datasets that are ready to run. Lower values run first.</summary>
-    public int Order
+    public int LoadOrder
     {
         get => _order ?? 0;
         set => _order = value;
     }
 
-    /// <summary>True when <see cref="Order" /> was set explicitly.</summary>
-    public bool HasOrder => _order.HasValue;
+    /// <summary>True when <see cref="LoadOrder" /> was set explicitly.</summary>
+    public bool HasLoadOrder => _order.HasValue;
 
     /// <summary>
     ///     Comma-separated member names, each optionally followed by <c>asc</c>/<c>desc</c> (e.g. <c>"Date desc, Title"</c>).
@@ -158,13 +158,13 @@ public sealed class StropDataSourceAttribute : Attribute
 
 /// <summary>
 ///     Resolves a member from another dataset by key. The referenced dataset is automatically a dependency.
-///     Works on Markdown, JSON and YAML <see cref="StropDataSourceAttribute" /> datasets.
+///     Works on Markdown, JSON and YAML <see cref="DataSourceAttribute" /> datasets.
 /// </summary>
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property, Inherited = false)]
-public sealed class StropReferenceAttribute : Attribute
+public sealed class ReferenceAttribute : Attribute
 {
     /// <summary>Marks a member as a reference to an item in another dataset, stored as that item's key.</summary>
-    public StropReferenceAttribute(string dataset)
+    public ReferenceAttribute(string dataset)
     {
         Dataset = dataset;
     }

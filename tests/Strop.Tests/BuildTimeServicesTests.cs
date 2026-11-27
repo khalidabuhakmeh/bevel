@@ -184,14 +184,14 @@ public sealed class BuildTimeServicesTests : IDisposable
                          {
                              public void ConfigureServices(IServiceCollection s, IConfiguration c) => s.AddScoped<Probe>();
                          }
-                         [StropOrder(1)]
+                         [LoadOrder(1)]
                          public sealed class A(Probe p) : IStropDataLoader<string>
                          {
                              public string Name => "A";
                              public Task<string> LoadAsync(StropLoadContext context, CancellationToken ct = default)
                              { File.AppendAllText("{{log}}", "A\n"); return Task.FromResult("a"); }
                          }
-                         [StropOrder(2)]
+                         [LoadOrder(2)]
                          public sealed class B(Probe p) : IStropDataLoader<string>
                          {
                              public string Name => "B";

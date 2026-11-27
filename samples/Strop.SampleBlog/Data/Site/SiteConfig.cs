@@ -1,6 +1,6 @@
 namespace Strop.SampleBlog.Data;
 
-[StropDataSource("Site", "./site.yaml", Order = 1)]
+[DataSource("Site", "./site.yaml", LoadOrder = 1)]
 public sealed record SiteConfig(
     string Title,
     string Subtitle,

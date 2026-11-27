@@ -14,9 +14,10 @@
 ### Changed
 
 - A dataset that has groups is typed as `<Dataset>Collection` on `ISiteData`, for example `PostsCollection`. It is still an `IReadOnlyList<T>` and adds one property per group: `data.Posts.Tags`.
-- Group datasets are named `<Parent>.<Group>` in the data graph. A loader that needs one writes `[StropDependsOn("Posts.Tags")]` and `context.Get<IReadOnlyList<Group<BlogPost>>>("Posts.Tags")`.
-- `[StropReference]` and grouping attributes on a positional record are found on every public constructor, not only when there is no parameterless one. An attribute declared both on a property and a constructor parameter now fails the build.
+- Group datasets are named `<Parent>.<Group>` in the data graph. A loader that needs one writes `[DependsOn("Posts.Tags")]` and `context.Get<IReadOnlyList<Group<BlogPost>>>("Posts.Tags")`.
+- `[Reference]` and grouping attributes on a positional record are found on every public constructor, not only when there is no parameterless one. An attribute declared both on a property and a constructor parameter now fails the build.
 
 ### Breaking
 
+- Attributes you put on your data types drop the `Strop` prefix, like `[GroupBy]`: `[StropDataSource]` is now `[DataSource]`, `[StropReference]` is `[Reference]`, `[StropDependsOn]` is `[DependsOn]`, `[StropOrder]` is `[LoadOrder]`, `[StropDataSet]` is `[DataSet]`, `[StropModel]` is `[Model]` and `[StropNoLayout]` is `[NoLayout]`. The `Order` property on `[DataSource]` is now `LoadOrder`. Rename them in your code.
 - `StropSlug.Slugify` spells out `#`, `+` and `&` as `sharp`, `plus` and `and`. `C#` was `c` and is now `c-sharp`. Slugs built with it can change, and so can URLs that use them. Update links or add redirects. Markdown file-name slugs are unaffected. See [Slugs](docs/reference.md#slugs).

@@ -7,10 +7,10 @@ using System.Text.Json.Serialization;
 
 namespace Strop;
 
-/// <summary>A member annotated with <see cref="StropReferenceAttribute" />.</summary>
-internal sealed record StropRefMember(string Member, Type Elem, bool IsCollection, StropReferenceAttribute Attr);
+/// <summary>A member annotated with <see cref="ReferenceAttribute" />.</summary>
+internal sealed record StropRefMember(string Member, Type Elem, bool IsCollection, ReferenceAttribute Attr);
 
-/// <summary>Merges source nodes, resolves <see cref="StropReferenceAttribute" /> members and binds to a target type.</summary>
+/// <summary>Merges source nodes, resolves <see cref="ReferenceAttribute" /> members and binds to a target type.</summary>
 internal static class StropBinding
 {
     public static JsonSerializerOptions Options { get; } = CreateOptions();
@@ -25,11 +25,11 @@ internal static class StropBinding
     public static List<StropRefMember> GetReferences(Type type, List<string>? conflicts = null)
     {
         var result = new List<StropRefMember>();
-        foreach (var r in AttributeDeclarations.Discover<StropReferenceAttribute>(type))
+        foreach (var r in AttributeDeclarations.Discover<ReferenceAttribute>(type))
         {
             if (r.Conflict is not null)
             {
-                conflicts?.Add($"[StropReference] on '{type.Name}.{r.Name}': {r.Conflict}");
+                conflicts?.Add($"[Reference] on '{type.Name}.{r.Name}': {r.Conflict}");
                 continue;
             }
 
@@ -39,7 +39,7 @@ internal static class StropBinding
         return result;
     }
 
-    private static StropRefMember Make(string member, Type t, StropReferenceAttribute attr)
+    private static StropRefMember Make(string member, Type t, ReferenceAttribute attr)
     {
         if (t.IsArray) return new StropRefMember(member, t.GetElementType()!, true, attr);
         if (t != typeof(string) && t.IsGenericType && t.GetGenericArguments().Length == 1
@@ -205,7 +205,7 @@ internal sealed class StropReferenceResolver
         return string.IsNullOrWhiteSpace(text) ? null : text;
     }
 
-    private Dictionary<string, object> GetIndex(StropReferenceAttribute a)
+    private Dictionary<string, object> GetIndex(ReferenceAttribute a)
     {
         if (_index.TryGetValue((a.Dataset, a.Key), out var cached)) return cached;
 

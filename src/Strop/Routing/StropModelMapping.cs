@@ -74,16 +74,16 @@ internal static class StropModelMapping
         var parameters = pageType.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(static p => p.CanWrite && p.GetCustomAttribute<ParameterAttribute>() is not null)
             .ToList();
-        var marked = parameters.Where(static p => p.GetCustomAttribute<StropModelAttribute>() is not null).ToList();
+        var marked = parameters.Where(static p => p.GetCustomAttribute<ModelAttribute>() is not null).ToList();
         if (marked.Count > 1)
             throw new InvalidOperationException(
-                $"{what}: {pageType.Name} marks {marked.Count} parameters with [StropModel] ({string.Join(", ", marked.Select(m => m.Name))}); mark exactly one.");
+                $"{what}: {pageType.Name} marks {marked.Count} parameters with [Model] ({string.Join(", ", marked.Select(m => m.Name))}); mark exactly one.");
 
         if (marked.Count == 1)
         {
             if (!marked[0].PropertyType.IsAssignableFrom(modelType))
                 throw new InvalidOperationException(
-                    $"{what}: the items are {Name(modelType)}, but [StropModel] parameter {pageType.Name}.{marked[0].Name} is {Name(marked[0].PropertyType)}, which cannot receive them. " +
+                    $"{what}: the items are {Name(modelType)}, but [Model] parameter {pageType.Name}.{marked[0].Name} is {Name(marked[0].PropertyType)}, which cannot receive them. " +
                     $"Change the parameter type or return {Name(marked[0].PropertyType)} items.");
         }
         else
@@ -102,7 +102,7 @@ internal static class StropModelMapping
             if (candidates.Count > 1)
                 throw new InvalidOperationException(
                     $"{what}: {pageType.Name} has {candidates.Count} [Parameter]s assignable from {Name(modelType)} ({string.Join(", ", candidates.Select(c => c.Name))}). " +
-                    "Mark the one that receives the item with [StropModel].");
+                    "Mark the one that receives the item with [Model].");
         }
 
         foreach (var token in template.TokenPaths)

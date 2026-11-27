@@ -106,7 +106,7 @@ internal static class DataGraph
             if (list.Count > 1)
                 errors.Add(Diag("STROP012", true,
                     $"Duplicate dataset name '{group.Key}' declared by: {string.Join(", ", list.Select(Declared))}. " +
-                    "Rename one dataset (the [StropDataSource] name, or [StropDataSet(\"Name\")] on a loader).",
+                    "Rename one dataset (the [DataSource] name, or [DataSet(\"Name\")] on a loader).",
                     list.Select(static n => n.DeclaringType).FirstOrDefault(static t => t is not null)));
         }
 
@@ -133,12 +133,12 @@ internal static class DataGraph
                 if (!byName.TryGetValue(r.Attr.Dataset, out var target) || target.PreResolved) continue;
                 if (target.IsCollection == false)
                     errors.Add(Diag("STROP013", true,
-                        $"Dataset '{node.Name}' (declared by {Declared(node)}): [StropReference] on '{r.Member}' targets dataset '{r.Attr.Dataset}', which is not a collection. " +
+                        $"Dataset '{node.Name}' (declared by {Declared(node)}): [Reference] on '{r.Member}' targets dataset '{r.Attr.Dataset}', which is not a collection. " +
                         "References resolve items by key, so the referenced loader must produce a list.",
                         node.DeclaringType));
                 else if (target.ItemType is { } item && !HasMember(item, r.Attr.Key))
                     errors.Add(Diag("STROP013", true,
-                        $"Dataset '{node.Name}' (declared by {Declared(node)}): [StropReference] on '{r.Member}' uses Key '{r.Attr.Key}', which does not exist on '{item.Name}' (items of dataset '{r.Attr.Dataset}'). " +
+                        $"Dataset '{node.Name}' (declared by {Declared(node)}): [Reference] on '{r.Member}' uses Key '{r.Attr.Key}', which does not exist on '{item.Name}' (items of dataset '{r.Attr.Dataset}'). " +
                         "Fix the Key, or add that member to the referenced type.",
                         node.DeclaringType));
             }

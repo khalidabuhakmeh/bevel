@@ -10,7 +10,7 @@ using System.Text.Json.Serialization.Metadata;
 namespace Strop;
 
 /// <summary>
-///     Support for <see cref="StropReferenceAttribute" /> members in frozen snapshots. A reference member is written to
+///     Support for <see cref="ReferenceAttribute" /> members in frozen snapshots. A reference member is written to
 ///     the
 ///     snapshot as the referenced item's key only, and re-linked to the referenced dataset's own instance on hydration.
 ///     Used by generated code and Strop.Prebuild; not intended for direct use.
@@ -49,7 +49,7 @@ public static class StropReferences
             }
 
         throw new InvalidOperationException(
-            $"[StropReference] member '{member}' of '{typeInfo.Type}' is not serializable (it must be a public property with a getter and a setter/init or constructor parameter).");
+            $"[Reference] member '{member}' of '{typeInfo.Type}' is not serializable (it must be a public property with a getter and a setter/init or constructor parameter).");
     }
 
     /// <summary>Reflection-based converter factory used by Strop.Prebuild.</summary>

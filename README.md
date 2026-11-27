@@ -43,7 +43,7 @@ Next to it, create `Data/Site/SiteInfo.cs`. The attribute names the dataset (`Si
 ```csharp
 namespace MySite.Data.Site;
 
-[StropDataSource("Site", "./site.json")]
+[DataSource("Site", "./site.json")]
 public sealed record SiteInfo(string Title);
 ```
 
@@ -115,7 +115,7 @@ app.MapStatic<PostPage>("/posts/{Slug}", (ISiteData data) => data.Posts);
 }
 ```
 
-If a page has more than one parameter that could take the item, mark the right one with `[StropModel]`. Delegates can inject services and a `CancellationToken`, and can be async. Mistakes such as an unknown route token fail at the `MapStatic` call with a message that says what to fix.
+If a page has more than one parameter that could take the item, mark the right one with `[Model]`. Delegates can inject services and a `CancellationToken`, and can be async. Mistakes such as an unknown route token fail at the `MapStatic` call with a message that says what to fix.
 
 For paging, use `MapStaticPaged<TPage>("/page/{PageNumber}", items, pageSize: 10)`. The page receives a `StropPagedResult<T>`.
 
@@ -124,7 +124,7 @@ For paging, use `MapStaticPaged<TPage>("/page/{PageNumber}", items, pageSize: 10
 Put `.md` files in a folder with a record that matches the front matter:
 
 ```csharp
-[StropDataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
+[DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
 public sealed record BlogPost(
     string Slug, string Title, DateOnly Date, string Summary,
     string Html, string Excerpt, int WordCount, int ReadingMinutes);
@@ -145,12 +145,12 @@ Use `./x.json`, `./x.yaml`, `./x.xml` the same way. A JSON or YAML array becomes
 
 ### References between datasets
 
-`[StropReference]` links a member to an item in another dataset by key:
+`[Reference]` links a member to an item in another dataset by key:
 
 ```csharp
 public sealed record BlogPost(
     string Slug, string Title,
-    [StropReference("Authors")] Author Author);
+    [Reference("Authors")] Author Author);
 ```
 
 With `authorId: ada` in the front matter, `post.Author` is the same `Author` instance that is in `Data.Authors`. A missing or unknown key fails the build. Strop orders datasets by their dependencies for you.
@@ -160,7 +160,7 @@ With `authorId: ada` in the front matter, `post.Author` is the same `Author` ins
 Put a grouping attribute on a property and Strop builds a dataset of groups from it:
 
 ```csharp
-[StropDataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
+[DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
 public sealed record BlogPost(
     string Slug, string Title,
     [GroupBy("Tags")] string[] Tags,
@@ -264,7 +264,7 @@ public sealed class DataStartup : IStropDataStartup
 }
 ```
 
-Write an `IStropDataLoader<T>` when you need to combine datasets, compute values or call a database. Use `[StropDependsOn("Posts")]` to run after another dataset. The build needs access to whatever the loaders use, and loader output is embedded in generated code, so never put secrets into a dataset.
+Write an `IStropDataLoader<T>` when you need to combine datasets, compute values or call a database. Use `[DependsOn("Posts")]` to run after another dataset. The build needs access to whatever the loaders use, and loader output is embedded in generated code, so never put secrets into a dataset.
 
 ### Authorization and exported files
 

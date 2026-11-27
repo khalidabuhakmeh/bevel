@@ -40,7 +40,7 @@ public static class PrebuildCodeGenerator
             "// Prebuild ran your data loaders before compilation and froze their results below as UTF-8 JSON");
         sb.AppendLine("// snapshots (Snapshot_*). Each dataset is deserialized once, on first access, through a");
         sb.AppendLine(
-            "// source-generated JsonSerializerContext (no reflection). [StropReference] members are stored as");
+            "// source-generated JsonSerializerContext (no reflection). [Reference] members are stored as");
         sb.AppendLine(
             "// keys and re-linked on hydration, so they are the very instances held by the referenced dataset.");
         sb.AppendLine("#nullable enable");
@@ -442,7 +442,7 @@ public static class PrebuildCodeGenerator
         }
 
         const string Fix =
-            "Rename one dataset, e.g. [StropDataSource(\"MyData2\", ...)] or Name => \"MyData2\" on a loader.";
+            "Rename one dataset, e.g. [DataSource(\"MyData2\", ...)] or Name => \"MyData2\" on a loader.";
 
         foreach (var group in datasets.GroupBy(static d => SanitizeIdentifier(d.PropertyName).TrimStart('@'),
                      StringComparer.Ordinal))
@@ -480,7 +480,7 @@ public static class PrebuildCodeGenerator
         HelperNames helpers)
     {
         sb.AppendLine(
-            "    // [StropReference] support: reference members are snapshotted as keys and re-linked to the");
+            "    // [Reference] support: reference members are snapshotted as keys and re-linked to the");
         sb.AppendLine(
             "    // referenced dataset's own instances (reference identity), via converters installed on the metadata.");
         sb.AppendLine($"    private global::System.Text.Json.JsonSerializerOptions? {helpers.OptionsField};");
@@ -578,7 +578,7 @@ public static class PrebuildCodeGenerator
                || type.GetFields(flags).Any(f => ReachesAny(f.FieldType, targets, seen));
     }
 
-    /// <summary>Validates that every [StropReference] member can be stored as keys. Returns a diagnostic or null.</summary>
+    /// <summary>Validates that every [Reference] member can be stored as keys. Returns a diagnostic or null.</summary>
     internal static (string Id, string Message)? CheckReferenceShape(LoadedDataSet ds)
     {
         return CheckReferenceShape(ds.PropertyName, ds.Bindings);
@@ -588,7 +588,7 @@ public static class PrebuildCodeGenerator
     {
         foreach (var b in bindings)
         {
-            var where = $"Dataset '{dataset}': [StropReference] on '{b.Owner.Name}.{b.Member.Member}'";
+            var where = $"Dataset '{dataset}': [Reference] on '{b.Owner.Name}.{b.Member.Member}'";
             if (b.Member.Elem.IsValueType || b.Member.Elem == typeof(string))
                 return ("STROP052",
                     $"{where} must reference a class or record type (the referenced item is shared by instance), not '{b.Member.Elem.Name}'.");

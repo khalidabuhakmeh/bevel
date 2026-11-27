@@ -6,7 +6,7 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Strop.Prebuild;
 
-/// <summary>A [StropReference] member on a dataset's item type, stored as keys in the snapshot.</summary>
+/// <summary>A [Reference] member on a dataset's item type, stored as keys in the snapshot.</summary>
 internal sealed record RefBinding(Type Owner, StropRefMember Member, Type PropertyType, string OwnerDataset)
 {
     public string Describe => $"{Owner.Name}.{Member.Member} -> {Member.Attr.Dataset}.{Member.Attr.Key}";
@@ -24,7 +24,7 @@ internal static class PrebuildSerialization
 
     /// <summary>
     ///     Snapshot options for the loaded datasets: <see cref="StropJsonDefaults.SnapshotOptions" /> semantics plus key-only
-    ///     encoding of <c>[StropReference]</c> members, resolved against the loaded datasets on read.
+    ///     encoding of <c>[Reference]</c> members, resolved against the loaded datasets on read.
     /// </summary>
     public static JsonSerializerOptions CreateOptions(IReadOnlyList<LoadedDataSet> datasets)
     {
@@ -96,7 +96,7 @@ internal static class PrebuildSerialization
         {
             return ("STROP051",
                 $"Dataset '{ds.PropertyName}' (CLR type '{typeName}') cannot be frozen: its object graph has a cycle or is nested deeper than the serializer allows ({Root(ex).Message}). " +
-                "Break the cycle (e.g. keep only a key on the back-reference and mark it [JsonIgnore], or use [StropReference] to link items by key), or flatten the data.");
+                "Break the cycle (e.g. keep only a key on the back-reference and mark it [JsonIgnore], or use [Reference] to link items by key), or flatten the data.");
         }
         catch (Exception ex)
         {

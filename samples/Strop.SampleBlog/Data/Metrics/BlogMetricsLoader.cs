@@ -1,6 +1,6 @@
 namespace Strop.SampleBlog.Data;
 
-[StropDependsOn("Posts", "Posts.Tags", "Authors")]
+[DependsOn("Posts", "Posts.Tags", "Authors")]
 public sealed class BlogMetricsLoader(IReadingTimeCalculator readingTime) : IStropDataLoader<BlogMetrics>
 {
     public string Name => "Metrics";

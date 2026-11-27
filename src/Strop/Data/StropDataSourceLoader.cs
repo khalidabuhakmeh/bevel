@@ -9,19 +9,19 @@ using YamlDotNet.Core.Events;
 namespace Strop;
 
 /// <summary>
-///     Loader backing <see cref="StropDataSourceAttribute" />. The dataset shape (single value vs list) is inferred
+///     Loader backing <see cref="DataSourceAttribute" />. The dataset shape (single value vs list) is inferred
 ///     from file content, so <see cref="DataType" /> is only available after <see cref="LoadAsync" /> has completed.
 /// </summary>
 internal sealed class StropDataSourceLoader : IStropDataLoader
 {
-    private readonly StropDataSourceAttribute _source;
+    private readonly DataSourceAttribute _source;
     private readonly Type _targetType;
     private Type? _dataType;
 
     private string _full = ""; // resolved absolute file/directory (or directory for patterns)
     private string? _pattern; // wildcard last segment, if any
 
-    public StropDataSourceLoader(Type targetType, StropDataSourceAttribute source)
+    public StropDataSourceLoader(Type targetType, DataSourceAttribute source)
     {
         _targetType = targetType ?? throw new ArgumentNullException(nameof(targetType));
         _source = source ?? throw new ArgumentNullException(nameof(source));
@@ -316,7 +316,7 @@ internal sealed class StropDataSourceLoader : IStropDataLoader
     {
         if (StropBinding.GetReferences(typeof(T)).Count > 0)
             throw new StropDataSourceException(
-                $"Dataset '{Name}': [StropReference] is not supported for XML datasets.");
+                $"Dataset '{Name}': [Reference] is not supported for XML datasets.");
     }
 
     private JsonObject MergeDocument(string fullPath, StropMarkdownDocument doc, out bool draft)
@@ -431,7 +431,7 @@ internal static class StropOrdering
     }
 }
 
-/// <summary>Raised when a <see cref="StropDataSourceAttribute" /> dataset cannot be loaded.</summary>
+/// <summary>Raised when a <see cref="DataSourceAttribute" /> dataset cannot be loaded.</summary>
 internal sealed class StropDataSourceException : Exception
 {
     public StropDataSourceException(string message, Exception? inner = null) : base(message, inner)

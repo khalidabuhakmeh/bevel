@@ -39,7 +39,7 @@ public sealed class StropOptions
 
     /// <summary>
     ///     Optional default Razor layout component type applied to static Razor pages that do not specify <c>@layout</c>
-    ///     or <see cref="StropNoLayoutAttribute" />.
+    ///     or <see cref="NoLayoutAttribute" />.
     /// </summary>
     public Type? DefaultLayout { get; set; }
 

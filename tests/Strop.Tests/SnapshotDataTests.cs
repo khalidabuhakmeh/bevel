@@ -8,7 +8,7 @@ using Xunit;
 namespace Strop.Tests;
 
 /// <summary>
-///     Generated StropData.g.cs: source-generated JSON hydration, shared reference identity for [StropReference] members,
+///     Generated StropData.g.cs: source-generated JSON hydration, shared reference identity for [Reference] members,
 ///     and build-time round-trip validation.
 /// </summary>
 public sealed class SnapshotDataTests : IDisposable
@@ -16,16 +16,16 @@ public sealed class SnapshotDataTests : IDisposable
     private const string Models = """
                                   namespace Snap;
 
-                                  [StropDataSource("Authors", "Content/authors.json")]
+                                  [DataSource("Authors", "Content/authors.json")]
                                   public sealed record Author(string Id, string Name);
 
                                   public enum Level { Draft, Final }
 
-                                  [StropDataSource("Posts", "Content/posts.json")]
-                                  public sealed record Post(string Title, DateOnly Date, Level Level, [StropReference("Authors")] Author Author);
+                                  [DataSource("Posts", "Content/posts.json")]
+                                  public sealed record Post(string Title, DateOnly Date, Level Level, [Reference("Authors")] Author Author);
 
-                                  [StropDataSource("Books", "Content/books.json")]
-                                  public sealed record Book(string Title, [StropReference("Authors", From = "authors")] IReadOnlyList<Author> Writers, [StropReference("Authors", From = "editors")] Author[] Editors);
+                                  [DataSource("Books", "Content/books.json")]
+                                  public sealed record Book(string Title, [Reference("Authors", From = "authors")] IReadOnlyList<Author> Writers, [Reference("Authors", From = "editors")] Author[] Editors);
                                   """;
 
     private const string AuthorsJson = """[{"id":"ada","name":"Ada"},{"id":"khalid","name":"Khalid"}]""";
@@ -187,14 +187,14 @@ public sealed class SnapshotDataTests : IDisposable
                               namespace Snap;
                               public sealed record Author(string Id, string Name);
                               public sealed record Post(string Title, Author Author);
-                              [StropDataSet("Authors")]
+                              [DataSet("Authors")]
                               public sealed class AuthorsLoader : IStropDataLoader<IReadOnlyList<Author>>
                               {
                                   public string Name => "Authors";
                                   public Task<IReadOnlyList<Author>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
                                       => Task.FromResult<IReadOnlyList<Author>>([new("ada", "Ada")]);
                               }
-                              [StropDependsOn("Authors")]
+                              [DependsOn("Authors")]
                               public sealed class PostsLoader : IStropDataLoader<IReadOnlyList<Post>>
                               {
                                   public string Name => "Posts";
@@ -238,7 +238,7 @@ public sealed class SnapshotDataTests : IDisposable
     private static string Loader(string itemType, string expression, string name = "Items")
     {
         return $$"""
-                 [StropDataSet("{{name}}")]
+                 [DataSet("{{name}}")]
                  public sealed class {{name}}Loader : IStropDataLoader<IReadOnlyList<{{itemType}}>>
                  {
                      public string Name => "{{name}}";
@@ -297,7 +297,7 @@ public sealed class SnapshotDataTests : IDisposable
         var ex = await FailsAsync("""
                                   namespace Snap;
                                   public sealed class Node { public string Name { get; set; } = ""; public Node? Next { get; set; } }
-                                  [StropDataSet("Items")]
+                                  [DataSet("Items")]
                                   public sealed class ItemsLoader : IStropDataLoader<IReadOnlyList<Node>>
                                   {
                                       public string Name => "Items";
@@ -315,7 +315,7 @@ public sealed class SnapshotDataTests : IDisposable
         Assert.Contains("cycle", d.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    // ---- STROP052: unsupported [StropReference] shapes ---------------------------------------------------------
+    // ---- STROP052: unsupported [Reference] shapes ---------------------------------------------------------
 
     [Theory]
     [InlineData("string Author", "must reference a class or record type")]
@@ -329,10 +329,10 @@ public sealed class SnapshotDataTests : IDisposable
             """[{"title":"One","authorId":"ada"}]""", Ct);
         var ex = await FailsAsync($$"""
                                     namespace Snap;
-                                    [StropDataSource("Authors", "Content/authors.json")]
+                                    [DataSource("Authors", "Content/authors.json")]
                                     public sealed record Author(string Id, string Name);
-                                    [StropDataSource("Posts", "Content/posts.json")]
-                                    public sealed record Post(string Title, [StropReference("Authors")] {{member}});
+                                    [DataSource("Posts", "Content/posts.json")]
+                                    public sealed record Post(string Title, [Reference("Authors")] {{member}});
                                     """);
         var d = Assert.Single(ex.Diagnostics, x => x.Id == "STROP052");
         Assert.True(d.IsError);
@@ -356,7 +356,7 @@ public sealed class SnapshotDataTests : IDisposable
         var models = $$"""
                        namespace Snap;
                        public sealed record Item(string Name);
-                       [StropDataSet("{{name}}")]
+                       [DataSet("{{name}}")]
                        public sealed class L : IStropDataLoader<IReadOnlyList<Item>>
                        {
                            public string Name => "{{name}}";
@@ -376,7 +376,7 @@ public sealed class SnapshotDataTests : IDisposable
     {
         return "namespace Snap;\npublic sealed record Item(string Name);\n" + string.Join("\n", names.Select((n, i) =>
             $$"""
-              [StropDataSet("{{n}}")]
+              [DataSet("{{n}}")]
               public sealed class L{{i}} : IStropDataLoader<IReadOnlyList<Item>>
               {
                   public string Name => "{{n}}";

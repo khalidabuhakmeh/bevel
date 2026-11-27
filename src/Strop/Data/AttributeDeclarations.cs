@@ -3,7 +3,7 @@ using System.Reflection;
 namespace Strop;
 
 /// <summary>
-///     Resolves where a member's Strop attribute (<c>[GroupBy]</c>, <c>[StropReference]</c>) is declared. A member may
+///     Resolves where a member's Strop attribute (<c>[GroupBy]</c>, <c>[Reference]</c>) is declared. A member may
 ///     declare it in
 ///     exactly one kind of place: on the property, or on constructor parameters. Several constructors may repeat the same
 ///     attribute (identical type and options); anything else is a conflict.

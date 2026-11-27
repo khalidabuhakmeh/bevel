@@ -91,13 +91,13 @@ public sealed class StropLoadContext
     }
 
     /// <summary>
-    ///     Retrieves a dataset produced by an earlier loader (combine with <see cref="StropDependsOnAttribute" />).
+    ///     Retrieves a dataset produced by an earlier loader (combine with <see cref="DependsOnAttribute" />).
     /// </summary>
     public T Get<T>(string datasetName)
     {
         if (!_datasets.TryGetValue(datasetName, out var value))
             throw new KeyNotFoundException(
-                $"Dataset '{datasetName}' has not been loaded yet. Ensure this loader declares [StropDependsOn(\"{datasetName}\")].");
+                $"Dataset '{datasetName}' has not been loaded yet. Ensure this loader declares [DependsOn(\"{datasetName}\")].");
 
         if (value is T typed) return typed;
 

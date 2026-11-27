@@ -10,7 +10,7 @@ public sealed class GroupDatasetTests : IDisposable
     private const string Models = """
                                   namespace Snap;
 
-                                  [StropDataSource("Posts", "Content/posts.json")]
+                                  [DataSource("Posts", "Content/posts.json")]
                                   public sealed record Post(
                                       string Slug,
                                       string Title,
@@ -35,7 +35,7 @@ public sealed class GroupDatasetTests : IDisposable
 
                                         public enum Level { Easy, Hard }
 
-                                        [StropDataSource("Posts", "Content/posts.json")]
+                                        [DataSource("Posts", "Content/posts.json")]
                                         public sealed record Post(
                                             string Slug,
                                             string Title,
@@ -76,7 +76,7 @@ public sealed class GroupDatasetTests : IDisposable
     private const string TwoCtorTemplate = """
                                            namespace Snap;
 
-                                           [StropDataSource("Posts", "Content/posts.json")]
+                                           [DataSource("Posts", "Content/posts.json")]
                                            public sealed class Post
                                            {
                                                public Post() { }
@@ -95,10 +95,10 @@ public sealed class GroupDatasetTests : IDisposable
     private const string RefTemplate = """
                                        namespace Snap;
 
-                                       [StropDataSource("Authors", "Content/authors.json")]
+                                       [DataSource("Authors", "Content/authors.json")]
                                        public sealed record Author(string Id, string Name);
 
-                                       [StropDataSource("Posts", "Content/posts.json")]
+                                       [DataSource("Posts", "Content/posts.json")]
                                        public sealed class Post
                                        {
                                            public Post() { }
@@ -260,7 +260,7 @@ public sealed class GroupDatasetTests : IDisposable
         var data = await LoadAsync("""
                                    namespace Snap;
 
-                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   [DataSource("Posts", "Content/posts.json")]
                                    public sealed record Post(string Slug, string Title, [GroupBy("Tags", OrderBy = "Text desc")] string[] Tags, string? Category);
                                    """);
         Assert.Equal(["static", "Razor", "Dotnet"], Items(data, "Tags").Select(t => Str(t, "Text")).ToArray());
@@ -272,7 +272,7 @@ public sealed class GroupDatasetTests : IDisposable
         var data = await LoadAsync("""
                                    namespace Snap;
 
-                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   [DataSource("Posts", "Content/posts.json")]
                                    public sealed class Post
                                    {
                                        public string Slug { get; set; } = "";
@@ -312,7 +312,7 @@ public sealed class GroupDatasetTests : IDisposable
         const string loader = """
                               namespace Snap;
 
-                              [StropDependsOn("Posts.Tags")]
+                              [DependsOn("Posts.Tags")]
                               public sealed class TagStatsLoader : IStropDataLoader<IReadOnlyList<string>>
                               {
                                   public string Name => "TagStats";
@@ -393,7 +393,7 @@ public sealed class GroupDatasetTests : IDisposable
         var d = await FailAsync("""
                                 namespace Snap;
 
-                                [StropDataSource("Posts", "Content/posts.json")]
+                                [DataSource("Posts", "Content/posts.json")]
                                 public sealed record Post(string Slug, string Title, [GroupBy("Tags")] int Tags);
                                 """);
         AssertLocated(d, "STROP060");
@@ -406,7 +406,7 @@ public sealed class GroupDatasetTests : IDisposable
         var d = await FailAsync("""
                                 namespace Snap;
 
-                                [StropDataSource("Posts", "Content/posts.json")]
+                                [DataSource("Posts", "Content/posts.json")]
                                 public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags, [GroupBy("tags")] string? Category);
                                 """);
         AssertLocated(d, "STROP061");
@@ -427,7 +427,7 @@ public sealed class GroupDatasetTests : IDisposable
         var d = await FailAsync($$"""
                                   namespace Snap;
 
-                                  [StropDataSource("Posts", "Content/posts.json")]
+                                  [DataSource("Posts", "Content/posts.json")]
                                   public sealed record Post(string Slug, string Title, [GroupBy("{{name}}")] string[] Tags);
                                   """);
         AssertLocated(d, "STROP075");
@@ -440,10 +440,10 @@ public sealed class GroupDatasetTests : IDisposable
         const string models = """
                               namespace Snap;
 
-                              [StropDataSource("Posts", "Content/posts.json")]
+                              [DataSource("Posts", "Content/posts.json")]
                               public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
 
-                              [StropDataSource("Videos", "Content/videos.json")]
+                              [DataSource("Videos", "Content/videos.json")]
                               public sealed record Video(string Id, [GroupBy("Tags")] string[] Tags);
                               """;
         await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "videos.json"),
@@ -494,7 +494,7 @@ public sealed class GroupDatasetTests : IDisposable
         const string loader = """
                               namespace Snap;
 
-                              [StropDependsOn("Posts.Categories")]
+                              [DependsOn("Posts.Categories")]
                               public sealed class CatLoader : IStropDataLoader<IReadOnlyList<string>>
                               {
                                   public string Name => "CategoryCount";
@@ -512,7 +512,7 @@ public sealed class GroupDatasetTests : IDisposable
         const string loader = """
                               namespace Snap;
 
-                              [StropDependsOn("Tags")]
+                              [DependsOn("Tags")]
                               public sealed class L : IStropDataLoader<int>
                               {
                                   public string Name => "N";
@@ -530,8 +530,8 @@ public sealed class GroupDatasetTests : IDisposable
         const string ambiguous = """
                                  namespace Snap;
 
-                                 [StropDataSource("Posts", "Content/posts.json")]
-                                 [StropDataSource("Archive", "Content/posts.json")]
+                                 [DataSource("Posts", "Content/posts.json")]
+                                 [DataSource("Archive", "Content/posts.json")]
                                  public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
                                  """;
         var d = await FailAsync(ambiguous);
@@ -554,7 +554,7 @@ public sealed class GroupDatasetTests : IDisposable
         var noDefault = await FailAsync("""
                                         namespace Snap;
 
-                                        [StropDataSource("Posts", "Content/posts.json")]
+                                        [DataSource("Posts", "Content/posts.json")]
                                         public sealed record Post(string Title, [GroupBy("Tags")] string[] Tags);
                                         """);
         AssertLocated(noDefault, "STROP063");
@@ -563,7 +563,7 @@ public sealed class GroupDatasetTests : IDisposable
         var explicitKey = await FailAsync("""
                                           namespace Snap;
 
-                                          [StropDataSource("Posts", "Content/posts.json")]
+                                          [DataSource("Posts", "Content/posts.json")]
                                           public sealed record Post(string Slug, string Title, [GroupBy("Tags", Key = "Nope")] string[] Tags);
                                           """);
         AssertLocated(explicitKey, "STROP063");
@@ -576,7 +576,7 @@ public sealed class GroupDatasetTests : IDisposable
         var data = await LoadAsync("""
                                    namespace Snap;
 
-                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   [DataSource("Posts", "Content/posts.json")]
                                    public sealed record Post(string Id, string Title, [GroupBy("Tags")] string[] Tags);
                                    """,
             """[{"id":"x","title":"X","tags":["a"]},{"id":"y","title":"Y","tags":["A","b"]}]""");
@@ -600,7 +600,7 @@ public sealed class GroupDatasetTests : IDisposable
         const string invalid = """
                                namespace Snap;
 
-                               [StropDataSource("Posts", "Content/posts.json")]
+                               [DataSource("Posts", "Content/posts.json")]
                                public sealed record Post(string Slug, string Title, [GroupBy("Tags", TypeName = "class")] string[] Tags);
                                """;
         AssertLocated(await FailAsync(invalid), "STROP065");
@@ -614,7 +614,7 @@ public sealed class GroupDatasetTests : IDisposable
         var twice = await FailAsync("""
                                     namespace Snap;
 
-                                    [StropDataSource("Posts", "Content/posts.json")]
+                                    [DataSource("Posts", "Content/posts.json")]
                                     public sealed record Post(string Slug, string Title, [GroupBy("Tags", TypeName = "Bucket")] string[] Tags, [GroupBy("Categories", TypeName = "Bucket")] string? Category);
                                     """);
         AssertLocated(twice, "STROP065");
@@ -626,7 +626,7 @@ public sealed class GroupDatasetTests : IDisposable
 
                                    public sealed class PostGroups;
 
-                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   [DataSource("Posts", "Content/posts.json")]
                                    public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
                                    """);
         AssertLocated(user, "STROP054");
@@ -638,7 +638,7 @@ public sealed class GroupDatasetTests : IDisposable
 
                                          public sealed class PostsCollection;
 
-                                         [StropDataSource("Posts", "Content/posts.json")]
+                                         [DataSource("Posts", "Content/posts.json")]
                                          public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
                                          """);
         AssertLocated(collection, "STROP054");
@@ -652,10 +652,10 @@ public sealed class GroupDatasetTests : IDisposable
         var (_, code, _) = await BuildAsync("""
                                             namespace Snap;
 
-                                            [StropDataSource("Posts", "Content/posts.json")]
+                                            [DataSource("Posts", "Content/posts.json")]
                                             public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
 
-                                            [StropDataSource("Videos", "Content/posts.json")]
+                                            [DataSource("Videos", "Content/posts.json")]
                                             public sealed record Video(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
                                             """);
         Assert.Contains("class PostGroups", code);
@@ -668,7 +668,7 @@ public sealed class GroupDatasetTests : IDisposable
         var d = await FailAsync("""
                                 namespace Snap;
 
-                                [StropDataSource("Posts", "Content/posts.json")]
+                                [DataSource("Posts", "Content/posts.json")]
                                 public sealed record Post(string Slug, string Title, [GroupBy("Tags", OrderBy = "Nope")] string[] Tags);
                                 """);
         AssertLocated(d, "STROP066");
@@ -940,7 +940,7 @@ public sealed class GroupDatasetTests : IDisposable
                              using System.Text.RegularExpressions;
                              namespace Snap;
 
-                             [StropDataSource("Posts", "Content/posts.json")]
+                             [DataSource("Posts", "Content/posts.json")]
                              public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
 
                              public static class Helpers
@@ -1094,7 +1094,7 @@ public sealed class GroupDatasetTests : IDisposable
         var data = await LoadAsync("""
                                    namespace Snap;
 
-                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   [DataSource("Posts", "Content/posts.json")]
                                    public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags)
                                    {
                                        public Post() : this("", "", []) { }
@@ -1109,7 +1109,7 @@ public sealed class GroupDatasetTests : IDisposable
         var data = await LoadAsync("""
                                    namespace Snap;
 
-                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   [DataSource("Posts", "Content/posts.json")]
                                    public sealed class Post
                                    {
                                        public Post() { }
@@ -1136,7 +1136,7 @@ public sealed class GroupDatasetTests : IDisposable
         var d = await FailAsync("""
                                 namespace Snap;
 
-                                [StropDataSource("Posts", "Content/posts.json")]
+                                [DataSource("Posts", "Content/posts.json")]
                                 public sealed record Post(string Slug, string Title, [GroupBy("Tags")] [property: GroupBy("Other")] string[] Tags)
                                 {
                                     public Post() : this("", "", []) { }
@@ -1153,11 +1153,11 @@ public sealed class GroupDatasetTests : IDisposable
         var data = await LoadAsync("""
                                    namespace Snap;
 
-                                   [StropDataSource("Authors", "Content/authors.json")]
+                                   [DataSource("Authors", "Content/authors.json")]
                                    public sealed record Author(string Id, string Name);
 
-                                   [StropDataSource("Posts", "Content/posts.json")]
-                                   public sealed record Post(string Slug, string Title, [StropReference("Authors")] Author Author)
+                                   [DataSource("Posts", "Content/posts.json")]
+                                   public sealed record Post(string Slug, string Title, [Reference("Authors")] Author Author)
                                    {
                                        public Post() : this("", "", null!) { }
                                    }
@@ -1227,7 +1227,7 @@ public sealed class GroupDatasetTests : IDisposable
         return $$"""
                  namespace Snap;
 
-                 [StropDataSource("Posts", "Content/posts.json")]
+                 [DataSource("Posts", "Content/posts.json")]
                  public sealed record Post(string Slug, string Title, [GroupBy<ProbeGrouper>("Words")] int Words);
 
                  public sealed class ProbeGrouper : IGrouper<int, int>, {{grouperDeclaration}}
@@ -1320,7 +1320,7 @@ public sealed class GroupDatasetTests : IDisposable
         var d = await FailAsync("""
                                 namespace Snap;
 
-                                [StropDataSource("Posts", "Content/posts.json")]
+                                [DataSource("Posts", "Content/posts.json")]
                                 public sealed record Post(string Slug, string Title, [GroupBy("Tags")] [property: GroupBy("Tags")] string[] Tags);
                                 """);
         AssertLocated(d, "STROP076");
@@ -1363,8 +1363,8 @@ public sealed class GroupDatasetTests : IDisposable
     {
         await SeedAuthorsAsync();
         var data = await LoadAsync(
-            RefTemplate.Replace("/*A*/", "[StropReference(\"Authors\")]")
-                .Replace("/*B*/", "[StropReference(\"Authors\")]").Replace("/*P*/", ""),
+            RefTemplate.Replace("/*A*/", "[Reference(\"Authors\")]")
+                .Replace("/*B*/", "[Reference(\"Authors\")]").Replace("/*P*/", ""),
             """[{"slug":"a","authorId":"ada"}]""");
         Assert.Same(Items(data, "Authors")[0], Get(Items(data, "Posts")[0], "Author"));
     }
@@ -1374,11 +1374,11 @@ public sealed class GroupDatasetTests : IDisposable
     {
         await SeedAuthorsAsync();
         var d = await FailAsync(
-            RefTemplate.Replace("/*A*/", "[StropReference(\"Authors\")]")
-                .Replace("/*B*/", "[StropReference(\"Authors\", Required = false)]").Replace("/*P*/", ""),
+            RefTemplate.Replace("/*A*/", "[Reference(\"Authors\")]")
+                .Replace("/*B*/", "[Reference(\"Authors\", Required = false)]").Replace("/*P*/", ""),
             """[{"slug":"a","authorId":"ada"}]""");
         AssertLocated(d, "STROP078");
-        Assert.Contains("[StropReference]", d.Message);
+        Assert.Contains("[Reference]", d.Message);
         Assert.Contains("Required = False", d.Message);
     }
 
@@ -1387,8 +1387,8 @@ public sealed class GroupDatasetTests : IDisposable
     {
         await SeedAuthorsAsync();
         var d = await FailAsync(
-            RefTemplate.Replace("/*A*/", "[StropReference(\"Authors\")]").Replace("/*B*/", "")
-                .Replace("/*P*/", "[StropReference(\"Authors\")]"),
+            RefTemplate.Replace("/*A*/", "[Reference(\"Authors\")]").Replace("/*B*/", "")
+                .Replace("/*P*/", "[Reference(\"Authors\")]"),
             """[{"slug":"a","authorId":"ada"}]""");
         AssertLocated(d, "STROP078");
         Assert.Contains("not both", d.Message);

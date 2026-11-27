@@ -15,7 +15,7 @@ public sealed class AttributeContractTests
         typeof(GroupByAttribute<>),
         typeof(GroupByDateAttribute),
         typeof(GroupByFlagAttribute),
-        typeof(StropReferenceAttribute),
+        typeof(ReferenceAttribute),
     ];
 
     [Theory]

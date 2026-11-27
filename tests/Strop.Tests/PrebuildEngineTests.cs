@@ -52,7 +52,7 @@ public sealed class PrebuildEngineTests : IDisposable
                                                  public sealed record PostItem(string Slug, string Title, DateOnly Date, string[] Tags, string Html);
                                                  public sealed record TagSummary(string Tag, int Count);
 
-                                                 [StropOrder(-1)]
+                                                 [LoadOrder(-1)]
                                                  public sealed class SiteLoader : IStropDataLoader<SiteInfo>
                                                  {
                                                      public string Name => "Site";
@@ -60,7 +60,7 @@ public sealed class PrebuildEngineTests : IDisposable
                                                          => context.ReadYamlAsync<SiteInfo>("Content/site.yaml", cancellationToken: ct);
                                                  }
 
-                                                 [StropDataSet("Posts")]
+                                                 [DataSet("Posts")]
                                                  public sealed class PostsLoader : IStropDataLoader<IReadOnlyList<PostItem>>
                                                  {
                                                      public string Name => "Posts";
@@ -71,7 +71,7 @@ public sealed class PrebuildEngineTests : IDisposable
                                                      }
                                                  }
 
-                                                 [StropDependsOn("Posts")]
+                                                 [DependsOn("Posts")]
                                                  public sealed class TagsLoader : IStropDataLoader<IReadOnlyList<TagSummary>>
                                                  {
                                                      public string Name => "Tags";

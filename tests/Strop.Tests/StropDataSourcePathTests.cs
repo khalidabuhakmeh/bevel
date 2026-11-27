@@ -40,7 +40,7 @@ public sealed class StropDataSourcePathTests : IDisposable
         await Write("Data/Feature/x.json", """{"name":"beside"}""");
         var code = await RunAsync("Data/Feature/X.cs", """
                                                        namespace Pt;
-                                                       [StropDataSource("X", "./x.json")]
+                                                       [DataSource("X", "./x.json")]
                                                        public sealed record X(string Name);
                                                        """);
         Assert.Contains("beside", code);
@@ -52,7 +52,7 @@ public sealed class StropDataSourcePathTests : IDisposable
         await Write("Data/shared/s.json", """{"name":"shared-up"}""");
         var code = await RunAsync("Data/Feature/X.cs", """
                                                        namespace Pt;
-                                                       [StropDataSource("S", "../shared/s.json")]
+                                                       [DataSource("S", "../shared/s.json")]
                                                        public sealed record S(string Name);
                                                        """);
         Assert.Contains("shared-up", code);
@@ -64,7 +64,7 @@ public sealed class StropDataSourcePathTests : IDisposable
         await Write("Content/r.json", """{"name":"rooted"}""");
         var code = await RunAsync("Data/Feature/X.cs", """
                                                        namespace Pt;
-                                                       [StropDataSource("R", "Content/r.json")]
+                                                       [DataSource("R", "Content/r.json")]
                                                        public sealed record R(string Name);
                                                        """);
         Assert.Contains("rooted", code);
@@ -79,7 +79,7 @@ public sealed class StropDataSourcePathTests : IDisposable
         await Write("Data/Posts/sub/d.md", string.Format(Post, "Nested", "2026-04-01", ""));
         var code = await RunAsync("Data/Posts/P.cs", """
                                                      namespace Pt;
-                                                     [StropDataSource("Posts", "./*.md", OrderBy = "Date desc")]
+                                                     [DataSource("Posts", "./*.md", OrderBy = "Date desc")]
                                                      public sealed record P(string Slug, string Title, DateOnly Date);
                                                      """);
         var line = code.Split('\n').First(l => l.StartsWith("[{\"Slug\""));
@@ -95,7 +95,7 @@ public sealed class StropDataSourcePathTests : IDisposable
         await Write("Data/Shared/a.json", """{"name":"one"}""");
         var code = await RunAsync("Data/Feature/X.cs", """
                                                        namespace Pt;
-                                                       [StropDataSource("Items", "../Shared/*.json")]
+                                                       [DataSource("Items", "../Shared/*.json")]
                                                        public sealed record Item(string Name);
                                                        """);
         Assert.Contains("IReadOnlyList<global::Pt.Item> Items", code);
@@ -108,7 +108,7 @@ public sealed class StropDataSourcePathTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_dir, "Data", "Empty"));
         var code = await RunAsync("Data/Empty/E.cs", """
                                                      namespace Pt;
-                                                     [StropDataSource("Es", "./*.json")]
+                                                     [DataSource("Es", "./*.json")]
                                                      public sealed record E(string Name);
                                                      """);
         Assert.Contains("IReadOnlyList<global::Pt.E> Es", code);
@@ -119,7 +119,7 @@ public sealed class StropDataSourcePathTests : IDisposable
     {
         var ex = await Assert.ThrowsAnyAsync<Exception>(() => RunAsync("Data/Feature/X.cs", """
             namespace Pt;
-            [StropDataSource("G", "../nowhere/*.md")]
+            [DataSource("G", "../nowhere/*.md")]
             public sealed record G(string Title);
             """));
         Assert.Contains("../nowhere/*.md", ex.Message);
@@ -131,7 +131,7 @@ public sealed class StropDataSourcePathTests : IDisposable
     {
         var ex = await Assert.ThrowsAnyAsync<Exception>(() => RunAsync("Data/Feature/X.cs", """
             namespace Pt;
-            [StropDataSource("G", "./gone.json")]
+            [DataSource("G", "./gone.json")]
             public sealed record G(string Name);
             """));
         Assert.Contains("./gone.json", ex.Message);
@@ -142,7 +142,7 @@ public sealed class StropDataSourcePathTests : IDisposable
     public async Task Direct_NoSourceDirectory_FallsBackToProjectRoot()
     {
         await Write("x.json", """{"name":"root"}""");
-        var v = await new StropDataSourceLoader(typeof(Item), new StropDataSourceAttribute("T", "./x.json"))
+        var v = await new StropDataSourceLoader(typeof(Item), new DataSourceAttribute("T", "./x.json"))
             .LoadAsync(new StropLoadContext(_dir), Ct);
         Assert.Equal("root", ((Item)v!).Name);
     }
@@ -157,7 +157,7 @@ public sealed class StropDataSourcePathTests : IDisposable
                                                            namespace Pt;
                                                            public static class Outer
                                                            {
-                                                               [StropDataSource("Nested", "./x.json")]
+                                                               [DataSource("Nested", "./x.json")]
                                                                public sealed record Inner(string Name);
                                                            }
                                                            """);
@@ -170,7 +170,7 @@ public sealed class StropDataSourcePathTests : IDisposable
     {
         var root = Path.GetPathRoot(Path.GetFullPath(_dir))!;
         var pattern = Path.Combine(root, $"strop-no-match-{Guid.NewGuid():N}-*.md");
-        var loader = new StropDataSourceLoader(typeof(Doc), new StropDataSourceAttribute("Root", pattern));
+        var loader = new StropDataSourceLoader(typeof(Doc), new DataSourceAttribute("Root", pattern));
 
         var value = await loader.LoadAsync(new StropLoadContext(_dir), Ct);
 

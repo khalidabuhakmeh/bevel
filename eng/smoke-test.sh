@@ -44,7 +44,7 @@ mkdir -p Data/Site Pages
 cat > Data/Site/SiteInfo.cs <<'CS'
 namespace SmokeApp.Data.Site;
 
-[StropDataSource("Site", "./site.json")]
+[DataSource("Site", "./site.json")]
 public sealed record SiteInfo(string Title);
 CS
 echo '{ "title": "Smoke Test Site" }' > Data/Site/site.json

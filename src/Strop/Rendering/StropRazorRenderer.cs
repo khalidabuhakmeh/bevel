@@ -85,7 +85,7 @@ internal sealed class StropRazorRenderer
 
     private Type? ResolveLayoutType(Type componentType)
     {
-        if (componentType.GetCustomAttribute<StropNoLayoutAttribute>() is not null) return null;
+        if (componentType.GetCustomAttribute<NoLayoutAttribute>() is not null) return null;
 
         var layoutAttr = componentType.GetCustomAttribute<LayoutAttribute>();
         return layoutAttr?.LayoutType ?? _options.DefaultLayout;

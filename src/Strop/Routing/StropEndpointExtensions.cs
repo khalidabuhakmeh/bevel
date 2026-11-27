@@ -73,7 +73,7 @@ public static class StropEndpointExtensions
     ///     delegate's declared return type (<c>IEnumerable&lt;T&gt;</c>, <c>IAsyncEnumerable&lt;T&gt;</c>, or <c>Task</c>/
     ///     <c>ValueTask</c> of those);
     ///     the page receives it in its single <c>[Parameter]</c> assignable from <c>T</c> (disambiguate with
-    ///     <see cref="StropModelAttribute" />).
+    ///     <see cref="ModelAttribute" />).
     ///     Route tokens such as <c>{Slug}</c> bind to properties of <c>T</c>. Delegate parameters are resolved from the
     ///     request/export service
     ///     provider, plus <see cref="CancellationToken" />. Invalid mappings throw at the <c>MapStatic</c> call.

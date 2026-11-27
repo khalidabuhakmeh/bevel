@@ -5,13 +5,13 @@ More detail on the pieces the README only sketches.
 ## Declaring datasets
 
 ```csharp
-[StropDataSource("Site", "./site.yaml", Order = 1)]
+[DataSource("Site", "./site.yaml", LoadOrder = 1)]
 public sealed record SiteConfig(string Title, string Description);
 
-[StropDataSource("Authors", "./authors.json")]
+[DataSource("Authors", "./authors.json")]
 public sealed record Author(string Id, string Name);
 
-[StropDataSource("Navigation", "./navigation.xml", Element = "link")]
+[DataSource("Navigation", "./navigation.xml", Element = "link")]
 public sealed record NavItem(string Label = "", string Href = "/", string Location = "header");
 ```
 
@@ -39,7 +39,7 @@ Data/
 
 ## References
 
-`[StropReference("Dataset")]` resolves a member from another dataset. It works on Markdown, JSON and YAML datasets, and the target becomes a dependency automatically.
+`[Reference("Dataset")]` resolves a member from another dataset. It works on Markdown, JSON and YAML datasets, and the target becomes a dependency automatically.
 
 - `From`: the source key. Defaults to `{member}Id`, then `{member}`.
 - `Key`: the key in the target. Defaults to `Id`, matched as a string without regard to case. `1` matches `"1"`.
@@ -51,7 +51,7 @@ Lists (`Author[]`, `IReadOnlyList<Author>`) resolve from a list of keys. The sna
 
 See the [changelog](../CHANGELOG.md) for what changed from the first version of this feature: renamed attributes, the `<Dataset>Collection` type and `Posts.Tags` dataset names.
 
-A grouping attribute on a constructor parameter or property of a dataset's item type turns that property into a dataset of groups. A member declares its grouping attribute in one place: on the property, or on constructor parameters. A positional record declares it on the parameter. If a member has the attribute on both, or on several constructors with different options, the build fails with `STROP076`. The same attribute repeated identically on several constructors counts once. `[StropReference]` follows the same rule (`STROP078`).
+A grouping attribute on a constructor parameter or property of a dataset's item type turns that property into a dataset of groups. A member declares its grouping attribute in one place: on the property, or on constructor parameters. A positional record declares it on the parameter. If a member has the attribute on both, or on several constructors with different options, the build fails with `STROP076`. The same attribute repeated identically on several constructors counts once. `[Reference]` follows the same rule (`STROP078`).
 
 | Attribute | Property types | Value | Default `OrderBy` |
 | --- | --- | --- | --- |
@@ -96,7 +96,7 @@ public partial interface ISiteData
 
 `Group<TItem>` has `Text`, `Slug`, `Keys`, `Items` and `Count`. `Group<TItem, TValue>` adds a typed `Value`. The snapshot stores keys and values only. `Items` are linked to the instances in the parent list when the group is first used. Each group is read on first access.
 
-The graph names a group dataset `Posts.Tags`. A loader that needs it declares `[StropDependsOn("Posts.Tags")]` and reads `context.Get<IReadOnlyList<Group<BlogPost>>>("Posts.Tags")`.
+The graph names a group dataset `Posts.Tags`. A loader that needs it declares `[DependsOn("Posts.Tags")]` and reads `context.Get<IReadOnlyList<Group<BlogPost>>>("Posts.Tags")`.
 
 ### Slugs
 
@@ -131,7 +131,7 @@ Group names are properties of the parent collection. They must be unique within 
 
 ## The data graph
 
-Strop builds a graph of every dataset, with edges from `[StropDependsOn]` and `[StropReference]`. It validates the graph, then runs datasets in layers. `[StropOrder]` and `Order` only break ties inside a layer. The build prints the result:
+Strop builds a graph of every dataset, with edges from `[DependsOn]` and `[Reference]`. It validates the graph, then runs datasets in layers. `[LoadOrder]` and `Order` only break ties inside a layer. The build prints the result:
 
 ```
 data graph: [Authors, Site] -> [Posts] -> [Posts.Tags] -> [Metrics]

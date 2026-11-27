@@ -85,14 +85,14 @@ public sealed class StropDataSourceTests : IDisposable
 
         var result = await RunAsync("""
                                     namespace Ds;
-                                    [StropDataSource("People", "Content/people.json", Order = 1)]
+                                    [DataSource("People", "Content/people.json", LoadOrder = 1)]
                                     public sealed record Person(string Name);
-                                    [StropDataSource("Site", "Content/site.yaml")]
+                                    [DataSource("Site", "Content/site.yaml")]
                                     public sealed record SiteInfo(string Title);
-                                    [StropDataSource("Nav", "Content/nav.xml", Element = "link")]
+                                    [DataSource("Nav", "Content/nav.xml", Element = "link")]
                                     public sealed record Link(string Label, string Href = "/");
 
-                                    [StropDependsOn("People")]
+                                    [DependsOn("People")]
                                     public sealed class CountLoader : IStropDataLoader<int>
                                     {
                                         public string Name => "PeopleCount";
@@ -121,7 +121,7 @@ public sealed class StropDataSourceTests : IDisposable
     {
         var ex = await Assert.ThrowsAnyAsync<Exception>(() => RunAsync("""
                                                                        namespace Ds;
-                                                                       [StropDataSource("Ghost", "Content/nope.json")]
+                                                                       [DataSource("Ghost", "Content/nope.json")]
                                                                        public sealed record G(string A);
                                                                        """));
         Assert.Contains("Ghost", ex.Message);
@@ -135,15 +135,15 @@ public sealed class StropDataSourceTests : IDisposable
             TestContext.Current.CancellationToken);
         var ex = await Assert.ThrowsAnyAsync<Exception>(() => RunAsync("""
                                                                        namespace Ds;
-                                                                       [StropDataSource("Dup", "Content/a.json")] public sealed record A(string X);
-                                                                       [StropDataSource("Dup", "Content/a.json")] public sealed record B(string X);
+                                                                       [DataSource("Dup", "Content/a.json")] public sealed record A(string X);
+                                                                       [DataSource("Dup", "Content/a.json")] public sealed record B(string X);
                                                                        """));
         Assert.Contains("Dup", ex.Message);
     }
 
     private Task<object?> LoadDirectAsync<T>(string path, string? element = null)
     {
-        return new StropDataSourceLoader(typeof(T), new StropDataSourceAttribute("Test", path) { Element = element })
+        return new StropDataSourceLoader(typeof(T), new DataSourceAttribute("Test", path) { Element = element })
             .LoadAsync(new StropLoadContext(_dir), TestContext.Current.CancellationToken);
     }
 

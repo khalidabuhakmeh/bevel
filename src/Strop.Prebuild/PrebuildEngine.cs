@@ -525,7 +525,7 @@ public static class PrebuildEngine
         }
 
         foreach (var attr in Candidates())
-            if (attr.AttributeClass?.Name.StartsWith("GroupBy", StringComparison.Ordinal) == true
+            if (IsStropAttribute(attr.AttributeClass) && attr.AttributeClass!.Name.StartsWith("GroupBy", StringComparison.Ordinal)
                 && attr.ApplicationSyntaxReference?.GetSyntax().GetLocation() is { IsInSource: true } loc)
             {
                 var span = loc.GetLineSpan();
@@ -886,8 +886,17 @@ public static class PrebuildEngine
         return (span.Path, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1);
     }
 
-    /// <summary>Directory of the source file holding this [StropDataSource] attribute (null if not found).</summary>
-    private static string? DeclaringDirectory(CSharpCompilation compilation, Type type, StropDataSourceAttribute src)
+    /// <summary>Directory of the source file holding this [DataSource] attribute (null if not found).</summary>
+    /// <summary>
+    ///     True for attributes declared by Strop itself (namespace <c>Strop</c> in the Strop assembly). Strop's attribute
+    ///     names are short (<c>[DataSource]</c>, <c>[GroupBy]</c>), so matching by name alone could pick up a same-named
+    ///     attribute from another library, such as MSTest's <c>DataSourceAttribute</c>.
+    /// </summary>
+    private static bool IsStropAttribute(INamedTypeSymbol? attributeClass)
+        => attributeClass is { ContainingNamespace: { Name: "Strop", ContainingNamespace.IsGlobalNamespace: true } }
+           && attributeClass.ContainingAssembly?.Name == "Strop";
+
+    private static string? DeclaringDirectory(CSharpCompilation compilation, Type type, DataSourceAttribute src)
     {
         if (type.FullName is null) return null;
         // Reflection and Roslyn metadata names agree (nested types use '+'), so pass FullName through unchanged.
@@ -895,7 +904,7 @@ public static class PrebuildEngine
         if (symbol is null) return null;
         foreach (var attr in symbol.GetAttributes())
         {
-            if (attr.AttributeClass?.Name is not ("StropDataSourceAttribute" or "StropDataSource")
+            if (!IsStropAttribute(attr.AttributeClass) || attr.AttributeClass!.Name != "DataSourceAttribute"
                 || attr.ConstructorArguments.Length == 0
                 || !string.Equals(attr.ConstructorArguments[0].Value as string, src.Name, StringComparison.Ordinal))
                 continue;
@@ -916,7 +925,7 @@ public static class PrebuildEngine
         var list = new List<GraphNode>();
         foreach (var type in assembly.GetTypes())
         {
-            foreach (var src in type.GetCustomAttributes<StropDataSourceAttribute>(false))
+            foreach (var src in type.GetCustomAttributes<DataSourceAttribute>(false))
             {
                 var conflicts = new List<string>();
                 var refs = StropBinding.GetReferences(type, conflicts);
@@ -928,8 +937,8 @@ public static class PrebuildEngine
                     src.Name,
                     new StropDataSourceLoader(type, src)
                         { SourceDirectory = DeclaringDirectory(compilation, type, src) },
-                    src.Order,
-                    src.HasOrder,
+                    src.LoadOrder,
+                    src.HasLoadOrder,
                     [],
                     refs,
                     type,
@@ -945,11 +954,11 @@ public static class PrebuildEngine
             var instance = (IStropDataLoader)created.Value.Instance;
             scopes[instance] = new LoaderLease(created.Value.Scope, instance);
 
-            var dataSetAttr = type.GetCustomAttribute<StropDataSetAttribute>();
+            var dataSetAttr = type.GetCustomAttribute<DataSetAttribute>();
             var name = !string.IsNullOrWhiteSpace(dataSetAttr?.Name) ? dataSetAttr.Name! : instance.Name;
-            var orderAttr = type.GetCustomAttribute<StropOrderAttribute>();
-            var order = orderAttr?.Order ?? 0;
-            var deps = type.GetCustomAttributes<StropDependsOnAttribute>()
+            var orderAttr = type.GetCustomAttribute<LoadOrderAttribute>();
+            var order = orderAttr?.LoadOrder ?? 0;
+            var deps = type.GetCustomAttributes<DependsOnAttribute>()
                 .SelectMany(static a => a.DatasetNames)
                 .Where(static n => !string.IsNullOrWhiteSpace(n))
                 .Distinct(StringComparer.OrdinalIgnoreCase)

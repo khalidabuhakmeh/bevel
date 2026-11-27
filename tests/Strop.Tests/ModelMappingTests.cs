@@ -25,7 +25,7 @@ public sealed class TwoModelParamsPage : ComponentBase
 public sealed class MarkedModelPage : ComponentBase
 {
     [Parameter] public TestBlogArticle First { get; set; } = default!;
-    [Parameter] [StropModel] public TestBlogArticle Second { get; set; } = default!;
+    [Parameter] [Model] public TestBlogArticle Second { get; set; } = default!;
 }
 
 public sealed class ModelMappingTests : IDisposable
@@ -212,7 +212,7 @@ public sealed class ModelMappingTests : IDisposable
     {
         await using var app = Build();
         var ex = MapError(() => app.MapStatic<MarkedModelPage>("/x/{Slug}", () => new[] { new OrphanItem("a") }));
-        Assert.Contains("[StropModel] parameter MarkedModelPage.Second", ex.Message);
+        Assert.Contains("[Model] parameter MarkedModelPage.Second", ex.Message);
         Assert.Contains("OrphanItem", ex.Message);
     }
 
@@ -231,7 +231,7 @@ public sealed class ModelMappingTests : IDisposable
     {
         await using var app = Build();
         var ex = MapError(() => app.MapStatic<TwoModelParamsPage>("/posts/{Slug}", (TestArticleStore s) => s.Articles));
-        Assert.Contains("[StropModel]", ex.Message);
+        Assert.Contains("[Model]", ex.Message);
         Assert.Contains("First, Second", ex.Message);
 
         app.MapStatic<MarkedModelPage>("/marked/{Slug}", (TestArticleStore s) => s.Articles);

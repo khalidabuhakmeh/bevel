@@ -1,6 +1,6 @@
 namespace Strop.SampleBlog.Data;
 
-[StropDataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
+[DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
 public sealed record BlogPost(
     string Slug,
     string Title,
@@ -10,7 +10,7 @@ public sealed record BlogPost(
     [GroupBy("Tags")] string[] Tags,
     [GroupBy("Categories")] string Category,
     bool Featured,
-    [StropReference("Authors")] Author Author,
+    [Reference("Authors")] Author Author,
     string Html,
     string Excerpt,
     int WordCount,

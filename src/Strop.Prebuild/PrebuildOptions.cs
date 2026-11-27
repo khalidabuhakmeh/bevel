@@ -75,13 +75,13 @@ public sealed record LoadedDataSet(
     Type DataType,
     object? Value)
 {
-    /// <summary>[StropReference] members of this dataset's items (stored as keys in the snapshot).</summary>
+    /// <summary>[Reference] members of this dataset's items (stored as keys in the snapshot).</summary>
     internal IReadOnlyList<RefBinding> Bindings { get; init; } = [];
 
     /// <summary>Set for datasets built from a [Group] member; the generated site data exposes the generated group type.</summary>
     internal GroupInfo? Group { get; init; }
 
-    /// <summary>Type declaring the dataset (the [StropDataSource] record or the loader); used to locate diagnostics.</summary>
+    /// <summary>Type declaring the dataset (the [DataSource] record or the loader); used to locate diagnostics.</summary>
     internal Type? DeclaringType { get; init; }
 
     /// <summary>Source location of <see cref="DeclaringType" />, when known.</summary>

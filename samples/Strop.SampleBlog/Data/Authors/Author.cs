@@ -1,6 +1,6 @@
 namespace Strop.SampleBlog.Data;
 
-[StropDataSource("Authors", "./authors.json", Order = 2)]
+[DataSource("Authors", "./authors.json", LoadOrder = 2)]
 public sealed record Author(
     string Id,
     string Name,

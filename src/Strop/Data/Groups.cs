@@ -10,7 +10,7 @@ namespace Strop;
 /// <summary>
 ///     Base of the attributes that turn a property of a dataset item into its own dataset of groups (tags, categories,
 ///     months, flags...). Put exactly one of them on a constructor parameter or property of the item type of a
-///     <see cref="StropDataSourceAttribute" /> dataset (or of a loader whose element type is known):
+///     <see cref="DataSourceAttribute" /> dataset (or of a loader whose element type is known):
 ///     <list type="bullet">
 ///         <item>
 ///             <description><see cref="GroupByAttribute" />: text (<c>string</c>, <c>string[]</c>, ...).</description>
