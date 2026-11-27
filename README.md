@@ -315,7 +315,7 @@ Build-time problems are reported as `file(line,col): error STROP0xx`. The full t
 
 ## The sample
 
-`samples/Strop.SampleBlog` is a small blog. It uses YAML for site settings, JSON for authors, XML for navigation, Markdown posts, C# loaders for tags and metrics, an RSS feed, a sitemap, a search index and a live `/api/search` endpoint.
+`samples/Strop.SampleBlog` is a small blog. It uses YAML for site settings, JSON for authors, XML for navigation, Markdown posts, C# loaders for tags and metrics, an RSS feed, a sitemap, a search index and a live `/api/search` endpoint. Its third-party icons and fonts are credited in `THIRD-PARTY-NOTICES.md`.
 
 ```sh
 dotnet run --project samples/Strop.SampleBlog                        # live

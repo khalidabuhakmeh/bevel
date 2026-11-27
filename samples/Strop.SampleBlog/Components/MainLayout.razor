@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="description" content="@Data.Site.Description"/>
   <meta name="color-scheme" content="light dark"/>
-  <link rel="preload" href="/fonts/material-symbols-rounded.woff2?v=5" as="font" type="font/woff2" crossorigin/>
+  <link rel="preload" href="/fonts/material-symbols-rounded.woff2?v=7" as="font" type="font/woff2" crossorigin/>
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg"/>
   <link rel="alternate" type="application/rss+xml" title="@Data.Site.Title" href="/rss.xml"/>
   <link rel="stylesheet" href="/css/site.css"/>
@@ -50,6 +50,10 @@
       <a href="@(Links.To<AboutPage>())">See how it works</a>.
     </p>
     <p>@Data.Site.Copyright</p>
+    <p class="credit">
+      <a href="https://thenounproject.com/icon/cow-5821787/" rel="noopener">Cow icon</a> by arte ador from Noun Project
+      (<a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>)
+    </p>
     <nav aria-label="Footer">
       @foreach (var link in Data.Navigation.Where(n => n.Location == "footer"))
       {

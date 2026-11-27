@@ -2,7 +2,7 @@
  * Icons: Material Symbols Rounded (Google), Apache License 2.0. https://github.com/google/material-design-icons
  * Vendored subset (no runtime third-party request). Regenerate after adding an icon: fetch the CSS below with a
  * modern browser User-Agent, download the woff2 it points at into wwwroot/fonts/material-symbols-rounded.woff2.
- * https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&icon_names=arrow_back,calendar_month,edit_note,folder,inventory_2,layers,person,rocket_launch,rss_feed,schedule,search,sell,toc
+ * https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&icon_names=arrow_back,auto_awesome,calendar_month,edit_note,folder,inventory_2,layers,person,rocket_launch,rss_feed,schedule,search,sell,toc
  * Settings: Rounded, size 24 (opsz 20-48 so scaled icons keep matching optical size), weight 400, FILL 0, GRAD 0.
  */
 @font-face {
@@ -10,7 +10,7 @@
   font-style: normal;
   font-weight: 100 700;
   font-display: block;
-  src: url("/fonts/material-symbols-rounded.woff2?v=5") format("woff2");
+  src: url("/fonts/material-symbols-rounded.woff2?v=7") format("woff2");
 }
 .material-symbols-rounded {
   font-family: "Material Symbols Rounded";
@@ -142,34 +142,29 @@ main.wrap { padding-top: 1.5rem; padding-bottom: 4rem; }
 .with-icon .material-symbols-rounded, .byline .material-symbols-rounded, .crumb .material-symbols-rounded, .toc h2 .material-symbols-rounded, .steps h3 .material-symbols-rounded, .topics h2 .material-symbols-rounded, .people h3 .material-symbols-rounded, .masthead nav .material-symbols-rounded, .button .material-symbols-rounded { font-size: 20px; font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20; vertical-align: -0.28em; margin-right: 0.3em; }
 .with-icon .material-symbols-rounded { margin-right: 0; }
 .brand-mark { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; background: var(--saddle); border-radius: 12px; rotate: -5deg; box-shadow: var(--shadow); outline: 1.5px dashed rgb(46 29 18 / 0.55); outline-offset: -3.5px; }
-.brand-mark .mascot { width: 2.1rem; height: 2.1rem; }
-/* Mascot: a paper-craft cow (colors fixed: the sticker looks the same in both schemes). The only authored SVG;
-   full figure on the home hero and the 404, head-only in the masthead brand mark. */
-.mascot { display: block; overflow: visible; }
-.m-cow { fill: #fff4e0; stroke: #2e1d12; stroke-width: 4; }
-.m-ear { stroke-linejoin: round; }
-.m-inner { fill: #e9a98f; }
-.m-horn { fill: #e8c58a; stroke: #2e1d12; stroke-width: 3; }
-.m-spot { fill: #8a5a3b; }
-.m-muzzle { fill: #e9a98f; }
-.m-nostril, .m-ink { fill: #2e1d12; }
-.m-cheek { fill: #c8693f; opacity: 0.4; }
-.m-line { fill: none; stroke: #2e1d12; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.m-spark { fill: #c8924f; }
-.m-drop { fill: #8fc3e8; stroke: #2e1d12; stroke-width: 2; }
+.brand-mark .mascot-frame { width: 2.1rem; }
+/* Mascot: the Noun Project cow (arte ador, CC BY 3.0), a monochrome line icon drawn with currentColor.
+   Home hero and 404 show it in a stitched saddle-tan tile; the masthead brand mark is the same icon, compact. */
+.mascot-frame { position: relative; display: block; color: #2e1d12; }
+.mascot { display: block; width: 100%; height: auto; fill: currentColor; }
+.mascot-frame:not(.mascot-frame--compact) { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: var(--saddle); border-radius: 36%; box-shadow: var(--shadow); outline: 1.5px dashed rgb(46 29 18 / 0.55); outline-offset: -8px; }
+.mascot-frame:not(.mascot-frame--compact) .mascot { width: 74%; }
+.mascot-spark { position: absolute; top: -0.5rem; right: -0.4rem; font-size: 28px; font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 28; color: var(--cognac); vertical-align: 0; }
+.mascot-frame--oops { rotate: 7deg; }
 @media (prefers-reduced-motion: no-preference) {
   .mascot-body { transform-box: fill-box; transform-origin: center; }
+  .lost .mascot-frame { animation: wobble 2.4s ease-in-out 0.4s 2; }
   .brand:hover .brand-mark { animation: wiggle 0.6s ease-in-out; }
-  .hero-art .mascot { animation: pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
-  .hero-art .mascot:hover .mascot-body, .lost .mascot-body { animation: wiggle 0.6s ease-in-out; }
+  .hero-art .mascot-frame { animation: pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+  .hero-art .mascot-frame:hover .mascot-body { animation: wiggle 0.6s ease-in-out; }
 }
+@keyframes wobble { 0%, 100% { rotate: 7deg; } 20% { rotate: -5deg; } 40% { rotate: 11deg; } 60% { rotate: -2deg; } 80% { rotate: 9deg; } }
 @keyframes wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -9deg; } 75% { rotate: 9deg; } }
 @keyframes pop { from { transform: scale(0.6) translateY(1rem); } to { transform: none; } }
 
 /* Hero */
 .hero { display: grid; grid-template-columns: 1fr 11rem; gap: 1.5rem; align-items: center; padding: 1.5rem 0 2rem; }
 .hero h1 { font-size: clamp(2.1rem, 6.4vw, 3.4rem); letter-spacing: -0.025em; }
-.hero-art .mascot { width: 100%; height: auto; }
 .squiggle { width: 6rem; height: 0.4rem; margin: 0.8rem 0 1rem; border-radius: 999px; background: var(--cognac); }
 .lead { font-size: 1.2rem; color: var(--muted); margin: 0; max-width: 34rem; }
 .squiggle + .lead { margin-top: 0; }
@@ -300,7 +295,8 @@ main.wrap { padding-top: 1.5rem; padding-bottom: 4rem; }
 
 /* 404 */
 .lost { text-align: center; padding: 2rem 0; }
-.lost-art .mascot { width: 9rem; height: 9rem; margin: 0 auto 1rem; }
+.lost-art .mascot-frame { width: 9rem; margin: 0 auto 1.5rem; }
+.lost .page-title { justify-content: center; }
 .lost .squiggle, .squiggle--center { margin: 0.8rem auto 1rem; }
 .lost .lead { margin: 0 auto 1.5rem; }
 .button { display: inline-block; font-family: var(--display); font-weight: 800; text-decoration: none; background: var(--saddle); color: #2e1d12; padding: 0.65rem 1.4rem; border-radius: 999px; box-shadow: var(--shadow); }
@@ -312,6 +308,8 @@ main.wrap { padding-top: 1.5rem; padding-bottom: 4rem; }
 .colophon p { margin: 0 0 0.75rem; max-width: 36rem; }
 .colophon nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
 .colophon a { color: var(--ink); text-decoration-color: var(--link); }
+.colophon .credit { font-size: 0.8rem; color: var(--muted); }
+.colophon .credit a { color: inherit; }
 .colophon code { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 
 @media (max-width: 36rem) {
@@ -319,7 +317,7 @@ main.wrap { padding-top: 1.5rem; padding-bottom: 4rem; }
   .hero { grid-template-columns: 1fr 5.5rem; gap: 1rem; }
   .brand-name { font-size: 1.1rem; }
   .brand-mark { width: 2.4rem; height: 2.4rem; }
-  .brand-mark .mascot { width: 1.8rem; height: 1.8rem; }
+  .brand-mark .mascot-frame { width: 1.8rem; }
   .slip { padding: 1.1rem 1.1rem 1rem; }
   .post-head { padding: 1.25rem 1.1rem; }
   .steps li { padding-left: 3.6rem; }
