@@ -1,0 +1,34 @@
+@* Strop, the mascot: a little razor strop. The one authored SVG on the site (everything else is Material Symbols). Decorative. *@
+<svg class="mascot @(Oops ? "mascot--oops" : "")" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <g class="mascot-body" transform="rotate(-8 60 60)">
+        <rect x="12" y="30" width="96" height="60" rx="14" class="m-blade" />
+        <rect x="22" y="37" width="76" height="6" rx="3" class="m-shine" />
+        <rect x="19" y="56" width="12" height="8" rx="4" class="m-slot" />
+        <rect x="89" y="56" width="12" height="8" rx="4" class="m-slot" />
+        <circle cx="47" cy="58" r="4.5" class="m-ink" />
+        <circle cx="73" cy="58" r="4.5" class="m-ink" />
+        <circle cx="38" cy="71" r="5" class="m-cheek" />
+        <circle cx="82" cy="71" r="5" class="m-cheek" />
+        @if (Oops)
+        {
+            <path d="M49 74q4-4 8 0t8 0t6 0" class="m-line" />
+        }
+        else
+        {
+            <path d="M50 71q10 10 20 0" class="m-line" />
+        }
+    </g>
+    @if (Oops)
+    {
+        <path d="M98 14q6 8 0 13q-6-5 0-13z" class="m-drop" />
+    }
+    else
+    {
+        <path d="M100 8l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" class="m-spark" />
+        <path d="M16 96l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" class="m-spark m-spark--small" />
+    }
+</svg>
+
+@code {
+    [Parameter] public bool Oops { get; set; }
+}

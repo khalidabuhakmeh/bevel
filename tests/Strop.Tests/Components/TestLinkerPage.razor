@@ -1,0 +1,3 @@
+@layout TestLayout
+@inject ISiteLinks Links
+<a id="link" href="@(Links.To<TestPostPage>(new { Slug = "second" }))">second</a>

@@ -1,0 +1,10 @@
+@layout TestLayout
+<SectionContent SectionName="head">
+    <title>@Heading</title>
+</SectionContent>
+<h1>@Heading</h1>
+<p>Welcome home</p>
+
+@code {
+    [Parameter] public string Heading { get; set; } = "Home";
+}

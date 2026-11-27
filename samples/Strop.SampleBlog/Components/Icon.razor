@@ -1,0 +1,7 @@
+@* Material Symbols Rounded glyph (ligature name). Decorative: hidden from assistive tech. *@
+<span class="material-symbols-rounded @Class" aria-hidden="true">@Name</span>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public string? Class { get; set; }
+}

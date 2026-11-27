@@ -1,0 +1,52 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Post.Title — @Data.Site.Title</title>
+    <meta name="description" content="@Post.Summary" />
+</SectionContent>
+
+<article>
+    <p class="crumb"><a href="/"><Icon Name="arrow_back" />All posts</a></p>
+    <header class="post-head">
+        <p class="meta">
+            <time datetime="@Post.Date.ToString("yyyy-MM-dd")">@Post.Date.ToString("MMMM d, yyyy")</time>
+            <span class="with-icon"><Icon Name="schedule" />@Post.ReadingMinutes min read</span> · @Post.WordCount words
+        </p>
+        <h1 class="page-title">@Post.Title</h1>
+        <p class="lead">@Post.Summary</p>
+        <p class="byline"><Icon Name="person" />By <strong>@Post.Author.Name</strong>, @Post.Author.Role</p>
+    </header>
+
+    @if (Post.Headings.Count > 0)
+    {
+        <nav class="toc" aria-label="On this page">
+            <h2><Icon Name="toc" />On this page</h2>
+            <ol>
+                @foreach (var h in Post.Headings.Where(x => x.Level <= 3))
+                {
+                    <li class="toc-level-@h.Level"><a href="#@h.Id">@h.Text</a></li>
+                }
+            </ol>
+        </nav>
+    }
+
+    <div class="prose">
+        @((MarkupString)Post.Html)
+    </div>
+
+    <footer class="article-end">
+        <span class="with-icon"><Icon Name="sell" />Filed under</span>
+        <ul class="chips">
+            @foreach (var tag in Post.Tags)
+            {
+                <li><a href="@(Links.To<TagPage>(new { Slug = StropSlug.Slugify(tag) }))">#@tag</a></li>
+            }
+        </ul>
+    </footer>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public BlogPost Post { get; set; } = default!;
+}

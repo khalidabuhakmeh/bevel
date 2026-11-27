@@ -1,0 +1,60 @@
+<Project>
+  <PropertyGroup>
+    <!-- Packaged layout: <pkg>/buildTransitive/Strop.targets and <pkg>/tools/net10.0/any/Strop.Prebuild.dll. -->
+    <StropPrebuildAssembly Condition="'$(StropPrebuildAssembly)' == '' and Exists('$(MSBuildThisFileDirectory)..\tools\net10.0\any\Strop.Prebuild.dll')">$(MSBuildThisFileDirectory)..\tools\net10.0\any\Strop.Prebuild.dll</StropPrebuildAssembly>
+    <!-- In-repo development (targets imported from src/Strop/buildTransitive): use the locally built tool. -->
+    <StropPrebuildAssembly Condition="'$(StropPrebuildAssembly)' == ''">$(MSBuildThisFileDirectory)..\..\Strop.Prebuild\bin\$(Configuration)\net10.0\Strop.Prebuild.dll</StropPrebuildAssembly>
+  </PropertyGroup>
+
+  <Target Name="StropPrebuild"
+          BeforeTargets="CoreCompile"
+          AfterTargets="ResolveAssemblyReferences"
+          Condition="'$(StropPrebuildEnabled)' == 'true' and ('@(StropDataFiles)' != '' or Exists('$(MSBuildProjectDirectory)\strop.json'))">
+
+    <PropertyGroup>
+      <_StropIntermediateDir>$(IntermediateOutputPath)Strop\</_StropIntermediateDir>
+      <_StropGeneratedFile>$(_StropIntermediateDir)StropData.g.cs</_StropGeneratedFile>
+      <_StropSourcesRsp>$(_StropIntermediateDir)strop-sources.rsp</_StropSourcesRsp>
+      <_StropRefsRsp>$(_StropIntermediateDir)strop-refs.rsp</_StropRefsRsp>
+      <_StropAssetsRsp>$(_StropIntermediateDir)strop-runtime-assets.rsp</_StropAssetsRsp>
+    </PropertyGroup>
+
+    <MakeDir Directories="$(_StropIntermediateDir)" />
+
+    <WriteLinesToFile File="$(_StropSourcesRsp)"
+                      Lines="@(StropDataFiles->'%(FullPath)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <WriteLinesToFile File="$(_StropRefsRsp)"
+                      Lines="@(ReferencePathWithRefAssemblies->'%(FullPath)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <WriteLinesToFile File="$(_StropAssetsRsp)"
+                      Lines="@(ReferenceCopyLocalPaths->'%(FullPath)');@(NativeCopyLocalItems->'%(FullPath)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <Exec Command="dotnet &quot;$(StropPrebuildAssembly)&quot; --project-dir &quot;$(MSBuildProjectDirectory)&quot; --output-dir &quot;$(_StropIntermediateDir)&quot; --namespace &quot;$(RootNamespace)&quot; --interface-name &quot;$(StropDataInterfaceName)&quot; --class-name &quot;$(StropDataClassName)&quot; --sources-file &quot;$(_StropSourcesRsp)&quot; --references-file &quot;$(_StropRefsRsp)&quot; --runtime-assets-file &quot;$(_StropAssetsRsp)&quot; --environment &quot;$(StropEnvironment)&quot; --user-secrets-id &quot;$(UserSecretsId)&quot;" />
+
+    <ItemGroup Condition="Exists('$(_StropGeneratedFile)')">
+      <Compile Remove="$(_StropGeneratedFile)" />
+      <Compile Include="$(_StropGeneratedFile)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="StropExportStaticSite"
+          AfterTargets="Publish"
+          Condition="'$(StropExportOnPublish)' == 'true'">
+    <!-- Evaluated at execution time, after the SDK has assigned PublishDir (honors -o and user overrides). -->
+    <PropertyGroup>
+      <_StropExportDir Condition="'$(StropOutputPath)' != ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(StropOutputPath)'))</_StropExportDir>
+      <_StropExportDir Condition="'$(StropOutputPath)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)', 'wwwroot'))</_StropExportDir>
+    </PropertyGroup>
+
+    <!-- Runs the built app (same bits as the publish output) in export mode, writing pages + copied assets into the publish wwwroot. -->
+    <Exec Command="dotnet &quot;$(TargetPath)&quot; --strop-build &quot;$(_StropExportDir)&quot;"
+          WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+</Project>

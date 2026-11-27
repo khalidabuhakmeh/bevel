@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <PackageId>Strop</PackageId>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Markdig" Version="1.2.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Strop.Prebuild" />
+    <InternalsVisibleTo Include="Strop.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="buildTransitive\**" Pack="true" PackagePath="buildTransitive\" />
+    <None Include="$(MSBuildThisFileDirectory)..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <!--
+    Ship the prebuild tool inside the package (tools/net10.0/any). Strop.Prebuild is published by a nested MSBuild call
+    (no ProjectReference, so it never becomes a NuGet dependency and there is no project cycle). StropInnerPublish
+    marks the nested Strop build so this target does not recurse.
+  -->
+  <Target Name="_StropPublishPrebuildTool"
+          BeforeTargets="_GetPackageFiles"
+          Condition="'$(StropInnerPublish)' != 'true'">
+    <PropertyGroup>
+      <_StropToolPublishDir>$(MSBuildProjectDirectory)\obj\prebuild-tool\$(Configuration)\</_StropToolPublishDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_StropToolPublishDir)" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\Strop.Prebuild\Strop.Prebuild.csproj"
+             Targets="Restore;Publish"
+             Properties="Configuration=$(Configuration);StropInnerPublish=true;PublishDir=$(_StropToolPublishDir);SatelliteResourceLanguages=en;UseAppHost=false;ContinuousIntegrationBuild=$(ContinuousIntegrationBuild)" />
+    <ItemGroup>
+      <_StropToolFile Include="$(_StropToolPublishDir)**\*" Exclude="$(_StropToolPublishDir)**\*.pdb;$(_StropToolPublishDir)**\*.xml" />
+      <None Include="@(_StropToolFile)" Pack="true" PackagePath="tools\net10.0\any\%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+</Project>

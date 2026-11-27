@@ -1,0 +1,14 @@
+@layout MainLayout
+@inject ISiteData Data
+
+<SectionContent SectionName="head">
+    <title>Page not found — @Data.Site.Title</title>
+</SectionContent>
+
+<section class="lost">
+    <div class="lost-art"><Mascot Oops="true" /></div>
+    <h1 class="page-title">Oops, nothing here.</h1>
+    <div class="squiggle" aria-hidden="true"></div>
+    <p class="lead">Nothing was rendered at this address. Pages exist only for routes mapped in <code>Program.cs</code>.</p>
+    <p><a class="button" href="/"><Icon Name="arrow_back" />Back to the journal</a></p>
+</section>

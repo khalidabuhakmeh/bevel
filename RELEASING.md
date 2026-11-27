@@ -1,0 +1,40 @@
+# Releasing Strop
+
+## Versioning
+
+Versions come from git tags via [MinVer](https://github.com/adamralph/minver); there is no version in any project file.
+
+- Tag format: `v<major>.<minor>.<patch>[-prerelease]`, e.g. `v0.1.0`, `v0.2.0-beta.1`.
+- Untagged commits get a pre-release version such as `0.1.0-alpha.0.N` (N = commits since the last tag/start).
+- CI checks out with `fetch-depth: 0` so MinVer can see tags. Locally you need a real clone (or `git init`). Outside a git repo the version falls back to `1.0.0`.
+
+## Local pack
+
+```sh
+dotnet pack src/Strop -c Release -o artifacts   # Strop.<version>.nupkg + .snupkg
+./eng/smoke-test.sh                             # installs the package into a fresh `dotnet new web` app
+```
+
+The single `Strop` package contains the library (`lib/net10.0`), the MSBuild integration (`buildTransitive/`) and the
+prebuild tool with its dependencies (`tools/net10.0/any/`). `Strop.Prebuild` is not a NuGet dependency.
+
+## Publishing (one-time setup)
+
+1. Create the package on nuget.org (first push claims the ID `Strop`).
+2. Authenticate the release workflow, either:
+   - **Recommended: [NuGet trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing)** (GitHub OIDC, no long-lived secret). Configure a trusted publisher for this repo and `release.yml`, then swap the push step for the `NuGet/login` action.
+   - **API key:** create a key scoped to `Strop` at <https://www.nuget.org/account/apikeys> and add it as the repository secret `NUGET_API_KEY`.
+3. Until a secret exists, the release workflow builds, tests and creates the GitHub Release but skips the NuGet push (with a notice).
+
+## Cutting a release
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+`release.yml` builds, tests, packs, runs the smoke test, pushes to NuGet (`--skip-duplicate`) and attaches the `.nupkg`/`.snupkg` to a GitHub Release (marked pre-release when the tag has a suffix).
+
+## SDK pin
+
+`global.json` pins SDK `10.0.100` with `rollForward: latestFeature`: builds use the newest installed 10.0.x SDK and never jump to a newer major, matching CI (`10.0.x`). The library targets `net10.0`.

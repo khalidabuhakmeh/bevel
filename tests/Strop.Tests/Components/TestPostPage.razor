@@ -1,0 +1,13 @@
+@layout TestLayout
+<SectionContent SectionName="head">
+    <title>@Post.Title</title>
+</SectionContent>
+<article data-slug="@Slug">
+    <h1>@Post.Title</h1>
+    <p>@Post.Body</p>
+</article>
+
+@code {
+    [Parameter] public TestBlogArticle Post { get; set; } = default!;
+    [Parameter] public string Slug { get; set; } = string.Empty;
+}

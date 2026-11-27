@@ -1,0 +1,20 @@
+@inject ISiteLinks Links
+<article class="slip-body">
+    <p class="meta">
+        <time datetime="@Post.Date.ToString("yyyy-MM-dd")">@Post.Date.ToString("MMM d, yyyy")</time>
+        <span class="with-icon"><Icon Name="schedule" />@Post.ReadingMinutes min read</span>
+        <span class="with-icon"><Icon Name="person" />@Post.Author.Name</span>
+    </p>
+    <h2><a class="stretched" href="@Links.To(Post)">@Post.Title</a></h2>
+    <p class="summary">@Post.Summary</p>
+    <ul class="chips" aria-label="Tags">
+        @foreach (var tag in Post.Tags)
+        {
+            <li><a href="@(Links.To<TagPage>(new { Slug = StropSlug.Slugify(tag) }))">#@tag</a></li>
+        }
+    </ul>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public BlogPost Post { get; set; } = default!;
+}

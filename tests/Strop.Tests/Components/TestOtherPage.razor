@@ -1,0 +1,6 @@
+@layout TestLayout
+<article data-other="@Article.Slug">@Article.Title</article>
+
+@code {
+    [Parameter] public TestBlogArticle Article { get; set; } = default!;
+}
