@@ -4,9 +4,10 @@ namespace Strop.SampleBlog.Data;
 public sealed record BlogPost(
     string Slug,
     string Title,
-    DateOnly Date,
+    [GroupByDate("Archive", GroupPeriod.Month)] DateOnly Date,
     string Summary,
-    string[] Tags,
+    [GroupBy("Tags")] string[] Tags,
+    [GroupBy("Categories")] string Category,
     bool Featured,
     [StropReference("Authors")] Author Author,
     string Html,

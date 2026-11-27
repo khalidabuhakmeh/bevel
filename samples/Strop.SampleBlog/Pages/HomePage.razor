@@ -32,9 +32,29 @@
 <section class="topics" aria-labelledby="topics-heading">
     <h2 id="topics-heading"><Icon Name="sell" />Browse by topic</h2>
     <ul class="chips chips--big">
-        @foreach (var tag in Data.Tags)
+        @foreach (var tag in Data.Posts.Tags)
         {
-            <li><a href="@Links.To(tag)">#@tag.Name <span class="n">@tag.PostCount</span></a></li>
+            <li><a href="@Links.To(tag)">#@tag.Text <span class="n">@tag.Count</span></a></li>
+        }
+    </ul>
+</section>
+
+<section class="topics" aria-labelledby="categories-heading">
+    <h2 id="categories-heading"><Icon Name="folder" />Browse by category</h2>
+    <ul class="chips chips--big">
+        @foreach (var category in Data.Posts.Categories)
+        {
+            <li><a href="@Links.To(category)">@category.Text <span class="n">@category.Count</span></a></li>
+        }
+    </ul>
+</section>
+
+<section class="topics" aria-labelledby="archive-heading">
+    <h2 id="archive-heading"><Icon Name="calendar_month" />Archive</h2>
+    <ul class="chips chips--big">
+        @foreach (var month in Data.Posts.Archive)
+        {
+            <li><a href="@Links.To(month)">@month.Text <span class="n">@month.Count</span></a></li>
         }
     </ul>
 </section>

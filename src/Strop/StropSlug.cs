@@ -8,7 +8,11 @@ namespace Strop;
 /// </summary>
 public static class StropSlug
 {
-    /// <summary>Converts text to a lowercase, URL-safe slug.</summary>
+    /// <summary>
+    /// Converts text to a lowercase, URL-safe slug. Letters and digits are kept (accents are removed); every other run of
+    /// characters becomes one dash. The symbols <c>#</c>, <c>+</c> and <c>&amp;</c> are spelled out as the words
+    /// <c>sharp</c>, <c>plus</c> and <c>and</c>, so <c>C#</c> becomes <c>c-sharp</c> and <c>C++</c> becomes <c>c-plus-plus</c>.
+    /// </summary>
     public static string Slugify(string input)
     {
         if (string.IsNullOrWhiteSpace(input))
@@ -16,7 +20,7 @@ public static class StropSlug
             return "item";
         }
 
-        var normalized = input.Normalize(NormalizationForm.FormD);
+        var normalized = input.Replace("#", " sharp ").Replace("+", " plus ").Replace("&", " and ").Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder(normalized.Length);
         var prevDash = false;
 

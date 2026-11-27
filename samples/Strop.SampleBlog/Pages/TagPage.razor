@@ -2,21 +2,21 @@
 @inject ISiteData Data
 
 <SectionContent SectionName="head">
-    <title>#@Tag.Name — @Data.Site.Title</title>
+    <title>#@Tag.Text — @Data.Site.Title</title>
 </SectionContent>
 
 <p class="crumb"><a href="/"><Icon Name="arrow_back" />All posts</a></p>
-<h1 class="page-title">#@Tag.Name</h1>
+<h1 class="page-title">#@Tag.Text</h1>
 <div class="squiggle" aria-hidden="true"></div>
-<p class="lead">@Tag.PostCount @(Tag.PostCount == 1 ? "post" : "posts") with this tag.</p>
+<p class="lead">@Tag.Count @(Tag.Count == 1 ? "post" : "posts") with this tag.</p>
 
 <ol class="slips">
-    @foreach (var post in Data.Posts.Where(p => Tag.PostSlugs.Contains(p.Slug, StringComparer.OrdinalIgnoreCase)))
+    @foreach (var post in Tag.Items)
     {
         <li class="slip"><PostCard Post="post" /></li>
     }
 </ol>
 
 @code {
-    [Parameter, EditorRequired] public TagInfo Tag { get; set; } = default!;
+    [Parameter, EditorRequired] public BlogPostGroups.Tag Tag { get; set; } = default!;
 }

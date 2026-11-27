@@ -77,7 +77,16 @@ public static class PrebuildEngine
         var nameErrors = PrebuildCodeGenerator.CheckTypeNames(datasets, options.RootNamespace, options.InterfaceName, options.ClassName).ToList();
         if (nameErrors.Count == 0)
         {
-            nameErrors.AddRange(PrebuildCodeGenerator.CheckPropertyNames(datasets, options.InterfaceName, options.ClassName));
+            nameErrors.AddRange(PrebuildCodeGenerator.CheckPropertyNames(datasets.Where(static d => d.Group is null).ToList(), options.InterfaceName, options.ClassName));
+        }
+        foreach (var g in datasets.Where(static d => d.Group is not null))
+        {
+            var parent = datasets.FirstOrDefault(d => d.Group is null && string.Equals(d.PropertyName, g.Group!.ParentDataset, StringComparison.OrdinalIgnoreCase));
+            if (parent is null || !typeof(IReadOnlyList<>).MakeGenericType(g.Group!.ItemType).IsAssignableFrom(parent.DataType))
+            {
+                var msg = $"Group '{g.PropertyName}': parent dataset '{g.Group!.ParentDataset}' must be a list ({PrebuildCodeGenerator.FormatCSharpType(typeof(IReadOnlyList<>).MakeGenericType(g.Group.ItemType)).Replace("global::", "")} or a type implementing it), not '{(parent is null ? "?" : PrebuildCodeGenerator.FormatCSharpType(parent.DataType).Replace("global::", ""))}'.";
+                nameErrors.Add(g.Location is { } l ? new StropDiagnostic("STROP062", true, msg, l.File, l.Line, l.Col) : new StropDiagnostic("STROP062", true, msg));
+            }
         }
         if (nameErrors.Count > 0)
         {
@@ -124,7 +133,10 @@ public static class PrebuildEngine
         var errors = new List<StropDiagnostic>();
         foreach (var ds in datasets)
         {
-            var problem = PrebuildCodeGenerator.CheckReferenceShape(ds) ?? PrebuildSerialization.RoundTrip(ds, options);
+            var target = ds.Group is null
+                ? ds
+                : new LoadedDataSet(ds.PropertyName, PrebuildCodeGenerator.GroupSnapshotListType(ds), PrebuildCodeGenerator.ToGroupSnapshot(ds));
+            var problem = PrebuildCodeGenerator.CheckReferenceShape(ds) ?? PrebuildSerialization.RoundTrip(target, options);
             if (problem is not { } p)
             {
                 continue;
@@ -332,13 +344,18 @@ public static class PrebuildEngine
                 .Where(static d => d.Severity == DiagnosticSeverity.Error)
                 .Select(FormatMsBuildDiagnostic)
                 .ToList();
+            if (emitResult.Diagnostics.Any(static d => d.Id is "CS0246" or "CS0234" && d.Severity == DiagnosticSeverity.Error))
+            {
+                errors.Add("StropPrebuild: error STROP074: A type used in your Data/ code could not be resolved. Prebuild compiles only Data/**/*.cs and the project's package references, so " +
+                    "types such as a grouper used in [Group<TGrouper>(\"...\")] must be declared under Data/ (not in other project folders). Move the type there.");
+            }
             throw new PrebuildCompilationException(errors);
         }
 
         peStream.Position = 0;
         var alc = new PrebuildAssemblyLoadContext(referencePaths, options.RuntimeAssetPaths);
         StropBuildHost? host = null;
-        var scopes = new Dictionary<IStropDataLoader, AsyncServiceScope>(ReferenceEqualityComparer.Instance);
+        var scopes = new Dictionary<IStropDataLoader, LoaderLease>(ReferenceEqualityComparer.Instance);
         try
         {
             var assembly = alc.LoadFromStream(peStream);
@@ -355,9 +372,15 @@ public static class PrebuildEngine
             {
                 throw new StropDataGraphException(errors);
             }
+            var groupNodes = PlanGroups(discovered, manifestNames, assembly, compilation, options, errors, host, scopes);
+            if (errors.Count > 0)
+            {
+                throw new StropDataGraphException(errors);
+            }
             var nodes = manifestNames
                 .Select(static n => new GraphNode(n, null, 0, false, [], [], null, null, null, PreResolved: true))
                 .Concat(discovered)
+                .Concat(groupNodes)
                 .ToList();
 
             var plan = DataGraph.Build(nodes, type => Locate(compilation, type));
@@ -390,28 +413,46 @@ public static class PrebuildEngine
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var instance = descriptor.Instance!;
-                scopes.TryGetValue(instance, out var scope);
-                context.Services = scopes.ContainsKey(instance) ? scope.ServiceProvider : host.Services;
+                scopes.TryGetValue(instance, out var lease);
+                context.Services = lease is not null ? lease.Scope.ServiceProvider : host.Services;
                 try
                 {
-                    var value = await instance.LoadAsync(context, cancellationToken);
+                    object? value;
+                    try
+                    {
+                        value = await instance.LoadAsync(context, cancellationToken);
+                    }
+                    catch (GroupException ex)
+                    {
+                        throw new StropDataGraphException([Diagnostic(compilation, ex.Id, ex.Message, descriptor.DeclaringType)]);
+                    }
                     SetDataset(context, datasets, descriptor.Name, instance.DataType, value, descriptor, compilation);
+                    if (instance is IGroupWarnings { Warnings.Count: > 0 } withWarnings)
+                    {
+                        var at = LocateGroupAttribute(compilation, descriptor.Group);
+                        foreach (var w in withWarnings.Warnings)
+                        {
+                            context.Log((at is { } l ? new StropDiagnostic("STROP077", false, w, l.File, l.Line, l.Col) : new StropDiagnostic("STROP077", false, w)).ToString());
+                        }
+                    }
                 }
                 finally
                 {
                     context.Services = host.Services;
                     if (scopes.Remove(instance))
                     {
-                        await scope.DisposeAsync();
+                        // Instances made with ActivatorUtilities are not owned by the scope: dispose them (and the scope) here,
+                        // also when loading threw.
+                        await lease!.DisposeAsync();
                     }
                 }
             }
         }
         finally
         {
-            foreach (var scope in scopes.Values)
+            foreach (var lease in scopes.Values)
             {
-                await scope.DisposeAsync();
+                await lease.DisposeAsync();
             }
             if (host is not null)
             {
@@ -440,6 +481,7 @@ public static class PrebuildEngine
         {
             Bindings = bindings,
             DeclaringType = node?.DeclaringType,
+            Group = node?.Group,
             Location = compilation is null ? null : Locate(compilation, node?.DeclaringType)
         };
         if (existingIdx >= 0)
@@ -453,6 +495,319 @@ public static class PrebuildEngine
 
         var setMethod = typeof(StropLoadContext).GetMethod("Set", BindingFlags.Instance | BindingFlags.NonPublic);
         setMethod?.Invoke(context, [name, value]);
+    }
+
+    /// <summary>Source location of the grouping attribute on the item type's member (falls back to the type).</summary>
+    private static (string File, int Line, int Col)? LocateGroupAttribute(CSharpCompilation compilation, GroupInfo? group)
+    {
+        if (group is null)
+        {
+            return null;
+        }
+        var symbol = group.ItemType.FullName is null ? null : compilation.GetTypeByMetadataName(group.ItemType.FullName);
+        IEnumerable<AttributeData> Candidates()
+        {
+            foreach (var member in symbol?.GetMembers() ?? [])
+            {
+                if (member is IPropertySymbol prop && string.Equals(prop.Name, group.PropertyName, StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (var a in prop.GetAttributes()) yield return a;
+                }
+                else if (member is IMethodSymbol { MethodKind: MethodKind.Constructor } ctor)
+                {
+                    foreach (var p in ctor.Parameters.Where(p => string.Equals(p.Name, group.PropertyName, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        foreach (var a in p.GetAttributes()) yield return a;
+                    }
+                }
+            }
+        }
+        foreach (var attr in Candidates())
+        {
+            if (attr.AttributeClass?.Name.StartsWith("GroupBy", StringComparison.Ordinal) == true
+                && attr.ApplicationSyntaxReference?.GetSyntax().GetLocation() is { IsInSource: true } loc)
+            {
+                var span = loc.GetLineSpan();
+                return (span.Path, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1);
+            }
+        }
+        return Locate(compilation, group.ItemType);
+    }
+
+    private static StropDiagnostic Diagnostic(CSharpCompilation compilation, string id, string message, Type? at)
+        => Locate(compilation, at) is { } l
+            ? new StropDiagnostic(id, true, message, l.File, l.Line, l.Col)
+            : new StropDiagnostic(id, true, message);
+
+    /// <summary>
+    /// Discovers [Group] members on the item types of the discovered datasets and plans one group dataset each
+    /// (dependent on its parent). Problems are reported together as diagnostics located at the item type.
+    /// </summary>
+    private static List<GraphNode> PlanGroups(
+        IReadOnlyList<GraphNode> discovered,
+        IReadOnlyList<string> manifestNames,
+        Assembly assembly,
+        CSharpCompilation compilation,
+        PrebuildOptions options,
+        List<StropDiagnostic> errors,
+        StropBuildHost host,
+        Dictionary<IStropDataLoader, LoaderLease> scopes)
+    {
+        var planned = new List<GraphNode>();
+        var memberNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var reserved = new HashSet<string>(typeof(object).GetMembers().Select(static m => m.Name)
+            .Concat(["Count", "Item", "GetEnumerator", "MemberwiseClone", "Finalize"]), StringComparer.Ordinal);
+        var typeNames = new Dictionary<string, string>(StringComparer.Ordinal);
+        var containers = new Dictionary<string, Type>(StringComparer.Ordinal);
+        var ns = options.RootNamespace;
+        var userTypes = assembly.GetTypes()
+            .Where(t => !t.IsNested && string.Equals(t.Namespace, PrebuildCodeGenerator.SanitizeNamespace(ns), StringComparison.Ordinal))
+            .Select(static t => t.Name)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var itemTypes = discovered
+            .Where(static n => n.ItemType is not null && n.Instance is not null && n.IsCollection != false)
+            .Select(static n => n.ItemType!)
+            .Distinct()
+            .OrderBy(static t => t.FullName, StringComparer.Ordinal);
+
+        foreach (var itemType in itemTypes)
+        {
+            var members = GroupMember.Discover(itemType);
+            if (members.Count == 0)
+            {
+                continue;
+            }
+            var candidates = discovered.Where(n => n.ItemType == itemType && n.Instance is not null && n.IsCollection != false).ToList();
+
+            foreach (var member in members)
+            {
+                var a = member.Attr;
+                var where = $"[{member.AttributeName}(\"{a.Name}\")] on '{itemType.Name}.{member.Member}'";
+                void Fail(string id, string message) => errors.Add(Diagnostic(compilation, id, $"{where}: {message}", itemType));
+
+                if (itemType.IsValueType)
+                {
+                    Fail("STROP060", "the item type must be a class or record.");
+                    continue;
+                }
+                if (member.Conflict is not null)
+                {
+                    Fail("STROP076", member.Conflict);
+                    continue;
+                }
+
+                GrouperBinding? binding;
+                if (member.IsCustom)
+                {
+                    if (member.Property is null)
+                    {
+                        Fail("STROP060", "the member must be a public property (or a constructor parameter backed by one).");
+                        continue;
+                    }
+                    binding = member.BindCustom(out var bindId, out var bindError);
+                    if (binding is null)
+                    {
+                        Fail(bindId!, bindError!);
+                        continue;
+                    }
+                }
+                else
+                {
+                    if (member.Property is null)
+                    {
+                        Fail("STROP060", "the member must be a public property (or a constructor parameter backed by one).");
+                        continue;
+                    }
+                    if (!member.IsSupported)
+                    {
+                        var typeText = PrebuildCodeGenerator.FormatCSharpType(member.MemberType).Replace("global::", "");
+                        var need = member.Attr switch
+                        {
+                            GroupByDateAttribute => "a date property (DateOnly, DateTime, DateTimeOffset or a nullable form)",
+                            GroupByFlagAttribute => "a bool or bool? property",
+                            _ => "a text property (string, string?, string[], IReadOnlyList<string>, IEnumerable<string> or List<string>)",
+                        };
+                        Fail("STROP060", $"[{member.AttributeName}] requires {need}, but '{member.Member}' is '{typeText}'. Use {member.SuggestedAttribute}. " +
+                            "Supported: text, bool, dates, or any type through [GroupBy<TGrouper>].");
+                        continue;
+                    }
+                    binding = member.Binding!;
+                }
+
+                if (member.Attr is GroupByFlagAttribute flag && StropSlug.Slugify(flag.TrueText) == StropSlug.Slugify(flag.FalseText))
+                {
+                    Fail("STROP067", $"trueText '{flag.TrueText}' and falseText '{flag.FalseText}' produce the same slug. Use different texts.");
+                    continue;
+                }
+                if (member.Attr is GroupByDateAttribute { Format: { } format })
+                {
+                    try { _ = DateOnly.MinValue.ToString(format, System.Globalization.CultureInfo.InvariantCulture); }
+                    catch (FormatException)
+                    {
+                        Fail("STROP067", $"Format '{format}' is not a valid .NET date format string.");
+                        continue;
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(a.Name))
+                {
+                    Fail("STROP061", "the group name is empty.");
+                    continue;
+                }
+
+                GraphNode? parent;
+                if (a.Source is not null)
+                {
+                    parent = candidates.FirstOrDefault(n => string.Equals(n.Name, a.Source, StringComparison.OrdinalIgnoreCase));
+                    if (parent is null)
+                    {
+                        Fail("STROP062", $"Source '{a.Source}' is not a dataset of {itemType.Name} items (datasets: {string.Join(", ", candidates.Select(static n => $"'{n.Name}'"))}).");
+                        continue;
+                    }
+                }
+                else if (candidates.Count == 1)
+                {
+                    parent = candidates[0];
+                }
+                else
+                {
+                    Fail("STROP062", $"{itemType.Name} is the item type of several datasets ({string.Join(", ", candidates.Select(static n => $"'{n.Name}'"))}). Set Source = \"...\" to choose the parent.");
+                    continue;
+                }
+
+                if (!memberNames.Add(parent.Name + "." + a.Name))
+                {
+                    Fail("STROP061", $"a group named '{a.Name}' already exists on dataset '{parent.Name}'. Choose another group name.");
+                    continue;
+                }
+                var memberName = PrebuildCodeGenerator.SanitizeMemberName(a.Name);
+                var collectionName = PrebuildCodeGenerator.CollectionName(parent.Name);
+                if (reserved.Contains(memberName) || memberName == collectionName)
+                {
+                    Fail("STROP075", $"'{a.Name}' would be a member of '{collectionName}' and collides with {(memberName == collectionName ? "the collection type itself" : "a member of IReadOnlyList<T> or object")} " +
+                        "(Count, Item, GetEnumerator, Equals, GetHashCode, GetType, ToString...). Choose another group name.");
+                    continue;
+                }
+
+                const BindingFlags pf = BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase;
+                var keyMember = a.Key
+                    ?? (itemType.GetProperty("Slug", pf) is not null ? "Slug" : itemType.GetProperty("Id", pf) is not null ? "Id" : null);
+                if (keyMember is null || itemType.GetProperty(keyMember, pf) is not { } keyProp)
+                {
+                    Fail("STROP063", a.Key is null
+                        ? $"{itemType.Name} has no 'Slug' or 'Id' property to identify items. Add one, or set Key = \"Member\"."
+                        : $"Key '{a.Key}' is not a public property of {itemType.Name}.");
+                    continue;
+                }
+
+                try
+                {
+                    StropOrdering.Apply(typeof(Group<,>).MakeGenericType(itemType, member.ValueType), [], member.EffectiveOrderBy, a.Name);
+                }
+                catch (StropDataSourceException ex)
+                {
+                    Fail("STROP066", $"invalid OrderBy '{member.EffectiveOrderBy}': {ex.Message} Group members are Text, Slug, Value and Count.");
+                    continue;
+                }
+
+                var typeName = a.TypeName ?? GroupByAttributeBase.DefaultTypeName(a.Name);
+                var container = itemType.Name + "Groups";
+                string? typeProblem = null;
+                if (!PrebuildCodeGenerator.IsValidTypeIdentifier(typeName))
+                {
+                    typeProblem = $"'{typeName}' is not a valid C# type name. Set TypeName = \"...\" to a valid, non-keyword identifier.";
+                }
+                else if (typeName == container)
+                {
+                    typeProblem = $"'{typeName}' is the name of the containing class {container}; a nested type cannot have the name of its container. Set TypeName = \"...\" to something else.";
+                }
+                else if (typeNames.TryGetValue(container + "." + typeName, out var other))
+                {
+                    typeProblem = $"'{container}.{typeName}' is already the generated type of group dataset '{other}'. Set TypeName = \"...\" on one of them.";
+                }
+                if (typeProblem is not null)
+                {
+                    Fail("STROP065", typeProblem);
+                    continue;
+                }
+                var containerProblem = containers.TryGetValue(container, out var owner) && owner != itemType
+                    ? $"two item types named '{itemType.Name}' ({owner.FullName} and {itemType.FullName}) would both generate '{container}'. Rename one of the types."
+                    : container == options.InterfaceName || container == options.ClassName
+                        ? $"the generated container class '{container}' has the same name as the generated data interface/class. Rename <StropDataInterfaceName> / <StropDataClassName> or the item type."
+                        : userTypes.Contains(container)
+                            ? $"the generated container class '{container}' clashes with the type '{container}' that already exists in namespace '{ns}'. Rename that type or the item type {itemType.Name}."
+                            : null;
+                if (containerProblem is not null)
+                {
+                    Fail("STROP054", containerProblem);
+                    continue;
+                }
+                containers[container] = itemType;
+                typeNames[container + "." + typeName] = a.Name;
+
+                object? grouper;
+                AsyncServiceScope? grouperScope = null;
+                if (member.IsCustom)
+                {
+                    var created = host.CreateLoader(a.GrouperType!, compilation, errors, "Grouper", "STROP072", "STROP072", itemType);
+                    if (created is null)
+                    {
+                        continue;
+                    }
+                    (grouper, var sc) = created.Value;
+                    grouperScope = sc;
+                }
+                else
+                {
+                    grouper = member.CreateBuiltInGrouper()!;
+                }
+                var loader = (IStropDataLoader)Activator.CreateInstance(
+                    typeof(GroupLoader<,>).MakeGenericType(itemType, member.ValueType), parent.Name, keyProp.Name, member, grouper)!;
+                if (grouperScope is { } gs)
+                {
+                    scopes[loader] = new LoaderLease(gs, grouper);
+                }
+                planned.Add(new GraphNode(
+                    parent.Name + "." + a.Name, loader, 0, false, [parent.Name], [], itemType, typeof(Group<>).MakeGenericType(itemType), true, PreResolved: false)
+                {
+                    Group = new GroupInfo(parent.Name, itemType, typeName, keyProp.Name, member.ValueType, a.Name) { PropertyName = member.Member }
+                });
+            }
+        }
+
+        // Namespace-level names of the collection types (<Dataset>Collection).
+        var collections = new Dictionary<string, string>(StringComparer.Ordinal);
+        var containerNames = planned.Select(static n => n.Group!.Container).ToHashSet(StringComparer.Ordinal);
+        foreach (var parentNode in planned.GroupBy(static n => n.Group!.ParentDataset, StringComparer.OrdinalIgnoreCase))
+        {
+            var collection = PrebuildCodeGenerator.CollectionName(parentNode.Key);
+            var at = parentNode.First().Group!.ItemType;
+            string? problem = null;
+            if (collection == options.InterfaceName || collection == options.ClassName)
+            {
+                problem = "has the same name as the generated data interface/class";
+            }
+            else if (containerNames.Contains(collection))
+            {
+                problem = "has the same name as a generated group container class";
+            }
+            else if (userTypes.Contains(collection))
+            {
+                problem = $"clashes with the type '{collection}' that already exists in namespace '{ns}'";
+            }
+            else if (collections.TryGetValue(collection, out var otherParent))
+            {
+                problem = $"is also the collection type of dataset '{otherParent}'";
+            }
+            if (problem is not null)
+            {
+                errors.Add(Diagnostic(compilation, "STROP054", $"The collection type '{collection}' generated for dataset '{parentNode.Key}' (it has [Group] members) {problem}. Rename the dataset or the other type.", at));
+                continue;
+            }
+            collections[collection] = parentNode.Key;
+        }
+        return planned;
     }
 
     private static Type MemberType(Type owner, string member)
@@ -559,7 +914,7 @@ public static class PrebuildEngine
         Assembly assembly,
         CSharpCompilation compilation,
         StropBuildHost host,
-        Dictionary<IStropDataLoader, AsyncServiceScope> scopes,
+        Dictionary<IStropDataLoader, LoaderLease> scopes,
         List<StropDiagnostic> errors)
     {
         var list = new List<GraphNode>();
@@ -567,13 +922,22 @@ public static class PrebuildEngine
         {
             foreach (var src in type.GetCustomAttributes<StropDataSourceAttribute>(inherit: false))
             {
+                var conflicts = new List<string>();
+                var refs = StropBinding.GetReferences(type, conflicts);
+                foreach (var conflict in conflicts)
+                {
+                    if (!errors.Any(e => e.Message == conflict))
+                    {
+                        errors.Add(Diagnostic(compilation, "STROP078", conflict, type));
+                    }
+                }
                 list.Add(new GraphNode(
                     src.Name,
                     new StropDataSourceLoader(type, src) { SourceDirectory = DeclaringDirectory(compilation, type, src) },
                     src.Order,
                     src.HasOrder,
                     [],
-                    StropBinding.GetReferences(type),
+                    refs,
                     type,
                     type,
                     null,
@@ -591,7 +955,7 @@ public static class PrebuildEngine
                 continue;
             }
             var instance = (IStropDataLoader)created.Value.Instance;
-            scopes[instance] = created.Value.Scope;
+            scopes[instance] = new LoaderLease(created.Value.Scope, instance);
 
             var dataSetAttr = type.GetCustomAttribute<StropDataSetAttribute>();
             var name = !string.IsNullOrWhiteSpace(dataSetAttr?.Name) ? dataSetAttr.Name! : instance.Name;
@@ -638,4 +1002,41 @@ public sealed class PrebuildCompilationException : Exception
     }
 
     public IReadOnlyList<string> Errors { get; }
+}
+
+/// <summary>
+/// Owns what a loader needs while it runs: its DI scope and the instance created with ActivatorUtilities (the loader
+/// itself, or the custom grouper of a group dataset). ActivatorUtilities does not hand ownership to the scope, so
+/// disposal is explicit: <see cref="IAsyncDisposable"/> is preferred over <see cref="IDisposable"/>.
+/// </summary>
+internal sealed class LoaderLease(AsyncServiceScope scope, object? owned)
+{
+    private bool _disposed;
+
+    public AsyncServiceScope Scope { get; } = scope;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+        _disposed = true;
+        try
+        {
+            switch (owned)
+            {
+                case IAsyncDisposable asyncDisposable:
+                    await asyncDisposable.DisposeAsync();
+                    break;
+                case IDisposable disposable:
+                    disposable.Dispose();
+                    break;
+            }
+        }
+        finally
+        {
+            await Scope.DisposeAsync();
+        }
+    }
 }

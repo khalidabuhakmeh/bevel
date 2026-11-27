@@ -10,3 +10,6 @@ Assumptions (inferred from the brief; no interview was possible in a subagent ru
 
 ## Update (round 2)
 The user asked for a whimsical, fun, characterful look ("the sample page looks dull"). Tone is now playful in the frame but still honest: no invented stats, claims or testimonials. Mode stays Read for posts; the home, About and 404 may be more expressive.
+
+## Update (round 3)
+A strop is a leather strap razors are honed on, so the playful theme is leather and a cow (mascot, brand mark, palette, stitched seams). Same honesty rules: no invented stats, claims or testimonials.

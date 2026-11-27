@@ -6,6 +6,7 @@ summary: Chain data loaders with StropDependsOn and compute derived values at bu
 tags:
   - strop
   - compilers
+category: Internals
 featured: false
 ---
 Not all site data lives in Markdown. You might read authors from JSON, navigation from XML, and settings from YAML, then compute reading statistics in C#.

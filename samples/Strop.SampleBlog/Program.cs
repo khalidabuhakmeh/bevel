@@ -32,7 +32,9 @@ app.MapStatic<NotFoundPage>("/404.html");
 // 2. One page per item. The item type comes from the delegate's return type and flows into the page's
 //    typed [Parameter]; route tokens bind to item properties.
 app.MapStatic<PostPage>("/posts/{Slug}", (ISiteData data) => data.Posts);
-app.MapStatic<TagPage>("/tags/{Slug}", (ISiteData data) => data.Tags);
+app.MapStatic<TagPage>("/tags/{Slug}", (ISiteData data) => data.Posts.Tags);
+app.MapStatic<CategoryPage>("/categories/{Slug}", (ISiteData data) => data.Posts.Categories);
+app.MapStatic<ArchivePage>("/archive/{Slug}", (ISiteData data) => data.Posts.Archive);
 
 // 3. Non-HTML static endpoints using Minimal API style input -> output handlers
 app.MapStatic("/rss.xml", (ISiteData data, ISiteLinks links) =>
@@ -49,6 +51,7 @@ app.MapStatic("/search-index.json", (ISiteData data, ISiteLinks links) =>
         p.Summary,
         p.Date,
         p.Tags,
+        p.Category,
         Author = p.Author.Name,
         Url = links.To(p)
     })));

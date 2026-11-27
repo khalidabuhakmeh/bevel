@@ -154,11 +154,12 @@ internal sealed class StropBuildHost : IAsyncDisposable
     /// yields an actionable diagnostic. Returns null (and records an error) on failure.
     /// </summary>
     public (object Instance, AsyncServiceScope Scope)? CreateLoader(
-        Type type, CSharpCompilation compilation, List<StropDiagnostic> errors)
+        Type type, CSharpCompilation compilation, List<StropDiagnostic> errors,
+        string kind = "Loader", string missingId = "STROP043", string failId = "STROP044", Type? locateAt = null)
     {
         StropDiagnostic Diag(string id, string message)
         {
-            var loc = PrebuildEngine.Locate(compilation, type);
+            var loc = PrebuildEngine.Locate(compilation, locateAt ?? type);
             return loc is { } l && l.File is not null
                 ? new StropDiagnostic(id, true, message, l.File, l.Line, l.Col)
                 : new StropDiagnostic(id, true, message);
@@ -178,10 +179,10 @@ internal sealed class StropBuildHost : IAsyncDisposable
                 var best = missing.OrderBy(static m => m.Count).First();
                 foreach (var p in best)
                 {
-                    errors.Add(Diag("STROP043",
-                        $"Loader '{type.FullName}' requires a service of type '{p.ParameterType.FullName}' (constructor parameter '{p.Name}') " +
+                    errors.Add(Diag(missingId,
+                        $"{kind} '{type.FullName}' requires a service of type '{p.ParameterType.FullName}' (constructor parameter '{p.Name}') " +
                         "that is not registered at build time. Register it in your IStropDataStartup.ConfigureServices " +
-                        "(e.g. from the shared AddXxx method your Program.cs also calls); services configured only in Program.cs are not available to build-time loaders."));
+                        "(e.g. from the shared AddXxx method your Program.cs also calls); services configured only in Program.cs are not available at build time."));
                 }
                 return null;
             }
@@ -197,7 +198,7 @@ internal sealed class StropBuildHost : IAsyncDisposable
         {
             scope.Dispose();
             var inner = ex is TargetInvocationException { InnerException: { } i } ? i : ex;
-            errors.Add(Diag("STROP044", $"Failed to create loader '{type.FullName}': {inner.Message}"));
+            errors.Add(Diag(failId, $"Failed to create {kind.ToLowerInvariant()} '{type.FullName}': {inner.Message}"));
             return null;
         }
     }

@@ -47,12 +47,94 @@ Data/
 
 Lists (`Author[]`, `IReadOnlyList<Author>`) resolve from a list of keys. The snapshot stores keys only, so `post.Author` is the same instance as the item in `Data.Authors`.
 
+## Groups
+
+See the [changelog](../CHANGELOG.md) for what changed from the first version of this feature: renamed attributes, the `<Dataset>Collection` type and `Posts.Tags` dataset names.
+
+A grouping attribute on a constructor parameter or property of a dataset's item type turns that property into a dataset of groups. A member declares its grouping attribute in one place: on the property, or on constructor parameters. A positional record declares it on the parameter. If a member has the attribute on both, or on several constructors with different options, the build fails with `STROP076`. The same attribute repeated identically on several constructors counts once. `[StropReference]` follows the same rule (`STROP078`).
+
+| Attribute | Property types | Value | Default `OrderBy` |
+| --- | --- | --- | --- |
+| `[GroupBy("Tags")]` | `string`, `string?`, `string[]`, `IReadOnlyList<string>`, `IEnumerable<string>`, `List<string>` | `string` (the text) | `Count desc, Text` |
+| `[GroupByDate("Archive", GroupPeriod.Month)]` | `DateOnly`, `DateTime`, `DateTimeOffset`, and nullable forms | `DateOnly`, the first day of the period | `Value desc` |
+| `[GroupByFlag("Highlights", "Featured", "More posts")]` | `bool`, `bool?` | `bool` | `Value desc` |
+| `[GroupBy<TGrouper>("ReadingTimes")]` | whatever `TGrouper` accepts | the grouper's `TGroupValue` | `Value` if it is `IComparable`, else `Count desc, Text` |
+
+Numbers, enums and other types need a custom grouper. A property of the wrong type for its attribute fails the build and names the attribute to use.
+
+Options shared by all four: `TypeName`, `Key`, `Source` and `OrderBy`.
+
+- `TypeName`: the generated type name. Defaults to the singular of the name (`Tags` becomes `Tag`, `Categories` becomes `Category`, `Archive` stays `Archive`).
+- `Key`: the member that identifies an item. Defaults to `Slug`, then `Id`. Keys must be unique in the parent, ignoring case.
+- `Source`: the parent dataset. Only needed when the item type belongs to several datasets.
+- `OrderBy`: `Text`, `Slug`, `Value` and `Count`, each with an optional `asc` or `desc`.
+
+Text groups trim values, skip empty ones, and merge values that have the same slug. `Text` is the first spelling Strop finds. Spellings that differ only in case or spacing merge silently. Spellings that differ in other ways but still share a slug (`Node.js` and `Node js`) merge too, with warning `STROP077` that lists them. `[GroupByDate]` has a required `GroupPeriod` (`Year`, `Month` or `Day`) and an optional `Format`. Slugs are `2026`, `2026-11` and `2026-11-25`. Default text is `2026`, `November 2026` and `November 25, 2026`, in the invariant culture. `Format` is a .NET date format applied to `Value` and changes only the text. `DateTime` and `DateTimeOffset` use the date as written, with no time-zone conversion. `[GroupByFlag]` takes the text for `true` and `false` (`Yes` and `No` by default). Null values are skipped.
+
+### What gets generated
+
+For a `BlogPost` dataset named `Posts` with `Tags` and `Categories` groups:
+
+```csharp
+public static partial class BlogPostGroups
+{
+    public sealed partial record Tag : Group<BlogPost, string>;
+    public sealed partial record Category : Group<BlogPost, string>;
+}
+
+public sealed partial class PostsCollection : IReadOnlyList<BlogPost>
+{
+    public IReadOnlyList<BlogPostGroups.Tag> Tags { get; }
+    public IReadOnlyList<BlogPostGroups.Category> Categories { get; }
+}
+
+public partial interface ISiteData
+{
+    PostsCollection Posts { get; }
+}
+```
+
+`Group<TItem>` has `Text`, `Slug`, `Keys`, `Items` and `Count`. `Group<TItem, TValue>` adds a typed `Value`. The snapshot stores keys and values only. `Items` are linked to the instances in the parent list when the group is first used. Each group is read on first access.
+
+The graph names a group dataset `Posts.Tags`. A loader that needs it declares `[StropDependsOn("Posts.Tags")]` and reads `context.Get<IReadOnlyList<Group<BlogPost>>>("Posts.Tags")`.
+
+### Slugs
+
+`StropSlug.Slugify` keeps letters and digits, removes accents and turns every other run of characters into one dash. It also spells out three symbols so common names stay distinct: `#` becomes `sharp`, `+` becomes `plus` and `&` becomes `and`. `C#` is `c-sharp`, `C++` is `c-plus-plus` and `R&D` is `r-and-d`. `ASP.NET Core` is still `asp-net-core`. Text that has no letters or digits becomes `item`.
+
+**Compatibility.** Before this change, `#`, `+` and `&` were treated like any other punctuation, so `C#` produced `c` and `C++` produced `c`. They now produce `c-sharp` and `c-plus-plus`. Any slug you compute with `StropSlug.Slugify` can change if the input has one of these symbols. That covers group slugs and the links or paths your own code builds with it, so existing URLs may move. Update the links, or keep the old URLs working with a redirect:
+
+```csharp
+app.MapGet("/tags/c", () => Results.Redirect("/tags/c-sharp", permanent: true));
+```
+
+Redirects can also live in your host or CDN. Slugs of Markdown files are not affected. They come from the file name.
+
+### Custom groupers
+
+```csharp
+public interface IGrouper<in TValue, TGroupValue>
+{
+    IEnumerable<GroupKey<TGroupValue>> GetGroups(TValue value);
+}
+
+public readonly record struct GroupKey<TGroupValue>(TGroupValue Value, string Text, string? Slug = null);
+```
+
+`GetGroups` returns zero keys to leave a value ungrouped, or several to put it in several groups. For a collection property, it runs once per element. Null values are never passed in. `Slug` defaults to the slug of `Text`. Keys with the same slug merge, and the first `Text` and `Value` win. Two different values with one slug, or an empty `Text`, fail the build. A grouper that implements `IDisposable` or `IAsyncDisposable` is disposed after grouping, even when grouping fails.
+
+Strop creates one grouper per attribute with the build-time service container, so constructor dependencies come from your `IStropDataStartup`. The type must be declared under `Data/`.
+
+### Names
+
+Group names are properties of the parent collection. They must be unique within the parent and cannot be `Count`, `Item`, `GetEnumerator` or an `object` member name. The names `<Item>Groups` and `<Dataset>Collection` are namespace-level and are checked against `ISiteData`, `SiteData` and your own types.
+
 ## The data graph
 
 Strop builds a graph of every dataset, with edges from `[StropDependsOn]` and `[StropReference]`. It validates the graph, then runs datasets in layers. `[StropOrder]` and `Order` only break ties inside a layer. The build prints the result:
 
 ```
-data graph: [Authors, Site] -> [Posts] -> [Tags] -> [Metrics]
+data graph: [Authors, Site] -> [Posts] -> [Posts.Tags] -> [Metrics]
 ```
 
 Each dataset is stored as a UTF-8 JSON literal in generated code and read once, on first use, through a source-generated `System.Text.Json` context. Every dataset is serialized and read back during the build to make sure nothing is lost.

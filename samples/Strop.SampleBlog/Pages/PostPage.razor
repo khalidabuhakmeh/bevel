@@ -11,8 +11,9 @@
     <p class="crumb"><a href="/"><Icon Name="arrow_back" />All posts</a></p>
     <header class="post-head">
         <p class="meta">
-            <time datetime="@Post.Date.ToString("yyyy-MM-dd")">@Post.Date.ToString("MMMM d, yyyy")</time>
+            <a href="@(Links.To<ArchivePage>(new { Slug = Post.Date.ToString("yyyy-MM") }))"><time datetime="@Post.Date.ToString("yyyy-MM-dd")">@Post.Date.ToString("MMMM d, yyyy")</time></a>
             <span class="with-icon"><Icon Name="schedule" />@Post.ReadingMinutes min read</span> · @Post.WordCount words
+            · <a class="with-icon" href="@(Links.To<CategoryPage>(new { Slug = StropSlug.Slugify(Post.Category) }))"><Icon Name="folder" />@Post.Category</a>
         </p>
         <h1 class="page-title">@Post.Title</h1>
         <p class="lead">@Post.Summary</p>

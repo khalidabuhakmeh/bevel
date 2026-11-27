@@ -382,8 +382,19 @@ internal sealed class StropDataSourceLoader : IStropDataLoader
             ? dt.GetGenericArguments()[0]
             : throw new StropDataSourceException($"Dataset '{Name}': OrderBy applies only to list datasets.");
 
+        var sorted = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(elem))!;
+        foreach (var o in StropOrdering.Apply(elem, ((IEnumerable)result!).Cast<object>(), _source.OrderBy, Name)) sorted.Add(o);
+        return sorted;
+    }
+}
+
+/// <summary>Shared <c>OrderBy</c> parsing and ordering ("Member [asc|desc], ...") over public members.</summary>
+internal static class StropOrdering
+{
+    public static IEnumerable<object> Apply(Type elem, IEnumerable<object> source, string orderBy, string dataset)
+    {
         var keys = new List<(Func<object, object?> Get, bool Desc)>();
-        foreach (var part in _source.OrderBy.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in orderBy.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var bits = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var desc = false;
@@ -391,7 +402,7 @@ internal sealed class StropDataSourceLoader : IStropDataLoader
             else if (bits.Length == 2 && bits[1].Equals("asc", StringComparison.OrdinalIgnoreCase)) desc = false;
             else if (bits.Length != 1)
             {
-                throw new StropDataSourceException($"Dataset '{Name}': invalid OrderBy segment '{part}'. Use 'Member [asc|desc]'.");
+                throw new StropDataSourceException($"Dataset '{dataset}': invalid OrderBy segment '{part}'. Use 'Member [asc|desc]'.");
             }
 
             const BindingFlags f = BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase;
@@ -399,12 +410,12 @@ internal sealed class StropDataSourceLoader : IStropDataLoader
             var field = prop is null ? elem.GetField(bits[0], f) : null;
             if (prop is null && field is null)
             {
-                throw new StropDataSourceException($"Dataset '{Name}': OrderBy member '{bits[0]}' does not exist on {elem.Name}.");
+                throw new StropDataSourceException($"Dataset '{dataset}': OrderBy member '{bits[0]}' does not exist on {elem.Name}.");
             }
             keys.Add((prop is not null ? o => prop.GetValue(o) : o => field!.GetValue(o), desc));
         }
 
-        var items = ((IEnumerable)result!).Cast<object>().ToList();
+        var items = source.ToList();
         IOrderedEnumerable<object>? ordered = null;
         foreach (var (get, desc) in keys)
         {
@@ -412,10 +423,7 @@ internal sealed class StropDataSourceLoader : IStropDataLoader
                 ? (desc ? items.OrderByDescending(get, KeyComparer.Instance) : items.OrderBy(get, KeyComparer.Instance))
                 : (desc ? ordered.ThenByDescending(get, KeyComparer.Instance) : ordered.ThenBy(get, KeyComparer.Instance));
         }
-
-        var sorted = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(elem))!;
-        foreach (var o in ordered ?? (IEnumerable<object>)items) sorted.Add(o);
-        return sorted;
+        return ordered ?? (IEnumerable<object>)items;
     }
 
     private sealed class KeyComparer : IComparer<object?>

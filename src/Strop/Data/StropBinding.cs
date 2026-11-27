@@ -37,35 +37,17 @@ internal static class StropBinding
         public override void Write(Utf8JsonWriter writer, bool value, JsonSerializerOptions options) => writer.WriteBooleanValue(value);
     }
 
-    public static List<StropRefMember> GetReferences(Type type)
+    public static List<StropRefMember> GetReferences(Type type, List<string>? conflicts = null)
     {
         var result = new List<StropRefMember>();
-        var ctors = type.GetConstructors(BindingFlags.Public | BindingFlags.Instance);
-        var ctor = ctors.Any(static c => c.GetParameters().Length == 0)
-            ? null
-            : ctors.OrderByDescending(static c => c.GetParameters().Length).FirstOrDefault();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        if (ctor is not null)
+        foreach (var r in AttributeDeclarations.Discover<StropReferenceAttribute>(type))
         {
-            foreach (var p in ctor.GetParameters())
+            if (r.Conflict is not null)
             {
-                var attr = p.GetCustomAttribute<StropReferenceAttribute>()
-                    ?? type.GetProperty(p.Name!, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)?.GetCustomAttribute<StropReferenceAttribute>();
-                if (attr is not null && seen.Add(p.Name!))
-                {
-                    result.Add(Make(p.Name!, p.ParameterType, attr));
-                }
+                conflicts?.Add($"[StropReference] on '{type.Name}.{r.Name}': {r.Conflict}");
+                continue;
             }
-        }
-
-        foreach (var prop in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
-        {
-            var attr = prop.GetCustomAttribute<StropReferenceAttribute>();
-            if (attr is not null && seen.Add(prop.Name))
-            {
-                result.Add(Make(prop.Name, prop.PropertyType, attr));
-            }
+            result.Add(Make(r.Name, r.ParameterType ?? r.Property!.PropertyType, r.Attributes[0]));
         }
         return result;
     }

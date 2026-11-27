@@ -155,6 +155,54 @@ public sealed record BlogPost(
 
 With `authorId: ada` in the front matter, `post.Author` is the same `Author` instance that is in `Data.Authors`. A missing or unknown key fails the build. Strop orders datasets by their dependencies for you.
 
+### Group items (tags, categories)
+
+Put a grouping attribute on a property and Strop builds a dataset of groups from it:
+
+```csharp
+[StropDataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
+public sealed record BlogPost(
+    string Slug, string Title,
+    [GroupBy("Tags")] string[] Tags,
+    [GroupBy("Categories")] string Category,
+    [GroupByDate("Archive", GroupPeriod.Month)] DateOnly Date,
+    [GroupByFlag("Highlights", "Featured", "More posts")] bool Featured);
+```
+
+Groups hang off the dataset they come from, so the call site says where the data comes from:
+
+```csharp
+app.MapStatic<TagPage>("/tags/{Slug}", (ISiteData data) => data.Posts.Tags);
+app.MapStatic<CategoryPage>("/categories/{Slug}", (ISiteData data) => data.Posts.Categories);
+```
+
+Each group has `Text`, `Slug`, `Count`, `Keys` and `Items`. `Items` are the same instances as `data.Posts`. Strop generates the group types for you, nested in a static class named after the item type, so a page takes `BlogPostGroups.Tag`:
+
+```razor
+@code {
+    [Parameter, EditorRequired] public BlogPostGroups.Tag Tag { get; set; } = default!;
+}
+```
+
+`data.Posts` is still a list of posts. It is a generated `PostsCollection` that also has the group properties.
+
+Pick the attribute that matches the property. `[GroupBy]` takes text (a `string` or a list of strings), `[GroupByDate]` takes dates, `[GroupByFlag]` takes a `bool`. For anything else, write a grouper:
+
+```csharp
+public sealed class ReadingTimeGrouper : IGrouper<int, ReadingTime>
+{
+    public IEnumerable<GroupKey<ReadingTime>> GetGroups(int minutes)
+    {
+        var size = minutes <= 3 ? ReadingTime.Quick : ReadingTime.Long;
+        yield return new(size, size == ReadingTime.Quick ? "Quick reads" : "Long reads");
+    }
+}
+
+public sealed record BlogPost(..., [GroupBy<ReadingTimeGrouper>("ReadingTimes")] int ReadingMinutes);
+```
+
+Groupers are created from your build-time services, so they can take dependencies. Their types must live under `Data/`. See the [reference](docs/reference.md#groups) for every option.
+
 ### Links between pages
 
 Routes live in `MapStatic` only. Inject `ISiteLinks` to build URLs from them:

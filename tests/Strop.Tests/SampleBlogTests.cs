@@ -38,6 +38,29 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Strop.
         tag.EnsureSuccessStatusCode();
         var tagHtml = await tag.Content.ReadAsStringAsync(ct);
         Assert.Contains("#razor", tagHtml);
+        Assert.Contains("Why Razor Components Shine Without HttpContext", tagHtml);
+        Assert.Contains("2 posts with this tag.", tagHtml);
+
+        var category = await client.GetAsync("/categories/architecture", ct);
+        category.EnsureSuccessStatusCode();
+        var categoryHtml = await category.Content.ReadAsStringAsync(ct);
+        Assert.Contains("Architecture", categoryHtml);
+        Assert.Contains("2 posts filed under this category.", categoryHtml);
+        Assert.Contains("Hybrid ASP.NET Core Apps", categoryHtml);
+        Assert.Contains("href=\"/tags/razor\"", homeHtml);
+        Assert.Contains("href=\"/categories/guides\"", homeHtml);
+        Assert.Contains("Browse by category", homeHtml);
+        Assert.Contains("href=\"/categories/architecture\"", postHtml);
+        Assert.Contains("href=\"/archive/2026-11\"", postHtml);
+        Assert.Contains("href=\"/archive/2026-11\"", homeHtml);
+
+        var archive = await client.GetAsync("/archive/2026-11", ct);
+        archive.EnsureSuccessStatusCode();
+        var archiveHtml = await archive.Content.ReadAsStringAsync(ct);
+        Assert.Contains("November 2026", archiveHtml);
+        Assert.Contains("4 posts published in November 2026.", archiveHtml);
+        Assert.Contains("Getting Started with Strop and ASP.NET Core", archiveHtml);
+        Assert.DoesNotContain("Unpublished Roadmap Notes", archiveHtml);
 
         var about = await client.GetAsync("/about", ct);
         about.EnsureSuccessStatusCode();

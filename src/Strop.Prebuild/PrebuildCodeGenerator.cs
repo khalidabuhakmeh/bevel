@@ -49,6 +49,11 @@ public static class PrebuildCodeGenerator
             names[datasets[i]] = (prop, members.Allocate($"_lazy_{bare}"), members.Allocate($"Snapshot_{bare}"));
         }
 
+        // Group datasets are exposed on their parent dataset's collection type, not on the data interface.
+        var groupsByParent = datasets.Where(static d => d.Group is not null)
+            .GroupBy(static d => d.Group!.ParentDataset, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(static g => g.Key, static g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
         // JsonSerializerContext type-info property names: reserve the context name and every member the base class
         // (and the source generator's own output) can declare.
         var typeInfoAllocator = new NameAllocator(
@@ -77,9 +82,9 @@ public static class PrebuildCodeGenerator
         sb.AppendLine("/// </summary>");
         sb.AppendLine($"public partial interface {safeInterface}");
         sb.AppendLine("{");
-        foreach (var ds in datasets)
+        foreach (var ds in datasets.Where(static d => d.Group is null))
         {
-            var typeName = FormatCSharpType(ds.DataType);
+            var typeName = PropertyType(safeNs, ds, groupsByParent);
             sb.AppendLine($"    {typeName} {names[ds].Prop} {{ get; }}");
         }
         sb.AppendLine("}");
@@ -97,13 +102,14 @@ public static class PrebuildCodeGenerator
         var typeInfoNames = new Dictionary<Type, string>();
         foreach (var ds in datasets)
         {
-            if (typeInfoNames.ContainsKey(ds.DataType))
+            var snapType = SnapshotType(ds);
+            if (typeInfoNames.ContainsKey(snapType))
             {
                 continue;
             }
-            var typeInfoName = typeInfoAllocator.Allocate($"Dataset_{names[ds].Prop.TrimStart('@')}");
-            typeInfoNames[ds.DataType] = typeInfoName;
-            ctx.AppendLine($"    [global::System.Text.Json.Serialization.JsonSerializable(typeof({FormatCSharpType(ds.DataType)}), TypeInfoPropertyName = \"{typeInfoName}\")]");
+            var typeInfoName = typeInfoAllocator.Allocate(ds.Group is null ? $"Dataset_{names[ds].Prop.TrimStart('@')}" : "Dataset_Groups");
+            typeInfoNames[snapType] = typeInfoName;
+            ctx.AppendLine($"    [global::System.Text.Json.Serialization.JsonSerializable(typeof({FormatCSharpType(snapType)}), TypeInfoPropertyName = \"{typeInfoName}\")]");
         }
         ctx.AppendLine($"    private sealed partial class {contextName} : global::System.Text.Json.Serialization.JsonSerializerContext");
         ctx.AppendLine("    {");
@@ -135,29 +141,49 @@ public static class PrebuildCodeGenerator
             }
         }
 
-        var needsRefOptions = new HashSet<LoadedDataSet>();
-        foreach (var ds in datasets)
+        var groupInfoName = $"global::{safeNs}.{safeClass}.{contextName}.Default";
+        foreach (var ds in datasets.Where(static d => d.Group is null))
         {
-            var typeName = FormatCSharpType(ds.DataType);
+            var propType = PropertyType(safeNs, ds, groupsByParent);
+            var deserType = FormatCSharpType(ds.DataType);
             var (propName, fieldName, snapshot) = names[ds];
             var viaRefs = usesReferences && ReachesAny(ds.DataType, owners, []);
-            var typeInfo = $"global::{safeNs}.{safeClass}.{contextName}.Default.{typeInfoNames[ds.DataType]}";
+            var typeInfo = $"{groupInfoName}.{typeInfoNames[SnapshotType(ds)]}";
+            var deser = viaRefs
+                ? $"global::System.Text.Json.JsonSerializer.Deserialize({snapshot}(), (global::System.Text.Json.Serialization.Metadata.JsonTypeInfo<{deserType}>){helpers.Options}.GetTypeInfo(typeof({deserType})))!"
+                : $"global::System.Text.Json.JsonSerializer.Deserialize({snapshot}(), {typeInfo})!";
+            var create = deser;
+            if (groupsByParent.TryGetValue(ds.PropertyName, out var groupList))
+            {
+                var args = new StringBuilder();
+                foreach (var gds in groupList)
+                {
+                    var g = gds.Group!;
+                    var groupType = $"global::{safeNs}.{g.Container}.{g.TypeName}";
+                    var keyMember = ResolveMemberName(g.ItemType, g.KeyMember);
+                    args.AppendLine(",");
+                    args.Append($"            static all => global::Strop.GroupSupport.Hydrate<{FormatCSharpType(g.ItemType)}, {FormatCSharpType(g.ValueType)}, {groupType}>(");
+                    args.Append($"global::System.Text.Json.JsonSerializer.Deserialize({names[gds].Snapshot}(), {groupInfoName}.{typeInfoNames[SnapshotType(gds)]})!, all, static x => x.{keyMember}, ");
+                    args.Append($"static (text, slug, value, keys, items) => new {groupType} {{ Text = text, Slug = slug, Value = value, Keys = keys, Items = items }})");
+                }
+                create = $"new {propType}(\n            {deser}{args})";
+            }
+
             if (viaRefs)
             {
-                needsRefOptions.Add(ds);
-                sb.AppendLine($"    private global::System.Lazy<{typeName}>? {fieldName};");
+                sb.AppendLine($"    private global::System.Lazy<{propType}>? {fieldName};");
                 sb.AppendLine();
-                sb.AppendLine($"    public {typeName} {propName} => global::System.Threading.LazyInitializer.EnsureInitialized(ref {fieldName}, () => new global::System.Lazy<{typeName}>(");
-                sb.AppendLine($"        () => global::System.Text.Json.JsonSerializer.Deserialize({snapshot}(), (global::System.Text.Json.Serialization.Metadata.JsonTypeInfo<{typeName}>){helpers.Options}.GetTypeInfo(typeof({typeName})))!,");
+                sb.AppendLine($"    public {propType} {propName} => global::System.Threading.LazyInitializer.EnsureInitialized(ref {fieldName}, () => new global::System.Lazy<{propType}>(");
+                sb.AppendLine($"        () => {create},");
                 sb.AppendLine("        global::System.Threading.LazyThreadSafetyMode.ExecutionAndPublication)).Value;");
             }
             else
             {
-                sb.AppendLine($"    private readonly global::System.Lazy<{typeName}> {fieldName} = new(");
-                sb.AppendLine($"        () => global::System.Text.Json.JsonSerializer.Deserialize({snapshot}(), {typeInfo})!,");
+                sb.AppendLine($"    private readonly global::System.Lazy<{propType}> {fieldName} = new(");
+                sb.AppendLine($"        () => {create},");
                 sb.AppendLine("        global::System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);");
                 sb.AppendLine();
-                sb.AppendLine($"    public {typeName} {propName} => {fieldName}.Value;");
+                sb.AppendLine($"    public {propType} {propName} => {fieldName}.Value;");
             }
             sb.AppendLine();
         }
@@ -169,7 +195,9 @@ public static class PrebuildCodeGenerator
 
         foreach (var ds in datasets)
         {
-            var json = JsonSerializer.Serialize(ds.Value, ds.DataType, options);
+            var json = ds.Group is null
+                ? JsonSerializer.Serialize(ds.Value, ds.DataType, options)
+                : JsonSerializer.Serialize(ToGroupSnapshot(ds), GroupSnapshotListType(ds), options);
             var quotes = GetRawStringQuotes(json);
 
             sb.AppendLine($"    private static global::System.ReadOnlySpan<byte> {names[ds].Snapshot}() =>");
@@ -182,8 +210,102 @@ public static class PrebuildCodeGenerator
         sb.AppendLine("}");
         sb.AppendLine();
 
+        // 4. Group types ([Group]): one static container per item type, with a nested partial record per group dataset.
+        foreach (var container in datasets.Where(static d => d.Group is not null).GroupBy(static d => d.Group!.Container, StringComparer.Ordinal))
+        {
+            var item = container.First().Group!.ItemType;
+            sb.AppendLine("/// <summary>");
+            sb.AppendLine($"/// Group types generated from the grouping attributes on <c>{item.Name}</c>.");
+            sb.AppendLine("/// </summary>");
+            sb.AppendLine($"public static partial class {container.Key}");
+            sb.AppendLine("{");
+            foreach (var ds in container)
+            {
+                var g = ds.Group!;
+                sb.AppendLine("    /// <summary>");
+                sb.AppendLine($"    /// One group of the <c>{ds.PropertyName}</c> dataset, from the grouping attribute on <c>{g.ItemType.Name}.{g.Member}</c>.");
+                sb.AppendLine("    /// </summary>");
+                sb.AppendLine($"    public sealed partial record {g.TypeName} : global::Strop.Group<{FormatCSharpType(g.ItemType)}, {FormatCSharpType(g.ValueType)}>;");
+                sb.AppendLine();
+            }
+            sb.AppendLine("}");
+            sb.AppendLine();
+        }
+
+        // 5. Collection types: a dataset with [Group] members is exposed as a read-only list that also carries its groups.
+        foreach (var (parentName, groupList) in groupsByParent)
+        {
+            var parent = datasets.First(d => d.Group is null && string.Equals(d.PropertyName, parentName, StringComparison.OrdinalIgnoreCase));
+            var itemType = FormatCSharpType(groupList[0].Group!.ItemType);
+            var collection = CollectionName(parent.PropertyName);
+            var listType = $"global::System.Collections.Generic.IReadOnlyList<{itemType}>";
+            sb.AppendLine("/// <summary>");
+            sb.AppendLine($"/// The <c>{parent.PropertyName}</c> dataset: a read-only list of <c>{groupList[0].Group!.ItemType.Name}</c> that also exposes its groups.");
+            sb.AppendLine("/// </summary>");
+            sb.AppendLine($"public sealed partial class {collection} : {listType}");
+            sb.AppendLine("{");
+            sb.AppendLine($"    private readonly {listType} __strop_items;");
+            for (var i = 0; i < groupList.Count; i++)
+            {
+                sb.AppendLine($"    private readonly global::System.Lazy<{GroupListType(safeNs, groupList[i])}> __strop_group_{i};");
+            }
+            sb.AppendLine();
+            sb.AppendLine($"    internal {collection}(");
+            sb.Append($"        {listType} items");
+            for (var i = 0; i < groupList.Count; i++)
+            {
+                sb.AppendLine(",");
+                sb.Append($"        global::System.Func<{listType}, {GroupListType(safeNs, groupList[i])}> group{i}");
+            }
+            sb.AppendLine(")");
+            sb.AppendLine("    {");
+            sb.AppendLine("        __strop_items = items;");
+            for (var i = 0; i < groupList.Count; i++)
+            {
+                sb.AppendLine($"        __strop_group_{i} = new(() => group{i}(items), global::System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);");
+            }
+            sb.AppendLine("    }");
+            sb.AppendLine();
+            sb.AppendLine("    /// <inheritdoc />");
+            sb.AppendLine("    public int Count => __strop_items.Count;");
+            sb.AppendLine();
+            sb.AppendLine("    /// <inheritdoc />");
+            sb.AppendLine($"    public {itemType} this[int index] => __strop_items[index];");
+            sb.AppendLine();
+            sb.AppendLine("    /// <inheritdoc />");
+            sb.AppendLine($"    public global::System.Collections.Generic.IEnumerator<{itemType}> GetEnumerator() => __strop_items.GetEnumerator();");
+            sb.AppendLine();
+            sb.AppendLine("    global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();");
+            sb.AppendLine();
+            for (var i = 0; i < groupList.Count; i++)
+            {
+                var g = groupList[i].Group!;
+                sb.AppendLine($"    /// <summary>The <c>{g.Member}</c> groups of this dataset, with <c>Items</c> being the very instances held by this list.</summary>");
+                sb.AppendLine($"    public {GroupListType(safeNs, groupList[i])} {SanitizeIdentifier(g.Member)} => __strop_group_{i}.Value;");
+                sb.AppendLine();
+            }
+            sb.AppendLine("}");
+            sb.AppendLine();
+        }
+
         return sb.ToString();
     }
+
+    /// <summary>Name of the collection type generated for a dataset with groups.</summary>
+    /// <summary>Member name of a group on its collection type (keywords get an <c>@</c> in code; compared without it).</summary>
+    internal static string SanitizeMemberName(string name) => SanitizeIdentifier(name).TrimStart('@');
+
+    internal static string CollectionName(string parentDataset) => SanitizeIdentifier(parentDataset).TrimStart('@') + "Collection";
+
+    private static string GroupListType(string ns, LoadedDataSet ds)
+        => $"global::System.Collections.Generic.IReadOnlyList<global::{ns}.{ds.Group!.Container}.{ds.Group.TypeName}>";
+
+    private static string PropertyType(string ns, LoadedDataSet ds, IReadOnlyDictionary<string, List<LoadedDataSet>> groupsByParent)
+        => ds.Group is not null
+            ? GroupListType(ns, ds)
+            : groupsByParent.ContainsKey(ds.PropertyName)
+                ? $"global::{ns}.{CollectionName(ds.PropertyName)}"
+                : FormatCSharpType(ds.DataType);
 
     private sealed record HelperNames(string Options, string OptionsField, string Create);
 
@@ -448,6 +570,35 @@ public static class PrebuildCodeGenerator
             || def == typeof(IReadOnlyList<>) || def == typeof(IReadOnlyCollection<>) || def == typeof(IEnumerable<>);
     }
 
+    internal static bool IsValidTypeIdentifier(string n)
+        => Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(n)
+        && Microsoft.CodeAnalysis.CSharp.SyntaxFacts.GetKeywordKind(n) == Microsoft.CodeAnalysis.CSharp.SyntaxKind.None
+        && Microsoft.CodeAnalysis.CSharp.SyntaxFacts.GetContextualKeywordKind(n) == Microsoft.CodeAnalysis.CSharp.SyntaxKind.None;
+
+    /// <summary>The snapshot form of a group dataset's value: a list of <see cref="GroupSnapshot{TValue}"/>.</summary>
+    internal static object ToGroupSnapshot(LoadedDataSet ds)
+    {
+        var valueType = ds.Group!.ValueType;
+        var snapType = typeof(GroupSnapshot<>).MakeGenericType(valueType);
+        var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(snapType))!;
+        foreach (var g in (IEnumerable)ds.Value!)
+        {
+            var value = valueType == typeof(string) ? null : PrebuildSerialization.ReadMember(g, "Value");
+            list.Add(Activator.CreateInstance(snapType,
+                (string)PrebuildSerialization.ReadMember(g, "Text")!,
+                (string)PrebuildSerialization.ReadMember(g, "Slug")!,
+                ((IEnumerable<string>)PrebuildSerialization.ReadMember(g, "Keys")!).ToArray(),
+                value)!);
+        }
+        return list;
+    }
+
+    internal static Type GroupSnapshotListType(LoadedDataSet ds)
+        => typeof(IReadOnlyList<>).MakeGenericType(typeof(GroupSnapshot<>).MakeGenericType(ds.Group!.ValueType));
+
+    /// <summary>CLR type of what is frozen for a dataset (groups freeze their keys and value only).</summary>
+    private static Type SnapshotType(LoadedDataSet ds) => ds.Group is null ? ds.DataType : GroupSnapshotListType(ds);
+
     internal static string FormatCSharpType(Type type)
     {
         if (type == typeof(void)) return "void";
@@ -521,7 +672,7 @@ public static class PrebuildCodeGenerator
         return new string('"', Math.Max(3, maxRun + 1));
     }
 
-    private static string SanitizeNamespace(string ns)
+    internal static string SanitizeNamespace(string ns)
     {
         if (string.IsNullOrWhiteSpace(ns))
         {

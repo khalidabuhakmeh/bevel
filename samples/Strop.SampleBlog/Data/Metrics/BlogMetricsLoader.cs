@@ -1,6 +1,6 @@
 namespace Strop.SampleBlog.Data;
 
-[StropDependsOn("Posts", "Tags", "Authors")]
+[StropDependsOn("Posts", "Posts.Tags", "Authors")]
 public sealed class BlogMetricsLoader(IReadingTimeCalculator readingTime) : IStropDataLoader<BlogMetrics>
 {
     public string Name => "Metrics";
@@ -8,7 +8,7 @@ public sealed class BlogMetricsLoader(IReadingTimeCalculator readingTime) : IStr
     public Task<BlogMetrics> LoadAsync(StropLoadContext context, CancellationToken cancellationToken = default)
     {
         var posts = context.Get<IReadOnlyList<BlogPost>>("Posts");
-        var tags = context.Get<IReadOnlyList<TagInfo>>("Tags");
+        var tags = context.Get<IReadOnlyList<Group<BlogPost>>>("Posts.Tags");
         var authors = context.Get<IReadOnlyList<Author>>("Authors");
 
         var metrics = new BlogMetrics(

@@ -28,6 +28,16 @@ public sealed class StropDataGraphException : Exception
     public IReadOnlyList<StropDiagnostic> Diagnostics { get; }
 }
 
+/// <summary>A dataset generated from a [Group] member of <see cref="ItemType"/> items of <see cref="ParentDataset"/>.</summary>
+internal sealed record GroupInfo(string ParentDataset, Type ItemType, string TypeName, string KeyMember, Type ValueType, string Member)
+{
+    /// <summary>Name of the generated static container class: <c>{ItemType}Groups</c>.</summary>
+    public string Container => ItemType.Name + "Groups";
+
+    /// <summary>Name of the item type's property or constructor parameter that carries the attribute.</summary>
+    public string? PropertyName { get; init; }
+}
+
 internal sealed record GraphNode(
     string Name,
     IStropDataLoader? Instance,
@@ -40,6 +50,9 @@ internal sealed record GraphNode(
     bool? IsCollection,
     bool PreResolved)
 {
+    /// <summary>Set when this node is the group dataset of a [Group] member.</summary>
+    public GroupInfo? Group { get; init; }
+
     public IEnumerable<string> AllDependencies
         => DependsOn.Concat(References.Select(static r => r.Attr.Dataset)).Distinct(StringComparer.OrdinalIgnoreCase);
 }
@@ -320,6 +333,12 @@ internal static class DataGraph
 
     private static string? Suggest(string name, IReadOnlyList<string> known)
     {
+        // "Tags" -> "Posts.Tags": a group dataset is named after its parent.
+        var qualified = known.FirstOrDefault(k => k.EndsWith("." + name, StringComparison.OrdinalIgnoreCase));
+        if (qualified is not null)
+        {
+            return qualified;
+        }
         string? best = null;
         var bestDist = int.MaxValue;
         foreach (var k in known)

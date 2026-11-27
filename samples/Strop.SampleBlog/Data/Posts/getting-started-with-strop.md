@@ -7,6 +7,7 @@ tags:
   - aspnetcore
   - strop
   - razor
+category: Guides
 featured: true
 ---
 You shouldn't have to leave ASP.NET Core to build a static site. **Strop** adds static pages to the Minimal API and Razor component model you already use.

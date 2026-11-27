@@ -6,6 +6,7 @@ summary: Why .razor components rendered with HtmlRenderer suit offline builds be
 tags:
   - razor
   - architecture
+category: Architecture
 featured: false
 ---
 Classic `.cshtml` views are built around `HttpContext`, `ActionContext`, and `ViewData`. To render one outside an HTTP request, you have to mock half of MVC just to get a string of HTML.

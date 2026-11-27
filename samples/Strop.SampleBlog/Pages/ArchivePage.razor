@@ -1,0 +1,22 @@
+@layout MainLayout
+@inject ISiteData Data
+
+<SectionContent SectionName="head">
+    <title>@Month.Text archive — @Data.Site.Title</title>
+</SectionContent>
+
+<p class="crumb"><a href="/"><Icon Name="arrow_back" />All posts</a></p>
+<h1 class="page-title"><Icon Name="calendar_month" />@Month.Text</h1>
+<div class="squiggle" aria-hidden="true"></div>
+<p class="lead">@Month.Count @(Month.Count == 1 ? "post" : "posts") published in @Month.Text.</p>
+
+<ol class="slips">
+    @foreach (var post in Month.Items)
+    {
+        <li class="slip"><PostCard Post="post" /></li>
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public BlogPostGroups.Archive Month { get; set; } = default!;
+}
