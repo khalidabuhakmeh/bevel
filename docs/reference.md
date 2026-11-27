@@ -141,6 +141,8 @@ Each dataset is stored as a UTF-8 JSON literal in generated code and read once, 
 
 ## Build-time services
 
+Prebuild compiles `Data/**/*.cs` on its own, using your project's global usings (including the SDK's implicit usings), `LangVersion`, `Nullable` and `DefineConstants`. Types from your other project folders are not visible there. A global using whose namespace prebuild cannot find is skipped and logged.
+
 Loaders can take constructor dependencies. Register them in one shared method:
 
 ```csharp

@@ -9,7 +9,7 @@ public sealed class SampleBlogApp;
 
 public static class SyndicationBuilder
 {
-    public static string BuildRss(SiteConfig site, IReadOnlyList<BlogPost> posts, Strop.ISiteLinks links)
+    public static string BuildRss(SiteConfig site, IReadOnlyList<BlogPost> posts, ISiteLinks links)
     {
         var baseUrl = site.BaseUrl.TrimEnd('/');
         var channel = new XElement("channel",
@@ -56,14 +56,15 @@ public static class SyndicationBuilder
     {
         using var ms = new MemoryStream();
         using (var writer = XmlWriter.Create(ms, new XmlWriterSettings
-        {
-            Indent = true,
-            OmitXmlDeclaration = false,
-            Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)
-        }))
+               {
+                   Indent = true,
+                   OmitXmlDeclaration = false,
+                   Encoding = new UTF8Encoding(false)
+               }))
         {
             doc.Save(writer);
         }
+
         return Encoding.UTF8.GetString(ms.ToArray());
     }
 }

@@ -48,6 +48,18 @@ namespace SmokeApp.Data.Site;
 public sealed record SiteInfo(string Title);
 CS
 echo '{ "title": "Smoke Test Site" }' > Data/Site/site.json
+# No using directives on purpose: IServiceCollection and IConfiguration come from the app's implicit global usings,
+# which prebuild must honour when it compiles Data/**.
+cat > Data/Site/SiteStartup.cs <<'CS'
+namespace SmokeApp.Data.Site;
+
+public sealed class SiteStartup : IStropDataStartup
+{
+    public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
+    {
+    }
+}
+CS
 
 cat > _Imports.razor <<'RZ'
 @using Microsoft.AspNetCore.Components.Web

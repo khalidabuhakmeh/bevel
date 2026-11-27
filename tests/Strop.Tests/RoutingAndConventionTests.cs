@@ -6,16 +6,6 @@ namespace Strop.Tests;
 
 public sealed class RoutingAndConventionTests
 {
-    private sealed record SamplePost(string Slug, string Title, DateOnly PublishedOn, AuthorInfo Author);
-    private sealed record AuthorInfo(string Handle);
-
-    private sealed class SamplePostComponent : ComponentBase
-    {
-        [Parameter] public SamplePost? Post { get; set; }
-        [Parameter] public string? Title { get; set; }
-        [Parameter] public string? Slug { get; set; }
-    }
-
     [Fact]
     public void RouteTemplate_BindsPropertiesNestedPathsAndFormats()
     {
@@ -73,5 +63,16 @@ public sealed class RoutingAndConventionTests
     public void OutputPathResolver_ResolvesExpectedPaths(string route, StropOutputStyle style, string expected)
     {
         Assert.Equal(expected, StropOutputPathResolver.ResolveRelativeFilePath(route, style));
+    }
+
+    private sealed record SamplePost(string Slug, string Title, DateOnly PublishedOn, AuthorInfo Author);
+
+    private sealed record AuthorInfo(string Handle);
+
+    private sealed class SamplePostComponent : ComponentBase
+    {
+        [Parameter] public SamplePost? Post { get; set; }
+        [Parameter] public string? Title { get; set; }
+        [Parameter] public string? Slug { get; set; }
     }
 }

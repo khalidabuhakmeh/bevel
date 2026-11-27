@@ -1,28 +1,43 @@
 using System.Net;
-using Strop.Tests.Components;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Strop.Tests.Components;
 using Xunit;
 
 namespace Strop.Tests;
 
-/// <summary>Status-code pages and exception handler re-execution with Strop pages: the original status is preserved and the body is written.</summary>
+/// <summary>
+///     Status-code pages and exception handler re-execution with Strop pages: the original status is preserved and
+///     the body is written.
+/// </summary>
 public sealed class StatusCodePageTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"strop-status-{Guid.NewGuid():N}");
+
+    public StatusCodePageTests()
+    {
+        Directory.CreateDirectory(Www);
+    }
+
     private string Www => Path.Combine(_root, "wwwroot");
 
-    public StatusCodePageTests() => Directory.CreateDirectory(Www);
-    public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
+    public void Dispose()
+    {
+        if (Directory.Exists(_root)) Directory.Delete(_root, true);
+    }
 
     private WebApplication Build(string env, bool? isDevelopment, Action<WebApplication> pipeline)
     {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root, WebRootPath = Www, EnvironmentName = env });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            { ContentRootPath = _root, WebRootPath = Www, EnvironmentName = env });
         builder.WebHost.UseTestServer();
         builder.Services.AddSingleton<TestArticleStore>();
-        builder.Services.AddStrop(o => { o.ExportOnStart = false; o.IsDevelopment = isDevelopment; });
+        builder.Services.AddStrop(o =>
+        {
+            o.ExportOnStart = false;
+            o.IsDevelopment = isDevelopment;
+        });
         var app = builder.Build();
         pipeline(app);
         app.UseStaticFiles();
@@ -41,13 +56,21 @@ public sealed class StatusCodePageTests : IDisposable
             await using var seed = Build("Development", true, pipeline);
             await seed.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
         }
+
         var app = Build(env, null, pipeline);
         await app.StartAsync(TestContext.Current.CancellationToken);
         return app;
     }
 
-    private static void StatusPages(WebApplication app) => app.UseStatusCodePagesWithReExecute("/404.html");
-    private static void ErrorHandler(WebApplication app) => app.UseExceptionHandler("/error");
+    private static void StatusPages(WebApplication app)
+    {
+        app.UseStatusCodePagesWithReExecute("/404.html");
+    }
+
+    private static void ErrorHandler(WebApplication app)
+    {
+        app.UseExceptionHandler("/error");
+    }
 
     [Theory]
     [InlineData("Development")]
@@ -77,7 +100,8 @@ public sealed class StatusCodePageTests : IDisposable
         request.Headers.TryAddWithoutValidation("If-None-Match", etag);
         var resp = await client.SendAsync(request, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
-        Assert.Contains("NOT-FOUND-MARKER", await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Contains("NOT-FOUND-MARKER",
+            await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
 
@@ -89,7 +113,8 @@ public sealed class StatusCodePageTests : IDisposable
         await using var app = await Start(env, StatusPages);
         var resp = await app.GetTestClient().GetAsync("/404.html", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
-        Assert.Contains("NOT-FOUND-MARKER", await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Contains("NOT-FOUND-MARKER",
+            await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal(env == "Production", resp.Headers.ETag is not null); // exported file vs live render
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
@@ -100,7 +125,8 @@ public sealed class StatusCodePageTests : IDisposable
     public async Task Head_OnUnknownUrl_Is404_WithoutBody(string env)
     {
         await using var app = await Start(env, StatusPages);
-        var resp = await app.GetTestClient().SendAsync(new HttpRequestMessage(HttpMethod.Head, "/nope"), TestContext.Current.CancellationToken);
+        var resp = await app.GetTestClient().SendAsync(new HttpRequestMessage(HttpMethod.Head, "/nope"),
+            TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
         Assert.Empty(await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         await app.StopAsync(TestContext.Current.CancellationToken);
@@ -121,12 +147,13 @@ public sealed class StatusCodePageTests : IDisposable
     [Fact]
     public async Task OtherStropResults_AlsoKeepTheReexecutedStatus()
     {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root, WebRootPath = Www, EnvironmentName = "Development" });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            { ContentRootPath = _root, WebRootPath = Www, EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
         builder.Services.AddStrop(o => o.ExportOnStart = false);
         await using var app = builder.Build();
         app.UseStatusCodePagesWithReExecute("/404.json");
-        app.MapStatic("/404.json", () => Strop.StropResults.Json(new { error = "not found" }));
+        app.MapStatic("/404.json", () => StropResults.Json(new { error = "not found" }));
         await app.StartAsync(TestContext.Current.CancellationToken);
         var resp = await app.GetTestClient().GetAsync("/nope", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);

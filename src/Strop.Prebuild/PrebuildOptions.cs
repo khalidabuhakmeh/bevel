@@ -1,5 +1,33 @@
 namespace Strop.Prebuild;
 
+/// <summary>One MSBuild <c>Using</c> item: a namespace, a static type, or an alias.</summary>
+/// <param name="Include">Namespace or type name.</param>
+/// <param name="Alias">Alias name, or null.</param>
+/// <param name="IsStatic">True for <c>global using static</c>.</param>
+public sealed record PrebuildUsing(string Include, string? Alias = null, bool IsStatic = false)
+{
+    /// <summary>The <c>global using</c> directive for this item.</summary>
+    public string ToDirective()
+    {
+        return Alias is { Length: > 0 }
+            ? $"global using {Alias} = {Include};"
+            : IsStatic
+                ? $"global using static {Include};"
+                : $"global using {Include};";
+    }
+
+    /// <summary>Parses one line of the usings file: <c>Include|Alias|Static</c>.</summary>
+    public static PrebuildUsing? Parse(string line)
+    {
+        var parts = line.Split('|');
+        return string.IsNullOrWhiteSpace(parts[0])
+            ? null
+            : new PrebuildUsing(parts[0].Trim(),
+                parts.Length > 1 && parts[1].Trim().Length > 0 ? parts[1].Trim() : null,
+                parts.Length > 2 && string.Equals(parts[2].Trim(), "true", StringComparison.OrdinalIgnoreCase));
+    }
+}
+
 public sealed class PrebuildOptions
 {
     public required string ProjectDirectory { get; init; }
@@ -10,6 +38,24 @@ public sealed class PrebuildOptions
     public IReadOnlyList<string> SourceFiles { get; init; } = [];
     public IReadOnlyList<string> ReferencePaths { get; init; } = [];
     public bool Force { get; init; }
+
+    /// <summary>
+    ///     The project's global usings (MSBuild <c>@(Using)</c>, including the SDK's implicit usings), applied to Data
+    ///     code like the main compilation.
+    /// </summary>
+    public IReadOnlyList<PrebuildUsing> Usings { get; init; } = [];
+
+    /// <summary>The project's <c>LangVersion</c> (empty: latest).</summary>
+    public string? LangVersion { get; init; }
+
+    /// <summary>
+    ///     The project's <c>Nullable</c> setting (<c>enable</c>, <c>disable</c>, <c>warnings</c>, <c>annotations</c>);
+    ///     empty: enable.
+    /// </summary>
+    public string? Nullable { get; init; }
+
+    /// <summary>The project's <c>DefineConstants</c> (semicolon separated), so <c>#if</c> in Data code matches the real build.</summary>
+    public string? DefineConstants { get; init; }
 
     /// <summary>Fallback environment name (MSBuild StropEnvironment); ASPNETCORE_ENVIRONMENT / DOTNET_ENVIRONMENT win.</summary>
     public string? EnvironmentName { get; init; }
@@ -38,7 +84,7 @@ public sealed record LoadedDataSet(
     /// <summary>Type declaring the dataset (the [StropDataSource] record or the loader); used to locate diagnostics.</summary>
     internal Type? DeclaringType { get; init; }
 
-    /// <summary>Source location of <see cref="DeclaringType"/>, when known.</summary>
+    /// <summary>Source location of <see cref="DeclaringType" />, when known.</summary>
     internal (string File, int Line, int Col)? Location { get; init; }
 }
 

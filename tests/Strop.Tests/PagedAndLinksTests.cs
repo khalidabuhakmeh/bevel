@@ -1,8 +1,8 @@
 using System.Net;
-using Strop.Tests.Components;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Strop.Tests.Components;
 using Xunit;
 
 namespace Strop.Tests;
@@ -11,21 +11,35 @@ public sealed class PagedAndLinksTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"strop-paged-{Guid.NewGuid():N}");
 
-    public PagedAndLinksTests() => Directory.CreateDirectory(_root);
-    public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
+    public PagedAndLinksTests()
+    {
+        Directory.CreateDirectory(_root);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root)) Directory.Delete(_root, true);
+    }
 
     private WebApplication Build()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root });
         builder.WebHost.UseTestServer();
         builder.Services.AddSingleton<TestArticleStore>();
-        builder.Services.AddStrop(o => { o.ExportOnStart = false; o.IsDevelopment = true; o.OutputPath = Path.Combine(_root, "dist"); });
+        builder.Services.AddStrop(o =>
+        {
+            o.ExportOnStart = false;
+            o.IsDevelopment = true;
+            o.OutputPath = Path.Combine(_root, "dist");
+        });
         return builder.Build();
     }
 
     private static void MapPaged(WebApplication app, bool root = true)
-        => app.MapStaticPaged<TestPagedPage>("/archive/page/{PageNumber}", (TestArticleStore s) => s.Articles,
-            pageSize: 2, mapFirstPageAtRoot: root, firstPageRoute: "/archive");
+    {
+        app.MapStaticPaged<TestPagedPage>("/archive/page/{PageNumber}", (TestArticleStore s) => s.Articles,
+            2, root, "/archive");
+    }
 
     // ---- 5. paged page 1 canonical at root -------------------------------------------------
 
@@ -81,12 +95,13 @@ public sealed class PagedAndLinksTests : IDisposable
     public async Task WithoutFirstPageAtRoot_Page1KeepsItsOwnRoute()
     {
         await using var app = Build();
-        MapPaged(app, root: false);
+        MapPaged(app, false);
         using var scope = app.Services.CreateScope();
         var links = scope.ServiceProvider.GetRequiredService<ISiteLinks>();
         Assert.Equal("/archive/page/1", links.To<TestPagedPage>(new { PageNumber = 1 }));
         await app.StartAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(HttpStatusCode.OK, (await app.GetTestClient().GetAsync("/archive/page/1", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await app.GetTestClient().GetAsync("/archive/page/1", TestContext.Current.CancellationToken)).StatusCode);
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
 
@@ -120,7 +135,11 @@ public sealed class PagedAndLinksTests : IDisposable
     {
         await using var app = Build();
         app.MapStatic<TestLinkerPage>("/linker");
-        app.MapStatic<TestPostPage>("/posts/{Slug}", async () => { await Task.Delay(10); return new[] { new TestBlogArticle("only", "Only", "b") }; });
+        app.MapStatic<TestPostPage>("/posts/{Slug}", async () =>
+        {
+            await Task.Delay(10);
+            return new[] { new TestBlogArticle("only", "Only", "b") };
+        });
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken)
                 .WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
@@ -136,7 +155,8 @@ public sealed class PagedAndLinksTests : IDisposable
         var resp = await app.GetTestClient().GetAsync("/linker", TestContext.Current.CancellationToken)
             .WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
-        Assert.Contains("href=\"/posts/second\"", await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Contains("href=\"/posts/second\"",
+            await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
 

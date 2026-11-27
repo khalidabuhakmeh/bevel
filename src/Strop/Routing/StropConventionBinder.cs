@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Components;
 namespace Strop;
 
 /// <summary>
-/// Convention-based binder that maps a data item's type and properties onto Razor <c>[Parameter]</c> properties.
+///     Convention-based binder that maps a data item's type and properties onto Razor <c>[Parameter]</c> properties.
 /// </summary>
 internal static class StropConventionBinder
 {
@@ -28,7 +28,8 @@ internal static class StropConventionBinder
                 .Where(p => p.PropertyType.IsAssignableFrom(itemType))
                 .ToArray();
 
-            var marked = matchedByType.FirstOrDefault(static p => p.GetCustomAttribute<StropModelAttribute>() is not null);
+            var marked =
+                matchedByType.FirstOrDefault(static p => p.GetCustomAttribute<StropModelAttribute>() is not null);
             if (marked is not null)
             {
                 result[marked.Name] = item;
@@ -41,10 +42,7 @@ internal static class StropConventionBinder
             {
                 var preferred = matchedByType.FirstOrDefault(p =>
                     PreferredItemParameterNames.Contains(p.Name, StringComparer.OrdinalIgnoreCase));
-                if (preferred is not null)
-                {
-                    result[preferred.Name] = item;
-                }
+                if (preferred is not null) result[preferred.Name] = item;
             }
 
             var itemProps = ObjectPropertyCache.GetOrAdd(
@@ -53,20 +51,14 @@ internal static class StropConventionBinder
 
             foreach (var compParam in componentParams)
             {
-                if (result.ContainsKey(compParam.Name))
-                {
-                    continue;
-                }
+                if (result.ContainsKey(compParam.Name)) continue;
 
                 var matchingProp = Array.Find(itemProps, p =>
                     p.GetIndexParameters().Length == 0 &&
                     string.Equals(p.Name, compParam.Name, StringComparison.OrdinalIgnoreCase) &&
                     compParam.PropertyType.IsAssignableFrom(p.PropertyType));
 
-                if (matchingProp is not null)
-                {
-                    result[compParam.Name] = matchingProp.GetValue(item);
-                }
+                if (matchingProp is not null) result[compParam.Name] = matchingProp.GetValue(item);
             }
         }
 
@@ -74,21 +66,19 @@ internal static class StropConventionBinder
         {
             var overrides = StropResults.ToParameterDictionary(explicitParameters);
             if (overrides is not null)
-            {
                 foreach (var (key, value) in overrides)
-                {
                     result[key] = value;
-                }
-            }
         }
 
         return result;
     }
 
     private static PropertyInfo[] GetComponentParameters(Type componentType)
-        => ComponentParameterCache.GetOrAdd(
+    {
+        return ComponentParameterCache.GetOrAdd(
             componentType,
             static t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                 .Where(static p => p.CanWrite && p.GetCustomAttribute<ParameterAttribute>() is not null)
                 .ToArray());
+    }
 }

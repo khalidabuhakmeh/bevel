@@ -1,4 +1,8 @@
+using System.Collections;
+using System.Globalization;
+using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Xml.Linq;
 using System.Xml.Serialization;
@@ -15,12 +19,12 @@ using YamlDotNet.Serialization.NamingConventions;
 namespace Strop;
 
 /// <summary>
-/// Represents a heading extracted from a Markdown document for table-of-contents generation.
+///     Represents a heading extracted from a Markdown document for table-of-contents generation.
 /// </summary>
 public sealed record MarkdownHeading(int Level, string Text, string Id);
 
 /// <summary>
-/// Represents a parsed Markdown document with typed YAML frontmatter and rendered HTML.
+///     Represents a parsed Markdown document with typed YAML frontmatter and rendered HTML.
 /// </summary>
 /// <typeparam name="TFrontMatter">Frontmatter model type.</typeparam>
 public sealed record StropMarkdownDocument<TFrontMatter>(
@@ -35,7 +39,7 @@ public sealed record StropMarkdownDocument<TFrontMatter>(
     IReadOnlyList<MarkdownHeading> Headings);
 
 /// <summary>
-/// Represents a parsed Markdown document with dynamic string-keyed frontmatter.
+///     Represents a parsed Markdown document with dynamic string-keyed frontmatter.
 /// </summary>
 public sealed record StropMarkdownDocument(
     string Slug,
@@ -49,16 +53,19 @@ public sealed record StropMarkdownDocument(
     IReadOnlyList<MarkdownHeading> Headings);
 
 /// <summary>
-/// Built-in static data retrieval helpers for JSON, YAML, Markdown (with YAML frontmatter), and XML.
+///     Built-in static data retrieval helpers for JSON, YAML, Markdown (with YAML frontmatter), and XML.
 /// </summary>
 public static class StropLoaders
 {
     /// <summary>Loader for JSON files.</summary>
     public static JsonDataLoader Json { get; } = new();
+
     /// <summary>Loader for YAML files.</summary>
     public static YamlDataLoader Yaml { get; } = new();
+
     /// <summary>Loader for Markdown files.</summary>
     public static MarkdownDataLoader Markdown { get; } = new();
+
     /// <summary>Loader for XML files.</summary>
     public static XmlDataLoader Xml { get; } = new();
 
@@ -74,12 +81,15 @@ public static class StropLoaders
         };
 
         /// <summary>Loads and deserializes a single JSON file.</summary>
-        public async Task<T> LoadAsync<T>(string filePath, JsonSerializerOptions? options = null, CancellationToken cancellationToken = default)
+        public async Task<T> LoadAsync<T>(string filePath, JsonSerializerOptions? options = null,
+            CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
             await using var stream = File.OpenRead(filePath);
             var result = await JsonSerializer.DeserializeAsync<T>(stream, options ?? DefaultOptions, cancellationToken);
-            return result ?? throw new InvalidOperationException($"JSON file '{filePath}' deserialized to null for type {typeof(T).Name}.");
+            return result ??
+                   throw new InvalidOperationException(
+                       $"JSON file '{filePath}' deserialized to null for type {typeof(T).Name}.");
         }
 
         /// <summary>Loads and deserializes all matching JSON files in a directory.</summary>
@@ -91,19 +101,13 @@ public static class StropLoaders
             CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
-            if (!Directory.Exists(directoryPath))
-            {
-                return [];
-            }
+            if (!Directory.Exists(directoryPath)) return [];
 
             var files = Directory.GetFiles(directoryPath, searchPattern, searchOption)
                 .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase);
 
             var items = new List<T>();
-            foreach (var file in files)
-            {
-                items.Add(await LoadAsync<T>(file, options, cancellationToken));
-            }
+            foreach (var file in files) items.Add(await LoadAsync<T>(file, options, cancellationToken));
             return items;
         }
     }
@@ -120,12 +124,15 @@ public static class StropLoaders
             .Build();
 
         /// <summary>Loads and deserializes a single YAML file.</summary>
-        public async Task<T> LoadAsync<T>(string filePath, IDeserializer? deserializer = null, CancellationToken cancellationToken = default)
+        public async Task<T> LoadAsync<T>(string filePath, IDeserializer? deserializer = null,
+            CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
             var text = await File.ReadAllTextAsync(filePath, cancellationToken);
             var result = (deserializer ?? DefaultDeserializer).Deserialize<T>(text);
-            return result ?? throw new InvalidOperationException($"YAML file '{filePath}' deserialized to null for type {typeof(T).Name}.");
+            return result ??
+                   throw new InvalidOperationException(
+                       $"YAML file '{filePath}' deserialized to null for type {typeof(T).Name}.");
         }
 
         /// <summary>Loads and deserializes all matching YAML files in a directory.</summary>
@@ -137,10 +144,7 @@ public static class StropLoaders
             CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
-            if (!Directory.Exists(directoryPath))
-            {
-                return [];
-            }
+            if (!Directory.Exists(directoryPath)) return [];
 
             var patterns = searchPattern == "*.yaml" ? new[] { "*.yaml", "*.yml" } : new[] { searchPattern };
             var files = patterns
@@ -149,36 +153,25 @@ public static class StropLoaders
                 .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase);
 
             var items = new List<T>();
-            foreach (var file in files)
-            {
-                items.Add(await LoadAsync<T>(file, deserializer, cancellationToken));
-            }
+            foreach (var file in files) items.Add(await LoadAsync<T>(file, deserializer, cancellationToken));
             return items;
         }
 
         internal static T DeserializeFrontMatter<T>(string yamlText)
         {
-            if (string.IsNullOrWhiteSpace(yamlText))
-            {
-                return Activator.CreateInstance<T>();
-            }
+            if (string.IsNullOrWhiteSpace(yamlText)) return Activator.CreateInstance<T>();
             return DefaultDeserializer.Deserialize<T>(yamlText);
         }
 
         internal static IDictionary<string, string> DeserializeFrontMatterDictionary(string yamlText)
         {
             if (string.IsNullOrWhiteSpace(yamlText))
-            {
                 return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            }
 
             var raw = DefaultDeserializer.Deserialize<Dictionary<string, object?>>(yamlText)
-                ?? new Dictionary<string, object?>();
+                      ?? new Dictionary<string, object?>();
             var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var (k, v) in raw)
-            {
-                result[k] = v?.ToString() ?? string.Empty;
-            }
+            foreach (var (k, v) in raw) result[k] = v?.ToString() ?? string.Empty;
             return result;
         }
     }
@@ -218,15 +211,15 @@ public static class StropLoaders
                 : Path.GetFileName(filePath);
 
             return new StropMarkdownDocument<TFrontMatter>(
-                Slug: slug,
-                SourcePath: relativePath,
-                FrontMatter: frontMatter,
-                RawMarkdown: body,
-                Html: html,
-                Excerpt: excerpt,
-                WordCount: wordCount,
-                ReadingMinutes: readingMinutes,
-                Headings: headings);
+                slug,
+                relativePath,
+                frontMatter,
+                body,
+                html,
+                excerpt,
+                wordCount,
+                readingMinutes,
+                headings);
         }
 
         /// <summary>Loads a Markdown file with untyped front matter.</summary>
@@ -256,15 +249,15 @@ public static class StropLoaders
                 : Path.GetFileName(filePath);
 
             return new StropMarkdownDocument(
-                Slug: slug,
-                SourcePath: relativePath,
-                FrontMatter: new Dictionary<string, string>(frontMatter, StringComparer.OrdinalIgnoreCase),
-                RawMarkdown: body,
-                Html: html,
-                Excerpt: excerpt,
-                WordCount: wordCount,
-                ReadingMinutes: readingMinutes,
-                Headings: headings);
+                slug,
+                relativePath,
+                new Dictionary<string, string>(frontMatter, StringComparer.OrdinalIgnoreCase),
+                body,
+                html,
+                excerpt,
+                wordCount,
+                readingMinutes,
+                headings);
         }
 
         /// <summary>Loads all matching Markdown files in a directory with typed front matter.</summary>
@@ -276,19 +269,14 @@ public static class StropLoaders
             CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
-            if (!Directory.Exists(directoryPath))
-            {
-                return [];
-            }
+            if (!Directory.Exists(directoryPath)) return [];
 
             var files = Directory.GetFiles(directoryPath, searchPattern, searchOption)
                 .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase);
 
             var docs = new List<StropMarkdownDocument<TFrontMatter>>();
             foreach (var file in files)
-            {
                 docs.Add(await LoadAsync<TFrontMatter>(file, pipeline, directoryPath, cancellationToken));
-            }
             return docs;
         }
 
@@ -301,48 +289,33 @@ public static class StropLoaders
             CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
-            if (!Directory.Exists(directoryPath))
-            {
-                return [];
-            }
+            if (!Directory.Exists(directoryPath)) return [];
 
             var files = Directory.GetFiles(directoryPath, searchPattern, searchOption)
                 .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase);
 
             var docs = new List<StropMarkdownDocument>();
-            foreach (var file in files)
-            {
-                docs.Add(await LoadAsync(file, pipeline, directoryPath, cancellationToken));
-            }
+            foreach (var file in files) docs.Add(await LoadAsync(file, pipeline, directoryPath, cancellationToken));
             return docs;
         }
 
-        internal static System.Text.Json.Nodes.JsonObject ReadFrontMatterNode(string filePath)
+        internal static JsonObject ReadFrontMatterNode(string filePath)
         {
             var (yaml, _) = SplitFrontMatter(File.ReadAllText(filePath));
-            if (string.IsNullOrWhiteSpace(yaml))
-            {
-                return new System.Text.Json.Nodes.JsonObject();
-            }
+            if (string.IsNullOrWhiteSpace(yaml)) return new JsonObject();
             var raw = new DeserializerBuilder().Build().Deserialize<object?>(yaml);
-            return StropYamlNodes.ToNode(raw) as System.Text.Json.Nodes.JsonObject ?? new System.Text.Json.Nodes.JsonObject();
+            return StropYamlNodes.ToNode(raw) as JsonObject ?? new JsonObject();
         }
 
         private static (string Yaml, string Body) SplitFrontMatter(string raw)
         {
             var normalized = raw.Replace("\r\n", "\n");
-            if (!normalized.StartsWith("---\n", StringComparison.Ordinal))
-            {
-                return (string.Empty, raw);
-            }
+            if (!normalized.StartsWith("---\n", StringComparison.Ordinal)) return (string.Empty, raw);
 
             var endMarker = normalized.IndexOf("\n---\n", 4, StringComparison.Ordinal);
             if (endMarker < 0)
             {
-                if (normalized.EndsWith("\n---", StringComparison.Ordinal))
-                {
-                    return (normalized[4..^4], string.Empty);
-                }
+                if (normalized.EndsWith("\n---", StringComparison.Ordinal)) return (normalized[4..^4], string.Empty);
                 return (string.Empty, raw);
             }
 
@@ -351,7 +324,7 @@ public static class StropLoaders
             return (yaml, body);
         }
 
-        private static IReadOnlyList<MarkdownHeading> ExtractHeadings(Markdig.Syntax.MarkdownDocument document)
+        private static IReadOnlyList<MarkdownHeading> ExtractHeadings(MarkdownDocument document)
         {
             var headings = new List<MarkdownHeading>();
             foreach (var block in document.Descendants<HeadingBlock>())
@@ -360,76 +333,56 @@ public static class StropLoaders
                 var id = block.TryGetAttributes()?.Id ?? string.Empty;
                 headings.Add(new MarkdownHeading(block.Level, text, id));
             }
+
             return headings;
         }
 
-        private static string ExtractParagraphText(Markdig.Syntax.MarkdownDocument document)
+        private static string ExtractParagraphText(MarkdownDocument document)
         {
             var parts = new List<string>();
             foreach (var paragraph in document.Descendants<ParagraphBlock>())
             {
                 var text = ExtractInlineText(paragraph.Inline);
-                if (!string.IsNullOrWhiteSpace(text))
-                {
-                    parts.Add(text);
-                }
+                if (!string.IsNullOrWhiteSpace(text)) parts.Add(text);
             }
+
             return string.Join(' ', parts);
         }
 
-        private static string ExtractWordCountText(Markdig.Syntax.MarkdownDocument document)
+        private static string ExtractWordCountText(MarkdownDocument document)
         {
             var parts = new List<string>();
             foreach (var block in document.Descendants<LeafBlock>())
-            {
                 if (block.Inline is not null)
                 {
                     var text = ExtractInlineText(block.Inline);
-                    if (!string.IsNullOrWhiteSpace(text))
-                    {
-                        parts.Add(text);
-                    }
+                    if (!string.IsNullOrWhiteSpace(text)) parts.Add(text);
                 }
-            }
+
             return string.Join(' ', parts);
         }
 
         private static string ExtractInlineText(ContainerInline? container)
         {
-            if (container is null)
-            {
-                return string.Empty;
-            }
+            if (container is null) return string.Empty;
 
             var writer = new StringWriter();
-            foreach (var inline in container.FindDescendants<LiteralInline>())
-            {
-                writer.Write(inline.Content.ToString());
-            }
+            foreach (var inline in container.FindDescendants<LiteralInline>()) writer.Write(inline.Content.ToString());
             return writer.ToString().Trim();
         }
 
         private static int CountWords(string text)
         {
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                return 0;
-            }
+            if (string.IsNullOrWhiteSpace(text)) return 0;
             return text.Split([' ', '\t', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries).Length;
         }
 
         private static string BuildExcerpt(string plainText, int maxLength)
         {
-            if (string.IsNullOrWhiteSpace(plainText) || plainText.Length <= maxLength)
-            {
-                return plainText;
-            }
+            if (string.IsNullOrWhiteSpace(plainText) || plainText.Length <= maxLength) return plainText;
 
             var cut = plainText.LastIndexOf(' ', maxLength);
-            if (cut <= 0)
-            {
-                cut = maxLength;
-            }
+            if (cut <= 0) cut = maxLength;
             return $"{plainText[..cut].TrimEnd('.', ',', ';', ' ')}...";
         }
     }
@@ -447,10 +400,11 @@ public static class StropLoaders
             var result = serializer.Deserialize(reader);
             return result is T typed
                 ? typed
-                : throw new InvalidOperationException($"XML file '{filePath}' failed to deserialize into {typeof(T).Name}.");
+                : throw new InvalidOperationException(
+                    $"XML file '{filePath}' failed to deserialize into {typeof(T).Name}.");
         }
 
-        /// <summary>Loads an XML file as an <see cref="XDocument"/>.</summary>
+        /// <summary>Loads an XML file as an <see cref="XDocument" />.</summary>
         public async Task<XDocument> LoadDocumentAsync(string filePath, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
@@ -458,7 +412,7 @@ public static class StropLoaders
             return await XDocument.LoadAsync(stream, LoadOptions.None, cancellationToken);
         }
 
-        /// <summary>Loads elements from an XML file and projects each to <typeparamref name="T"/>.</summary>
+        /// <summary>Loads elements from an XML file and projects each to <typeparamref name="T" />.</summary>
         public async Task<IReadOnlyList<T>> LoadElementsAsync<T>(
             string filePath,
             string elementName,
@@ -484,14 +438,14 @@ public static class StropLoaders
                 expectedType.IsAbstract ||
                 expectedType.IsPrimitive ||
                 expectedType == typeof(string) ||
-                typeof(System.Collections.IEnumerable).IsAssignableFrom(expectedType) ||
+                typeof(IEnumerable).IsAssignableFrom(expectedType) ||
                 expectedType.GetConstructor(Type.EmptyTypes) is not null)
             {
                 value = null;
                 return false;
             }
 
-            var ctors = expectedType.GetConstructors(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            var ctors = expectedType.GetConstructors(BindingFlags.Public | BindingFlags.Instance);
             if (ctors.Length == 0)
             {
                 value = null;
@@ -516,14 +470,10 @@ public static class StropLoaders
             var assigned = new bool[parameters.Length];
             var paramLookup = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (var i = 0; i < parameters.Length; i++)
-            {
                 if (parameters[i].Name is { } pName)
-                {
                     paramLookup[pName] = i;
-                }
-            }
 
-            var extraProps = new List<(System.Reflection.PropertyInfo Prop, object? Val)>();
+            var extraProps = new List<(PropertyInfo Prop, object? Val)>();
 
             while (!parser.TryConsume<MappingEnd>(out _))
             {
@@ -539,7 +489,7 @@ public static class StropLoaders
                 {
                     var prop = expectedType.GetProperty(
                         key,
-                        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase);
+                        BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
                     if (prop is not null && prop.CanWrite)
                     {
                         var propVal = nestedObjectDeserializer(parser, prop.PropertyType);
@@ -554,7 +504,6 @@ public static class StropLoaders
             }
 
             for (var i = 0; i < parameters.Length; i++)
-            {
                 if (!assigned[i])
                 {
                     if (parameters[i].HasDefaultValue)
@@ -567,13 +516,9 @@ public static class StropLoaders
                         args[i] = pType.IsValueType ? Activator.CreateInstance(pType) : null;
                     }
                 }
-            }
 
             var instance = ctor.Invoke(args);
-            foreach (var (prop, val) in extraProps)
-            {
-                prop.SetValue(instance, val);
-            }
+            foreach (var (prop, val) in extraProps) prop.SetValue(instance, val);
 
             value = instance;
             return true;
@@ -582,47 +527,43 @@ public static class StropLoaders
 
     private sealed class DateOnlyYamlConverter : IYamlTypeConverter
     {
-        public bool Accepts(Type type) => type == typeof(DateOnly) || type == typeof(DateOnly?);
+        public bool Accepts(Type type)
+        {
+            return type == typeof(DateOnly) || type == typeof(DateOnly?);
+        }
 
         public object? ReadYaml(IParser parser, Type type, ObjectDeserializer rootDeserializer)
         {
             var scalar = parser.Consume<Scalar>();
-            if (string.IsNullOrWhiteSpace(scalar.Value))
-            {
-                return type == typeof(DateOnly?) ? null : default(DateOnly);
-            }
-            return DateOnly.Parse(scalar.Value, System.Globalization.CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(scalar.Value)) return type == typeof(DateOnly?) ? null : default(DateOnly);
+            return DateOnly.Parse(scalar.Value, CultureInfo.InvariantCulture);
         }
 
         public void WriteYaml(IEmitter emitter, object? value, Type type, ObjectSerializer serializer)
         {
             if (value is DateOnly date)
-            {
-                emitter.Emit(new Scalar(date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
-            }
+                emitter.Emit(new Scalar(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
         }
     }
 
     private sealed class TimeOnlyYamlConverter : IYamlTypeConverter
     {
-        public bool Accepts(Type type) => type == typeof(TimeOnly) || type == typeof(TimeOnly?);
+        public bool Accepts(Type type)
+        {
+            return type == typeof(TimeOnly) || type == typeof(TimeOnly?);
+        }
 
         public object? ReadYaml(IParser parser, Type type, ObjectDeserializer rootDeserializer)
         {
             var scalar = parser.Consume<Scalar>();
-            if (string.IsNullOrWhiteSpace(scalar.Value))
-            {
-                return type == typeof(TimeOnly?) ? null : default(TimeOnly);
-            }
-            return TimeOnly.Parse(scalar.Value, System.Globalization.CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(scalar.Value)) return type == typeof(TimeOnly?) ? null : default(TimeOnly);
+            return TimeOnly.Parse(scalar.Value, CultureInfo.InvariantCulture);
         }
 
         public void WriteYaml(IEmitter emitter, object? value, Type type, ObjectSerializer serializer)
         {
             if (value is TimeOnly time)
-            {
-                emitter.Emit(new Scalar(time.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)));
-            }
+                emitter.Emit(new Scalar(time.ToString("HH:mm:ss", CultureInfo.InvariantCulture)));
         }
     }
 }

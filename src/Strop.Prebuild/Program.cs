@@ -1,40 +1,27 @@
 using Strop.Prebuild;
 
 var parsed = ParseArguments(args);
-if (parsed is null)
-{
-    return 1;
-}
+if (parsed is null) return 1;
 
 try
 {
     var result = await PrebuildEngine.RunAsync(parsed);
     if (result.DatasetNames.Count > 0)
-    {
         Console.WriteLine(
             $"Strop.Prebuild: {(result.Regenerated ? "generated" : "up-to-date")} [{string.Join(", ", result.DatasetNames)}] -> {result.GeneratedFilePath}");
-    }
     foreach (var msg in result.Diagnostics)
-    {
         // Graph warnings are already in MSBuild canonical form; print them verbatim.
         Console.WriteLine(msg.Contains(" warning STROP", StringComparison.Ordinal) ? msg : $"Strop.Prebuild: {msg}");
-    }
     return 0;
 }
 catch (StropDataGraphException ex)
 {
-    foreach (var d in ex.Diagnostics)
-    {
-        Console.Error.WriteLine(d.ToString());
-    }
+    foreach (var d in ex.Diagnostics) Console.Error.WriteLine(d.ToString());
     return 1;
 }
 catch (PrebuildCompilationException ex)
 {
-    foreach (var err in ex.Errors)
-    {
-        Console.Error.WriteLine(err);
-    }
+    foreach (var err in ex.Errors) Console.Error.WriteLine(err);
     return 1;
 }
 catch (Exception ex)
@@ -47,20 +34,28 @@ static PrebuildOptions? ParseArguments(string[] args)
 {
     string? projectDir = null;
     string? outputDir = null;
-    string rootNs = "StropGenerated";
-    string interfaceName = "ISiteData";
-    string className = "SiteData";
+    var rootNs = "StropGenerated";
+    var interfaceName = "ISiteData";
+    var className = "SiteData";
     var sources = new List<string>();
     var references = new List<string>();
     var force = false;
     string? environment = null;
     string? secretsId = null;
     var runtimeAssets = new List<string>();
+    var usings = new List<PrebuildUsing>();
+    string? langVersion = null;
+    string? nullable = null;
+    string? defineConstants = null;
 
     for (var i = 0; i < args.Length; i++)
     {
         var arg = args[i];
-        string NextValue() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"Missing value for '{arg}'.");
+
+        string NextValue()
+        {
+            return i + 1 < args.Length ? args[++i] : throw new ArgumentException($"Missing value for '{arg}'.");
+        }
 
         switch (arg)
         {
@@ -82,16 +77,12 @@ static PrebuildOptions? ParseArguments(string[] args)
             case "--sources-file":
                 var srcFile = NextValue();
                 if (File.Exists(srcFile))
-                {
                     sources.AddRange(File.ReadAllLines(srcFile).Where(static l => !string.IsNullOrWhiteSpace(l)));
-                }
                 break;
             case "--references-file":
                 var refFile = NextValue();
                 if (File.Exists(refFile))
-                {
                     references.AddRange(File.ReadAllLines(refFile).Where(static l => !string.IsNullOrWhiteSpace(l)));
-                }
                 break;
             case "--environment":
                 environment = NextValue();
@@ -102,9 +93,21 @@ static PrebuildOptions? ParseArguments(string[] args)
             case "--runtime-assets-file":
                 var raFile = NextValue();
                 if (File.Exists(raFile))
-                {
                     runtimeAssets.AddRange(File.ReadAllLines(raFile).Where(static l => !string.IsNullOrWhiteSpace(l)));
-                }
+                break;
+            case "--usings-file":
+                var usingsFile = NextValue();
+                if (File.Exists(usingsFile))
+                    usings.AddRange(File.ReadAllLines(usingsFile).Select(PrebuildUsing.Parse).OfType<PrebuildUsing>());
+                break;
+            case "--lang-version":
+                langVersion = NextValue();
+                break;
+            case "--nullable":
+                nullable = NextValue();
+                break;
+            case "--define-constants":
+                defineConstants = NextValue();
                 break;
             case "--force":
                 force = true;
@@ -114,7 +117,8 @@ static PrebuildOptions? ParseArguments(string[] args)
 
     if (string.IsNullOrWhiteSpace(projectDir) || string.IsNullOrWhiteSpace(outputDir))
     {
-        Console.Error.WriteLine("Usage: Strop.Prebuild --project-dir <dir> --output-dir <dir> [--namespace <ns>] [--sources-file <file>] [--references-file <file>] [--force]");
+        Console.Error.WriteLine(
+            "Usage: Strop.Prebuild --project-dir <dir> --output-dir <dir> [--namespace <ns>] [--sources-file <file>] [--references-file <file>] [--force]");
         return null;
     }
 
@@ -130,6 +134,10 @@ static PrebuildOptions? ParseArguments(string[] args)
         Force = force,
         EnvironmentName = environment,
         UserSecretsId = secretsId,
-        RuntimeAssetPaths = runtimeAssets
+        RuntimeAssetPaths = runtimeAssets,
+        Usings = usings,
+        LangVersion = langVersion,
+        Nullable = nullable,
+        DefineConstants = defineConstants
     };
 }

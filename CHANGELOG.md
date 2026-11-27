@@ -7,6 +7,10 @@
 - Grouping attributes that turn a property of a dataset item into a dataset of groups: `[GroupBy]` for text, `[GroupByDate]` for dates, `[GroupByFlag]` for `bool`, and `[GroupBy<TGrouper>]` for any type through an `IGrouper<TValue, TGroupValue>`. See [Groups](docs/reference.md#groups).
 - Diagnostics `STROP060` to `STROP078` for groups, and `STROP077` as a warning when text spellings with the same slug are merged.
 
+### Fixed
+
+- Prebuild honours the project's global usings, `LangVersion`, `Nullable` and `DefineConstants` when it compiles `Data/**/*.cs`. Types from the SDK's implicit usings (`IServiceCollection`, `IConfiguration`) work in Data code without a `using` directive, and `#if` blocks match the real build. Static and alias usings are supported. A using whose namespace prebuild cannot resolve (for example one declared outside `Data/`) is skipped and logged instead of failing the build.
+
 ### Changed
 
 - A dataset that has groups is typed as `<Dataset>Collection` on `ISiteData`, for example `PostsCollection`. It is still an `IReadOnlyList<T>` and adds one property per group: `data.Posts.Tags`.

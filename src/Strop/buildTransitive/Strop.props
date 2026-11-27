@@ -10,7 +10,8 @@
     <StropImplicitUsings Condition="'$(StropImplicitUsings)' == ''">true</StropImplicitUsings>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(StropImplicitUsings)' != 'false' and ('$(ImplicitUsings)' == 'enable' or '$(ImplicitUsings)' == 'true')">
+  <ItemGroup
+    Condition="'$(StropImplicitUsings)' != 'false' and ('$(ImplicitUsings)' == 'enable' or '$(ImplicitUsings)' == 'true')">
     <Using Include="Strop" />
   </ItemGroup>
 

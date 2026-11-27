@@ -1,12 +1,13 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 
 namespace Strop.Prebuild;
 
 /// <summary>
-/// Collectible <see cref="AssemblyLoadContext"/> that shares Strop and BCL/framework assemblies
-/// with the default context (preserving <see cref="IStropDataLoader"/> type identity)
-/// while resolving project-specific NuGet dependencies from MSBuild's reference paths.
+///     Collectible <see cref="AssemblyLoadContext" /> that shares Strop and BCL/framework assemblies
+///     with the default context (preserving <see cref="IStropDataLoader" /> type identity)
+///     while resolving project-specific NuGet dependencies from MSBuild's reference paths.
 /// </summary>
 internal sealed class PrebuildAssemblyLoadContext : AssemblyLoadContext
 {
@@ -15,14 +16,11 @@ internal sealed class PrebuildAssemblyLoadContext : AssemblyLoadContext
     private readonly Dictionary<string, string> _runtimeNative = new(StringComparer.OrdinalIgnoreCase);
 
     public PrebuildAssemblyLoadContext(IEnumerable<string> referencePaths, IEnumerable<string>? runtimeAssets = null)
-        : base(isCollectible: true)
+        : base(true)
     {
         foreach (var asset in runtimeAssets ?? [])
         {
-            if (string.IsNullOrWhiteSpace(asset) || !File.Exists(asset))
-            {
-                continue;
-            }
+            if (string.IsNullOrWhiteSpace(asset) || !File.Exists(asset)) continue;
 
             var ext = Path.GetExtension(asset);
             if (ext.Equals(".dll", StringComparison.OrdinalIgnoreCase) && IsManaged(asset))
@@ -33,20 +31,15 @@ internal sealed class PrebuildAssemblyLoadContext : AssemblyLoadContext
             {
                 // Native libraries: key by file name (e.g. libe_sqlite3.dylib); prefer the RID matching this process.
                 var name = Path.GetFileName(asset);
-                if (!_runtimeNative.TryGetValue(name, out var existing) || MatchesRuntime(asset) && !MatchesRuntime(existing))
-                {
-                    _runtimeNative[name] = asset;
-                }
+                if (!_runtimeNative.TryGetValue(name, out var existing) ||
+                    (MatchesRuntime(asset) && !MatchesRuntime(existing))) _runtimeNative[name] = asset;
             }
         }
 
         _referenceMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var path in referencePaths)
         {
-            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
-            {
-                continue;
-            }
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) continue;
 
             var simpleName = Path.GetFileNameWithoutExtension(path);
             _referenceMap.TryAdd(simpleName, path);
@@ -56,20 +49,13 @@ internal sealed class PrebuildAssemblyLoadContext : AssemblyLoadContext
     protected override Assembly? Load(AssemblyName assemblyName)
     {
         var simpleName = assemblyName.Name;
-        if (string.IsNullOrEmpty(simpleName))
-        {
-            return null;
-        }
+        if (string.IsNullOrEmpty(simpleName)) return null;
 
         // Delegate shared runtime/Strop/dependency assemblies already loaded in Default context
         // so interface contracts (IStropDataLoader, MarkdownDocument<T>, etc.) share identical types.
         foreach (var loaded in Default.Assemblies)
-        {
             if (string.Equals(loaded.GetName().Name, simpleName, StringComparison.OrdinalIgnoreCase))
-            {
                 return loaded;
-            }
-        }
 
         // Shared framework assemblies (Microsoft.Extensions.* DI, Configuration, Options, Logging, Hosting)
         // may not be loaded yet; resolve them from the default context so IServiceCollection, IConfiguration
@@ -83,24 +69,15 @@ internal sealed class PrebuildAssemblyLoadContext : AssemblyLoadContext
             // Not part of the host: fall through to the project's own assets.
         }
 
-        if (_runtimeManaged.TryGetValue(simpleName, out var runtimePath))
-        {
-            return LoadFromAssemblyPath(runtimePath);
-        }
+        if (_runtimeManaged.TryGetValue(simpleName, out var runtimePath)) return LoadFromAssemblyPath(runtimePath);
 
         if (_referenceMap.TryGetValue(simpleName, out var refPath) && File.Exists(refPath))
         {
             // Avoid loading reference-only assemblies (ref/...) if an implementation assembly exists alongside the app.
             var baseDirCandidate = Path.Combine(AppContext.BaseDirectory, $"{simpleName}.dll");
-            if (File.Exists(baseDirCandidate))
-            {
-                return LoadFromAssemblyPath(baseDirCandidate);
-            }
+            if (File.Exists(baseDirCandidate)) return LoadFromAssemblyPath(baseDirCandidate);
 
-            if (!IsReferenceAssemblyPath(refPath))
-            {
-                return LoadFromAssemblyPath(refPath);
-            }
+            if (!IsReferenceAssemblyPath(refPath)) return LoadFromAssemblyPath(refPath);
         }
 
         return null;
@@ -109,12 +86,8 @@ internal sealed class PrebuildAssemblyLoadContext : AssemblyLoadContext
     protected override IntPtr LoadUnmanagedDll(string unmanagedDllName)
     {
         foreach (var candidate in NativeNameCandidates(unmanagedDllName))
-        {
             if (_runtimeNative.TryGetValue(candidate, out var path))
-            {
                 return LoadUnmanagedDllFromPath(path);
-            }
-        }
 
         return IntPtr.Zero;
     }
@@ -142,10 +115,18 @@ internal sealed class PrebuildAssemblyLoadContext : AssemblyLoadContext
     }
 
     private static bool MatchesRuntime(string path)
-        => path.Contains(System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier, StringComparison.OrdinalIgnoreCase)
-           || path.Contains($"{(OperatingSystem.IsMacOS() ? "osx" : OperatingSystem.IsWindows() ? "win" : "linux")}-{System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}", StringComparison.OrdinalIgnoreCase);
+    {
+        return path.Contains(RuntimeInformation.RuntimeIdentifier,
+                   StringComparison.OrdinalIgnoreCase)
+               || path.Contains(
+                   $"{(OperatingSystem.IsMacOS() ? "osx" : OperatingSystem.IsWindows() ? "win" : "linux")}-{RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}",
+                   StringComparison.OrdinalIgnoreCase);
+    }
 
     private static bool IsReferenceAssemblyPath(string path)
-        => path.Contains($"{Path.DirectorySeparatorChar}ref{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
-           || path.Contains("/ref/", StringComparison.OrdinalIgnoreCase);
+    {
+        return path.Contains($"{Path.DirectorySeparatorChar}ref{Path.DirectorySeparatorChar}",
+                   StringComparison.OrdinalIgnoreCase)
+               || path.Contains("/ref/", StringComparison.OrdinalIgnoreCase);
+    }
 }

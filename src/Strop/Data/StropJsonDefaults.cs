@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Strop;
 
 /// <summary>
-/// Shared JSON serializer options used by Strop prebuild snapshots and generated data containers.
+///     Shared JSON serializer options used by Strop prebuild snapshots and generated data containers.
 /// </summary>
 internal static class StropJsonDefaults
 {

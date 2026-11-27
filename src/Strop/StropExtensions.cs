@@ -1,5 +1,7 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -7,14 +9,14 @@ using Microsoft.Extensions.Hosting;
 namespace Strop;
 
 /// <summary>
-/// Dependency injection and application lifecycle extensions for Strop.
-/// Designed to integrate additively into any ASP.NET Core application.
+///     Dependency injection and application lifecycle extensions for Strop.
+///     Designed to integrate additively into any ASP.NET Core application.
 /// </summary>
 public static class StropExtensions
 {
     /// <summary>
-    /// Adds Strop static page rendering, endpoint registry, and static exporter services,
-    /// and automatically registers prebuild-generated data interfaces/implementations found on the entry assembly.
+    ///     Adds Strop static page rendering, endpoint registry, and static exporter services,
+    ///     and automatically registers prebuild-generated data interfaces/implementations found on the entry assembly.
     /// </summary>
     public static IServiceCollection AddStrop(
         this IServiceCollection services,
@@ -24,10 +26,7 @@ public static class StropExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddOptions<StropOptions>();
-        if (configure is not null)
-        {
-            services.Configure(configure);
-        }
+        if (configure is not null) services.Configure(configure);
 
         services.TryAddSingleton<StropEndpointRegistry>();
         services.TryAddSingleton<StropRazorRenderer>();
@@ -35,38 +34,29 @@ public static class StropExtensions
         services.TryAddScoped<ISiteLinks, SiteLinks>();
         services.TryAddScoped<StropExportState>();
         services.TryAddSingleton<StropExportedFileServer>();
-        services.TryAddEnumerable(ServiceDescriptor.Transient<Microsoft.AspNetCore.Hosting.IStartupFilter, StropStartupFilter>());
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, StropStartupFilter>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, StropRouteTableLogger>());
 
         StropExportMode.Register(services);
 
         var assembliesToScan = new HashSet<Assembly>();
-        if (Assembly.GetEntryAssembly() is { } entry)
-        {
-            assembliesToScan.Add(entry);
-        }
+        if (Assembly.GetEntryAssembly() is { } entry) assembliesToScan.Add(entry);
         assembliesToScan.Add(Assembly.GetCallingAssembly());
         foreach (var asm in additionalAssemblies)
-        {
             if (asm is not null)
-            {
                 assembliesToScan.Add(asm);
-            }
-        }
 
-        foreach (var asm in assembliesToScan)
-        {
-            RegisterGeneratedDataFromAssembly(services, asm);
-        }
+        foreach (var asm in assembliesToScan) RegisterGeneratedDataFromAssembly(services, asm);
 
         return services;
     }
 
     /// <summary>
-    /// Recommended entry point for web apps. Calls <see cref="AddStrop(IServiceCollection, Action{StropOptions}?, Assembly[])"/>
-    /// and additionally makes the export-mode no-op server win regardless of whether a server
-    /// (<c>UseKestrel()</c>, <c>UseTestServer()</c>, a manual <c>IServer</c> registration) is registered after this call.
-    /// Requires the default service provider (it uses <c>ConfigureContainer&lt;IServiceCollection&gt;</c>).
+    ///     Recommended entry point for web apps. Calls
+    ///     <see cref="AddStrop(IServiceCollection, Action{StropOptions}?, Assembly[])" />
+    ///     and additionally makes the export-mode no-op server win regardless of whether a server
+    ///     (<c>UseKestrel()</c>, <c>UseTestServer()</c>, a manual <c>IServer</c> registration) is registered after this call.
+    ///     Requires the default service provider (it uses <c>ConfigureContainer&lt;IServiceCollection&gt;</c>).
     /// </summary>
     public static WebApplicationBuilder AddStrop(
         this WebApplicationBuilder builder,
@@ -81,7 +71,7 @@ public static class StropExtensions
     }
 
     /// <summary>
-    /// Explicitly registers prebuild-generated <see cref="StropDataRegistrationAttribute"/> services from an assembly.
+    ///     Explicitly registers prebuild-generated <see cref="StropDataRegistrationAttribute" /> services from an assembly.
     /// </summary>
     public static IServiceCollection AddStropDataFromAssembly(this IServiceCollection services, Assembly assembly)
     {
@@ -92,7 +82,7 @@ public static class StropExtensions
     }
 
     /// <summary>
-    /// Exports all mapped Strop static endpoints to disk.
+    ///     Exports all mapped Strop static endpoints to disk.
     /// </summary>
     public static Task<StropExportResult> ExportStaticSiteAsync(
         this IHost host,
@@ -100,10 +90,8 @@ public static class StropExtensions
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(host);
-        if (host is Microsoft.AspNetCore.Routing.IEndpointRouteBuilder routes)
-        {
+        if (host is IEndpointRouteBuilder routes)
             host.Services.GetRequiredService<StropEndpointRegistry>().RootRouteBuilder ??= routes;
-        }
 
         var exporter = host.Services.GetRequiredService<StropStaticExporter>();
         return exporter.ExportAsync(outputDirectory, cancellationToken);
@@ -116,7 +104,6 @@ public static class StropExtensions
         {
             services.TryAddSingleton(attr.ImplementationType);
             services.TryAddSingleton(attr.InterfaceType, sp => sp.GetRequiredService(attr.ImplementationType));
-
         }
     }
 }

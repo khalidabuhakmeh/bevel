@@ -1,4 +1,3 @@
-
 namespace Strop;
 
 /// <summary>How an endpoint participates in static export.</summary>
@@ -11,23 +10,23 @@ public enum StropExportBehavior
     AllowProtected
 }
 
-/// <summary>Endpoint metadata read by the exporter. Add it with <see cref="StropExportConventions"/>.</summary>
+/// <summary>Endpoint metadata read by the exporter. Add it with <see cref="StropExportConventions" />.</summary>
 public sealed record StropExportMetadata(StropExportBehavior Behavior);
 
 /// <summary>
-/// Scoped state set by the exporter on every scope it creates: marks the scope as an export run and carries the
-/// already-expanded route set per mapping so <c>ISiteLinks</c> can validate links without blocking on async item delegates.
+///     Scoped state set by the exporter on every scope it creates: marks the scope as an export run and carries the
+///     already-expanded route set per mapping so <c>ISiteLinks</c> can validate links without blocking on async item
+///     delegates.
 /// </summary>
 internal sealed class StropExportState
 {
     public bool Active { get; private set; }
 
-    public IReadOnlyDictionary<Strop.StropEndpointRegistration, HashSet<string>>? KnownRoutes { get; private set; }
+    public IReadOnlyDictionary<StropEndpointRegistration, HashSet<string>>? KnownRoutes { get; private set; }
 
-    public void Activate(IReadOnlyDictionary<Strop.StropEndpointRegistration, HashSet<string>> knownRoutes)
+    public void Activate(IReadOnlyDictionary<StropEndpointRegistration, HashSet<string>> knownRoutes)
     {
         Active = true;
         KnownRoutes = knownRoutes;
     }
 }
-

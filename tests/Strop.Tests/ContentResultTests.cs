@@ -1,10 +1,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Strop.Tests.Components;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Strop.Tests.Components;
 using Xunit;
 
 namespace Strop.Tests;
@@ -12,17 +12,25 @@ namespace Strop.Tests;
 /// <summary>StropResults parity with Results.Content / Results.Json: charset, Content-Length, GET/HEAD.</summary>
 public sealed class ContentResultTests : IDisposable
 {
+    private const string Text = "café ñandú — ünï";
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"strop-content-{Guid.NewGuid():N}");
+
+    public ContentResultTests()
+    {
+        Directory.CreateDirectory(Www);
+    }
+
     private string Www => Path.Combine(_root, "wwwroot");
 
-    public ContentResultTests() => Directory.CreateDirectory(Www);
-    public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
-
-    private const string Text = "café ñandú — ünï";
+    public void Dispose()
+    {
+        if (Directory.Exists(_root)) Directory.Delete(_root, true);
+    }
 
     private WebApplication Build(string env, Action<WebApplication> map, Action<IServiceCollection>? services = null)
     {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root, WebRootPath = Www, EnvironmentName = env });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            { ContentRootPath = _root, WebRootPath = Www, EnvironmentName = env });
         builder.WebHost.UseTestServer();
         services?.Invoke(builder.Services);
         builder.Services.AddStrop(o => o.ExportOnStart = false);
@@ -44,9 +52,11 @@ public sealed class ContentResultTests : IDisposable
         app.MapStatic<TestHomePage>("/page");
     }
 
-    private static async Task<(HttpResponseMessage Response, byte[] Body)> Send(HttpClient client, string url, HttpMethod method)
+    private static async Task<(HttpResponseMessage Response, byte[] Body)> Send(HttpClient client, string url,
+        HttpMethod method)
     {
-        var response = await client.SendAsync(new HttpRequestMessage(method, url), TestContext.Current.CancellationToken);
+        var response =
+            await client.SendAsync(new HttpRequestMessage(method, url), TestContext.Current.CancellationToken);
         return (response, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
@@ -98,7 +108,8 @@ public sealed class ContentResultTests : IDisposable
         Assert.Empty(head.Body);
         Assert.Equal(get.Body.Length, get.Response.Content.Headers.ContentLength);
         Assert.Equal(get.Response.Content.Headers.ContentLength, head.Response.Content.Headers.ContentLength);
-        Assert.Equal(get.Response.Content.Headers.ContentType?.ToString(), head.Response.Content.Headers.ContentType?.ToString());
+        Assert.Equal(get.Response.Content.Headers.ContentType?.ToString(),
+            head.Response.Content.Headers.ContentType?.ToString());
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
 
@@ -106,7 +117,8 @@ public sealed class ContentResultTests : IDisposable
     public async Task Json_UsesDiJsonOptions_LikeResultsJson()
     {
         await using var app = Build("Development", MapContent, s =>
-            s.ConfigureHttpJsonOptions(o => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower));
+            s.ConfigureHttpJsonOptions(o =>
+                o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower));
         await app.StartAsync(TestContext.Current.CancellationToken);
         var (resp, body) = await Send(app.GetTestClient(), "/json", HttpMethod.Get);
         Assert.Equal("application/json; charset=utf-8", resp.Content.Headers.ContentType?.ToString());
@@ -134,16 +146,20 @@ public sealed class ContentResultTests : IDisposable
         {
             await seed.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
         }
+
         await using var app = Build("Production", MapContent);
         await app.StartAsync(TestContext.Current.CancellationToken);
         var client = app.GetTestClient();
 
         var get = await Send(client, url, HttpMethod.Get);
         var head = await Send(client, url, HttpMethod.Head);
-        Assert.Equal(url == "/page", get.Response.Headers.ETag is not null); // pages are served from the exported file; custom handlers always run live
+        Assert.Equal(url == "/page",
+            get.Response.Headers
+                .ETag is not null); // pages are served from the exported file; custom handlers always run live
         Assert.Equal(get.Body.Length, get.Response.Content.Headers.ContentLength);
         Assert.Equal(get.Response.Content.Headers.ContentLength, head.Response.Content.Headers.ContentLength);
-        Assert.Equal(get.Response.Content.Headers.ContentType?.ToString(), head.Response.Content.Headers.ContentType?.ToString());
+        Assert.Equal(get.Response.Content.Headers.ContentType?.ToString(),
+            head.Response.Content.Headers.ContentType?.ToString());
         Assert.Equal(get.Response.Headers.ETag, head.Response.Headers.ETag);
         Assert.Empty(head.Body);
         await app.StopAsync(TestContext.Current.CancellationToken);
@@ -156,6 +172,7 @@ public sealed class ContentResultTests : IDisposable
         {
             await seed.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
         }
+
         Assert.Equal(Encoding.Latin1.GetBytes(Text), File.ReadAllBytes(Path.Combine(Www, "latin1", "index.html")));
 
         await using var app = Build("Production", MapContent);

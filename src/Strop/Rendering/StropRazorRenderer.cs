@@ -7,14 +7,14 @@ using Microsoft.Extensions.Options;
 namespace Strop;
 
 /// <summary>
-/// Renders Razor components (<c>.razor</c>) into static HTML strings using ASP.NET Core's <see cref="HtmlRenderer"/>,
-/// respecting component <c>@layout</c> directives and <see cref="StropOptions.DefaultLayout"/>.
+///     Renders Razor components (<c>.razor</c>) into static HTML strings using ASP.NET Core's <see cref="HtmlRenderer" />,
+///     respecting component <c>@layout</c> directives and <see cref="StropOptions.DefaultLayout" />.
 /// </summary>
 internal sealed class StropRazorRenderer
 {
-    private readonly IServiceProvider _services;
     private readonly ILoggerFactory _loggerFactory;
     private readonly StropOptions _options;
+    private readonly IServiceProvider _services;
 
     public StropRazorRenderer(
         IServiceProvider services,
@@ -30,7 +30,9 @@ internal sealed class StropRazorRenderer
         IDictionary<string, object?>? parameters = null,
         IServiceProvider? requestServices = null)
         where TComponent : IComponent
-        => RenderAsync(typeof(TComponent), parameters, requestServices);
+    {
+        return RenderAsync(typeof(TComponent), parameters, requestServices);
+    }
 
     public async Task<string> RenderAsync(
         Type componentType,
@@ -39,9 +41,8 @@ internal sealed class StropRazorRenderer
     {
         ArgumentNullException.ThrowIfNull(componentType);
         if (!typeof(IComponent).IsAssignableFrom(componentType))
-        {
-            throw new ArgumentException($"Type '{componentType.FullName}' does not implement IComponent.", nameof(componentType));
-        }
+            throw new ArgumentException($"Type '{componentType.FullName}' does not implement IComponent.",
+                nameof(componentType));
 
         var sp = requestServices ?? _services;
         await using var htmlRenderer = new HtmlRenderer(sp, _loggerFactory);
@@ -55,12 +56,9 @@ internal sealed class StropRazorRenderer
                 {
                     builder.OpenComponent(0, componentType);
                     if (parameters is not null)
-                    {
                         foreach (var (key, value) in parameters)
-                        {
                             builder.AddComponentParameter(1, key, value);
-                        }
-                    }
+
                     builder.CloseComponent();
                 };
 
@@ -87,10 +85,7 @@ internal sealed class StropRazorRenderer
 
     private Type? ResolveLayoutType(Type componentType)
     {
-        if (componentType.GetCustomAttribute<StropNoLayoutAttribute>() is not null)
-        {
-            return null;
-        }
+        if (componentType.GetCustomAttribute<StropNoLayoutAttribute>() is not null) return null;
 
         var layoutAttr = componentType.GetCustomAttribute<LayoutAttribute>();
         return layoutAttr?.LayoutType ?? _options.DefaultLayout;
@@ -98,17 +93,12 @@ internal sealed class StropRazorRenderer
 
     private string NormalizeDoctype(string html)
     {
-        if (!_options.PrependDoctype || string.IsNullOrWhiteSpace(html))
-        {
-            return html;
-        }
+        if (!_options.PrependDoctype || string.IsNullOrWhiteSpace(html)) return html;
 
         var trimmed = html.TrimStart();
         if (trimmed.StartsWith("<html", StringComparison.OrdinalIgnoreCase) &&
             !trimmed.StartsWith("<!doctype", StringComparison.OrdinalIgnoreCase))
-        {
             return "<!DOCTYPE html>\n" + trimmed;
-        }
 
         return html;
     }

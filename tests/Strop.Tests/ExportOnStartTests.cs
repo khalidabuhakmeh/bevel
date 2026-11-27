@@ -1,12 +1,13 @@
 using System.Net;
 using System.Net.Sockets;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
-using Strop.Tests.Components;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
+using Strop.Tests.Components;
 using Xunit;
 
 namespace Strop.Tests;
@@ -21,6 +22,19 @@ public sealed class ExportOnStartTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_root, "wwwroot"));
         File.WriteAllText(Path.Combine(_root, "wwwroot", "site.css"), "x{}");
     }
+
+    public static TheoryData<string[], bool, string?> ArgCases => new()
+    {
+        { new[] { "--strop-build" }, true, null },
+        { new[] { "--strop-build", "--other" }, true, null },
+        { new[] { "--strop-build", "dist2" }, true, "dist2" },
+        { new[] { "--strop-build=foo" }, true, "foo" },
+        { new[] { "--strop-build", "--strop-out", "o" }, true, "o" },
+        { new[] { "--strop-build", "--strop-out=o2" }, true, "o2" },
+        { new[] { "--STROP-BUILD", "--other" }, true, null },
+        { new[] { "--strop-out", "o" }, false, "o" },
+        { Array.Empty<string>(), false, null }
+    };
 
     public void Dispose()
     {
@@ -40,7 +54,11 @@ public sealed class ExportOnStartTests : IDisposable
     {
         var port = FreePort();
         var dist = Path.Combine(_root, "out");
-        await using var app = Build(o => { o.ExportOnStart = true; o.ExportOutputPath = dist; }, $"http://127.0.0.1:{port}");
+        await using var app = Build(o =>
+            {
+                o.ExportOnStart = true;
+                o.ExportOutputPath = dist;
+            }, $"http://127.0.0.1:{port}");
         app.MapStatic<TestHomePage>("/");
 
         Assert.IsType<StropNoopServer>(app.Services.GetRequiredService<IServer>());
@@ -66,7 +84,11 @@ public sealed class ExportOnStartTests : IDisposable
     public async Task ExportMode_Failure_ReturnsCleanlyWithExitCode1()
     {
         var dist = Path.Combine(_root, "bad");
-        await using var app = Build(o => { o.ExportOnStart = true; o.ExportOutputPath = dist; });
+        await using var app = Build(o =>
+        {
+            o.ExportOnStart = true;
+            o.ExportOutputPath = dist;
+        });
         app.MapStatic<TestHomePage>("/about");
         app.MapStatic<TestHomePage>("/about/");
 
@@ -86,7 +108,12 @@ public sealed class ExportOnStartTests : IDisposable
     public async Task ConfigureCallback_RunsExactlyOnce()
     {
         var calls = 0;
-        await using var app = Build(o => { calls++; o.ExportOnStart = true; o.ExportOutputPath = Path.Combine(_root, "o1"); });
+        await using var app = Build(o =>
+        {
+            calls++;
+            o.ExportOnStart = true;
+            o.ExportOutputPath = Path.Combine(_root, "o1");
+        });
         app.MapStatic<TestHomePage>("/");
         await app.RunAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         Assert.Equal(1, calls);
@@ -98,7 +125,11 @@ public sealed class ExportOnStartTests : IDisposable
         var dist = Path.Combine(_root, "late");
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root });
         builder.Services.AddStrop();
-        builder.Services.Configure<StropOptions>(o => { o.ExportOnStart = true; o.ExportOutputPath = dist; });
+        builder.Services.Configure<StropOptions>(o =>
+        {
+            o.ExportOnStart = true;
+            o.ExportOutputPath = dist;
+        });
         await using var app = builder.Build();
         app.MapStatic<TestHomePage>("/");
         Assert.IsType<StropNoopServer>(app.Services.GetRequiredService<IServer>());
@@ -112,11 +143,15 @@ public sealed class ExportOnStartTests : IDisposable
         var port = FreePort();
         var dist = Path.Combine(_root, "late-kestrel");
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root });
-        builder.AddStrop(o => { o.ExportOnStart = true; o.ExportOutputPath = dist; });
+        builder.AddStrop(o =>
+        {
+            o.ExportOnStart = true;
+            o.ExportOutputPath = dist;
+        });
         builder.WebHost.UseKestrel();
         builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
         builder.Services.AddSingleton<IServer, StropNoopServer>(); // someone else's late registration
-        builder.Services.AddSingleton<IServer, Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServer>(sp =>
+        builder.Services.AddSingleton<IServer, KestrelServer>(sp =>
             throw new InvalidOperationException("real server must not be constructed"));
         await using var app = builder.Build();
         app.MapStatic<TestHomePage>("/");
@@ -133,7 +168,11 @@ public sealed class ExportOnStartTests : IDisposable
     {
         var port = FreePort();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root });
-        builder.Services.AddStrop(o => { o.ExportOnStart = true; o.ExportOutputPath = Path.Combine(_root, "x"); });
+        builder.Services.AddStrop(o =>
+        {
+            o.ExportOnStart = true;
+            o.ExportOutputPath = Path.Combine(_root, "x");
+        });
         builder.Services.AddSingleton<IServer, OtherServer>();
         builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
         await using var app = builder.Build();
@@ -159,7 +198,11 @@ public sealed class ExportOnStartTests : IDisposable
     {
         var dist = Path.Combine(_root, "ts");
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root });
-        builder.AddStrop(o => { o.ExportOnStart = true; o.ExportOutputPath = dist; });
+        builder.AddStrop(o =>
+        {
+            o.ExportOnStart = true;
+            o.ExportOutputPath = dist;
+        });
         builder.WebHost.UseTestServer();
         await using var app = builder.Build();
         app.MapStatic<TestHomePage>("/");
@@ -167,31 +210,6 @@ public sealed class ExportOnStartTests : IDisposable
         await app.RunAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         Assert.True(File.Exists(Path.Combine(dist, "index.html")));
     }
-
-    private sealed class OtherServer : IServer
-    {
-        public static bool Started;
-        public Microsoft.AspNetCore.Http.Features.IFeatureCollection Features { get; } =
-            new Microsoft.AspNetCore.Http.Features.FeatureCollection();
-        public Task StartAsync<TContext>(Microsoft.AspNetCore.Hosting.Server.IHttpApplication<TContext> application, CancellationToken cancellationToken)
-            where TContext : notnull
-        { Started = true; return Task.CompletedTask; }
-        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-        public void Dispose() { }
-    }
-
-    public static TheoryData<string[], bool, string?> ArgCases => new()
-    {
-        { new[] { "--strop-build" }, true, null },
-        { new[] { "--strop-build", "--other" }, true, null },
-        { new[] { "--strop-build", "dist2" }, true, "dist2" },
-        { new[] { "--strop-build=foo" }, true, "foo" },
-        { new[] { "--strop-build", "--strop-out", "o" }, true, "o" },
-        { new[] { "--strop-build", "--strop-out=o2" }, true, "o2" },
-        { new[] { "--STROP-BUILD", "--other" }, true, null },
-        { new[] { "--strop-out", "o" }, false, "o" },
-        { Array.Empty<string>(), false, null },
-    };
 
     [Theory]
     [MemberData(nameof(ArgCases))]
@@ -206,7 +224,11 @@ public sealed class ExportOnStartTests : IDisposable
     [InlineData("1")]
     public void ParseEnv(string value)
     {
-        string? Env(string k) => k switch { "STROP_BUILD" => value, "STROP_OUT" => "envout", _ => null };
+        string? Env(string k)
+        {
+            return k switch { "STROP_BUILD" => value, "STROP_OUT" => "envout", _ => null };
+        }
+
         Assert.True(StropExportMode.TryParse([], Env, out var d));
         Assert.Equal("envout", d);
         Assert.True(StropExportMode.TryParse(["--strop-build", "x"], Env, out d));
@@ -221,5 +243,29 @@ public sealed class ExportOnStartTests : IDisposable
         var p = ((IPEndPoint)l.LocalEndpoint).Port;
         l.Stop();
         return p;
+    }
+
+    private sealed class OtherServer : IServer
+    {
+        public static bool Started;
+
+        public IFeatureCollection Features { get; } =
+            new FeatureCollection();
+
+        public Task StartAsync<TContext>(IHttpApplication<TContext> application, CancellationToken cancellationToken)
+            where TContext : notnull
+        {
+            Started = true;
+            return Task.CompletedTask;
+        }
+
+        public Task StopAsync(CancellationToken cancellationToken)
+        {
+            return Task.CompletedTask;
+        }
+
+        public void Dispose()
+        {
+        }
     }
 }

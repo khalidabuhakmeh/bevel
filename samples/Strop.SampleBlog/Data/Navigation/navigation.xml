@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+
 <navigation>
-  <link label="Journal" href="/" location="header" />
-  <link label="About" href="/about" location="header" />
-  <link label="RSS" href="/rss.xml" location="header" />
-  <link label="Sitemap" href="/sitemap.xml" location="footer" />
-  <link label="Search Index" href="/search-index.json" location="footer" />
+    <link label="Journal" href="/" location="header" />
+    <link label="About" href="/about" location="header" />
+    <link label="RSS" href="/rss.xml" location="header" />
+    <link label="Sitemap" href="/sitemap.xml" location="footer" />
+    <link label="Search Index" href="/search-index.json" location="footer" />
 </navigation>

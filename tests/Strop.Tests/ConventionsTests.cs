@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -8,23 +9,23 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Strop.Tests.Components;
 using Xunit;
 
 namespace Strop.Tests;
 
 public sealed class TestAuthHandler(
-    IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+    IOptionsMonitor<AuthenticationSchemeOptions> options,
+    ILoggerFactory logger,
+    UrlEncoder encoder)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        if (!Request.Headers.ContainsKey("X-Test-User"))
-        {
-            return Task.FromResult(AuthenticateResult.NoResult());
-        }
-        var identity = new System.Security.Claims.ClaimsIdentity([new System.Security.Claims.Claim("name", "t")], "Test");
+        if (!Request.Headers.ContainsKey("X-Test-User")) return Task.FromResult(AuthenticateResult.NoResult());
+        var identity = new ClaimsIdentity([new Claim("name", "t")], "Test");
         return Task.FromResult(AuthenticateResult.Success(
-            new AuthenticationTicket(new System.Security.Claims.ClaimsPrincipal(identity), "Test")));
+            new AuthenticationTicket(new ClaimsPrincipal(identity), "Test")));
     }
 }
 
@@ -33,16 +34,35 @@ public sealed record TestTag(string Name);
 public sealed class CollectingLoggerProvider : ILoggerProvider
 {
     public List<(LogLevel Level, string Message)> Entries { get; } = [];
-    public ILogger CreateLogger(string categoryName) => new L(this);
-    public void Dispose() { }
+
+    public ILogger CreateLogger(string categoryName)
+    {
+        return new L(this);
+    }
+
+    public void Dispose()
+    {
+    }
 
     private sealed class L(CollectingLoggerProvider owner) : ILogger
     {
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => true;
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
         {
-            lock (owner.Entries) owner.Entries.Add((logLevel, formatter(state, exception)));
+            return null;
+        }
+
+        public bool IsEnabled(LogLevel logLevel)
+        {
+            return true;
+        }
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            lock (owner.Entries)
+            {
+                owner.Entries.Add((logLevel, formatter(state, exception)));
+            }
         }
     }
 }
@@ -51,18 +71,37 @@ public sealed class ConventionsTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"strop-conv-{Guid.NewGuid():N}");
 
-    public ConventionsTests() => Directory.CreateDirectory(_root);
-    public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
+    public ConventionsTests()
+    {
+        Directory.CreateDirectory(_root);
+    }
 
-    private WebApplication Build(StropOutputStyle style, CollectingLoggerProvider? logs = null, Action<AuthorizationOptions>? authorization = null)
+    // ---- export: fail closed ---------------------------------------------------------------
+
+    private string Dist => Path.Combine(_root, "dist");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root)) Directory.Delete(_root, true);
+    }
+
+    private WebApplication Build(StropOutputStyle style, CollectingLoggerProvider? logs = null,
+        Action<AuthorizationOptions>? authorization = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root });
         builder.WebHost.UseTestServer();
         if (logs is not null) builder.Logging.AddProvider(logs);
         builder.Services.AddSingleton<TestArticleStore>();
-        builder.Services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
+        builder.Services.AddAuthentication("Test")
+            .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
         builder.Services.AddAuthorization(o => authorization?.Invoke(o));
-        builder.Services.AddStrop(o => { o.ExportOnStart = false; o.IsDevelopment = true; o.OutputStyle = style; o.OutputPath = Path.Combine(_root, "dist"); });
+        builder.Services.AddStrop(o =>
+        {
+            o.ExportOnStart = false;
+            o.IsDevelopment = true;
+            o.OutputStyle = style;
+            o.OutputPath = Path.Combine(_root, "dist");
+        });
         var app = builder.Build();
         app.UseAuthentication();
         app.UseAuthorization();
@@ -71,11 +110,11 @@ public sealed class ConventionsTests : IDisposable
 
     private static void MapAll(WebApplication app, Func<RouteHandlerBuilder, RouteHandlerBuilder> conventions)
     {
-        conventions(app.MapStatic<Components.TestHomePage>("/secret"));
-        conventions(app.MapStatic<Components.TestPostPage>("/posts/{Slug}", (TestArticleStore s) => s.Articles));
+        conventions(app.MapStatic<TestHomePage>("/secret"));
+        conventions(app.MapStatic<TestPostPage>("/posts/{Slug}", (TestArticleStore s) => s.Articles));
         conventions(app.MapStatic("/data.json", () => StropResults.Json(new { ok = true })));
-        conventions(app.MapStaticPaged<Components.TestPagedPage>(
-            "/archive/page/{PageNumber}", (TestArticleStore s) => s.Articles, pageSize: 2, mapFirstPageAtRoot: true, firstPageRoute: "/archive"));
+        conventions(app.MapStaticPaged<TestPagedPage>(
+            "/archive/page/{PageNumber}", (TestArticleStore s) => s.Articles, 2, true, "/archive"));
     }
 
     [Theory]
@@ -120,18 +159,22 @@ public sealed class ConventionsTests : IDisposable
     {
         await using var app = Build(style);
         MapAll(app, b => b.WithMetadata(new TestTag("x")));
-        var all = ((IEndpointRouteBuilder)app).DataSources.SelectMany(d => d.Endpoints).OfType<RouteEndpoint>().ToList();
-        var tagged = all.Where(e => e.Metadata.GetMetadata<TestTag>() is not null).Select(e => e.RoutePattern.RawText).ToHashSet();
+        var all = ((IEndpointRouteBuilder)app).DataSources.SelectMany(d => d.Endpoints).OfType<RouteEndpoint>()
+            .ToList();
+        var tagged = all.Where(e => e.Metadata.GetMetadata<TestTag>() is not null).Select(e => e.RoutePattern.RawText)
+            .ToHashSet();
 
-        var expected = new HashSet<string?> { "/secret", "/posts/{Slug}", "/data.json", "/archive/page/{PageNumber}", "/archive" };
+        var expected = new HashSet<string?>
+            { "/secret", "/posts/{Slug}", "/data.json", "/archive/page/{PageNumber}", "/archive" };
         if (style == StropOutputStyle.DirectoryIndex)
-        {
-            expected.UnionWith(["/secret/index.html", "/posts/{Slug}/index.html", "/archive/page/{PageNumber}/index.html", "/archive/index.html"]);
-        }
+            expected.UnionWith([
+                "/secret/index.html", "/posts/{Slug}/index.html", "/archive/page/{PageNumber}/index.html",
+                "/archive/index.html"
+            ]);
         if (style == StropOutputStyle.FlatHtml)
-        {
-            expected.UnionWith(["/secret.html", "/posts/{Slug}.html", "/archive/page/{PageNumber}.html", "/archive.html"]);
-        }
+            expected.UnionWith([
+                "/secret.html", "/posts/{Slug}.html", "/archive/page/{PageNumber}.html", "/archive.html"
+            ]);
         Assert.Equal(expected, tagged);
         Assert.Equal(all.Count, tagged.Count); // nothing mapped outside the returned builders
     }
@@ -140,9 +183,10 @@ public sealed class ConventionsTests : IDisposable
     public async Task WithName_AppliesToSingleMapping()
     {
         await using var app = Build(StropOutputStyle.DirectoryIndex);
-        app.MapStatic<Components.TestHomePage>("/secret").WithName("secret-page");
+        app.MapStatic<TestHomePage>("/secret").WithName("secret-page");
         var endpoints = ((IEndpointRouteBuilder)app).DataSources.SelectMany(d => d.Endpoints).ToList();
-        var named = Assert.Single(endpoints, e => e.Metadata.GetMetadata<IEndpointNameMetadata>() is not null); // aliases carry no name
+        var named = Assert.Single(endpoints,
+            e => e.Metadata.GetMetadata<IEndpointNameMetadata>() is not null); // aliases carry no name
         Assert.Equal("secret-page", named.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName);
     }
 
@@ -150,9 +194,9 @@ public sealed class ConventionsTests : IDisposable
     public async Task WithName_OnFlatHtmlMapping_DoesNotDuplicateNamesOnAlias()
     {
         await using var app = Build(StropOutputStyle.FlatHtml);
-        app.MapStatic<Components.TestHomePage>("/secret").WithName("secret-page");
-        app.MapStaticPaged<Components.TestPagedPage>("/archive/page/{PageNumber}", (TestArticleStore s) => s.Articles,
-            pageSize: 2, mapFirstPageAtRoot: true, firstPageRoute: "/archive").WithName("archive");
+        app.MapStatic<TestHomePage>("/secret").WithName("secret-page");
+        app.MapStaticPaged<TestPagedPage>("/archive/page/{PageNumber}", (TestArticleStore s) => s.Articles,
+            2, true, "/archive").WithName("archive");
         await app.StartAsync(TestContext.Current.CancellationToken); // duplicate endpoint names would throw here
         var resp = await app.GetTestClient().GetAsync("/secret.html", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
@@ -163,22 +207,19 @@ public sealed class ConventionsTests : IDisposable
     public async Task CacheOutput_And_Cors_Smoke()
     {
         await using var app = Build(StropOutputStyle.FlatHtml);
-        app.MapStatic<Components.TestHomePage>("/secret").CacheOutput().DisableAntiforgery();
+        app.MapStatic<TestHomePage>("/secret").CacheOutput().DisableAntiforgery();
         await app.StartAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(HttpStatusCode.OK, (await app.GetTestClient().GetAsync("/secret.html", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await app.GetTestClient().GetAsync("/secret.html", TestContext.Current.CancellationToken)).StatusCode);
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
-
-    // ---- export: fail closed ---------------------------------------------------------------
-
-    private string Dist => Path.Combine(_root, "dist");
 
     [Fact]
     public async Task Export_ProtectedRoute_FailsClosed_ListingEveryRoute_AndWritesNothing()
     {
         await using var app = Build(StropOutputStyle.FlatHtml);
-        app.MapStatic<Components.TestPostPage>("/admin/{Slug}", (TestArticleStore s) => s.Articles).RequireAuthorization();
-        app.MapStatic<Components.TestHomePage>("/open");
+        app.MapStatic<TestPostPage>("/admin/{Slug}", (TestArticleStore s) => s.Articles).RequireAuthorization();
+        app.MapStatic<TestHomePage>("/open");
         app.MapStatic("/rss.xml", () => StropResults.Xml("<rss/>")).RequireAuthorization("Policy");
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -195,9 +236,10 @@ public sealed class ConventionsTests : IDisposable
     public async Task ExcludeFromStaticExport_SkipsRoute_ButItIsStillServedLive()
     {
         await using var app = Build(StropOutputStyle.DirectoryIndex);
-        app.MapStatic<Components.TestPostPage>("/admin/{Slug}", (TestArticleStore s) => s.Articles).RequireAuthorization().ExcludeFromStaticExport();
-        app.MapStatic<Components.TestHomePage>("/open");
-        app.MapStatic<Components.TestHomePage>("/hidden").ExcludeFromStaticExport(); // unprotected routes can opt out too
+        app.MapStatic<TestPostPage>("/admin/{Slug}", (TestArticleStore s) => s.Articles).RequireAuthorization()
+            .ExcludeFromStaticExport();
+        app.MapStatic<TestHomePage>("/open");
+        app.MapStatic<TestHomePage>("/hidden").ExcludeFromStaticExport(); // unprotected routes can opt out too
 
         var result = await app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(["/open"], result.Files.Select(f => f.Route));
@@ -207,8 +249,10 @@ public sealed class ConventionsTests : IDisposable
 
         await app.StartAsync(TestContext.Current.CancellationToken);
         var client = app.GetTestClient();
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/admin/first", TestContext.Current.CancellationToken)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/hidden", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await client.GetAsync("/admin/first", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await client.GetAsync("/hidden", TestContext.Current.CancellationToken)).StatusCode);
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
 
@@ -217,13 +261,15 @@ public sealed class ConventionsTests : IDisposable
     {
         var logs = new CollectingLoggerProvider();
         await using var app = Build(StropOutputStyle.FlatHtml, logs);
-        app.MapStatic<Components.TestPostPage>("/admin/{Slug}", (TestArticleStore s) => s.Articles).RequireAuthorization().AllowStaticExport();
-        app.MapStatic<Components.TestHomePage>("/open");
+        app.MapStatic<TestPostPage>("/admin/{Slug}", (TestArticleStore s) => s.Articles).RequireAuthorization()
+            .AllowStaticExport();
+        app.MapStatic<TestHomePage>("/open");
 
         var result = await app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(4, result.Files.Count);
         Assert.True(File.Exists(Path.Combine(Dist, "admin", "first.html")));
-        var warning = Assert.Single(logs.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("Exporting /admin/{Slug}"));
+        var warning = Assert.Single(logs.Entries,
+            e => e.Level == LogLevel.Warning && e.Message.Contains("Exporting /admin/{Slug}"));
         Assert.Contains("AllowStaticExport()", warning.Message);
     }
 
@@ -232,7 +278,7 @@ public sealed class ConventionsTests : IDisposable
     {
         var logs = new CollectingLoggerProvider();
         await using var app = Build(StropOutputStyle.DirectoryIndex, logs);
-        app.MapStatic<Components.TestHomePage>("/anon").RequireAuthorization().AllowAnonymous();
+        app.MapStatic<TestHomePage>("/anon").RequireAuthorization().AllowAnonymous();
         var result = await app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Single(result.Files);
         Assert.DoesNotContain(logs.Entries, e => e.Level == LogLevel.Warning);
@@ -243,9 +289,9 @@ public sealed class ConventionsTests : IDisposable
     {
         await using var app = Build(StropOutputStyle.DirectoryIndex);
         var hidden = app.MapGroup("").RequireAuthorization().ExcludeFromStaticExport();
-        hidden.MapStatic<Components.TestHomePage>("/hidden");
+        hidden.MapStatic<TestHomePage>("/hidden");
         var blocked = app.MapGroup("").RequireAuthorization();
-        blocked.MapStatic<Components.TestHomePage>("/blocked");
+        blocked.MapStatic<TestHomePage>("/blocked");
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken));
@@ -257,8 +303,8 @@ public sealed class ConventionsTests : IDisposable
     public async Task GroupLevel_ExcludeAndAllow_Export()
     {
         await using var app = Build(StropOutputStyle.DirectoryIndex);
-        app.MapGroup("").RequireAuthorization().ExcludeFromStaticExport().MapStatic<Components.TestHomePage>("/hidden");
-        app.MapGroup("").RequireAuthorization().AllowStaticExport().MapStatic<Components.TestHomePage>("/allowed");
+        app.MapGroup("").RequireAuthorization().ExcludeFromStaticExport().MapStatic<TestHomePage>("/hidden");
+        app.MapGroup("").RequireAuthorization().AllowStaticExport().MapStatic<TestHomePage>("/allowed");
         var result = await app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(["/allowed"], result.Files.Select(f => f.Route));
     }
@@ -267,8 +313,8 @@ public sealed class ConventionsTests : IDisposable
     public async Task Link_ToExcludedRoute_FailsTheExport()
     {
         await using var app = Build(StropOutputStyle.DirectoryIndex);
-        app.MapStatic<Components.TestLinkerPage>("/linker");
-        app.MapStatic<Components.TestPostPage>("/posts/{Slug}", (TestArticleStore s) => s.Articles).ExcludeFromStaticExport();
+        app.MapStatic<TestLinkerPage>("/linker");
+        app.MapStatic<TestPostPage>("/posts/{Slug}", (TestArticleStore s) => s.Articles).ExcludeFromStaticExport();
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Contains("ExcludeFromStaticExport()", ex.Message);
@@ -279,14 +325,16 @@ public sealed class ConventionsTests : IDisposable
     // ---- fallback policy -------------------------------------------------------------------
 
     private static void Fallback(AuthorizationOptions o)
-        => o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+    {
+        o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+    }
 
     [Fact]
     public async Task FallbackPolicy_MakesEveryRouteProtected_ExportRefused()
     {
         await using var app = Build(StropOutputStyle.DirectoryIndex, authorization: Fallback);
-        app.MapStatic<Components.TestHomePage>("/about");
-        app.MapStatic<Components.TestPostPage>("/posts/{Slug}", (TestArticleStore s) => s.Articles);
+        app.MapStatic<TestHomePage>("/about");
+        app.MapStatic<TestPostPage>("/posts/{Slug}", (TestArticleStore s) => s.Articles);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken));
@@ -301,9 +349,9 @@ public sealed class ConventionsTests : IDisposable
     {
         var logs = new CollectingLoggerProvider();
         await using var app = Build(StropOutputStyle.DirectoryIndex, logs, Fallback);
-        app.MapStatic<Components.TestHomePage>("/public").AllowAnonymous();
-        app.MapStatic<Components.TestHomePage>("/hidden").ExcludeFromStaticExport();
-        app.MapStatic<Components.TestHomePage>("/forced").AllowStaticExport();
+        app.MapStatic<TestHomePage>("/public").AllowAnonymous();
+        app.MapStatic<TestHomePage>("/hidden").ExcludeFromStaticExport();
+        app.MapStatic<TestHomePage>("/forced").AllowStaticExport();
 
         var result = await app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(["/public", "/forced"], result.Files.Select(f => f.Route));
@@ -315,8 +363,9 @@ public sealed class ConventionsTests : IDisposable
     public async Task PolicyObjectAndNamedPolicy_AreProtected()
     {
         await using var app = Build(StropOutputStyle.DirectoryIndex);
-        app.MapStatic<Components.TestHomePage>("/a").RequireAuthorization(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
-        app.MapStatic<Components.TestHomePage>("/b").RequireAuthorization("Editors");
+        app.MapStatic<TestHomePage>("/a")
+            .RequireAuthorization(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        app.MapStatic<TestHomePage>("/b").RequireAuthorization("Editors");
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Contains("/a", ex.Message);
@@ -327,9 +376,13 @@ public sealed class ConventionsTests : IDisposable
     public async Task NoAuthorizationServices_NoFalsePositives()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root });
-        builder.Services.AddStrop(o => { o.ExportOnStart = false; o.OutputPath = Dist; });
+        builder.Services.AddStrop(o =>
+        {
+            o.ExportOnStart = false;
+            o.OutputPath = Dist;
+        });
         await using var app = builder.Build();
-        app.MapStatic<Components.TestHomePage>("/about");
+        app.MapStatic<TestHomePage>("/about");
         var result = await app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Single(result.Files);
     }

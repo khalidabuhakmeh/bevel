@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Strop;
 
@@ -67,31 +68,28 @@ internal static class StropExportMode
     }
 
     /// <summary>
-    /// Registers the lazy export-mode machinery. Export mode itself is decided lazily (at service resolution / host start)
-    /// from <see cref="StropOptions"/> + args/env, so the user's configure callback is never invoked early.
+    ///     Registers the lazy export-mode machinery. Export mode itself is decided lazily (at service resolution / host start)
+    ///     from <see cref="StropOptions" /> + args/env, so the user's configure callback is never invoked early.
     /// </summary>
     public static void Register(IServiceCollection services)
     {
         services.TryAddSingleton<StropExportRequestProvider>();
-        if (!services.Any(d => d.ServiceType == typeof(IHostedService) && d.ImplementationFactory?.Target is StropExportHostedServiceFactory))
-        {
-            services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(new StropExportHostedServiceFactory().Create));
-        }
+        if (!services.Any(d =>
+                d.ServiceType == typeof(IHostedService) &&
+                d.ImplementationFactory?.Target is StropExportHostedServiceFactory))
+            services.Insert(0, ServiceDescriptor.Singleton(new StropExportHostedServiceFactory().Create));
 
         DecorateServer(services);
     }
 
     /// <summary>
-    /// Wraps the currently-last <see cref="IServer"/> registration so that, in export mode, a no-op server is resolved
-    /// instead (and the original, e.g. Kestrel, is never constructed). Idempotent.
+    ///     Wraps the currently-last <see cref="IServer" /> registration so that, in export mode, a no-op server is resolved
+    ///     instead (and the original, e.g. Kestrel, is never constructed). Idempotent.
     /// </summary>
     public static void DecorateServer(IServiceCollection services)
     {
         var last = services.LastOrDefault(d => d.ServiceType == typeof(IServer));
-        if (last is null || last.IsKeyedService || last.ImplementationFactory?.Target is StropServerFactory)
-        {
-            return;
-        }
+        if (last is null || last.IsKeyedService || last.ImplementationFactory?.Target is StropServerFactory) return;
 
         var factory = new StropServerFactory(last);
         var index = services.IndexOf(last);
@@ -102,10 +100,7 @@ internal static class StropExportMode
     {
         public object Create(IServiceProvider sp)
         {
-            if (sp.GetRequiredService<StropExportRequestProvider>().Request.Enabled)
-            {
-                return new StropNoopServer();
-            }
+            if (sp.GetRequiredService<StropExportRequestProvider>().Request.Enabled) return new StropNoopServer();
 
             if (inner.ImplementationInstance is not null) return inner.ImplementationInstance;
             if (inner.ImplementationFactory is not null) return inner.ImplementationFactory(sp);
@@ -115,12 +110,15 @@ internal static class StropExportMode
 
     private sealed class StropExportHostedServiceFactory
     {
-        public IHostedService Create(IServiceProvider sp) => ActivatorUtilities.CreateInstance<StropExportHostedService>(sp);
+        public IHostedService Create(IServiceProvider sp)
+        {
+            return ActivatorUtilities.CreateInstance<StropExportHostedService>(sp);
+        }
     }
 }
 
 /// <summary>Lazily resolves whether export mode is on, from options + process args/env.</summary>
-internal sealed class StropExportRequestProvider(Microsoft.Extensions.Options.IOptions<StropOptions> options)
+internal sealed class StropExportRequestProvider(IOptions<StropOptions> options)
 {
     private StropExportRequest? _request;
 
@@ -143,9 +141,15 @@ internal sealed class StropNoopServer : IServer
     public IFeatureCollection Features { get; }
 
     public Task StartAsync<TContext>(IHttpApplication<TContext> application, CancellationToken cancellationToken)
-        where TContext : notnull => Task.CompletedTask;
+        where TContext : notnull
+    {
+        return Task.CompletedTask;
+    }
 
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
 
     public void Dispose()
     {
@@ -160,9 +164,9 @@ internal sealed class StropNoopServer : IServer
 
 internal sealed class StropExportHostedService : IHostedLifecycleService
 {
-    private readonly IServiceProvider _services;
-    private readonly StropExportRequestProvider _request;
     private readonly ILogger<StropExportHostedService> _logger;
+    private readonly StropExportRequestProvider _request;
+    private readonly IServiceProvider _services;
 
     public StropExportHostedService(
         IServiceProvider services,
@@ -177,10 +181,7 @@ internal sealed class StropExportHostedService : IHostedLifecycleService
     public async Task StartingAsync(CancellationToken cancellationToken)
     {
         var request = _request.Request;
-        if (!request.Enabled)
-        {
-            return;
-        }
+        if (!request.Enabled) return;
 
         // Safety net: never let a real server bind ports in export mode.
         var server = _services.GetRequiredService<IServer>();
@@ -197,7 +198,8 @@ internal sealed class StropExportHostedService : IHostedLifecycleService
         try
         {
             // The exporter logs the single summary line.
-            await _services.GetRequiredService<StropStaticExporter>().ExportAsync(request.OutputDirectory, cancellationToken);
+            await _services.GetRequiredService<StropStaticExporter>()
+                .ExportAsync(request.OutputDirectory, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -210,9 +212,28 @@ internal sealed class StropExportHostedService : IHostedLifecycleService
         }
     }
 
-    public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    public Task StartedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    public Task StoppingAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    public Task StoppedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task StartedAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task StoppingAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task StoppedAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
 }

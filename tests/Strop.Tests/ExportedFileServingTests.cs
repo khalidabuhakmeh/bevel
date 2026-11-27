@@ -1,35 +1,50 @@
 using System.Net;
 using System.Security.Cryptography;
-using Strop.Tests.Components;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Strop.Tests.Components;
 using Xunit;
 
 namespace Strop.Tests;
 
-/// <summary>Default (IsDevelopment off): endpoints answer with the manifest-verified exported file (conventions still apply).</summary>
+/// <summary>
+///     Default (IsDevelopment off): endpoints answer with the manifest-verified exported file (conventions still
+///     apply).
+/// </summary>
 public sealed class ExportedFileServingTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"strop-serve-{Guid.NewGuid():N}");
-    private string Www => Path.Combine(_root, "wwwroot");
     private string _title = "v1";
 
-    public ExportedFileServingTests() => Directory.CreateDirectory(Www);
-    public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
+    public ExportedFileServingTests()
+    {
+        Directory.CreateDirectory(Www);
+    }
+
+    private string Www => Path.Combine(_root, "wwwroot");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root)) Directory.Delete(_root, true);
+    }
 
     private WebApplication Build(
         bool? development = null, string env = "Production", StropOutputStyle style = StropOutputStyle.DirectoryIndex,
         Action<WebApplication>? map = null, CollectingLoggerProvider? logs = null, bool fallback = false,
         string? outputPath = null, bool exportOnStart = false)
     {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root, WebRootPath = Www, EnvironmentName = env });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            { ContentRootPath = _root, WebRootPath = Www, EnvironmentName = env });
         builder.WebHost.UseTestServer();
         if (logs is not null) builder.Logging.AddProvider(logs);
         builder.Services.AddSingleton<TestArticleStore>();
-        builder.Services.AddAuthentication("Test").AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
+        builder.Services.AddAuthentication("Test")
+            .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
         builder.Services.AddAuthorization(o =>
         {
             if (fallback) o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
@@ -58,10 +73,12 @@ public sealed class ExportedFileServingTests : IDisposable
     private async Task<string> ExportAndRead(WebApplication app, string rel)
     {
         await app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
-        return await File.ReadAllTextAsync(Path.Combine(Www, rel.Replace('/', Path.DirectorySeparatorChar)), TestContext.Current.CancellationToken);
+        return await File.ReadAllTextAsync(Path.Combine(Www, rel.Replace('/', Path.DirectorySeparatorChar)),
+            TestContext.Current.CancellationToken);
     }
 
-    private static async Task<(HttpResponseMessage Response, string Body)> Get(HttpClient client, string url, params (string, string)[] headers)
+    private static async Task<(HttpResponseMessage Response, string Body)> Get(HttpClient client, string url,
+        params (string, string)[] headers)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, url);
         foreach (var (k, v) in headers) request.Headers.TryAddWithoutValidation(k, v);
@@ -69,7 +86,10 @@ public sealed class ExportedFileServingTests : IDisposable
         return (response, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
-    private static string Sha(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+    private static string Sha(string path)
+    {
+        return Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+    }
 
     [Theory]
     [InlineData("Development", null)] // unset follows the environment
@@ -114,12 +134,14 @@ public sealed class ExportedFileServingTests : IDisposable
         var notModified = await Get(client, "/posts/first", ("If-None-Match", etag));
         Assert.Equal(HttpStatusCode.NotModified, notModified.Response.StatusCode);
         Assert.Empty(notModified.Body);
-        var byDate = await Get(client, "/posts/first", ("If-Modified-Since", DateTimeOffset.UtcNow.AddMinutes(1).ToString("r")));
+        var byDate = await Get(client, "/posts/first",
+            ("If-Modified-Since", DateTimeOffset.UtcNow.AddMinutes(1).ToString("r")));
         Assert.Equal(HttpStatusCode.NotModified, byDate.Response.StatusCode);
         var mismatch = await Get(client, "/posts/first", ("If-None-Match", "\"other\""));
         Assert.Equal(HttpStatusCode.OK, mismatch.Response.StatusCode);
 
-        var head = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/posts/first"), TestContext.Current.CancellationToken);
+        var head = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/posts/first"),
+            TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, head.StatusCode);
         Assert.Equal(etag, head.Headers.ETag?.ToString());
         Assert.Equal(new FileInfo(path).Length, head.Content.Headers.ContentLength);
@@ -145,7 +167,8 @@ public sealed class ExportedFileServingTests : IDisposable
     public async Task RequireAuthorization_StillEnforced_ForTheExportedFile()
     {
         await using var app = Build(map: a =>
-            a.MapStatic<TestPostPage>("/posts/{Slug}", () => new[] { new TestBlogArticle("first", _title, "b") }).RequireAuthorization().AllowStaticExport());
+            a.MapStatic<TestPostPage>("/posts/{Slug}", () => new[] { new TestBlogArticle("first", _title, "b") })
+                .RequireAuthorization().AllowStaticExport());
         var exported = await ExportAndRead(app, "posts/first/index.html");
         await app.StartAsync(TestContext.Current.CancellationToken);
         var client = app.GetTestClient();
@@ -162,7 +185,8 @@ public sealed class ExportedFileServingTests : IDisposable
     public async Task FallbackPolicy_StillEnforced_ForTheExportedFile()
     {
         await using var app = Build(fallback: true, map: a =>
-            a.MapStatic<TestPostPage>("/posts/{Slug}", () => new[] { new TestBlogArticle("first", _title, "b") }).AllowStaticExport());
+            a.MapStatic<TestPostPage>("/posts/{Slug}", () => new[] { new TestBlogArticle("first", _title, "b") })
+                .AllowStaticExport());
         var exported = await ExportAndRead(app, "posts/first/index.html");
         await app.StartAsync(TestContext.Current.CancellationToken);
         var client = app.GetTestClient();
@@ -192,7 +216,9 @@ public sealed class ExportedFileServingTests : IDisposable
             Assert.Contains("v2", body);
             Assert.DoesNotContain("tampered", body);
         }
-        var warnings = logs.Entries.Where(e => e.Level == LogLevel.Warning && e.Message.Contains("Serving /posts/first live")).ToList();
+
+        var warnings = logs.Entries
+            .Where(e => e.Level == LogLevel.Warning && e.Message.Contains("Serving /posts/first live")).ToList();
         Assert.Single(warnings);
         Assert.Contains("--strop-build", warnings[0].Message);
         await app.StopAsync(TestContext.Current.CancellationToken);
@@ -207,7 +233,8 @@ public sealed class ExportedFileServingTests : IDisposable
         var (resp, body) = await Get(app.GetTestClient(), "/posts/first");
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         Assert.Contains("v1", body);
-        Assert.Contains(logs.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("there is no export manifest"));
+        Assert.Contains(logs.Entries,
+            e => e.Level == LogLevel.Warning && e.Message.Contains("there is no export manifest"));
         await app.StopAsync(TestContext.Current.CancellationToken);
 
         await using var app2 = Build(logs: logs);
@@ -215,7 +242,8 @@ public sealed class ExportedFileServingTests : IDisposable
         File.Delete(Path.Combine(Www, "posts", "first", "index.html"));
         await app2.StartAsync(TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, (await Get(app2.GetTestClient(), "/posts/first")).Response.StatusCode);
-        Assert.Contains(logs.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("exported file is missing"));
+        Assert.Contains(logs.Entries,
+            e => e.Level == LogLevel.Warning && e.Message.Contains("exported file is missing"));
         await app2.StopAsync(TestContext.Current.CancellationToken);
     }
 
@@ -231,7 +259,8 @@ public sealed class ExportedFileServingTests : IDisposable
             blog.MapStatic<TestPostPage>("/posts/{Slug}", () => new[] { new TestBlogArticle("first", _title, "b") });
         });
         var exported = await ExportAndRead(app, "blog/posts/first/index.html");
-        var home = await File.ReadAllTextAsync(Path.Combine(Www, "blog", "index.html"), TestContext.Current.CancellationToken);
+        var home = await File.ReadAllTextAsync(Path.Combine(Www, "blog", "index.html"),
+            TestContext.Current.CancellationToken);
         _title = "v2";
         await app.StartAsync(TestContext.Current.CancellationToken);
         var client = app.GetTestClient();
@@ -280,25 +309,31 @@ public sealed class ExportedFileServingTests : IDisposable
         foreach (var development in new bool?[] { null, false, true })
         {
             await using var exportApp = Build(development, exportOnStart: true);
-            var context = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+            var context = new DefaultHttpContext();
             context.Request.Method = "GET";
             context.Request.Path = "/posts/first";
             var registration = exportApp.Services.GetRequiredService<StropEndpointRegistry>().Registrations[1];
-            Assert.Null(await exportApp.Services.GetRequiredService<StropExportedFileServer>().TryServeAsync(context, registration)); // files exist, export mode still renders
+            Assert.Null(await exportApp.Services.GetRequiredService<StropExportedFileServer>()
+                .TryServeAsync(context, registration)); // files exist, export mode still renders
         }
     }
 
     [Theory]
     [InlineData("Development", null, true, "Strop: development mode — rendering pages live (Development environment).")]
     [InlineData("Production", true, true, "Strop: development mode — rendering pages live (IsDevelopment = true).")]
-    [InlineData("Production", null, false, "Strop: serving exported files from wwwroot (Production environment). Set options.IsDevelopment = true to render pages live.")]
-    [InlineData("Staging", null, false, "Strop: serving exported files from wwwroot (Staging environment). Set options.IsDevelopment = true to render pages live.")]
-    [InlineData("Development", false, false, "Strop: serving exported files from wwwroot (IsDevelopment = false). Set options.IsDevelopment = true to render pages live.")]
-    public async Task StartupLog_StatesEffectiveModeAndWhy(string env, bool? development, bool expectedDevelopment, string line)
+    [InlineData("Production", null, false,
+        "Strop: serving exported files from wwwroot (Production environment). Set options.IsDevelopment = true to render pages live.")]
+    [InlineData("Staging", null, false,
+        "Strop: serving exported files from wwwroot (Staging environment). Set options.IsDevelopment = true to render pages live.")]
+    [InlineData("Development", false, false,
+        "Strop: serving exported files from wwwroot (IsDevelopment = false). Set options.IsDevelopment = true to render pages live.")]
+    public async Task StartupLog_StatesEffectiveModeAndWhy(string env, bool? development, bool expectedDevelopment,
+        string line)
     {
         var logs = new CollectingLoggerProvider();
         await using var app = Build(development, env, logs: logs);
-        Assert.Equal(expectedDevelopment, app.Services.GetRequiredService<StropExportedFileServer>().EffectiveIsDevelopment);
+        Assert.Equal(expectedDevelopment,
+            app.Services.GetRequiredService<StropExportedFileServer>().EffectiveIsDevelopment);
         await app.StartAsync(TestContext.Current.CancellationToken);
         Assert.Contains(logs.Entries, e => e.Message == line);
         await app.StopAsync(TestContext.Current.CancellationToken);
@@ -353,7 +388,8 @@ public sealed class ExportedFileServingTests : IDisposable
         var live = await Get(restarted.GetTestClient(), "/posts/first");
         Assert.NotEqual(tampered, live.Body);
         Assert.Contains("v2", live.Body);
-        Assert.Contains(logs.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("no longer matches the export manifest"));
+        Assert.Contains(logs.Entries,
+            e => e.Level == LogLevel.Warning && e.Message.Contains("no longer matches the export manifest"));
         await restarted.StopAsync(TestContext.Current.CancellationToken);
     }
 

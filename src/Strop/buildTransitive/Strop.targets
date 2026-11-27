@@ -1,9 +1,14 @@
 <Project>
   <PropertyGroup>
     <!-- Packaged layout: <pkg>/buildTransitive/Strop.targets and <pkg>/tools/net10.0/any/Strop.Prebuild.dll. -->
-    <StropPrebuildAssembly Condition="'$(StropPrebuildAssembly)' == '' and Exists('$(MSBuildThisFileDirectory)..\tools\net10.0\any\Strop.Prebuild.dll')">$(MSBuildThisFileDirectory)..\tools\net10.0\any\Strop.Prebuild.dll</StropPrebuildAssembly>
+    <StropPrebuildAssembly
+      Condition="'$(StropPrebuildAssembly)' == '' and Exists('$(MSBuildThisFileDirectory)..\tools\net10.0\any\Strop.Prebuild.dll')">
+      $(MSBuildThisFileDirectory)..\tools\net10.0\any\Strop.Prebuild.dll
+    </StropPrebuildAssembly>
     <!-- In-repo development (targets imported from src/Strop/buildTransitive): use the locally built tool. -->
     <StropPrebuildAssembly Condition="'$(StropPrebuildAssembly)' == ''">$(MSBuildThisFileDirectory)..\..\Strop.Prebuild\bin\$(Configuration)\net10.0\Strop.Prebuild.dll</StropPrebuildAssembly>
+    <!-- Tolerate formatters that wrap the value above onto several lines. -->
+    <StropPrebuildAssembly>$(StropPrebuildAssembly.Trim())</StropPrebuildAssembly>
   </PropertyGroup>
 
   <Target Name="StropPrebuild"
@@ -17,6 +22,7 @@
       <_StropSourcesRsp>$(_StropIntermediateDir)strop-sources.rsp</_StropSourcesRsp>
       <_StropRefsRsp>$(_StropIntermediateDir)strop-refs.rsp</_StropRefsRsp>
       <_StropAssetsRsp>$(_StropIntermediateDir)strop-runtime-assets.rsp</_StropAssetsRsp>
+      <_StropUsingsRsp>$(_StropIntermediateDir)strop-usings.rsp</_StropUsingsRsp>
     </PropertyGroup>
 
     <MakeDir Directories="$(_StropIntermediateDir)" />
@@ -36,7 +42,15 @@
                       Overwrite="true"
                       WriteOnlyWhenDifferent="true" />
 
-    <Exec Command="dotnet &quot;$(StropPrebuildAssembly)&quot; --project-dir &quot;$(MSBuildProjectDirectory)&quot; --output-dir &quot;$(_StropIntermediateDir)&quot; --namespace &quot;$(RootNamespace)&quot; --interface-name &quot;$(StropDataInterfaceName)&quot; --class-name &quot;$(StropDataClassName)&quot; --sources-file &quot;$(_StropSourcesRsp)&quot; --references-file &quot;$(_StropRefsRsp)&quot; --runtime-assets-file &quot;$(_StropAssetsRsp)&quot; --environment &quot;$(StropEnvironment)&quot; --user-secrets-id &quot;$(UserSecretsId)&quot;" />
+    <!-- The project's global usings (the SDK's implicit usings are Using items from evaluation; Remove and ImplicitUsings=disable are already reflected).
+         One line per item: Include|Alias|Static. -->
+    <WriteLinesToFile File="$(_StropUsingsRsp)"
+                      Lines="@(Using->'%(Identity)|%(Alias)|%(Static)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <Exec
+      Command="dotnet &quot;$(StropPrebuildAssembly)&quot; --project-dir &quot;$(MSBuildProjectDirectory)&quot; --output-dir &quot;$(_StropIntermediateDir)&quot; --namespace &quot;$(RootNamespace)&quot; --interface-name &quot;$(StropDataInterfaceName)&quot; --class-name &quot;$(StropDataClassName)&quot; --sources-file &quot;$(_StropSourcesRsp)&quot; --references-file &quot;$(_StropRefsRsp)&quot; --runtime-assets-file &quot;$(_StropAssetsRsp)&quot; --environment &quot;$(StropEnvironment)&quot; --user-secrets-id &quot;$(UserSecretsId)&quot; --usings-file &quot;$(_StropUsingsRsp)&quot; --lang-version &quot;$(LangVersion)&quot; --nullable &quot;$(Nullable)&quot; --define-constants &quot;$(DefineConstants)&quot;" />
 
     <ItemGroup Condition="Exists('$(_StropGeneratedFile)')">
       <Compile Remove="$(_StropGeneratedFile)" />

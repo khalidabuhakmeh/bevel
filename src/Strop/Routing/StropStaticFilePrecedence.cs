@@ -1,17 +1,17 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Template;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Primitives;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 
 namespace Strop;
 
 /// <summary>
-/// Hides files at URLs that Strop endpoints serve (including the manifest) from the web root file provider, so
-/// <c>UseStaticFiles()</c>/<c>UseDefaultFiles()</c> can never serve a stale exported file — regardless of where they sit relative to routing.
+///     Hides files at URLs that Strop endpoints serve (including the manifest) from the web root file provider, so
+///     <c>UseStaticFiles()</c>/<c>UseDefaultFiles()</c> can never serve a stale exported file — regardless of where they
+///     sit relative to routing.
 /// </summary>
 internal sealed class StropHidingFileProvider(IFileProvider inner, StropEndpointRegistry registry) : IFileProvider
 {
@@ -24,16 +24,20 @@ internal sealed class StropHidingFileProvider(IFileProvider inner, StropEndpoint
         return IsHidden(path) ? new NotFoundFileInfo(subpath) : inner.GetFileInfo(subpath);
     }
 
-    public IDirectoryContents GetDirectoryContents(string subpath) => inner.GetDirectoryContents(subpath);
+    public IDirectoryContents GetDirectoryContents(string subpath)
+    {
+        return inner.GetDirectoryContents(subpath);
+    }
 
-    public IChangeToken Watch(string filter) => inner.Watch(filter);
+    public IChangeToken Watch(string filter)
+    {
+        return inner.Watch(filter);
+    }
 
     private bool IsHidden(string path)
     {
-        if (path[(path.LastIndexOf('/') + 1)..].StartsWith(".strop-output", StringComparison.OrdinalIgnoreCase))
-        {
-            return true; // manifest and lock file
-        }
+        if (path[(path.LastIndexOf('/') + 1)..]
+            .StartsWith(".strop-output", StringComparison.OrdinalIgnoreCase)) return true; // manifest and lock file
 
         var matchers = Matchers();
         // A directory-style file (<route>/index.html) is also stale when the route exists without it (e.g. output style changed).
@@ -44,23 +48,17 @@ internal sealed class StropHidingFileProvider(IFileProvider inner, StropEndpoint
         {
             var pathString = new PathString(candidate);
             foreach (var matcher in matchers)
-            {
                 if (matcher.TryMatch(pathString, new RouteValueDictionary()))
-                {
                     return true;
-                }
-            }
         }
+
         return false;
     }
 
     private TemplateMatcher[] Matchers()
     {
         var registrations = registry.Registrations;
-        if (_matchers is not null && _registrations == registrations.Count)
-        {
-            return _matchers;
-        }
+        if (_matchers is not null && _registrations == registrations.Count) return _matchers;
 
         var built = registrations
             .SelectMany(static r => r.EndpointSource?.Invoke() ?? [])
@@ -76,34 +74,34 @@ internal sealed class StropHidingFileProvider(IFileProvider inner, StropEndpoint
             _matchers = built;
             _registrations = registrations.Count;
         }
+
         return built;
     }
 }
 
 /// <summary>
-/// Installs <see cref="StropHidingFileProvider"/> before the application pipeline (and its static-file middleware) is built, and captures the
-/// application's root route builder. Static-file middleware therefore never serves a Strop-owned URL directly (that would bypass the
-/// endpoint's conventions); exported files are served by the endpoints themselves (see <see cref="StropExportedFileServer"/>).
+///     Installs <see cref="StropHidingFileProvider" /> before the application pipeline (and its static-file middleware) is
+///     built, and captures the
+///     application's root route builder. Static-file middleware therefore never serves a Strop-owned URL directly (that
+///     would bypass the
+///     endpoint's conventions); exported files are served by the endpoints themselves (see
+///     <see cref="StropExportedFileServer" />).
 /// </summary>
 internal sealed class StropStartupFilter(
     IWebHostEnvironment environment,
     StropEndpointRegistry registry) : IStartupFilter
 {
-    public Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> Configure(Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> next)
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next)
     {
         if (environment.WebRootFileProvider is not StropHidingFileProvider)
-        {
             environment.WebRootFileProvider = new StropHidingFileProvider(environment.WebRootFileProvider, registry);
-        }
 
         return app =>
         {
             next(app);
             // WebApplication publishes its root route builder here; grouped mappings read their final endpoints from it.
-            if (app.Properties.TryGetValue("__EndpointRouteBuilder", out var builder) && builder is Microsoft.AspNetCore.Routing.IEndpointRouteBuilder routes)
-            {
-                registry.RootRouteBuilder ??= routes;
-            }
+            if (app.Properties.TryGetValue("__EndpointRouteBuilder", out var builder) &&
+                builder is IEndpointRouteBuilder routes) registry.RootRouteBuilder ??= routes;
         };
     }
 }

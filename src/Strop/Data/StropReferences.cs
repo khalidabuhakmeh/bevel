@@ -10,9 +10,10 @@ using System.Text.Json.Serialization.Metadata;
 namespace Strop;
 
 /// <summary>
-/// Support for <see cref="StropReferenceAttribute"/> members in frozen snapshots. A reference member is written to the
-/// snapshot as the referenced item's key only, and re-linked to the referenced dataset's own instance on hydration.
-/// Used by generated code and Strop.Prebuild; not intended for direct use.
+///     Support for <see cref="StropReferenceAttribute" /> members in frozen snapshots. A reference member is written to
+///     the
+///     snapshot as the referenced item's key only, and re-linked to the referenced dataset's own instance on hydration.
+///     Used by generated code and Strop.Prebuild; not intended for direct use.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class StropReferences
@@ -31,25 +32,22 @@ public static class StropReferences
         foreach (var item in items)
         {
             var text = item is null ? null : KeyText(key(item));
-            if (text is not null)
-            {
-                map.TryAdd(text, item!);
-            }
+            if (text is not null) map.TryAdd(text, item!);
         }
+
         return map;
     }
 
-    /// <summary>Installs <paramref name="converter"/> on the named member (case-insensitive) of <paramref name="typeInfo"/>.</summary>
+    /// <summary>Installs <paramref name="converter" /> on the named member (case-insensitive) of <paramref name="typeInfo" />.</summary>
     public static void Use(JsonTypeInfo typeInfo, string member, JsonConverter converter)
     {
         foreach (var p in typeInfo.Properties)
-        {
             if (string.Equals(p.Name, member, StringComparison.OrdinalIgnoreCase))
             {
                 p.CustomConverter = converter;
                 return;
             }
-        }
+
         throw new InvalidOperationException(
             $"[StropReference] member '{member}' of '{typeInfo.Type}' is not serializable (it must be a public property with a getter and a setter/init or constructor parameter).");
     }
@@ -59,8 +57,9 @@ public static class StropReferences
         Type propertyType, Type elementType, bool isCollection, bool required, string description,
         Func<string, object?> resolve, Func<object, string?> keyOf)
     {
-        var method = typeof(StropReferences).GetMethod(nameof(CreateCore), BindingFlags.NonPublic | BindingFlags.Static)!
-            .MakeGenericMethod(propertyType, elementType);
+        var method =
+            typeof(StropReferences).GetMethod(nameof(CreateCore), BindingFlags.NonPublic | BindingFlags.Static)!
+                .MakeGenericMethod(propertyType, elementType);
         return (JsonConverter)method.Invoke(null, [isCollection, required, description, resolve, keyOf])!;
     }
 
@@ -70,10 +69,7 @@ public static class StropReferences
     {
         Func<string, TElem?> r = k => (TElem?)resolve(k);
         Func<TElem, string?> key = x => keyOf(x);
-        if (!isCollection)
-        {
-            return new StropReferenceConverter<TElem>(r, key, required, description);
-        }
+        if (!isCollection) return new StropReferenceConverter<TElem>(r, key, required, description);
         Func<List<TElem>, TProp> create = typeof(TProp).IsArray
             ? l => (TProp)(object)l.ToArray()
             : l => (TProp)(object)l;
@@ -85,10 +81,10 @@ public static class StropReferences
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class StropReferenceConverter<T> : JsonConverter<T> where T : class
 {
-    private readonly Func<string, T?> _resolve;
+    private readonly string _description;
     private readonly Func<T, string?> _keyOf;
     private readonly bool _required;
-    private readonly string _description;
+    private readonly Func<string, T?> _resolve;
 
     /// <summary>Creates a converter for a single reference.</summary>
     public StropReferenceConverter(Func<string, T?> resolve, Func<T, string?> keyOf, bool required, string description)
@@ -103,15 +99,9 @@ public sealed class StropReferenceConverter<T> : JsonConverter<T> where T : clas
     public override T? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         var key = StropReferenceConverterHelpers.ReadKey(ref reader, _description);
-        if (key is null)
-        {
-            return null;
-        }
+        if (key is null) return null;
         var item = _resolve(key);
-        if (item is null && _required)
-        {
-            throw new JsonException($"Reference {_description}: no item with key '{key}'.");
-        }
+        if (item is null && _required) throw new JsonException($"Reference {_description}: no item with key '{key}'.");
         return item;
     }
 
@@ -128,15 +118,16 @@ public sealed class StropReferenceConverter<T> : JsonConverter<T> where T : clas
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class StropReferenceListConverter<TList, T> : JsonConverter<TList> where T : class
 {
-    private readonly Func<string, T?> _resolve;
-    private readonly Func<T, string?> _keyOf;
     private readonly Func<List<T>, TList> _create;
-    private readonly bool _required;
     private readonly string _description;
+    private readonly Func<T, string?> _keyOf;
+    private readonly bool _required;
+    private readonly Func<string, T?> _resolve;
 
     /// <summary>Creates a converter for a list of references.</summary>
     public StropReferenceListConverter(
-        Func<string, T?> resolve, Func<T, string?> keyOf, Func<List<T>, TList> create, bool required, string description)
+        Func<string, T?> resolve, Func<T, string?> keyOf, Func<List<T>, TList> create, bool required,
+        string description)
     {
         _resolve = resolve;
         _keyOf = keyOf;
@@ -149,28 +140,22 @@ public sealed class StropReferenceListConverter<TList, T> : JsonConverter<TList>
     public override TList? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType != JsonTokenType.StartArray)
-        {
             throw new JsonException($"Reference {_description}: expected an array of keys.");
-        }
         var list = new List<T>();
         while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
         {
             var key = StropReferenceConverterHelpers.ReadKey(ref reader, _description);
-            if (key is null)
-            {
-                continue;
-            }
+            if (key is null) continue;
             var item = _resolve(key);
             if (item is null)
             {
-                if (_required)
-                {
-                    throw new JsonException($"Reference {_description}: no item with key '{key}'.");
-                }
+                if (_required) throw new JsonException($"Reference {_description}: no item with key '{key}'.");
                 continue;
             }
+
             list.Add(item);
         }
+
         return _create(list);
     }
 
@@ -184,6 +169,7 @@ public sealed class StropReferenceListConverter<TList, T> : JsonConverter<TList>
             if (key is null) writer.WriteNullValue();
             else writer.WriteStringValue(key);
         }
+
         writer.WriteEndArray();
     }
 }

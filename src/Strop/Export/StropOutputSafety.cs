@@ -3,22 +3,25 @@ namespace Strop;
 /// <summary>Guards the export output directory and file paths (destructive clean, traversal, symlinks).</summary>
 internal static class StropOutputSafety
 {
-    private static StringComparison Comparison => OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+    private static StringComparison Comparison =>
+        OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
     public static string Normalize(string path)
     {
         var full = Path.GetFullPath(path);
         var root = Path.GetPathRoot(full) ?? "";
-        while (full.Length > root.Length && (full.EndsWith(Path.DirectorySeparatorChar) || full.EndsWith(Path.AltDirectorySeparatorChar)))
-        {
+        while (full.Length > root.Length &&
+               (full.EndsWith(Path.DirectorySeparatorChar) || full.EndsWith(Path.AltDirectorySeparatorChar)))
             full = full[..^1];
-        }
         return full;
     }
 
-    public static bool SamePath(string a, string b) => string.Equals(Normalize(a), Normalize(b), Comparison);
+    public static bool SamePath(string a, string b)
+    {
+        return string.Equals(Normalize(a), Normalize(b), Comparison);
+    }
 
-    /// <summary>True when <paramref name="path"/> equals <paramref name="ancestor"/> or lies below it (separator-delimited).</summary>
+    /// <summary>True when <paramref name="path" /> equals <paramref name="ancestor" /> or lies below it (separator-delimited).</summary>
     public static bool IsSameOrUnder(string ancestor, string path)
     {
         var a = Normalize(ancestor);
@@ -34,70 +37,64 @@ internal static class StropOutputSafety
         return info.Exists && (info.LinkTarget is not null || info.Attributes.HasFlag(FileAttributes.ReparsePoint));
     }
 
-    /// <summary>Throws when the output directory is somewhere Strop must never write to or clean. Call before touching the disk.</summary>
-    public static void EnsureSafeOutputDirectory(string target, string contentRoot, IEnumerable<string> webRoots, bool isWebRoot)
+    /// <summary>
+    ///     Throws when the output directory is somewhere Strop must never write to or clean. Call before touching the
+    ///     disk.
+    /// </summary>
+    public static void EnsureSafeOutputDirectory(string target, string contentRoot, IEnumerable<string> webRoots,
+        bool isWebRoot)
     {
         var full = Normalize(target);
-        string Refuse(string why) =>
-            $"Strop refuses to export into '{full}': {why}. Choose a dedicated output directory (StropOptions.OutputPath) or omit it to export into wwwroot.";
+
+        string Refuse(string why)
+        {
+            return
+                $"Strop refuses to export into '{full}': {why}. Choose a dedicated output directory (StropOptions.OutputPath) or omit it to export into wwwroot.";
+        }
 
         if (Directory.Exists(full) && IsLink(full))
-        {
             throw new InvalidOperationException(Refuse("it is a symbolic link"));
-        }
 
         // The web root is the supported default and is managed through the manifest; the rules below guard custom directories.
-        if (isWebRoot)
-        {
-            return;
-        }
+        if (isWebRoot) return;
 
         if (Path.GetPathRoot(full) is { } r && SamePath(r, full))
-        {
             throw new InvalidOperationException(Refuse("it is a filesystem root"));
-        }
 
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (!string.IsNullOrEmpty(home) && IsSameOrUnder(full, home))
-        {
             throw new InvalidOperationException(Refuse("it is your home directory (or one of its parents)"));
-        }
 
         if (IsSameOrUnder(full, contentRoot))
-        {
             throw new InvalidOperationException(Refuse("it is the application content root (or one of its parents)"));
-        }
 
         foreach (var web in webRoots)
-        {
             if (IsSameOrUnder(full, web))
-            {
-                throw new InvalidOperationException(Refuse("it is the web root or static assets directory (or one of their parents)"));
-            }
-        }
+                throw new InvalidOperationException(
+                    Refuse("it is the web root or static assets directory (or one of their parents)"));
 
         if (Directory.Exists(full))
         {
             var markers = new[] { "*.csproj", "*.sln", "*.slnx" };
             if (markers.Any(m => Directory.EnumerateFileSystemEntries(full, m).Any()) ||
                 Directory.EnumerateFileSystemEntries(full, ".git").Any())
-            {
                 throw new InvalidOperationException(Refuse("it contains a project, solution or .git entry"));
-            }
         }
     }
 
-    /// <summary>Throws unless <paramref name="file"/> is strictly inside <paramref name="root"/>.</summary>
+    /// <summary>Throws unless <paramref name="file" /> is strictly inside <paramref name="root" />.</summary>
     public static void EnsureContained(string root, string file, string route)
     {
         var f = Normalize(file);
         if (SamePath(root, f) || !IsSameOrUnder(root, f))
-        {
-            throw new InvalidOperationException($"Route '{route}' resolves to '{f}', which is outside the output directory '{Normalize(root)}'.");
-        }
+            throw new InvalidOperationException(
+                $"Route '{route}' resolves to '{f}', which is outside the output directory '{Normalize(root)}'.");
     }
 
-    /// <summary>Throws if any existing directory between <paramref name="root"/> and the file's directory (or the file itself) is a link.</summary>
+    /// <summary>
+    ///     Throws if any existing directory between <paramref name="root" /> and the file's directory (or the file
+    ///     itself) is a link.
+    /// </summary>
     public static void EnsureNoLinks(string root, string file, string route)
     {
         var rootFull = Normalize(root);
@@ -108,23 +105,28 @@ internal static class StropOutputSafety
             chain.Push(current);
             current = Normalize(Path.GetDirectoryName(current)!);
         }
+
         foreach (var dir in chain)
-        {
             if (Directory.Exists(dir) && IsLink(dir))
-            {
-                throw new InvalidOperationException($"Route '{route}' would write through the symbolic link '{dir}' inside the output directory; refusing.");
-            }
-        }
+                throw new InvalidOperationException(
+                    $"Route '{route}' would write through the symbolic link '{dir}' inside the output directory; refusing.");
+
         if (File.Exists(file) && IsLink(file))
-        {
-            throw new InvalidOperationException($"Route '{route}' would overwrite the symbolic link '{file}'; refusing.");
-        }
+            throw new InvalidOperationException(
+                $"Route '{route}' would overwrite the symbolic link '{file}'; refusing.");
     }
 
-    /// <summary>True when the file or one of its directories below <paramref name="root"/> is a link.</summary>
+    /// <summary>True when the file or one of its directories below <paramref name="root" /> is a link.</summary>
     public static bool PassesThroughLink(string root, string file)
     {
-        try { EnsureNoLinks(root, file, file); return false; }
-        catch (InvalidOperationException) { return true; }
+        try
+        {
+            EnsureNoLinks(root, file, file);
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            return true;
+        }
     }
 }

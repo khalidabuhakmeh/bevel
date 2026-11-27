@@ -1,8 +1,6 @@
+using System.Collections;
 using System.Reflection;
-using System.Text;
 using Strop.Prebuild;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
 namespace Strop.Tests;
@@ -19,10 +17,7 @@ public sealed class PrebuildEngineTests : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(_tempDir))
-        {
-            Directory.Delete(_tempDir, recursive: true);
-        }
+        if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, true);
     }
 
     [Fact]
@@ -35,63 +30,63 @@ public sealed class PrebuildEngineTests : IDisposable
         Directory.CreateDirectory(contentDir);
 
         await File.WriteAllTextAsync(Path.Combine(_tempDir, "Content", "site.yaml"), """
-        title: Test Journal
-        tagline: Built with Strop
-        """, TestContext.Current.CancellationToken);
+            title: Test Journal
+            tagline: Built with Strop
+            """, TestContext.Current.CancellationToken);
 
         await File.WriteAllTextAsync(Path.Combine(contentDir, "first-post.md"), """
-        ---
-        title: First Post
-        date: 2026-11-10
-        tags: [dotnet, static]
-        ---
-        Hello **world**!
-        """, TestContext.Current.CancellationToken);
+            ---
+            title: First Post
+            date: 2026-11-10
+            tags: [dotnet, static]
+            ---
+            Hello **world**!
+            """, TestContext.Current.CancellationToken);
 
         var loaderFile = Path.Combine(dataDir, "BlogData.cs");
         await File.WriteAllTextAsync(loaderFile, """
-        namespace TestSite.Data;
+                                                 namespace TestSite.Data;
 
-        public sealed record SiteInfo(string Title, string Tagline);
-        public sealed record PostMeta(string Title, DateOnly Date, string[] Tags);
-        public sealed record PostItem(string Slug, string Title, DateOnly Date, string[] Tags, string Html);
-        public sealed record TagSummary(string Tag, int Count);
+                                                 public sealed record SiteInfo(string Title, string Tagline);
+                                                 public sealed record PostMeta(string Title, DateOnly Date, string[] Tags);
+                                                 public sealed record PostItem(string Slug, string Title, DateOnly Date, string[] Tags, string Html);
+                                                 public sealed record TagSummary(string Tag, int Count);
 
-        [StropOrder(-1)]
-        public sealed class SiteLoader : IStropDataLoader<SiteInfo>
-        {
-            public string Name => "Site";
-            public Task<SiteInfo> LoadAsync(StropLoadContext context, CancellationToken ct = default)
-                => context.ReadYamlAsync<SiteInfo>("Content/site.yaml", cancellationToken: ct);
-        }
+                                                 [StropOrder(-1)]
+                                                 public sealed class SiteLoader : IStropDataLoader<SiteInfo>
+                                                 {
+                                                     public string Name => "Site";
+                                                     public Task<SiteInfo> LoadAsync(StropLoadContext context, CancellationToken ct = default)
+                                                         => context.ReadYamlAsync<SiteInfo>("Content/site.yaml", cancellationToken: ct);
+                                                 }
 
-        [StropDataSet("Posts")]
-        public sealed class PostsLoader : IStropDataLoader<IReadOnlyList<PostItem>>
-        {
-            public string Name => "Posts";
-            public async Task<IReadOnlyList<PostItem>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
-            {
-                var docs = await context.ReadMarkdownDirectoryAsync<PostMeta>("Content/posts", cancellationToken: ct);
-                return docs.Select(d => new PostItem(d.Slug, d.FrontMatter.Title, d.FrontMatter.Date, d.FrontMatter.Tags, d.Html)).ToList();
-            }
-        }
+                                                 [StropDataSet("Posts")]
+                                                 public sealed class PostsLoader : IStropDataLoader<IReadOnlyList<PostItem>>
+                                                 {
+                                                     public string Name => "Posts";
+                                                     public async Task<IReadOnlyList<PostItem>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
+                                                     {
+                                                         var docs = await context.ReadMarkdownDirectoryAsync<PostMeta>("Content/posts", cancellationToken: ct);
+                                                         return docs.Select(d => new PostItem(d.Slug, d.FrontMatter.Title, d.FrontMatter.Date, d.FrontMatter.Tags, d.Html)).ToList();
+                                                     }
+                                                 }
 
-        [StropDependsOn("Posts")]
-        public sealed class TagsLoader : IStropDataLoader<IReadOnlyList<TagSummary>>
-        {
-            public string Name => "Tags";
-            public Task<IReadOnlyList<TagSummary>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
-            {
-                var posts = context.Get<IReadOnlyList<PostItem>>("Posts");
-                var tags = posts.SelectMany(p => p.Tags)
-                    .GroupBy(t => t, StringComparer.OrdinalIgnoreCase)
-                    .Select(g => new TagSummary(g.Key, g.Count()))
-                    .OrderBy(t => t.Tag)
-                    .ToList();
-                return Task.FromResult<IReadOnlyList<TagSummary>>(tags);
-            }
-        }
-        """, TestContext.Current.CancellationToken);
+                                                 [StropDependsOn("Posts")]
+                                                 public sealed class TagsLoader : IStropDataLoader<IReadOnlyList<TagSummary>>
+                                                 {
+                                                     public string Name => "Tags";
+                                                     public Task<IReadOnlyList<TagSummary>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
+                                                     {
+                                                         var posts = context.Get<IReadOnlyList<PostItem>>("Posts");
+                                                         var tags = posts.SelectMany(p => p.Tags)
+                                                             .GroupBy(t => t, StringComparer.OrdinalIgnoreCase)
+                                                             .Select(g => new TagSummary(g.Key, g.Count()))
+                                                             .OrderBy(t => t.Tag)
+                                                             .ToList();
+                                                         return Task.FromResult<IReadOnlyList<TagSummary>>(tags);
+                                                     }
+                                                 }
+                                                 """, TestContext.Current.CancellationToken);
 
         var result = await PrebuildEngine.RunAsync(new PrebuildOptions
         {
@@ -105,7 +100,8 @@ public sealed class PrebuildEngineTests : IDisposable
         Assert.Equal(["Site", "Posts", "Tags"], result.DatasetNames);
         Assert.True(File.Exists(result.GeneratedFilePath));
 
-        var generatedCode = await File.ReadAllTextAsync(result.GeneratedFilePath, TestContext.Current.CancellationToken);
+        var generatedCode =
+            await File.ReadAllTextAsync(result.GeneratedFilePath, TestContext.Current.CancellationToken);
         Assert.Contains("public partial interface ISiteData", generatedCode);
         Assert.Contains("public sealed partial class SiteData : ISiteData", generatedCode);
         Assert.DoesNotContain("StropRoutes", generatedCode);
@@ -132,10 +128,11 @@ public sealed class PrebuildEngineTests : IDisposable
         var siteProp = regAttr.InterfaceType.GetProperty("Site")!.GetValue(instance)!;
         Assert.Equal("Test Journal", siteProp.GetType().GetProperty("Title")!.GetValue(siteProp));
 
-        var postsVal = (System.Collections.IEnumerable)regAttr.InterfaceType.GetProperty("Posts")!.GetValue(instance)!;
+        var postsVal = (IEnumerable)regAttr.InterfaceType.GetProperty("Posts")!.GetValue(instance)!;
         var firstPost = postsVal.Cast<object>().Single();
         Assert.Equal("First Post", firstPost.GetType().GetProperty("Title")!.GetValue(firstPost));
-        Assert.Contains("<strong>world</strong>", firstPost.GetType().GetProperty("Html")!.GetValue(firstPost) as string);
+        Assert.Contains("<strong>world</strong>",
+            firstPost.GetType().GetProperty("Html")!.GetValue(firstPost) as string);
         Assert.Null(compiledAssembly.GetType("TestSite.StropRoutes"));
     }
 
@@ -147,18 +144,18 @@ public sealed class PrebuildEngineTests : IDisposable
         Directory.CreateDirectory(contentDir);
 
         await File.WriteAllTextAsync(Path.Combine(contentDir, "links.xml"), """
-        <links>
-          <link title="GitHub" href="https://github.com" />
-        </links>
-        """, TestContext.Current.CancellationToken);
+                                                                            <links>
+                                                                              <link title="GitHub" href="https://github.com" />
+                                                                            </links>
+                                                                            """, TestContext.Current.CancellationToken);
 
         await File.WriteAllTextAsync(Path.Combine(_tempDir, "strop.json"), """
-        {
-          "datasets": {
-            "NavLinks": { "format": "xml", "path": "Content/links.xml", "element": "link" }
-          }
-        }
-        """, TestContext.Current.CancellationToken);
+                                                                           {
+                                                                             "datasets": {
+                                                                               "NavLinks": { "format": "xml", "path": "Content/links.xml", "element": "link" }
+                                                                             }
+                                                                           }
+                                                                           """, TestContext.Current.CancellationToken);
 
         var result = await PrebuildEngine.RunAsync(new PrebuildOptions
         {
@@ -183,10 +180,11 @@ public sealed class PrebuildEngineTests : IDisposable
     {
         var contentDir = Path.Combine(_tempDir, "Content");
         Directory.CreateDirectory(contentDir);
-        await File.WriteAllTextAsync(Path.Combine(contentDir, "links.xml"), "<links><link title=\"x\" /></links>", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(contentDir, "links.xml"), "<links><link title=\"x\" /></links>",
+            TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(Path.Combine(_tempDir, "strop.json"), """
-        { "datasets": { "NavLinks": { "format": "xml", "path": "Content/links.xml", "element": "link", "routePattern": "/nav/{Title}" } } }
-        """, TestContext.Current.CancellationToken);
+                                                                           { "datasets": { "NavLinks": { "format": "xml", "path": "Content/links.xml", "element": "link", "routePattern": "/nav/{Title}" } } }
+                                                                           """, TestContext.Current.CancellationToken);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => PrebuildEngine.RunAsync(new PrebuildOptions
         {
@@ -205,18 +203,22 @@ public sealed class PrebuildEngineTests : IDisposable
         var dataDir = Path.Combine(_tempDir, "Data");
         Directory.CreateDirectory(dataDir);
         var badFile = Path.Combine(dataDir, "Broken.cs");
-        await File.WriteAllTextAsync(badFile, "public class Broken { public UndefinedType X { get; set; } }", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(badFile, "public class Broken { public UndefinedType X { get; set; } }",
+            TestContext.Current.CancellationToken);
 
-        var ex = await Assert.ThrowsAsync<PrebuildCompilationException>(() => PrebuildEngine.RunAsync(new PrebuildOptions
-        {
-            ProjectDirectory = _tempDir,
-            OutputDirectory = Path.Combine(_tempDir, "obj"),
-            SourceFiles = [badFile]
-        }, TestContext.Current.CancellationToken));
+        var ex = await Assert.ThrowsAsync<PrebuildCompilationException>(() =>
+            PrebuildEngine.RunAsync(new PrebuildOptions
+            {
+                ProjectDirectory = _tempDir,
+                OutputDirectory = Path.Combine(_tempDir, "obj"),
+                SourceFiles = [badFile]
+            }, TestContext.Current.CancellationToken));
 
         Assert.NotEmpty(ex.Errors);
     }
 
     private static Assembly CompileTogether(string dataCode, string generatedCode)
-        => SnapshotCompileHarness.CompileAndLoad(dataCode, generatedCode);
+    {
+        return SnapshotCompileHarness.CompileAndLoad(dataCode, generatedCode);
+    }
 }

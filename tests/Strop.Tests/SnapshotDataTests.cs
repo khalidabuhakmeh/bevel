@@ -1,16 +1,44 @@
+using System.Collections;
 using System.Reflection;
 using System.Text.Json.Serialization;
 using Strop.Prebuild;
+using Strop.SampleBlog;
 using Xunit;
 
 namespace Strop.Tests;
 
 /// <summary>
-/// Generated StropData.g.cs: source-generated JSON hydration, shared reference identity for [StropReference] members,
-/// and build-time round-trip validation.
+///     Generated StropData.g.cs: source-generated JSON hydration, shared reference identity for [StropReference] members,
+///     and build-time round-trip validation.
 /// </summary>
 public sealed class SnapshotDataTests : IDisposable
 {
+    private const string Models = """
+                                  namespace Snap;
+
+                                  [StropDataSource("Authors", "Content/authors.json")]
+                                  public sealed record Author(string Id, string Name);
+
+                                  public enum Level { Draft, Final }
+
+                                  [StropDataSource("Posts", "Content/posts.json")]
+                                  public sealed record Post(string Title, DateOnly Date, Level Level, [StropReference("Authors")] Author Author);
+
+                                  [StropDataSource("Books", "Content/books.json")]
+                                  public sealed record Book(string Title, [StropReference("Authors", From = "authors")] IReadOnlyList<Author> Writers, [StropReference("Authors", From = "editors")] Author[] Editors);
+                                  """;
+
+    private const string AuthorsJson = """[{"id":"ada","name":"Ada"},{"id":"khalid","name":"Khalid"}]""";
+
+    private const string PostsJson = """
+                                     [
+                                       {"title":"One","date":"2026-01-02","level":"Final","authorId":"ada"},
+                                       {"title":"Two","date":"2026-02-03","level":"Draft","authorId":"khalid"},
+                                       {"title":"Three","date":"2026-03-04","level":"Final","authorId":"ada"}
+                                     ]
+                                     """;
+
+    private const string BooksJson = """[{"title":"B","authors":["ada","khalid"],"editors":["khalid"]}]""";
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"strop-snapshot-tests-{Guid.NewGuid():N}");
 
     public SnapshotDataTests()
@@ -19,39 +47,20 @@ public sealed class SnapshotDataTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_dir, "Data"));
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_dir))
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-    }
-
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private const string Models = """
-        namespace Snap;
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
+    }
 
-        [StropDataSource("Authors", "Content/authors.json")]
-        public sealed record Author(string Id, string Name);
-
-        public enum Level { Draft, Final }
-
-        [StropDataSource("Posts", "Content/posts.json")]
-        public sealed record Post(string Title, DateOnly Date, Level Level, [StropReference("Authors")] Author Author);
-
-        [StropDataSource("Books", "Content/books.json")]
-        public sealed record Book(string Title, [StropReference("Authors", From = "authors")] IReadOnlyList<Author> Writers, [StropReference("Authors", From = "editors")] Author[] Editors);
-        """;
-
-    private async Task<(PrebuildResult Result, string Code, string ModelsFile)> BuildAsync(string models, params (string File, string Content)[] content)
+    private async Task<(PrebuildResult Result, string Code, string ModelsFile)> BuildAsync(string models,
+        params (string File, string Content)[] content)
     {
         var file = Path.Combine(_dir, "Data", "Models.cs");
         await File.WriteAllTextAsync(file, models, Ct);
         foreach (var (name, text) in content)
-        {
             await File.WriteAllTextAsync(Path.Combine(_dir, "Content", name), text, Ct);
-        }
         var result = await PrebuildEngine.RunAsync(new PrebuildOptions
         {
             ProjectDirectory = _dir,
@@ -61,18 +70,6 @@ public sealed class SnapshotDataTests : IDisposable
         }, Ct);
         return (result, await File.ReadAllTextAsync(result.GeneratedFilePath, Ct), file);
     }
-
-    private const string AuthorsJson = """[{"id":"ada","name":"Ada"},{"id":"khalid","name":"Khalid"}]""";
-
-    private const string PostsJson = """
-        [
-          {"title":"One","date":"2026-01-02","level":"Final","authorId":"ada"},
-          {"title":"Two","date":"2026-02-03","level":"Draft","authorId":"khalid"},
-          {"title":"Three","date":"2026-03-04","level":"Final","authorId":"ada"}
-        ]
-        """;
-
-    private const string BooksJson = """[{"title":"B","authors":["ada","khalid"],"editors":["khalid"]}]""";
 
     [Fact]
     public async Task ReferencesAreSharedInstances_AndSnapshotStoresOnlyKeys()
@@ -99,7 +96,7 @@ public sealed class SnapshotDataTests : IDisposable
         Assert.Same(ada, Get(posts[2], "Author"));
 
         var book = Items(data, "Books").Single();
-        var writers = ((System.Collections.IEnumerable)Get(book, "Writers")!).Cast<object>().ToList();
+        var writers = ((IEnumerable)Get(book, "Writers")!).Cast<object>().ToList();
         Assert.Same(ada, writers[0]);
         Assert.Same(khalid, writers[1]);
         var editors = (Array)Get(book, "Editors")!;
@@ -110,7 +107,8 @@ public sealed class SnapshotDataTests : IDisposable
         Assert.Equal(new DateOnly(2026, 2, 3), (DateOnly)Get(posts[1], "Date")!);
 
         // the context is the source-generated one
-        var ctx = asm.GetType("Snap.SiteData")!.GetNestedTypes(BindingFlags.NonPublic).Single(t => typeof(JsonSerializerContext).IsAssignableFrom(t));
+        var ctx = asm.GetType("Snap.SiteData")!.GetNestedTypes(BindingFlags.NonPublic)
+            .Single(t => typeof(JsonSerializerContext).IsAssignableFrom(t));
         Assert.True(typeof(JsonSerializerContext).IsAssignableFrom(ctx));
         Assert.NotNull(ctx.GetProperty("Default"));
     }
@@ -122,23 +120,23 @@ public sealed class SnapshotDataTests : IDisposable
             ("authors.json", AuthorsJson), ("posts.json", PostsJson), ("books.json", BooksJson));
 
         const string main = """
-            namespace Snap;
-            public static class Entry
-            {
-                public static int Main()
-                {
-                    if (System.Text.Json.JsonSerializer.IsReflectionEnabledByDefault) { System.Console.WriteLine("reflection still enabled"); return 2; }
-                    var d = new SiteData();
-                    var ok = ReferenceEquals(d.Posts[0].Author, d.Authors.Single(a => a.Id == "ada"))
-                        && ReferenceEquals(d.Posts[1].Author, d.Authors[1])
-                        && ReferenceEquals(d.Books[0].Writers[1], d.Authors[1])
-                        && ReferenceEquals(d.Books[0].Editors[0], d.Authors[1])
-                        && d.Posts[0].Level == Level.Final && d.Posts[1].Date == new System.DateOnly(2026, 2, 3);
-                    System.Console.WriteLine(ok ? "OK" : "MISMATCH");
-                    return ok ? 0 : 1;
-                }
-            }
-            """;
+                            namespace Snap;
+                            public static class Entry
+                            {
+                                public static int Main()
+                                {
+                                    if (System.Text.Json.JsonSerializer.IsReflectionEnabledByDefault) { System.Console.WriteLine("reflection still enabled"); return 2; }
+                                    var d = new SiteData();
+                                    var ok = ReferenceEquals(d.Posts[0].Author, d.Authors.Single(a => a.Id == "ada"))
+                                        && ReferenceEquals(d.Posts[1].Author, d.Authors[1])
+                                        && ReferenceEquals(d.Books[0].Writers[1], d.Authors[1])
+                                        && ReferenceEquals(d.Books[0].Editors[0], d.Authors[1])
+                                        && d.Posts[0].Level == Level.Final && d.Posts[1].Date == new System.DateOnly(2026, 2, 3);
+                                    System.Console.WriteLine(ok ? "OK" : "MISMATCH");
+                                    return ok ? 0 : 1;
+                                }
+                            }
+                            """;
         var (exit, output) = SnapshotCompileHarness.RunWithoutReflection(
             await File.ReadAllTextAsync(file, Ct), code, main, Path.Combine(_dir, "run"));
         Assert.True(exit == 0, output);
@@ -148,7 +146,8 @@ public sealed class SnapshotDataTests : IDisposable
     [Fact]
     public async Task GeneratedFile_HasSnapshotNamesAndExplanatoryHeader()
     {
-        var (_, code, _) = await BuildAsync(Models, ("authors.json", AuthorsJson), ("posts.json", PostsJson), ("books.json", BooksJson));
+        var (_, code, _) = await BuildAsync(Models, ("authors.json", AuthorsJson), ("posts.json", PostsJson),
+            ("books.json", BooksJson));
         Assert.StartsWith("// <auto-generated />", code);
         Assert.Contains("froze their results", code);
         Assert.Contains("Snapshot_Posts()", code);
@@ -185,24 +184,24 @@ public sealed class SnapshotDataTests : IDisposable
     public async Task CodeLoader_EmbeddingReferencedItems_WithoutStropReference_StaysEmbeddedCopies()
     {
         const string models = """
-            namespace Snap;
-            public sealed record Author(string Id, string Name);
-            public sealed record Post(string Title, Author Author);
-            [StropDataSet("Authors")]
-            public sealed class AuthorsLoader : IStropDataLoader<IReadOnlyList<Author>>
-            {
-                public string Name => "Authors";
-                public Task<IReadOnlyList<Author>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
-                    => Task.FromResult<IReadOnlyList<Author>>([new("ada", "Ada")]);
-            }
-            [StropDependsOn("Authors")]
-            public sealed class PostsLoader : IStropDataLoader<IReadOnlyList<Post>>
-            {
-                public string Name => "Posts";
-                public Task<IReadOnlyList<Post>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
-                    => Task.FromResult<IReadOnlyList<Post>>([new("P", c.Get<IReadOnlyList<Author>>("Authors")[0])]);
-            }
-            """;
+                              namespace Snap;
+                              public sealed record Author(string Id, string Name);
+                              public sealed record Post(string Title, Author Author);
+                              [StropDataSet("Authors")]
+                              public sealed class AuthorsLoader : IStropDataLoader<IReadOnlyList<Author>>
+                              {
+                                  public string Name => "Authors";
+                                  public Task<IReadOnlyList<Author>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
+                                      => Task.FromResult<IReadOnlyList<Author>>([new("ada", "Ada")]);
+                              }
+                              [StropDependsOn("Authors")]
+                              public sealed class PostsLoader : IStropDataLoader<IReadOnlyList<Post>>
+                              {
+                                  public string Name => "Posts";
+                                  public Task<IReadOnlyList<Post>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
+                                      => Task.FromResult<IReadOnlyList<Post>>([new("P", c.Get<IReadOnlyList<Author>>("Authors")[0])]);
+                              }
+                              """;
         var (_, code, file) = await BuildAsync(models);
         Assert.Contains("\"Author\":{\"Id\":\"ada\",\"Name\":\"Ada\"}", code);
         var asm = SnapshotCompileHarness.CompileAndLoad(await File.ReadAllTextAsync(file, Ct), code);
@@ -213,13 +212,12 @@ public sealed class SnapshotDataTests : IDisposable
     [Fact]
     public void SampleBlog_PostAuthors_AreTheSameInstancesAsDataAuthors()
     {
-        var data = new Strop.SampleBlog.SiteData();
+        var data = new SiteData();
         Assert.NotEmpty(data.Posts);
         foreach (var post in data.Posts)
-        {
             Assert.True(ReferenceEquals(post.Author, data.Authors.Single(a => a.Id == post.Author.Id)));
-        }
-        Assert.True(typeof(JsonSerializerContext).IsAssignableFrom(typeof(Strop.SampleBlog.SiteData).GetNestedTypes(BindingFlags.NonPublic).Single(t => typeof(JsonSerializerContext).IsAssignableFrom(t))));
+        Assert.True(typeof(JsonSerializerContext).IsAssignableFrom(typeof(SiteData)
+            .GetNestedTypes(BindingFlags.NonPublic).Single(t => typeof(JsonSerializerContext).IsAssignableFrom(t))));
     }
 
     // ---- build-time round-trip validation --------------------------------------------------------------------
@@ -238,20 +236,24 @@ public sealed class SnapshotDataTests : IDisposable
     }
 
     private static string Loader(string itemType, string expression, string name = "Items")
-        => $$"""
-            [StropDataSet("{{name}}")]
-            public sealed class {{name}}Loader : IStropDataLoader<IReadOnlyList<{{itemType}}>>
-            {
-                public string Name => "{{name}}";
-                public Task<IReadOnlyList<{{itemType}}>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
-                    => Task.FromResult<IReadOnlyList<{{itemType}}>>({{expression}});
-            }
-            """;
+    {
+        return $$"""
+                 [StropDataSet("{{name}}")]
+                 public sealed class {{name}}Loader : IStropDataLoader<IReadOnlyList<{{itemType}}>>
+                 {
+                     public string Name => "{{name}}";
+                     public Task<IReadOnlyList<{{itemType}}>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
+                         => Task.FromResult<IReadOnlyList<{{itemType}}>>({{expression}});
+                 }
+                 """;
+    }
 
     [Fact]
     public async Task RoundTrip_HappyPath_Passes()
     {
-        var (result, _, _) = await BuildAsync("namespace Snap;\npublic sealed record Item(string Name, int Count, string[] Tags);\n" + Loader("Item", "[new(\"a\", 1, [\"x\"])]"));
+        var (result, _, _) =
+            await BuildAsync("namespace Snap;\npublic sealed record Item(string Name, int Count, string[] Tags);\n" +
+                             Loader("Item", "[new(\"a\", 1, [\"x\"])]"));
         Assert.Equal(["Items"], result.DatasetNames);
     }
 
@@ -259,9 +261,9 @@ public sealed class SnapshotDataTests : IDisposable
     public async Task RoundTrip_PrivateSetter_IsReported_WithLocationAndGuidance()
     {
         var ex = await FailsAsync("""
-            namespace Snap;
-            public sealed class Item { public string Name { get; set; } = ""; public string Secret { get; private set; } = ""; public static Item Make() => new() { Name = "n", Secret = "s" }; }
-            """ + "\n" + Loader("Item", "[Item.Make()]"));
+                                  namespace Snap;
+                                  public sealed class Item { public string Name { get; set; } = ""; public string Secret { get; private set; } = ""; public static Item Make() => new() { Name = "n", Secret = "s" }; }
+                                  """ + "\n" + Loader("Item", "[Item.Make()]"));
         var d = Assert.Single(ex.Diagnostics);
         Assert.Equal("STROP050", d.Id);
         Assert.True(d.IsError);
@@ -277,11 +279,11 @@ public sealed class SnapshotDataTests : IDisposable
     public async Task RoundTrip_InterfaceTypedMember_IsReported()
     {
         var ex = await FailsAsync("""
-            namespace Snap;
-            public interface IShape { string Kind { get; } }
-            public sealed record Circle(string Kind) : IShape;
-            public sealed record Item(string Name, IShape Shape);
-            """ + "\n" + Loader("Item", "[new(\"a\", new Circle(\"circle\"))]"));
+                                  namespace Snap;
+                                  public interface IShape { string Kind { get; } }
+                                  public sealed record Circle(string Kind) : IShape;
+                                  public sealed record Item(string Name, IShape Shape);
+                                  """ + "\n" + Loader("Item", "[new(\"a\", new Circle(\"circle\"))]"));
         var d = Assert.Single(ex.Diagnostics);
         Assert.Equal("STROP050", d.Id);
         Assert.Contains("'Items'", d.Message);
@@ -293,20 +295,20 @@ public sealed class SnapshotDataTests : IDisposable
     public async Task RoundTrip_Cycle_IsReportedAsCycle()
     {
         var ex = await FailsAsync("""
-            namespace Snap;
-            public sealed class Node { public string Name { get; set; } = ""; public Node? Next { get; set; } }
-            [StropDataSet("Items")]
-            public sealed class ItemsLoader : IStropDataLoader<IReadOnlyList<Node>>
-            {
-                public string Name => "Items";
-                public Task<IReadOnlyList<Node>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
-                {
-                    var n = new Node { Name = "a" };
-                    n.Next = n;
-                    return Task.FromResult<IReadOnlyList<Node>>([n]);
-                }
-            }
-            """);
+                                  namespace Snap;
+                                  public sealed class Node { public string Name { get; set; } = ""; public Node? Next { get; set; } }
+                                  [StropDataSet("Items")]
+                                  public sealed class ItemsLoader : IStropDataLoader<IReadOnlyList<Node>>
+                                  {
+                                      public string Name => "Items";
+                                      public Task<IReadOnlyList<Node>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
+                                      {
+                                          var n = new Node { Name = "a" };
+                                          n.Next = n;
+                                          return Task.FromResult<IReadOnlyList<Node>>([n]);
+                                      }
+                                  }
+                                  """);
         var d = Assert.Single(ex.Diagnostics);
         Assert.Equal("STROP051", d.Id);
         Assert.Contains("'Items'", d.Message);
@@ -323,14 +325,15 @@ public sealed class SnapshotDataTests : IDisposable
     public async Task UnsupportedReferenceShape_FailsWithStrop052_AtDeclaringType(string member, string expected)
     {
         await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "authors.json"), AuthorsJson, Ct);
-        await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "posts.json"), """[{"title":"One","authorId":"ada"}]""", Ct);
+        await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "posts.json"),
+            """[{"title":"One","authorId":"ada"}]""", Ct);
         var ex = await FailsAsync($$"""
-            namespace Snap;
-            [StropDataSource("Authors", "Content/authors.json")]
-            public sealed record Author(string Id, string Name);
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Title, [StropReference("Authors")] {{member}});
-            """);
+                                    namespace Snap;
+                                    [StropDataSource("Authors", "Content/authors.json")]
+                                    public sealed record Author(string Id, string Name);
+                                    [StropDataSource("Posts", "Content/posts.json")]
+                                    public sealed record Post(string Title, [StropReference("Authors")] {{member}});
+                                    """);
         var d = Assert.Single(ex.Diagnostics, x => x.Id == "STROP052");
         Assert.True(d.IsError);
         Assert.Matches(@"Models\.cs\(\d+,\d+\): error STROP052:", d.ToString());
@@ -338,9 +341,7 @@ public sealed class SnapshotDataTests : IDisposable
         Assert.Contains("Post.Author", d.Message);
         Assert.Contains(expected, d.Message);
         if (expected.Contains("collection") || expected.Contains("unsupported type"))
-        {
             Assert.Contains("IReadOnlyList<T>", d.Message);
-        }
     }
 
     [Theory]
@@ -353,34 +354,37 @@ public sealed class SnapshotDataTests : IDisposable
     public async Task DatasetNames_CollidingWithContextMembers_CompileAndHydrate(string name)
     {
         var models = $$"""
-            namespace Snap;
-            public sealed record Item(string Name);
-            [StropDataSet("{{name}}")]
-            public sealed class L : IStropDataLoader<IReadOnlyList<Item>>
-            {
-                public string Name => "{{name}}";
-                public Task<IReadOnlyList<Item>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
-                    => Task.FromResult<IReadOnlyList<Item>>([new("x")]);
-            }
-            """;
+                       namespace Snap;
+                       public sealed record Item(string Name);
+                       [StropDataSet("{{name}}")]
+                       public sealed class L : IStropDataLoader<IReadOnlyList<Item>>
+                       {
+                           public string Name => "{{name}}";
+                           public Task<IReadOnlyList<Item>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
+                               => Task.FromResult<IReadOnlyList<Item>>([new("x")]);
+                       }
+                       """;
         var (result, code, file) = await BuildAsync(models);
         var asm = SnapshotCompileHarness.CompileAndLoad(await File.ReadAllTextAsync(file, Ct), code);
         var data = Activator.CreateInstance(asm.GetType("Snap.SiteData")!)!;
         var prop = result.DatasetNames[0].Replace("class", "class");
-        var items = ((System.Collections.IEnumerable)data.GetType().GetProperty(prop)!.GetValue(data)!).Cast<object>().ToList();
+        var items = ((IEnumerable)data.GetType().GetProperty(prop)!.GetValue(data)!).Cast<object>().ToList();
         Assert.Equal("x", Get(Assert.Single(items), "Name"));
     }
 
     private static string TwoLoaders(params string[] names)
-        => "namespace Snap;\npublic sealed record Item(string Name);\n" + string.Join("\n", names.Select((n, i) => $$"""
-            [StropDataSet("{{n}}")]
-            public sealed class L{{i}} : IStropDataLoader<IReadOnlyList<Item>>
-            {
-                public string Name => "{{n}}";
-                public Task<IReadOnlyList<Item>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
-                    => Task.FromResult<IReadOnlyList<Item>>([new("{{n}}")]);
-            }
-            """));
+    {
+        return "namespace Snap;\npublic sealed record Item(string Name);\n" + string.Join("\n", names.Select((n, i) =>
+            $$"""
+              [StropDataSet("{{n}}")]
+              public sealed class L{{i}} : IStropDataLoader<IReadOnlyList<Item>>
+              {
+                  public string Name => "{{n}}";
+                  public Task<IReadOnlyList<Item>> LoadAsync(StropLoadContext c, CancellationToken ct = default)
+                      => Task.FromResult<IReadOnlyList<Item>>([new("{{n}}")]);
+              }
+              """));
+    }
 
     private async Task<(string Code, Assembly Asm)> BuildCustomAsync(string models, string className)
     {
@@ -473,7 +477,7 @@ public sealed class SnapshotDataTests : IDisposable
     public async Task GeneratedTypeNameEqualToDatasetTypeInSameNamespace_FailsWithStrop054()
     {
         var file = Path.Combine(_dir, "Data", "Models.cs");
-        await File.WriteAllTextAsync(file, TwoLoaders("A"), Ct);   // record Item lives in namespace Snap
+        await File.WriteAllTextAsync(file, TwoLoaders("A"), Ct); // record Item lives in namespace Snap
         var ex = await Assert.ThrowsAsync<StropDataGraphException>(() => PrebuildEngine.RunAsync(new PrebuildOptions
         {
             ProjectDirectory = _dir,
@@ -515,15 +519,17 @@ public sealed class SnapshotDataTests : IDisposable
         await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "authors.json"), AuthorsJson, Ct);
         await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "posts.json"), PostsJson, Ct);
         await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "books.json"), BooksJson, Ct);
-        var odd = new[] { "_refIndex_0Value", "__StropReferenceOptions", "__StropCreateReferenceOptions", "__StropRefIndex_0", "__stropRefIndex_1" };
-        var extra = TwoLoaders(odd).Replace("namespace Snap;\npublic sealed record Item(string Name);\n", "public sealed record Item(string Name);\n");
+        var odd = new[]
+        {
+            "_refIndex_0Value", "__StropReferenceOptions", "__StropCreateReferenceOptions", "__StropRefIndex_0",
+            "__stropRefIndex_1"
+        };
+        var extra = TwoLoaders(odd).Replace("namespace Snap;\npublic sealed record Item(string Name);\n",
+            "public sealed record Item(string Name);\n");
         var (_, asm) = await BuildCustomAsync(Models + "\n" + extra, "SiteData");
         var type = asm.GetType("Snap.SiteData")!;
         var data = Activator.CreateInstance(type)!;
-        foreach (var n in odd)
-        {
-            Assert.Equal(n, Get(Assert.Single(Items(data, n)), "Name"));
-        }
+        foreach (var n in odd) Assert.Equal(n, Get(Assert.Single(Items(data, n)), "Name"));
         // reference identity still works alongside the lookalike names
         Assert.Same(Items(data, "Authors")[0], Get(Items(data, "Posts")[0], "Author"));
     }
@@ -531,15 +537,19 @@ public sealed class SnapshotDataTests : IDisposable
     private static int Count(string text, string needle)
     {
         var n = 0;
-        for (var i = text.IndexOf(needle, StringComparison.Ordinal); i >= 0; i = text.IndexOf(needle, i + needle.Length, StringComparison.Ordinal))
-        {
-            n++;
-        }
+        for (var i = text.IndexOf(needle, StringComparison.Ordinal);
+             i >= 0;
+             i = text.IndexOf(needle, i + needle.Length, StringComparison.Ordinal)) n++;
         return n;
     }
 
-    private static object? Get(object o, string name) => o.GetType().GetProperty(name)!.GetValue(o);
+    private static object? Get(object o, string name)
+    {
+        return o.GetType().GetProperty(name)!.GetValue(o);
+    }
 
     private static List<object> Items(object data, string name)
-        => ((System.Collections.IEnumerable)Get(data, name)!).Cast<object>().ToList();
+    {
+        return ((IEnumerable)Get(data, name)!).Cast<object>().ToList();
+    }
 }

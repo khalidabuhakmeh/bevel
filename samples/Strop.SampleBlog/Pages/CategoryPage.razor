@@ -2,21 +2,27 @@
 @inject ISiteData Data
 
 <SectionContent SectionName="head">
-    <title>@Category.Text — @Data.Site.Title</title>
+  <title>@Category.Text — @Data.Site.Title</title>
 </SectionContent>
 
-<p class="crumb"><a href="/"><Icon Name="arrow_back" />All posts</a></p>
-<h1 class="page-title"><Icon Name="folder" />@Category.Text</h1>
+<p class="crumb">
+  <a href="/"><Icon Name="arrow_back"/>All posts</a>
+</p>
+<h1 class="page-title">
+  <Icon Name="folder"/>@Category.Text
+</h1>
 <div class="squiggle" aria-hidden="true"></div>
 <p class="lead">@Category.Count @(Category.Count == 1 ? "post" : "posts") filed under this category.</p>
 
 <ol class="slips">
-    @foreach (var post in Category.Items)
-    {
-        <li class="slip"><PostCard Post="post" /></li>
-    }
+  @foreach (var post in Category.Items)
+  {
+    <li class="slip">
+      <PostCard Post="post"/>
+    </li>
+  }
 </ol>
 
 @code {
-    [Parameter, EditorRequired] public BlogPostGroups.Category Category { get; set; } = default!;
+  [Parameter] [EditorRequired] public BlogPostGroups.Category Category { get; set; } = default!;
 }

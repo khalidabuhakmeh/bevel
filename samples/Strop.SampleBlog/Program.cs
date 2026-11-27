@@ -1,4 +1,3 @@
-using Strop;
 using Strop.SampleBlog;
 using Strop.SampleBlog.Data;
 using Strop.SampleBlog.Pages;

@@ -1,5 +1,5 @@
-using Strop.Prebuild;
 using Microsoft.Data.Sqlite;
+using Strop.Prebuild;
 using Xunit;
 
 namespace Strop.Tests;
@@ -7,17 +7,18 @@ namespace Strop.Tests;
 public sealed class BuildTimeServicesTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"strop-di-tests-{Guid.NewGuid():N}");
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public BuildTimeServicesTests() => Directory.CreateDirectory(Path.Combine(_dir, "Data"));
+    public BuildTimeServicesTests()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "Data"));
+    }
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
-        if (Directory.Exists(_dir))
-        {
-            Directory.Delete(_dir, true);
-        }
+        if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
     }
 
     private Task Write(string rel, string text)
@@ -27,7 +28,8 @@ public sealed class BuildTimeServicesTests : IDisposable
         return File.WriteAllTextAsync(p, text, Ct);
     }
 
-    private async Task<PrebuildResult> RunAsync(string code, string? environment = null, string? secretsId = null, string? secretsRoot = null)
+    private async Task<PrebuildResult> RunAsync(string code, string? environment = null, string? secretsId = null,
+        string? secretsRoot = null)
     {
         var file = Path.Combine(_dir, "Data", "Code.cs");
         await File.WriteAllTextAsync(file, code, Ct);
@@ -43,38 +45,44 @@ public sealed class BuildTimeServicesTests : IDisposable
         }, Ct);
     }
 
-    private async Task<string> GeneratedAsync(PrebuildResult r) => await File.ReadAllTextAsync(r.GeneratedFilePath, Ct);
+    private async Task<string> GeneratedAsync(PrebuildResult r)
+    {
+        return await File.ReadAllTextAsync(r.GeneratedFilePath, Ct);
+    }
 
     // A loader that outputs one string built from configuration.
-    private static string ConfigLoader(string key) => $$"""
-        namespace Di;
-        public sealed class L(StropLoadContext ctx) : IStropDataLoader<string>
-        {
-            public string Name => "Value";
-            public Task<string> LoadAsync(StropLoadContext context, CancellationToken ct = default)
-                => Task.FromResult($"{ctx.EnvironmentName}|{ctx.Configuration["{{key}}"]}");
-        }
-        """;
+    private static string ConfigLoader(string key)
+    {
+        return $$"""
+                 namespace Di;
+                 public sealed class L(StropLoadContext ctx) : IStropDataLoader<string>
+                 {
+                     public string Name => "Value";
+                     public Task<string> LoadAsync(StropLoadContext context, CancellationToken ct = default)
+                         => Task.FromResult($"{ctx.EnvironmentName}|{ctx.Configuration["{{key}}"]}");
+                 }
+                 """;
+    }
 
     [Fact]
     public async Task StartupRegistrations_AreInjectedIntoLoaders()
     {
         var r = await RunAsync("""
-            using Microsoft.Extensions.Configuration;
-            using Microsoft.Extensions.DependencyInjection;
-            namespace Di;
-            public interface IGreeter { string Greet(string n); }
-            public sealed class Greeter : IGreeter { public string Greet(string n) => "hello " + n; }
-            public sealed class Startup : IStropDataStartup
-            {
-                public void ConfigureServices(IServiceCollection s, IConfiguration c) => s.AddSingleton<IGreeter, Greeter>();
-            }
-            public sealed class L(IGreeter g) : IStropDataLoader<string>
-            {
-                public string Name => "Value";
-                public Task<string> LoadAsync(StropLoadContext context, CancellationToken ct = default) => Task.FromResult(g.Greet("strop"));
-            }
-            """);
+                               using Microsoft.Extensions.Configuration;
+                               using Microsoft.Extensions.DependencyInjection;
+                               namespace Di;
+                               public interface IGreeter { string Greet(string n); }
+                               public sealed class Greeter : IGreeter { public string Greet(string n) => "hello " + n; }
+                               public sealed class Startup : IStropDataStartup
+                               {
+                                   public void ConfigureServices(IServiceCollection s, IConfiguration c) => s.AddSingleton<IGreeter, Greeter>();
+                               }
+                               public sealed class L(IGreeter g) : IStropDataLoader<string>
+                               {
+                                   public string Name => "Value";
+                                   public Task<string> LoadAsync(StropLoadContext context, CancellationToken ct = default) => Task.FromResult(g.Greet("strop"));
+                               }
+                               """);
         Assert.Contains("hello strop", await GeneratedAsync(r));
     }
 
@@ -82,13 +90,13 @@ public sealed class BuildTimeServicesTests : IDisposable
     public async Task ParameterlessLoaders_StillWork_WithoutStartup()
     {
         var r = await RunAsync("""
-            namespace Di;
-            public sealed class L : IStropDataLoader<string>
-            {
-                public string Name => "Value";
-                public Task<string> LoadAsync(StropLoadContext context, CancellationToken ct = default) => Task.FromResult("plain");
-            }
-            """);
+                               namespace Di;
+                               public sealed class L : IStropDataLoader<string>
+                               {
+                                   public string Name => "Value";
+                                   public Task<string> LoadAsync(StropLoadContext context, CancellationToken ct = default) => Task.FromResult("plain");
+                               }
+                               """);
         Assert.Contains("plain", await GeneratedAsync(r));
     }
 
@@ -97,21 +105,21 @@ public sealed class BuildTimeServicesTests : IDisposable
     {
         await Write("appsettings.json", """{"Blog":{"WordsPerMinute":100}}""");
         var r = await RunAsync("""
-            using Microsoft.Extensions.Configuration;
-            using Microsoft.Extensions.DependencyInjection;
-            using Microsoft.Extensions.Options;
-            namespace Di;
-            public sealed class BlogOptions { public int WordsPerMinute { get; set; } }
-            public sealed class Startup : IStropDataStartup
-            {
-                public void ConfigureServices(IServiceCollection s, IConfiguration c) => s.Configure<BlogOptions>(c.GetSection("Blog"));
-            }
-            public sealed class L(IOptions<BlogOptions> o) : IStropDataLoader<int>
-            {
-                public string Name => "Wpm";
-                public Task<int> LoadAsync(StropLoadContext context, CancellationToken ct = default) => Task.FromResult(o.Value.WordsPerMinute);
-            }
-            """);
+                               using Microsoft.Extensions.Configuration;
+                               using Microsoft.Extensions.DependencyInjection;
+                               using Microsoft.Extensions.Options;
+                               namespace Di;
+                               public sealed class BlogOptions { public int WordsPerMinute { get; set; } }
+                               public sealed class Startup : IStropDataStartup
+                               {
+                                   public void ConfigureServices(IServiceCollection s, IConfiguration c) => s.Configure<BlogOptions>(c.GetSection("Blog"));
+                               }
+                               public sealed class L(IOptions<BlogOptions> o) : IStropDataLoader<int>
+                               {
+                                   public string Name => "Wpm";
+                                   public Task<int> LoadAsync(StropLoadContext context, CancellationToken ct = default) => Task.FromResult(o.Value.WordsPerMinute);
+                               }
+                               """);
         Assert.Contains("100", await GeneratedAsync(r));
     }
 
@@ -120,10 +128,10 @@ public sealed class BuildTimeServicesTests : IDisposable
     {
         await Write("appsettings.json", """{"K":"base"}""");
         await Write("appsettings.Staging.json", """{"K":"staging"}""");
-        var r = await RunAsync(ConfigLoader("K"), environment: "Staging");
+        var r = await RunAsync(ConfigLoader("K"), "Staging");
         Assert.Contains("Staging|staging", await GeneratedAsync(r));
 
-        var r2 = await RunAsync(ConfigLoader("K"), environment: "Production");
+        var r2 = await RunAsync(ConfigLoader("K"), "Production");
         Assert.Contains("Production|base", await GeneratedAsync(r2));
     }
 
@@ -135,7 +143,7 @@ public sealed class BuildTimeServicesTests : IDisposable
         Environment.SetEnvironmentVariable(key, "env");
         try
         {
-            var r = await RunAsync(ConfigLoader(key), environment: "Production");
+            var r = await RunAsync(ConfigLoader(key), "Production");
             Assert.Contains("|env", await GeneratedAsync(r));
         }
         finally
@@ -149,7 +157,8 @@ public sealed class BuildTimeServicesTests : IDisposable
     {
         var root = Path.Combine(_dir, "secrets-root");
         Directory.CreateDirectory(Path.Combine(root, "my-id"));
-        await File.WriteAllTextAsync(Path.Combine(root, "my-id", "secrets.json"), """{"Db":{"Password":"s3cret"}}""", Ct);
+        await File.WriteAllTextAsync(Path.Combine(root, "my-id", "secrets.json"), """{"Db":{"Password":"s3cret"}}""",
+            Ct);
         await Write("appsettings.json", """{"Db":{"Password":"public"}}""");
 
         var dev = await RunAsync(ConfigLoader("Db:Password"), "Development", "my-id", root);
@@ -164,32 +173,32 @@ public sealed class BuildTimeServicesTests : IDisposable
     {
         var log = Path.Combine(_dir, "log.txt").Replace("\\", "/");
         await RunAsync($$"""
-            using Microsoft.Extensions.Configuration;
-            using Microsoft.Extensions.DependencyInjection;
-            namespace Di;
-            public sealed class Probe : IDisposable
-            {
-                public void Dispose() => File.AppendAllText("{{log}}", "dispose\n");
-            }
-            public sealed class Startup : IStropDataStartup
-            {
-                public void ConfigureServices(IServiceCollection s, IConfiguration c) => s.AddScoped<Probe>();
-            }
-            [StropOrder(1)]
-            public sealed class A(Probe p) : IStropDataLoader<string>
-            {
-                public string Name => "A";
-                public Task<string> LoadAsync(StropLoadContext context, CancellationToken ct = default)
-                { File.AppendAllText("{{log}}", "A\n"); return Task.FromResult("a"); }
-            }
-            [StropOrder(2)]
-            public sealed class B(Probe p) : IStropDataLoader<string>
-            {
-                public string Name => "B";
-                public Task<string> LoadAsync(StropLoadContext context, CancellationToken ct = default)
-                { File.AppendAllText("{{log}}", "B\n"); return Task.FromResult("b"); }
-            }
-            """);
+                         using Microsoft.Extensions.Configuration;
+                         using Microsoft.Extensions.DependencyInjection;
+                         namespace Di;
+                         public sealed class Probe : IDisposable
+                         {
+                             public void Dispose() => File.AppendAllText("{{log}}", "dispose\n");
+                         }
+                         public sealed class Startup : IStropDataStartup
+                         {
+                             public void ConfigureServices(IServiceCollection s, IConfiguration c) => s.AddScoped<Probe>();
+                         }
+                         [StropOrder(1)]
+                         public sealed class A(Probe p) : IStropDataLoader<string>
+                         {
+                             public string Name => "A";
+                             public Task<string> LoadAsync(StropLoadContext context, CancellationToken ct = default)
+                             { File.AppendAllText("{{log}}", "A\n"); return Task.FromResult("a"); }
+                         }
+                         [StropOrder(2)]
+                         public sealed class B(Probe p) : IStropDataLoader<string>
+                         {
+                             public string Name => "B";
+                             public Task<string> LoadAsync(StropLoadContext context, CancellationToken ct = default)
+                             { File.AppendAllText("{{log}}", "B\n"); return Task.FromResult("b"); }
+                         }
+                         """);
         Assert.Equal(["A", "dispose", "B", "dispose"], File.ReadAllLines(log));
     }
 
@@ -269,32 +278,33 @@ public sealed class BuildTimeServicesTests : IDisposable
             await cmd.ExecuteNonQueryAsync(Ct);
         }
 
-        await Write("appsettings.json", "{\"ConnectionStrings\":{\"Shop\":\"Data Source=" + db.Replace("\\", "/") + ";Pooling=False\"}}");
+        await Write("appsettings.json",
+            "{\"ConnectionStrings\":{\"Shop\":\"Data Source=" + db.Replace("\\", "/") + ";Pooling=False\"}}");
         var r = await RunAsync("""
-            using Microsoft.Data.Sqlite;
-            using Microsoft.Extensions.Configuration;
-            using Microsoft.Extensions.DependencyInjection;
-            namespace Di;
-            public sealed class Startup : IStropDataStartup
-            {
-                public void ConfigureServices(IServiceCollection s, IConfiguration c)
-                    => s.AddScoped(_ => new SqliteConnection(c.GetConnectionString("Shop")));
-            }
-            public sealed class L(SqliteConnection conn) : IStropDataLoader<IReadOnlyList<string>>
-            {
-                public string Name => "Items";
-                public async Task<IReadOnlyList<string>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
-                {
-                    await conn.OpenAsync(ct);
-                    var cmd = conn.CreateCommand();
-                    cmd.CommandText = "select Name from Items order by Name";
-                    var list = new List<string>();
-                    await using var rd = await cmd.ExecuteReaderAsync(ct);
-                    while (await rd.ReadAsync(ct)) list.Add(rd.GetString(0));
-                    return list;
-                }
-            }
-            """);
+                               using Microsoft.Data.Sqlite;
+                               using Microsoft.Extensions.Configuration;
+                               using Microsoft.Extensions.DependencyInjection;
+                               namespace Di;
+                               public sealed class Startup : IStropDataStartup
+                               {
+                                   public void ConfigureServices(IServiceCollection s, IConfiguration c)
+                                       => s.AddScoped(_ => new SqliteConnection(c.GetConnectionString("Shop")));
+                               }
+                               public sealed class L(SqliteConnection conn) : IStropDataLoader<IReadOnlyList<string>>
+                               {
+                                   public string Name => "Items";
+                                   public async Task<IReadOnlyList<string>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
+                                   {
+                                       await conn.OpenAsync(ct);
+                                       var cmd = conn.CreateCommand();
+                                       cmd.CommandText = "select Name from Items order by Name";
+                                       var list = new List<string>();
+                                       await using var rd = await cmd.ExecuteReaderAsync(ct);
+                                       while (await rd.ReadAsync(ct)) list.Add(rd.GetString(0));
+                                       return list;
+                                   }
+                               }
+                               """);
         var code = await GeneratedAsync(r);
         Assert.Contains("apple", code);
         Assert.Contains("pear", code);

@@ -7,6 +7,112 @@ namespace Strop.Tests;
 /// <summary>[Group]: grouping semantics, generated types, hydration identity and diagnostics.</summary>
 public sealed class GroupDatasetTests : IDisposable
 {
+    private const string Models = """
+                                  namespace Snap;
+
+                                  [StropDataSource("Posts", "Content/posts.json")]
+                                  public sealed record Post(
+                                      string Slug,
+                                      string Title,
+                                      [GroupBy("Tags")] string[] Tags,
+                                      [GroupBy("Categories")] string? Category);
+                                  """;
+
+    // Slugs are the keys. "Razor"/"razor"/" RAZOR " share one group (first spelling wins), blanks are skipped.
+    private const string PostsJson = """
+                                     [
+                                       {"slug":"one","title":"One","tags":["Razor","  ","static",""],"category":"Guides"},
+                                       {"slug":"two","title":"Two","tags":["razor"," STATIC ","Razor","Dotnet"],"category":" guides "},
+                                       {"slug":"three","title":"Three","tags":["RAZOR"],"category":null},
+                                       {"slug":"four","title":"Four","tags":[],"category":"Internals"}
+                                     ]
+                                     """;
+
+    // ---- bool, dates and custom groupers ----
+
+    private const string RichTemplate = """
+                                        namespace Snap;
+
+                                        public enum Level { Easy, Hard }
+
+                                        [StropDataSource("Posts", "Content/posts.json")]
+                                        public sealed record Post(
+                                            string Slug,
+                                            string Title,
+                                            /*Words*/ int Words,
+                                            /*Level*/ Level Level,
+                                            /*Featured*/ bool? Featured,
+                                            /*Date*/ DateOnly? Date,
+                                            /*Created*/ DateTime Created,
+                                            /*At*/ DateTimeOffset At,
+                                            /*Tags*/ string[] Tags);
+
+                                        /*Extra*/
+                                        """;
+
+    private const string RichJson = """
+                                    [
+                                      {"slug":"a","title":"A","words":100,"level":"Easy","featured":true,"date":"2026-11-25","created":"2026-11-25T23:30:00","at":"2026-11-25T23:30:00+05:00","tags":["x1","skip"]},
+                                      {"slug":"b","title":"B","words":700,"level":"Hard","featured":false,"date":"2026-11-02","created":"2026-10-31T10:00:00","at":"2025-01-01T23:30:00-08:00","tags":["x2"]},
+                                      {"slug":"c","title":"C","words":1500,"level":"Easy","featured":null,"date":null,"created":"2025-12-31T00:00:00","at":"2025-06-15T12:00:00+00:00","tags":["y1"]}
+                                    ]
+                                    """;
+
+    private const string BucketGrouper = """
+                                         public sealed class BucketGrouper : IGrouper<int, int>
+                                         {
+                                             public IEnumerable<GroupKey<int>> GetGroups(int words)
+                                             {
+                                                 var bucket = words < 300 ? 0 : words < 1000 ? 1 : 2;
+                                                 yield return new(bucket, bucket switch { 0 => "Quick", 1 => "Medium", _ => "Long" });
+                                             }
+                                         }
+                                         """;
+
+    private const string WordsJson = """[{"slug":"a","title":"A","words":1},{"slug":"b","title":"B","words":2}]""";
+
+    // ---- where an attribute may be declared ----
+
+    private const string TwoCtorTemplate = """
+                                           namespace Snap;
+
+                                           [StropDataSource("Posts", "Content/posts.json")]
+                                           public sealed class Post
+                                           {
+                                               public Post() { }
+
+                                               [System.Text.Json.Serialization.JsonConstructor]
+                                               public Post(string slug, string title, /*A*/ string[] tags) { Slug = slug; Title = title; Tags = tags; }
+
+                                               public Post(string slug, /*B*/ string[] tags) { Slug = slug; Tags = tags; }
+
+                                               public string Slug { get; init; } = "";
+                                               public string Title { get; init; } = "";
+                                               public string[] Tags { get; init; } = [];
+                                           }
+                                           """;
+
+    private const string RefTemplate = """
+                                       namespace Snap;
+
+                                       [StropDataSource("Authors", "Content/authors.json")]
+                                       public sealed record Author(string Id, string Name);
+
+                                       [StropDataSource("Posts", "Content/posts.json")]
+                                       public sealed class Post
+                                       {
+                                           public Post() { }
+
+                                           [System.Text.Json.Serialization.JsonConstructor]
+                                           public Post(string slug, /*A*/ Author author) { Slug = slug; Author = author; }
+
+                                           public Post(/*B*/ Author author) { Author = author; }
+
+                                           public string Slug { get; init; } = "";
+                                           /*P*/ public Author Author { get; init; } = null!;
+                                       }
+                                       """;
+
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"strop-group-tests-{Guid.NewGuid():N}");
 
     public GroupDatasetTests()
@@ -15,38 +121,19 @@ public sealed class GroupDatasetTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_dir, "Data"));
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_dir))
-        {
-            Directory.Delete(_dir, recursive: true);
-        }
-    }
-
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private const string Models = """
-        namespace Snap;
+    // ---- disposal ----
 
-        [StropDataSource("Posts", "Content/posts.json")]
-        public sealed record Post(
-            string Slug,
-            string Title,
-            [GroupBy("Tags")] string[] Tags,
-            [GroupBy("Categories")] string? Category);
-        """;
+    private string LogPath => Path.Combine(_dir, "dispose.log");
 
-    // Slugs are the keys. "Razor"/"razor"/" RAZOR " share one group (first spelling wins), blanks are skipped.
-    private const string PostsJson = """
-        [
-          {"slug":"one","title":"One","tags":["Razor","  ","static",""],"category":"Guides"},
-          {"slug":"two","title":"Two","tags":["razor"," STATIC ","Razor","Dotnet"],"category":" guides "},
-          {"slug":"three","title":"Three","tags":["RAZOR"],"category":null},
-          {"slug":"four","title":"Four","tags":[],"category":"Internals"}
-        ]
-        """;
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
+    }
 
-    private async Task<(PrebuildResult Result, string Code, string File)> BuildAsync(string models, string posts = PostsJson, string? extraLoader = null, string rootNamespace = "Snap")
+    private async Task<(PrebuildResult Result, string Code, string File)> BuildAsync(string models,
+        string posts = PostsJson, string? extraLoader = null, string rootNamespace = "Snap")
     {
         var file = Path.Combine(_dir, "Data", "Models.cs");
         await File.WriteAllTextAsync(file, models, Ct);
@@ -57,6 +144,7 @@ public sealed class GroupDatasetTests : IDisposable
             await File.WriteAllTextAsync(loader, extraLoader, Ct);
             files.Add(loader);
         }
+
         await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "posts.json"), posts, Ct);
         var result = await PrebuildEngine.RunAsync(new PrebuildOptions
         {
@@ -68,9 +156,11 @@ public sealed class GroupDatasetTests : IDisposable
         return (result, await File.ReadAllTextAsync(result.GeneratedFilePath, Ct), file);
     }
 
-    private async Task<StropDiagnostic> FailAsync(string models, string posts = PostsJson, string? extraLoader = null, string rootNamespace = "Snap")
+    private async Task<StropDiagnostic> FailAsync(string models, string posts = PostsJson, string? extraLoader = null,
+        string rootNamespace = "Snap")
     {
-        var ex = await Assert.ThrowsAsync<StropDataGraphException>(() => BuildAsync(models, posts, extraLoader, rootNamespace));
+        var ex = await Assert.ThrowsAsync<StropDataGraphException>(() =>
+            BuildAsync(models, posts, extraLoader, rootNamespace));
         return Assert.Single(ex.Diagnostics);
     }
 
@@ -79,21 +169,35 @@ public sealed class GroupDatasetTests : IDisposable
         var (_, code, file) = await BuildAsync(models, posts, extraLoader);
         var data = await File.ReadAllTextAsync(file, Ct);
         var loader = extraLoader ?? "";
-        var asm = SnapshotCompileHarness.CompileAndLoad(data + Environment.NewLine + loader.Replace("namespace Snap;", ""), code);
+        var asm = SnapshotCompileHarness.CompileAndLoad(
+            data + Environment.NewLine + loader.Replace("namespace Snap;", ""), code);
         return Activator.CreateInstance(asm.GetType("Snap.SiteData")!)!;
     }
 
-    private static object? Get(object o, string name) => o.GetType().GetProperty(name)!.GetValue(o);
+    private static object? Get(object o, string name)
+    {
+        return o.GetType().GetProperty(name)!.GetValue(o);
+    }
+
     // Group datasets live on their parent collection (data.Posts.Tags): look the name up on the data first, then on its datasets.
     private static List<object> Items(object data, string name)
     {
         var owner = data.GetType().GetProperty(name) is not null
             ? data
-            : data.GetType().GetProperties().Select(p => p.GetValue(data)).First(v => v?.GetType().GetProperty(name) is not null)!;
+            : data.GetType().GetProperties().Select(p => p.GetValue(data))
+                .First(v => v?.GetType().GetProperty(name) is not null)!;
         return ((IEnumerable)Get(owner, name)!).Cast<object>().ToList();
     }
-    private static string Str(object o, string name) => (string)Get(o, name)!;
-    private static string[] Keys(object g) => ((IEnumerable<string>)Get(g, "Keys")!).ToArray();
+
+    private static string Str(object o, string name)
+    {
+        return (string)Get(o, name)!;
+    }
+
+    private static string[] Keys(object g)
+    {
+        return ((IEnumerable<string>)Get(g, "Keys")!).ToArray();
+    }
 
     [Fact]
     public async Task Grouping_IsCaseInsensitive_TrimsSkipsEmpty_FirstSpellingWins_KeysInParentOrder()
@@ -132,9 +236,7 @@ public sealed class GroupDatasetTests : IDisposable
             var items = Items(group, "Items");
             Assert.Equal(Keys(group).Length, items.Count);
             for (var i = 0; i < items.Count; i++)
-            {
                 Assert.Same(posts.Single(p => Str(p, "Slug") == Keys(group)[i]), items[i]);
-            }
         }
     }
 
@@ -147,7 +249,8 @@ public sealed class GroupDatasetTests : IDisposable
         Assert.Contains("public static partial class PostGroups", code);
         Assert.Contains("public sealed partial record Tag : global::Strop.Group<global::Snap.Post, string>;", code);
         Assert.Contains("global::Snap.PostsCollection Posts { get; }", code);
-        Assert.Contains("public global::System.Collections.Generic.IReadOnlyList<global::Snap.PostGroups.Tag> Tags =>", code);
+        Assert.Contains("public global::System.Collections.Generic.IReadOnlyList<global::Snap.PostGroups.Tag> Tags =>",
+            code);
         Assert.DoesNotContain("> Tags { get; }", code); // groups are not on the data interface
     }
 
@@ -155,11 +258,11 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task CustomOrderBy_AndDefaultTieBreak()
     {
         var data = await LoadAsync("""
-            namespace Snap;
+                                   namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags", OrderBy = "Text desc")] string[] Tags, string? Category);
-            """);
+                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   public sealed record Post(string Slug, string Title, [GroupBy("Tags", OrderBy = "Text desc")] string[] Tags, string? Category);
+                                   """);
         Assert.Equal(["static", "Razor", "Dotnet"], Items(data, "Tags").Select(t => Str(t, "Text")).ToArray());
     }
 
@@ -167,18 +270,18 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task PropertyForms_ListAndEnumerable_AndCustomKeyAndTypeName()
     {
         var data = await LoadAsync("""
-            namespace Snap;
+                                   namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed class Post
-            {
-                public string Slug { get; set; } = "";
-                public string Title { get; set; } = "";
-                public int Number => Title.Length;
-                [GroupBy("Labels", TypeName = "Label", Key = "Title")] public List<string> Tags { get; set; } = [];
-                [GroupBy("Sections")] public IEnumerable<string>? Sections { get; set; }
-            }
-            """);
+                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   public sealed class Post
+                                   {
+                                       public string Slug { get; set; } = "";
+                                       public string Title { get; set; } = "";
+                                       public int Number => Title.Length;
+                                       [GroupBy("Labels", TypeName = "Label", Key = "Title")] public List<string> Tags { get; set; } = [];
+                                       [GroupBy("Sections")] public IEnumerable<string>? Sections { get; set; }
+                                   }
+                                   """);
         var labels = Items(data, "Labels");
         Assert.Equal("Label", labels[0].GetType().Name);
         Assert.Equal(["One", "Two", "Three"], Keys(labels[0]));
@@ -199,25 +302,27 @@ public sealed class GroupDatasetTests : IDisposable
     [InlineData("ReadingTimes", "ReadingTime")]
     [InlineData("my-tags", "Mytag")]
     public void DefaultTypeName_Singularizes(string dataset, string expected)
-        => Assert.Equal(expected, GroupByAttributeBase.DefaultTypeName(dataset));
+    {
+        Assert.Equal(expected, GroupByAttributeBase.DefaultTypeName(dataset));
+    }
 
     [Fact]
     public async Task CodeLoader_ConsumesGroupDataset_ViaBaseType_AndDependencyIsAutomatic()
     {
         const string loader = """
-            namespace Snap;
+                              namespace Snap;
 
-            [StropDependsOn("Posts.Tags")]
-            public sealed class TagStatsLoader : IStropDataLoader<IReadOnlyList<string>>
-            {
-                public string Name => "TagStats";
-                public Task<IReadOnlyList<string>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
-                {
-                    var tags = context.Get<IReadOnlyList<Group<Post>>>("Posts.Tags");
-                    return Task.FromResult<IReadOnlyList<string>>(tags.Select(t => $"{t.Text}={t.Count}:{t.Items[0].Title}").ToList());
-                }
-            }
-            """;
+                              [StropDependsOn("Posts.Tags")]
+                              public sealed class TagStatsLoader : IStropDataLoader<IReadOnlyList<string>>
+                              {
+                                  public string Name => "TagStats";
+                                  public Task<IReadOnlyList<string>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
+                                  {
+                                      var tags = context.Get<IReadOnlyList<Group<Post>>>("Posts.Tags");
+                                      return Task.FromResult<IReadOnlyList<string>>(tags.Select(t => $"{t.Text}={t.Count}:{t.Items[0].Title}").ToList());
+                                  }
+                              }
+                              """;
         var data = await LoadAsync(Models, extraLoader: loader);
         Assert.Equal(["Razor=3:One", "static=2:One", "Dotnet=1:Two"], Items(data, "TagStats").Cast<string>().ToArray());
     }
@@ -226,17 +331,17 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task GroupsFromACodeLoaderItemType_AreSupported()
     {
         const string loader = """
-            namespace Snap;
+                              namespace Snap;
 
-            public sealed record Entry(string Id, [GroupBy("Years", TypeName = "Year")] string Year);
+                              public sealed record Entry(string Id, [GroupBy("Years", TypeName = "Year")] string Year);
 
-            public sealed class EntriesLoader : IStropDataLoader<IReadOnlyList<Entry>>
-            {
-                public string Name => "Entries";
-                public Task<IReadOnlyList<Entry>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
-                    => Task.FromResult<IReadOnlyList<Entry>>([new("a", "2025"), new("b", "2026"), new("c", "2025")]);
-            }
-            """;
+                              public sealed class EntriesLoader : IStropDataLoader<IReadOnlyList<Entry>>
+                              {
+                                  public string Name => "Entries";
+                                  public Task<IReadOnlyList<Entry>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
+                                      => Task.FromResult<IReadOnlyList<Entry>>([new("a", "2025"), new("b", "2026"), new("c", "2025")]);
+                              }
+                              """;
         var data = await LoadAsync(Models, extraLoader: loader);
         var years = Items(data, "Years");
         Assert.Equal("Year", years[0].GetType().Name);
@@ -249,23 +354,23 @@ public sealed class GroupDatasetTests : IDisposable
     {
         var (_, code, file) = await BuildAsync(Models);
         const string main = """
-            namespace Snap;
-            public static class Entry
-            {
-                public static int Main()
-                {
-                    if (System.Text.Json.JsonSerializer.IsReflectionEnabledByDefault) { System.Console.WriteLine("reflection still enabled"); return 2; }
-                    var d = new SiteData();
-                    var ok = d.Posts.Tags.Count == 3 && d.Posts.Tags[0].Text == "Razor" && d.Posts.Tags[0].Count == 3
-                        && ReferenceEquals(d.Posts.Tags[0].Items[0], d.Posts[0])
-                        && ReferenceEquals(d.Posts.Tags[0].Items[2], d.Posts[2])
-                        && ReferenceEquals(d.Posts.Categories[0].Items[1], d.Posts[1])
-                        && d.Posts.Tags[1].Keys.SequenceEqual(new[] { "one", "two" });
-                    System.Console.WriteLine(ok ? "OK" : "MISMATCH");
-                    return ok ? 0 : 1;
-                }
-            }
-            """;
+                            namespace Snap;
+                            public static class Entry
+                            {
+                                public static int Main()
+                                {
+                                    if (System.Text.Json.JsonSerializer.IsReflectionEnabledByDefault) { System.Console.WriteLine("reflection still enabled"); return 2; }
+                                    var d = new SiteData();
+                                    var ok = d.Posts.Tags.Count == 3 && d.Posts.Tags[0].Text == "Razor" && d.Posts.Tags[0].Count == 3
+                                        && ReferenceEquals(d.Posts.Tags[0].Items[0], d.Posts[0])
+                                        && ReferenceEquals(d.Posts.Tags[0].Items[2], d.Posts[2])
+                                        && ReferenceEquals(d.Posts.Categories[0].Items[1], d.Posts[1])
+                                        && d.Posts.Tags[1].Keys.SequenceEqual(new[] { "one", "two" });
+                                    System.Console.WriteLine(ok ? "OK" : "MISMATCH");
+                                    return ok ? 0 : 1;
+                                }
+                            }
+                            """;
         var (exit, output) = SnapshotCompileHarness.RunWithoutReflection(
             await File.ReadAllTextAsync(file, Ct), code, main, Path.Combine(_dir, "run"));
         Assert.True(exit == 0, output);
@@ -286,11 +391,11 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task UnsupportedMemberType_Strop060()
     {
         var d = await FailAsync("""
-            namespace Snap;
+                                namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags")] int Tags);
-            """);
+                                [StropDataSource("Posts", "Content/posts.json")]
+                                public sealed record Post(string Slug, string Title, [GroupBy("Tags")] int Tags);
+                                """);
         AssertLocated(d, "STROP060");
         Assert.Contains("Post.Tags", d.Message);
     }
@@ -299,11 +404,11 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task GroupNameDuplicatedWithinParent_Strop061()
     {
         var d = await FailAsync("""
-            namespace Snap;
+                                namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags, [GroupBy("tags")] string? Category);
-            """);
+                                [StropDataSource("Posts", "Content/posts.json")]
+                                public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags, [GroupBy("tags")] string? Category);
+                                """);
         AssertLocated(d, "STROP061");
         Assert.Contains("'Posts'", d.Message);
     }
@@ -320,11 +425,11 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task GroupNameCollidingWithCollectionMembers_Strop075(string name)
     {
         var d = await FailAsync($$"""
-            namespace Snap;
+                                  namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("{{name}}")] string[] Tags);
-            """);
+                                  [StropDataSource("Posts", "Content/posts.json")]
+                                  public sealed record Post(string Slug, string Title, [GroupBy("{{name}}")] string[] Tags);
+                                  """);
         AssertLocated(d, "STROP075");
         Assert.Contains($"'{name}'", d.Message);
     }
@@ -333,15 +438,16 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task TwoParents_EachHaveTheirOwnTags_AndContainers()
     {
         const string models = """
-            namespace Snap;
+                              namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
+                              [StropDataSource("Posts", "Content/posts.json")]
+                              public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
 
-            [StropDataSource("Videos", "Content/videos.json")]
-            public sealed record Video(string Id, [GroupBy("Tags")] string[] Tags);
-            """;
-        await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "videos.json"), """[{"id":"v1","tags":["Razor","video"]},{"id":"v2","tags":["razor"]}]""", Ct);
+                              [StropDataSource("Videos", "Content/videos.json")]
+                              public sealed record Video(string Id, [GroupBy("Tags")] string[] Tags);
+                              """;
+        await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "videos.json"),
+            """[{"id":"v1","tags":["Razor","video"]},{"id":"v2","tags":["razor"]}]""", Ct);
         var data = await LoadAsync(models, """[{"slug":"p1","title":"P1","tags":["razor"]}]""");
         var postTags = Items(Get(data, "Posts")!, "Tags");
         var videoTags = Items(Get(data, "Videos")!, "Tags");
@@ -356,26 +462,26 @@ public sealed class GroupDatasetTests : IDisposable
     {
         var (_, code, file) = await BuildAsync(Models);
         const string main = """
-            namespace Snap;
-            public static class Entry
-            {
-                public static int Main()
-                {
-                    ISiteData data = new SiteData();
-                    IReadOnlyList<Post> posts = data.Posts;
-                    var ok = posts.Count == 4 && data.Posts.Count == 4 && posts[0].Slug == "one" && posts.Select(p => p.Slug).SequenceEqual(new[] { "one", "two", "three", "four" })
-                        && data.Posts.Where(p => p.Slug != "one").Count() == 3
-                        && data.Posts.Tags.Count == 3 && data.Posts.Categories.Count == 2
-                        && ReferenceEquals(data.Posts.Tags, data.Posts.Tags)
-                        && ReferenceEquals(data.Posts.Tags[0].Items[0], data.Posts[0])
-                        && ReferenceEquals(data.Posts, data.Posts);
-                    var n = 0; foreach (var p in data.Posts) n++;
-                    ok = ok && n == 4;
-                    System.Console.WriteLine(ok ? "OK" : "MISMATCH");
-                    return ok ? 0 : 1;
-                }
-            }
-            """;
+                            namespace Snap;
+                            public static class Entry
+                            {
+                                public static int Main()
+                                {
+                                    ISiteData data = new SiteData();
+                                    IReadOnlyList<Post> posts = data.Posts;
+                                    var ok = posts.Count == 4 && data.Posts.Count == 4 && posts[0].Slug == "one" && posts.Select(p => p.Slug).SequenceEqual(new[] { "one", "two", "three", "four" })
+                                        && data.Posts.Where(p => p.Slug != "one").Count() == 3
+                                        && data.Posts.Tags.Count == 3 && data.Posts.Categories.Count == 2
+                                        && ReferenceEquals(data.Posts.Tags, data.Posts.Tags)
+                                        && ReferenceEquals(data.Posts.Tags[0].Items[0], data.Posts[0])
+                                        && ReferenceEquals(data.Posts, data.Posts);
+                                    var n = 0; foreach (var p in data.Posts) n++;
+                                    ok = ok && n == 4;
+                                    System.Console.WriteLine(ok ? "OK" : "MISMATCH");
+                                    return ok ? 0 : 1;
+                                }
+                            }
+                            """;
         var (exit, output) = SnapshotCompileHarness.RunWithoutReflection(
             await File.ReadAllTextAsync(file, Ct), code, main, Path.Combine(_dir, "run3"));
         Assert.True(exit == 0, output);
@@ -386,16 +492,16 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task GraphNaming_UsesParentDotGroup_AndLoadersGetByThatName()
     {
         const string loader = """
-            namespace Snap;
+                              namespace Snap;
 
-            [StropDependsOn("Posts.Categories")]
-            public sealed class CatLoader : IStropDataLoader<IReadOnlyList<string>>
-            {
-                public string Name => "CategoryCount";
-                public Task<IReadOnlyList<string>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
-                    => Task.FromResult<IReadOnlyList<string>>([context.Get<IReadOnlyList<Group<Post>>>("Posts.Categories").Count.ToString()]);
-            }
-            """;
+                              [StropDependsOn("Posts.Categories")]
+                              public sealed class CatLoader : IStropDataLoader<IReadOnlyList<string>>
+                              {
+                                  public string Name => "CategoryCount";
+                                  public Task<IReadOnlyList<string>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
+                                      => Task.FromResult<IReadOnlyList<string>>([context.Get<IReadOnlyList<Group<Post>>>("Posts.Categories").Count.ToString()]);
+                              }
+                              """;
         var data = await LoadAsync(Models, extraLoader: loader);
         Assert.Equal(["2"], Items(data, "CategoryCount").Cast<string>().ToArray());
     }
@@ -404,15 +510,15 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task UnknownGroupDependency_SuggestsParentDotGroup()
     {
         const string loader = """
-            namespace Snap;
+                              namespace Snap;
 
-            [StropDependsOn("Tags")]
-            public sealed class L : IStropDataLoader<int>
-            {
-                public string Name => "N";
-                public Task<int> LoadAsync(StropLoadContext context, CancellationToken ct = default) => Task.FromResult(1);
-            }
-            """;
+                              [StropDependsOn("Tags")]
+                              public sealed class L : IStropDataLoader<int>
+                              {
+                                  public string Name => "N";
+                                  public Task<int> LoadAsync(StropLoadContext context, CancellationToken ct = default) => Task.FromResult(1);
+                              }
+                              """;
         var d = await FailAsync(Models, extraLoader: loader);
         Assert.Equal("STROP010", d.Id);
         Assert.Contains("Did you mean 'Posts.Tags'?", d.Message);
@@ -422,20 +528,22 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task ParentAmbiguous_Strop062_AndSourceResolvesIt()
     {
         const string ambiguous = """
-            namespace Snap;
+                                 namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            [StropDataSource("Archive", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
-            """;
+                                 [StropDataSource("Posts", "Content/posts.json")]
+                                 [StropDataSource("Archive", "Content/posts.json")]
+                                 public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
+                                 """;
         var d = await FailAsync(ambiguous);
         AssertLocated(d, "STROP062");
         Assert.Contains("Source", d.Message);
 
-        var data = await LoadAsync(ambiguous.Replace("[GroupBy(\"Tags\")]", "[GroupBy(\"Tags\", Source = \"Archive\")]"));
+        var data = await LoadAsync(
+            ambiguous.Replace("[GroupBy(\"Tags\")]", "[GroupBy(\"Tags\", Source = \"Archive\")]"));
         Assert.Equal(3, Items(data, "Tags").Count);
 
-        var unknown = await FailAsync(ambiguous.Replace("[GroupBy(\"Tags\")]", "[GroupBy(\"Tags\", Source = \"Nope\")]"));
+        var unknown =
+            await FailAsync(ambiguous.Replace("[GroupBy(\"Tags\")]", "[GroupBy(\"Tags\", Source = \"Nope\")]"));
         AssertLocated(unknown, "STROP062");
         Assert.Contains("'Nope'", unknown.Message);
     }
@@ -444,20 +552,20 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task KeyMemberMissing_Strop063()
     {
         var noDefault = await FailAsync("""
-            namespace Snap;
+                                        namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Title, [GroupBy("Tags")] string[] Tags);
-            """);
+                                        [StropDataSource("Posts", "Content/posts.json")]
+                                        public sealed record Post(string Title, [GroupBy("Tags")] string[] Tags);
+                                        """);
         AssertLocated(noDefault, "STROP063");
         Assert.Contains("'Slug' or 'Id'", noDefault.Message);
 
         var explicitKey = await FailAsync("""
-            namespace Snap;
+                                          namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags", Key = "Nope")] string[] Tags);
-            """);
+                                          [StropDataSource("Posts", "Content/posts.json")]
+                                          public sealed record Post(string Slug, string Title, [GroupBy("Tags", Key = "Nope")] string[] Tags);
+                                          """);
         AssertLocated(explicitKey, "STROP063");
         Assert.Contains("'Nope'", explicitKey.Message);
     }
@@ -466,20 +574,21 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task IdIsTheFallbackKey()
     {
         var data = await LoadAsync("""
-            namespace Snap;
+                                   namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Id, string Title, [GroupBy("Tags")] string[] Tags);
-            """, posts: """[{"id":"x","title":"X","tags":["a"]},{"id":"y","title":"Y","tags":["A","b"]}]""");
+                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   public sealed record Post(string Id, string Title, [GroupBy("Tags")] string[] Tags);
+                                   """,
+            """[{"id":"x","title":"X","tags":["a"]},{"id":"y","title":"Y","tags":["A","b"]}]""");
         Assert.Equal(["x", "y"], Keys(Items(data, "Tags")[0]));
     }
 
     [Fact]
     public async Task DuplicateKeys_Strop064()
     {
-        var d = await FailAsync(Models, posts: """
-            [{"slug":"one","title":"A","tags":["a"],"category":"x"},{"slug":"ONE","title":"B","tags":["a"],"category":"x"}]
-            """);
+        var d = await FailAsync(Models, """
+                                        [{"slug":"one","title":"A","tags":["a"],"category":"x"},{"slug":"ONE","title":"B","tags":["a"],"category":"x"}]
+                                        """);
         AssertLocated(d, "STROP064");
         Assert.Contains("duplicate", d.Message);
         Assert.Contains("'ONE'", d.Message);
@@ -489,11 +598,11 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task TypeNameProblems_Strop065_AndContainerCollisions_Strop054()
     {
         const string invalid = """
-            namespace Snap;
+                               namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags", TypeName = "class")] string[] Tags);
-            """;
+                               [StropDataSource("Posts", "Content/posts.json")]
+                               public sealed record Post(string Slug, string Title, [GroupBy("Tags", TypeName = "class")] string[] Tags);
+                               """;
         AssertLocated(await FailAsync(invalid), "STROP065");
 
         // Same name as the container.
@@ -503,35 +612,35 @@ public sealed class GroupDatasetTests : IDisposable
 
         // Two groups of one item type with the same nested name.
         var twice = await FailAsync("""
-            namespace Snap;
+                                    namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags", TypeName = "Bucket")] string[] Tags, [GroupBy("Categories", TypeName = "Bucket")] string? Category);
-            """);
+                                    [StropDataSource("Posts", "Content/posts.json")]
+                                    public sealed record Post(string Slug, string Title, [GroupBy("Tags", TypeName = "Bucket")] string[] Tags, [GroupBy("Categories", TypeName = "Bucket")] string? Category);
+                                    """);
         AssertLocated(twice, "STROP065");
         Assert.Contains("already the generated type", twice.Message);
 
         // The container is namespace-level: a user type with its name clashes.
         var user = await FailAsync("""
-            namespace Snap;
+                                   namespace Snap;
 
-            public sealed class PostGroups;
+                                   public sealed class PostGroups;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
-            """);
+                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
+                                   """);
         AssertLocated(user, "STROP054");
         Assert.Contains("PostGroups", user.Message);
 
         // So does the collection type.
         var collection = await FailAsync("""
-            namespace Snap;
+                                         namespace Snap;
 
-            public sealed class PostsCollection;
+                                         public sealed class PostsCollection;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
-            """);
+                                         [StropDataSource("Posts", "Content/posts.json")]
+                                         public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
+                                         """);
         AssertLocated(collection, "STROP054");
         Assert.Contains("PostsCollection", collection.Message);
     }
@@ -541,14 +650,14 @@ public sealed class GroupDatasetTests : IDisposable
     {
         // Both parents use the nested name "Tag" (their own container each): allowed.
         var (_, code, _) = await BuildAsync("""
-            namespace Snap;
+                                            namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
+                                            [StropDataSource("Posts", "Content/posts.json")]
+                                            public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
 
-            [StropDataSource("Videos", "Content/posts.json")]
-            public sealed record Video(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
-            """);
+                                            [StropDataSource("Videos", "Content/posts.json")]
+                                            public sealed record Video(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
+                                            """);
         Assert.Contains("class PostGroups", code);
         Assert.Contains("class VideoGroups", code);
     }
@@ -557,47 +666,19 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task InvalidOrderBy_Strop066()
     {
         var d = await FailAsync("""
-            namespace Snap;
+                                namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags", OrderBy = "Nope")] string[] Tags);
-            """);
+                                [StropDataSource("Posts", "Content/posts.json")]
+                                public sealed record Post(string Slug, string Title, [GroupBy("Tags", OrderBy = "Nope")] string[] Tags);
+                                """);
         AssertLocated(d, "STROP066");
         Assert.Contains("Nope", d.Message);
     }
 
-    // ---- bool, dates and custom groupers ----
-
-    private const string RichTemplate = """
-        namespace Snap;
-
-        public enum Level { Easy, Hard }
-
-        [StropDataSource("Posts", "Content/posts.json")]
-        public sealed record Post(
-            string Slug,
-            string Title,
-            /*Words*/ int Words,
-            /*Level*/ Level Level,
-            /*Featured*/ bool? Featured,
-            /*Date*/ DateOnly? Date,
-            /*Created*/ DateTime Created,
-            /*At*/ DateTimeOffset At,
-            /*Tags*/ string[] Tags);
-
-        /*Extra*/
-        """;
-
-    private const string RichJson = """
-        [
-          {"slug":"a","title":"A","words":100,"level":"Easy","featured":true,"date":"2026-11-25","created":"2026-11-25T23:30:00","at":"2026-11-25T23:30:00+05:00","tags":["x1","skip"]},
-          {"slug":"b","title":"B","words":700,"level":"Hard","featured":false,"date":"2026-11-02","created":"2026-10-31T10:00:00","at":"2025-01-01T23:30:00-08:00","tags":["x2"]},
-          {"slug":"c","title":"C","words":1500,"level":"Easy","featured":null,"date":null,"created":"2025-12-31T00:00:00","at":"2025-06-15T12:00:00+00:00","tags":["y1"]}
-        ]
-        """;
-
     private static string Rich(string member, string attribute, string extra = "")
-        => RichTemplate.Replace($"/*{member}*/", attribute).Replace("/*Extra*/", extra);
+    {
+        return RichTemplate.Replace($"/*{member}*/", attribute).Replace("/*Extra*/", extra);
+    }
 
     [Fact]
     public async Task Bool_GroupsTrueAndFalse_SkipsNull_ValueDescByDefault()
@@ -617,7 +698,9 @@ public sealed class GroupDatasetTests : IDisposable
     [Fact]
     public async Task Bool_CustomTexts_AndOrderAscending()
     {
-        var data = await LoadAsync(Rich("Featured", "[GroupByFlag(\"Featureds\", \"Featured post\", \"Regular\", OrderBy = \"Value\")]"), RichJson);
+        var data = await LoadAsync(
+            Rich("Featured", "[GroupByFlag(\"Featureds\", \"Featured post\", \"Regular\", OrderBy = \"Value\")]"),
+            RichJson);
         var groups = Items(data, "Featureds");
         Assert.Equal(["Regular", "Featured post"], groups.Select(g => Str(g, "Text")).ToArray());
         Assert.Equal(["regular", "featured-post"], groups.Select(g => Str(g, "Slug")).ToArray());
@@ -645,16 +728,19 @@ public sealed class GroupDatasetTests : IDisposable
         Assert.Equal(["November 25, 2026", "November 2, 2026"], day.Select(g => Str(g, "Text")).ToArray());
         Assert.Equal(["2026-11-25", "2026-11-02"], day.Select(g => Str(g, "Slug")).ToArray());
 
-        var month = Items(await LoadAsync(Rich("Date", "[GroupByDate(\"Months\", GroupPeriod.Month)]"), RichJson), "Months");
+        var month = Items(await LoadAsync(Rich("Date", "[GroupByDate(\"Months\", GroupPeriod.Month)]"), RichJson),
+            "Months");
         Assert.Equal("2026-11", Str(Assert.Single(month), "Slug"));
     }
 
     [Fact]
     public async Task DateTime_UsesTheDateComponent_NewestFirst()
     {
-        var groups = Items(await LoadAsync(Rich("Created", "[GroupByDate(\"Created\", GroupPeriod.Month)]"), RichJson), "Created");
+        var groups = Items(await LoadAsync(Rich("Created", "[GroupByDate(\"Created\", GroupPeriod.Month)]"), RichJson),
+            "Created");
         Assert.Equal(["November 2026", "October 2026", "December 2025"], groups.Select(g => Str(g, "Text")).ToArray());
-        Assert.Equal([new DateOnly(2026, 11, 1), new DateOnly(2026, 10, 1), new DateOnly(2025, 12, 1)], groups.Select(g => (DateOnly)Get(g, "Value")!).ToArray());
+        Assert.Equal([new DateOnly(2026, 11, 1), new DateOnly(2026, 10, 1), new DateOnly(2025, 12, 1)],
+            groups.Select(g => (DateOnly)Get(g, "Value")!).ToArray());
     }
 
     [Fact]
@@ -668,7 +754,9 @@ public sealed class GroupDatasetTests : IDisposable
     [Fact]
     public async Task Dates_FormatOverridesTextOnly()
     {
-        var g = Assert.Single(Items(await LoadAsync(Rich("Date", "[GroupByDate(\"Months\", GroupPeriod.Month, Format = \"yyyy/MM\")]"), RichJson), "Months"));
+        var g = Assert.Single(Items(
+            await LoadAsync(Rich("Date", "[GroupByDate(\"Months\", GroupPeriod.Month, Format = \"yyyy/MM\")]"),
+                RichJson), "Months"));
         Assert.Equal("2026/11", Str(g, "Text"));
         Assert.Equal("2026-11", Str(g, "Slug"));
     }
@@ -676,21 +764,12 @@ public sealed class GroupDatasetTests : IDisposable
     [Fact]
     public async Task Dates_NonNullableDateOnlyAndYearSlug()
     {
-        var years = Items(await LoadAsync(Rich("Created", "[GroupByDate(\"Years\", GroupPeriod.Year)]"), RichJson), "Years");
-        Assert.Equal(["2026", "2025"], years.Select(g => Str(g, "Slug")).ToArray()); // 2026-11-25, 2026-10-31 → 2026; 2025-12-31 → 2025
+        var years = Items(await LoadAsync(Rich("Created", "[GroupByDate(\"Years\", GroupPeriod.Year)]"), RichJson),
+            "Years");
+        Assert.Equal(["2026", "2025"],
+            years.Select(g => Str(g, "Slug")).ToArray()); // 2026-11-25, 2026-10-31 → 2026; 2025-12-31 → 2025
         Assert.Equal(["a", "b"], Keys(years[0]));
     }
-
-    private const string BucketGrouper = """
-        public sealed class BucketGrouper : IGrouper<int, int>
-        {
-            public IEnumerable<GroupKey<int>> GetGroups(int words)
-            {
-                var bucket = words < 300 ? 0 : words < 1000 ? 1 : 2;
-                yield return new(bucket, bucket switch { 0 => "Quick", 1 => "Medium", _ => "Long" });
-            }
-        }
-        """;
 
     [Fact]
     public async Task CustomGrouper_IntBuckets_TypedValue_ValueAscendingByDefault()
@@ -710,12 +789,13 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task CustomGrouper_Enum_ValueIsTheEnum()
     {
         const string grouper = """
-            public sealed class LevelGrouper : IGrouper<Level, Level>
-            {
-                public IEnumerable<GroupKey<Level>> GetGroups(Level level) { yield return new(level, level.ToString()); }
-            }
-            """;
-        var groups = Items(await LoadAsync(Rich("Level", "[GroupBy<LevelGrouper>(\"Levels\")]", grouper), RichJson), "Levels");
+                               public sealed class LevelGrouper : IGrouper<Level, Level>
+                               {
+                                   public IEnumerable<GroupKey<Level>> GetGroups(Level level) { yield return new(level, level.ToString()); }
+                               }
+                               """;
+        var groups = Items(await LoadAsync(Rich("Level", "[GroupBy<LevelGrouper>(\"Levels\")]", grouper), RichJson),
+            "Levels");
         Assert.Equal(["Easy", "Hard"], groups.Select(g => Str(g, "Text")).ToArray());
         Assert.Equal("Level", groups[0].GetType().GetProperty("Value")!.PropertyType.Name);
         Assert.Equal(["a", "c"], Keys(groups[0]));
@@ -725,16 +805,16 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task CustomGrouper_MultiKey_ZeroKeySkip_AndCollectionElements()
     {
         const string grouper = """
-            public sealed class TagGrouper : IGrouper<string, string>
-            {
-                public IEnumerable<GroupKey<string>> GetGroups(string tag)
-                {
-                    if (tag == "skip") yield break;
-                    yield return new(tag, tag);
-                    yield return new("initial-" + tag[0], "Starts with " + tag[0], "initial-" + tag[0]);
-                }
-            }
-            """;
+                               public sealed class TagGrouper : IGrouper<string, string>
+                               {
+                                   public IEnumerable<GroupKey<string>> GetGroups(string tag)
+                                   {
+                                       if (tag == "skip") yield break;
+                                       yield return new(tag, tag);
+                                       yield return new("initial-" + tag[0], "Starts with " + tag[0], "initial-" + tag[0]);
+                                   }
+                               }
+                               """;
         var groups = Items(await LoadAsync(Rich("Tags", "[GroupBy<TagGrouper>(\"Tags\")]", grouper), RichJson), "Tags");
         // Value ascending (case-insensitive): initial-x, initial-y, x1, x2, y1
         Assert.Equal(["initial-x", "initial-y", "x1", "x2", "y1"], groups.Select(g => Str(g, "Slug")).ToArray());
@@ -748,19 +828,26 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task CustomGrouper_NonComparableValue_DefaultsToCountDescThenText()
     {
         const string grouper = """
-            public sealed record Range(int Low);
-            public sealed class RangeGrouper : IGrouper<int, Range>
-            {
-                public IEnumerable<GroupKey<Range>> GetGroups(int words)
-                {
-                    var low = words / 1000 * 1000;
-                    yield return new(new Range(low), low == 0 ? "Under 1000" : "1000+");
-                }
-            }
-            """;
-        var model = Rich("Words", "[GroupBy<RangeGrouper>(\"Ranges\")]", grouper).Replace("namespace Snap;", "namespace Snap;");
-        var posts = """[{"slug":"a","title":"A","words":10},{"slug":"b","title":"B","words":20},{"slug":"c","title":"C","words":2000}]""";
-        var groups = Items(await LoadAsync(model, posts.Replace("\"words\"", "\"level\":\"Easy\",\"created\":\"2026-01-01T00:00:00\",\"at\":\"2026-01-01T00:00:00+00:00\",\"tags\":[],\"words\"")), "Ranges");
+                               public sealed record Range(int Low);
+                               public sealed class RangeGrouper : IGrouper<int, Range>
+                               {
+                                   public IEnumerable<GroupKey<Range>> GetGroups(int words)
+                                   {
+                                       var low = words / 1000 * 1000;
+                                       yield return new(new Range(low), low == 0 ? "Under 1000" : "1000+");
+                                   }
+                               }
+                               """;
+        var model = Rich("Words", "[GroupBy<RangeGrouper>(\"Ranges\")]", grouper)
+            .Replace("namespace Snap;", "namespace Snap;");
+        var posts =
+            """[{"slug":"a","title":"A","words":10},{"slug":"b","title":"B","words":20},{"slug":"c","title":"C","words":2000}]""";
+        var groups =
+            Items(
+                await LoadAsync(model,
+                    posts.Replace("\"words\"",
+                        "\"level\":\"Easy\",\"created\":\"2026-01-01T00:00:00\",\"at\":\"2026-01-01T00:00:00+00:00\",\"tags\":[],\"words\"")),
+                "Ranges");
         Assert.Equal(["Under 1000", "1000+"], groups.Select(g => Str(g, "Text")).ToArray());
         Assert.Equal("Range", groups[0].GetType().GetProperty("Value")!.PropertyType.Name);
     }
@@ -770,45 +857,49 @@ public sealed class GroupDatasetTests : IDisposable
     {
         await File.WriteAllTextAsync(Path.Combine(_dir, "appsettings.json"), """{"Buckets":{"Threshold":500}}""", Ct);
         const string extra = """
-            public sealed class BucketOptions { public int Threshold { get; set; } }
-            public sealed class Startup : IStropDataStartup
-            {
-                public void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection s, Microsoft.Extensions.Configuration.IConfiguration c)
-                    => Microsoft.Extensions.DependencyInjection.OptionsConfigurationServiceCollectionExtensions.Configure<BucketOptions>(s, c.GetSection("Buckets"));
-            }
-            public sealed class ThresholdGrouper(Microsoft.Extensions.Options.IOptions<BucketOptions> options) : IGrouper<int, bool>
-            {
-                public IEnumerable<GroupKey<bool>> GetGroups(int words)
-                {
-                    var big = words >= options.Value.Threshold;
-                    yield return new(big, big ? "Long" : "Short");
-                }
-            }
-            """;
-        var groups = Items(await LoadAsync(Rich("Words", "[GroupBy<ThresholdGrouper>(\"Sizes\")]", extra), RichJson), "Sizes");
-        Assert.Equal(["Short", "Long"], groups.Select(g => Str(g, "Text")).ToArray()); // bool is IComparable → default OrderBy "Value" (false first)
+                             public sealed class BucketOptions { public int Threshold { get; set; } }
+                             public sealed class Startup : IStropDataStartup
+                             {
+                                 public void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection s, Microsoft.Extensions.Configuration.IConfiguration c)
+                                     => Microsoft.Extensions.DependencyInjection.OptionsConfigurationServiceCollectionExtensions.Configure<BucketOptions>(s, c.GetSection("Buckets"));
+                             }
+                             public sealed class ThresholdGrouper(Microsoft.Extensions.Options.IOptions<BucketOptions> options) : IGrouper<int, bool>
+                             {
+                                 public IEnumerable<GroupKey<bool>> GetGroups(int words)
+                                 {
+                                     var big = words >= options.Value.Threshold;
+                                     yield return new(big, big ? "Long" : "Short");
+                                 }
+                             }
+                             """;
+        var groups = Items(await LoadAsync(Rich("Words", "[GroupBy<ThresholdGrouper>(\"Sizes\")]", extra), RichJson),
+            "Sizes");
+        Assert.Equal(["Short", "Long"],
+            groups.Select(g => Str(g, "Text"))
+                .ToArray()); // bool is IComparable → default OrderBy "Value" (false first)
     }
 
     [Fact]
     public async Task Hydration_WithCustomGrouper_DoesNotUseReflection()
     {
-        var (_, code, file) = await BuildAsync(Rich("Words", "[GroupBy<BucketGrouper>(\"Buckets\")]", BucketGrouper), RichJson);
+        var (_, code, file) =
+            await BuildAsync(Rich("Words", "[GroupBy<BucketGrouper>(\"Buckets\")]", BucketGrouper), RichJson);
         const string main = """
-            namespace Snap;
-            public static class Entry
-            {
-                public static int Main()
-                {
-                    if (System.Text.Json.JsonSerializer.IsReflectionEnabledByDefault) { System.Console.WriteLine("reflection still enabled"); return 2; }
-                    var d = new SiteData();
-                    var ok = d.Posts.Buckets.Count == 3 && d.Posts.Buckets[0].Value == 0 && d.Posts.Buckets[2].Text == "Long"
-                        && ReferenceEquals(d.Posts.Buckets[1].Items[0], d.Posts[1])
-                        && d.Posts.Buckets[0].Count == 1;
-                    System.Console.WriteLine(ok ? "OK" : "MISMATCH");
-                    return ok ? 0 : 1;
-                }
-            }
-            """;
+                            namespace Snap;
+                            public static class Entry
+                            {
+                                public static int Main()
+                                {
+                                    if (System.Text.Json.JsonSerializer.IsReflectionEnabledByDefault) { System.Console.WriteLine("reflection still enabled"); return 2; }
+                                    var d = new SiteData();
+                                    var ok = d.Posts.Buckets.Count == 3 && d.Posts.Buckets[0].Value == 0 && d.Posts.Buckets[2].Text == "Long"
+                                        && ReferenceEquals(d.Posts.Buckets[1].Items[0], d.Posts[1])
+                                        && d.Posts.Buckets[0].Count == 1;
+                                    System.Console.WriteLine(ok ? "OK" : "MISMATCH");
+                                    return ok ? 0 : 1;
+                                }
+                            }
+                            """;
         var (exit, output) = SnapshotCompileHarness.RunWithoutReflection(
             await File.ReadAllTextAsync(file, Ct), code, main, Path.Combine(_dir, "run"));
         Assert.True(exit == 0, output);
@@ -818,23 +909,24 @@ public sealed class GroupDatasetTests : IDisposable
     [Fact]
     public async Task Hydration_WithBoolAndDateGroups_DoesNotUseReflection()
     {
-        var model = Rich("Featured", "[GroupByFlag(\"Featureds\")]").Replace("/*Date*/", "[GroupByDate(\"Months\", GroupPeriod.Month)]");
+        var model = Rich("Featured", "[GroupByFlag(\"Featureds\")]")
+            .Replace("/*Date*/", "[GroupByDate(\"Months\", GroupPeriod.Month)]");
         var (_, code, file) = await BuildAsync(model, RichJson);
         const string main = """
-            namespace Snap;
-            public static class Entry
-            {
-                public static int Main()
-                {
-                    if (System.Text.Json.JsonSerializer.IsReflectionEnabledByDefault) { System.Console.WriteLine("reflection still enabled"); return 2; }
-                    var d = new SiteData();
-                    var ok = d.Posts.Featureds[0].Value && !d.Posts.Featureds[1].Value && d.Posts.Months[0].Value == new System.DateOnly(2026, 11, 1)
-                        && ReferenceEquals(d.Posts.Months[0].Items[1], d.Posts[1]) && d.Posts.Months[0].Text == "November 2026";
-                    System.Console.WriteLine(ok ? "OK" : "MISMATCH");
-                    return ok ? 0 : 1;
-                }
-            }
-            """;
+                            namespace Snap;
+                            public static class Entry
+                            {
+                                public static int Main()
+                                {
+                                    if (System.Text.Json.JsonSerializer.IsReflectionEnabledByDefault) { System.Console.WriteLine("reflection still enabled"); return 2; }
+                                    var d = new SiteData();
+                                    var ok = d.Posts.Featureds[0].Value && !d.Posts.Featureds[1].Value && d.Posts.Months[0].Value == new System.DateOnly(2026, 11, 1)
+                                        && ReferenceEquals(d.Posts.Months[0].Items[1], d.Posts[1]) && d.Posts.Months[0].Text == "November 2026";
+                                    System.Console.WriteLine(ok ? "OK" : "MISMATCH");
+                                    return ok ? 0 : 1;
+                                }
+                            }
+                            """;
         var (exit, output) = SnapshotCompileHarness.RunWithoutReflection(
             await File.ReadAllTextAsync(file, Ct), code, main, Path.Combine(_dir, "run2"));
         Assert.True(exit == 0, output);
@@ -845,19 +937,19 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task RegexGroupAndOurGroup_DoNotCollide()
     {
         const string model = """
-            using System.Text.RegularExpressions;
-            namespace Snap;
+                             using System.Text.RegularExpressions;
+                             namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
+                             [StropDataSource("Posts", "Content/posts.json")]
+                             public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags);
 
-            public static class Helpers
-            {
-                public static Group<Post, string>? First(IEnumerable<Group<Post, string>> groups) => groups.FirstOrDefault();
-                public static Group<Post>? FirstBase(IEnumerable<Group<Post>> groups) => groups.FirstOrDefault();
-                public static Group Match(string s) => Regex.Match(s, "a").Groups[0];
-            }
-            """;
+                             public static class Helpers
+                             {
+                                 public static Group<Post, string>? First(IEnumerable<Group<Post, string>> groups) => groups.FirstOrDefault();
+                                 public static Group<Post>? FirstBase(IEnumerable<Group<Post>> groups) => groups.FirstOrDefault();
+                                 public static Group Match(string s) => Regex.Match(s, "a").Groups[0];
+                             }
+                             """;
         var (_, code, file) = await BuildAsync(model);
         SnapshotCompileHarness.CompileAndLoad(await File.ReadAllTextAsync(file, Ct), code);
     }
@@ -867,7 +959,8 @@ public sealed class GroupDatasetTests : IDisposable
     [Fact]
     public async Task GrouperNotImplementingInterface_Strop068()
     {
-        var d = await FailAsync(Rich("Words", "[GroupBy<Plain>(\"Buckets\")]", "public sealed class Plain { }"), RichJson);
+        var d = await FailAsync(Rich("Words", "[GroupBy<Plain>(\"Buckets\")]", "public sealed class Plain { }"),
+            RichJson);
         AssertLocated(d, "STROP068");
         Assert.Contains("IGrouper", d.Message);
     }
@@ -876,7 +969,8 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task GrouperValueTypeIncompatible_Strop069()
     {
         var d = await FailAsync(Rich("Words", "[GroupBy<DateGrouper2>(\"Buckets\")]",
-            "public sealed class DateGrouper2 : IGrouper<DateOnly, int> { public IEnumerable<GroupKey<int>> GetGroups(DateOnly d) { yield break; } }"), RichJson);
+                "public sealed class DateGrouper2 : IGrouper<DateOnly, int> { public IEnumerable<GroupKey<int>> GetGroups(DateOnly d) { yield break; } }"),
+            RichJson);
         AssertLocated(d, "STROP069");
         Assert.Contains("DateOnly", d.Message);
     }
@@ -885,7 +979,8 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task EmptyText_Strop070()
     {
         var d = await FailAsync(Rich("Words", "[GroupBy<EmptyGrouper>(\"Buckets\")]",
-            "public sealed class EmptyGrouper : IGrouper<int, int> { public IEnumerable<GroupKey<int>> GetGroups(int w) { yield return new(w, \" \"); } }"), RichJson);
+                "public sealed class EmptyGrouper : IGrouper<int, int> { public IEnumerable<GroupKey<int>> GetGroups(int w) { yield return new(w, \" \"); } }"),
+            RichJson);
         AssertLocated(d, "STROP070");
     }
 
@@ -893,7 +988,8 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task SlugCollisionAcrossValues_Strop071()
     {
         var d = await FailAsync(Rich("Words", "[GroupBy<ClashGrouper>(\"Buckets\")]",
-            "public sealed class ClashGrouper : IGrouper<int, int> { public IEnumerable<GroupKey<int>> GetGroups(int w) { yield return new(w, \"Same\"); } }"), RichJson);
+                "public sealed class ClashGrouper : IGrouper<int, int> { public IEnumerable<GroupKey<int>> GetGroups(int w) { yield return new(w, \"Same\"); } }"),
+            RichJson);
         AssertLocated(d, "STROP071");
         Assert.Contains("'same'", d.Message);
     }
@@ -903,7 +999,8 @@ public sealed class GroupDatasetTests : IDisposable
     {
         // Routes match slugs case-insensitively, so "Foo" and "foo" would make one of the two pages unreachable.
         var d = await FailAsync(Rich("Words", "[GroupBy<CaseGrouper>(\"Buckets\")]",
-            "public sealed class CaseGrouper : IGrouper<int, int> { public IEnumerable<GroupKey<int>> GetGroups(int w) { yield return new(1, \"One\", \"Foo\"); yield return new(2, \"Two\", \"foo\"); } }"), RichJson);
+                "public sealed class CaseGrouper : IGrouper<int, int> { public IEnumerable<GroupKey<int>> GetGroups(int w) { yield return new(1, \"One\", \"Foo\"); yield return new(2, \"Two\", \"foo\"); } }"),
+            RichJson);
         AssertLocated(d, "STROP071");
         Assert.Contains("case-insensitively", d.Message);
     }
@@ -912,7 +1009,8 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task GrouperDependencyMissing_Strop072_NamesGrouperAndParameter()
     {
         var d = await FailAsync(Rich("Words", "[GroupBy<NeedyGrouper>(\"Buckets\")]",
-            "public interface IMissing { }\npublic sealed class NeedyGrouper(IMissing missing) : IGrouper<int, int> { public IEnumerable<GroupKey<int>> GetGroups(int w) { yield break; } }"), RichJson);
+                "public interface IMissing { }\npublic sealed class NeedyGrouper(IMissing missing) : IGrouper<int, int> { public IEnumerable<GroupKey<int>> GetGroups(int w) { yield break; } }"),
+            RichJson);
         AssertLocated(d, "STROP072");
         Assert.Contains("NeedyGrouper", d.Message);
         Assert.Contains("'missing'", d.Message);
@@ -922,7 +1020,8 @@ public sealed class GroupDatasetTests : IDisposable
     [Fact]
     public async Task GrouperTypeOutsideData_Strop074()
     {
-        var ex = await Assert.ThrowsAsync<PrebuildCompilationException>(() => BuildAsync(Rich("Words", "[GroupBy<NotInData>(\"Buckets\")]"), RichJson));
+        var ex = await Assert.ThrowsAsync<PrebuildCompilationException>(() =>
+            BuildAsync(Rich("Words", "[GroupBy<NotInData>(\"Buckets\")]"), RichJson));
         Assert.Contains(ex.Errors, static e => e.Contains("STROP074") && e.Contains("Data/"));
     }
 
@@ -950,7 +1049,8 @@ public sealed class GroupDatasetTests : IDisposable
     [Fact]
     public async Task InvalidOptionValues_Strop067()
     {
-        var badFormat = await FailAsync(Rich("Date", "[GroupByDate(\"Months\", GroupPeriod.Month, Format = \"%\")]"), RichJson);
+        var badFormat = await FailAsync(Rich("Date", "[GroupByDate(\"Months\", GroupPeriod.Month, Format = \"%\")]"),
+            RichJson);
         AssertLocated(badFormat, "STROP067");
 
         var sameSlug = await FailAsync(Rich("Featured", "[GroupByFlag(\"F\", \"Ok\", \"ok\")]"), RichJson);
@@ -960,7 +1060,8 @@ public sealed class GroupDatasetTests : IDisposable
     [Fact]
     public async Task SeveralGroupingAttributesOnOneMember_Strop076()
     {
-        var d = await FailAsync(Rich("Tags", "[GroupBy(\"Tags\")] [GroupBy<BucketGrouper>(\"Other\")]", BucketGrouper), RichJson);
+        var d = await FailAsync(Rich("Tags", "[GroupBy(\"Tags\")] [GroupBy<BucketGrouper>(\"Other\")]", BucketGrouper),
+            RichJson);
         AssertLocated(d, "STROP076");
         Assert.Contains("only one grouping or reference attribute", d.Message);
     }
@@ -977,7 +1078,9 @@ public sealed class GroupDatasetTests : IDisposable
     [Fact]
     public async Task ValidationAlsoAppliesToDateAndBoolGroups()
     {
-        var d = await FailAsync(Rich("Date", "[GroupByDate(\"Months\", GroupPeriod.Month)]").Replace("/*Tags*/", "[GroupBy(\"months\")]"), RichJson);
+        var d = await FailAsync(
+            Rich("Date", "[GroupByDate(\"Months\", GroupPeriod.Month)]").Replace("/*Tags*/", "[GroupBy(\"months\")]"),
+            RichJson);
         AssertLocated(d, "STROP061");
         var key = await FailAsync(Rich("Featured", "[GroupByFlag(\"F\", Key = \"Nope\")]"), RichJson);
         AssertLocated(key, "STROP063");
@@ -989,14 +1092,14 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task PositionalRecordWithParameterlessConstructor_StillGroups()
     {
         var data = await LoadAsync("""
-            namespace Snap;
+                                   namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags)
-            {
-                public Post() : this("", "", []) { }
-            }
-            """);
+                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   public sealed record Post(string Slug, string Title, [GroupBy("Tags")] string[] Tags)
+                                   {
+                                       public Post() : this("", "", []) { }
+                                   }
+                                   """);
         Assert.Equal(3, Items(data, "Tags").Count);
     }
 
@@ -1004,25 +1107,25 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task ParameterizedConstructorBesideAParameterlessOne_StillGroups()
     {
         var data = await LoadAsync("""
-            namespace Snap;
+                                   namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed class Post
-            {
-                public Post() { }
+                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   public sealed class Post
+                                   {
+                                       public Post() { }
 
-                [System.Text.Json.Serialization.JsonConstructor]
-                public Post(string slug, string title, [GroupBy("Tags")] string[] tags, [GroupBy("Categories")] string? category)
-                {
-                    Slug = slug; Title = title; Tags = tags; Category = category;
-                }
+                                       [System.Text.Json.Serialization.JsonConstructor]
+                                       public Post(string slug, string title, [GroupBy("Tags")] string[] tags, [GroupBy("Categories")] string? category)
+                                       {
+                                           Slug = slug; Title = title; Tags = tags; Category = category;
+                                       }
 
-                public string Slug { get; init; } = "";
-                public string Title { get; init; } = "";
-                public string[] Tags { get; init; } = [];
-                public string? Category { get; init; }
-            }
-            """);
+                                       public string Slug { get; init; } = "";
+                                       public string Title { get; init; } = "";
+                                       public string[] Tags { get; init; } = [];
+                                       public string? Category { get; init; }
+                                   }
+                                   """);
         Assert.Equal(3, Items(data, "Tags").Count);
         Assert.Equal(2, Items(data, "Categories").Count);
     }
@@ -1031,33 +1134,34 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task AttributeOnParameterAndPropertyOfTheSameMember_Strop076()
     {
         var d = await FailAsync("""
-            namespace Snap;
+                                namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags")] [property: GroupBy("Other")] string[] Tags)
-            {
-                public Post() : this("", "", []) { }
-            }
-            """);
+                                [StropDataSource("Posts", "Content/posts.json")]
+                                public sealed record Post(string Slug, string Title, [GroupBy("Tags")] [property: GroupBy("Other")] string[] Tags)
+                                {
+                                    public Post() : this("", "", []) { }
+                                }
+                                """);
         AssertLocated(d, "STROP076");
     }
 
     [Fact]
     public async Task StropReference_OnPositionalRecordWithParameterlessConstructor_StillResolves()
     {
-        await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "authors.json"), """[{"id":"ada","name":"Ada"}]""", Ct);
+        await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "authors.json"), """[{"id":"ada","name":"Ada"}]""",
+            Ct);
         var data = await LoadAsync("""
-            namespace Snap;
+                                   namespace Snap;
 
-            [StropDataSource("Authors", "Content/authors.json")]
-            public sealed record Author(string Id, string Name);
+                                   [StropDataSource("Authors", "Content/authors.json")]
+                                   public sealed record Author(string Id, string Name);
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [StropReference("Authors")] Author Author)
-            {
-                public Post() : this("", "", null!) { }
-            }
-            """, """[{"slug":"a","title":"A","authorId":"ada"}]""");
+                                   [StropDataSource("Posts", "Content/posts.json")]
+                                   public sealed record Post(string Slug, string Title, [StropReference("Authors")] Author Author)
+                                   {
+                                       public Post() : this("", "", null!) { }
+                                   }
+                                   """, """[{"slug":"a","title":"A","authorId":"ada"}]""");
         Assert.Same(Items(data, "Authors")[0], Get(Items(data, "Posts")[0], "Author"));
     }
 
@@ -1073,12 +1177,16 @@ public sealed class GroupDatasetTests : IDisposable
     [InlineData("Caf\u00e9 Ol\u00e9", "cafe-ole")]
     [InlineData("  Hello,   World!  ", "hello-world")]
     [InlineData("???", "item")]
-    public void Slugify_SpellsOutSymbols(string input, string expected) => Assert.Equal(expected, StropSlug.Slugify(input));
+    public void Slugify_SpellsOutSymbols(string input, string expected)
+    {
+        Assert.Equal(expected, StropSlug.Slugify(input));
+    }
 
     [Fact]
     public async Task DistinctSymbolSpellings_StayDistinctGroups()
     {
-        var data = await LoadAsync(Models, """[{"slug":"a","title":"A","tags":["C#","C++"]},{"slug":"b","title":"B","tags":["c#"]}]""");
+        var data = await LoadAsync(Models,
+            """[{"slug":"a","title":"A","tags":["C#","C++"]},{"slug":"b","title":"B","tags":["c#"]}]""");
         var tags = Items(data, "Tags");
         Assert.Equal(["c-sharp", "c-plus-plus"], tags.Select(t => Str(t, "Slug")).ToArray());
         Assert.Equal(["a", "b"], Keys(tags[0]));
@@ -1087,14 +1195,16 @@ public sealed class GroupDatasetTests : IDisposable
     [Fact]
     public async Task SpellingsDifferingOnlyByCaseOrSpace_MergeSilently()
     {
-        var (result, _, _) = await BuildAsync(Models, """[{"slug":"a","title":"A","tags":["Razor"]},{"slug":"b","title":"B","tags":["razor "," RAZOR"]},{"slug":"c","title":"C","tags":["Node  js"]},{"slug":"d","title":"D","tags":["node js"]}]""");
+        var (result, _, _) = await BuildAsync(Models,
+            """[{"slug":"a","title":"A","tags":["Razor"]},{"slug":"b","title":"B","tags":["razor "," RAZOR"]},{"slug":"c","title":"C","tags":["Node  js"]},{"slug":"d","title":"D","tags":["node js"]}]""");
         Assert.DoesNotContain(result.Diagnostics, static d => d.Contains("STROP077"));
     }
 
     [Fact]
     public async Task SpellingsCollidingOnSlug_MergeWithWarning_Strop077()
     {
-        var (result, code, file) = await BuildAsync(Models, """[{"slug":"a","title":"A","tags":["Node.js"]},{"slug":"b","title":"B","tags":["Node js","node-js"]}]""");
+        var (result, code, file) = await BuildAsync(Models,
+            """[{"slug":"a","title":"A","tags":["Node.js"]},{"slug":"b","title":"B","tags":["Node js","node-js"]}]""");
         var warning = Assert.Single(result.Diagnostics, static d => d.Contains("STROP077"));
         Assert.Contains("Models.cs(", warning);
         Assert.Contains(": warning STROP077:", warning);
@@ -1107,31 +1217,31 @@ public sealed class GroupDatasetTests : IDisposable
         Assert.Contains("[GroupBy(\"Tags\")]", (await File.ReadAllLinesAsync(file, Ct))[line - 1]);
     }
 
-    // ---- disposal ----
+    private string[] LogLines()
+    {
+        return File.Exists(LogPath) ? File.ReadAllLines(LogPath) : [];
+    }
 
-    private string LogPath => Path.Combine(_dir, "dispose.log");
+    private string DisposableModel(string grouperDeclaration, bool fail = false)
+    {
+        return $$"""
+                 namespace Snap;
 
-    private string[] LogLines() => File.Exists(LogPath) ? File.ReadAllLines(LogPath) : [];
+                 [StropDataSource("Posts", "Content/posts.json")]
+                 public sealed record Post(string Slug, string Title, [GroupBy<ProbeGrouper>("Words")] int Words);
 
-    private string DisposableModel(string grouperDeclaration, bool fail = false) => $$"""
-        namespace Snap;
-
-        [StropDataSource("Posts", "Content/posts.json")]
-        public sealed record Post(string Slug, string Title, [GroupBy<ProbeGrouper>("Words")] int Words);
-
-        public sealed class ProbeGrouper : IGrouper<int, int>, {{grouperDeclaration}}
-        {
-            public IEnumerable<GroupKey<int>> GetGroups(int words)
-            {
-                {{(fail ? "throw new InvalidOperationException(\"boom\");" : "")}}
-                yield return new(words, "W" + words);
-            }
-            {{(grouperDeclaration.Contains("IAsyncDisposable") ? "public System.Threading.Tasks.ValueTask DisposeAsync() { System.IO.File.AppendAllText(@\"" + LogPath + "\", \"async\\n\"); return default; }" : "")}}
-            {{(grouperDeclaration.Contains("IDisposable") ? "public void Dispose() { System.IO.File.AppendAllText(@\"" + LogPath + "\", \"sync\\n\"); }" : "")}}
-        }
-        """;
-
-    private const string WordsJson = """[{"slug":"a","title":"A","words":1},{"slug":"b","title":"B","words":2}]""";
+                 public sealed class ProbeGrouper : IGrouper<int, int>, {{grouperDeclaration}}
+                 {
+                     public IEnumerable<GroupKey<int>> GetGroups(int words)
+                     {
+                         {{(fail ? "throw new InvalidOperationException(\"boom\");" : "")}}
+                         yield return new(words, "W" + words);
+                     }
+                     {{(grouperDeclaration.Contains("IAsyncDisposable") ? "public System.Threading.Tasks.ValueTask DisposeAsync() { System.IO.File.AppendAllText(@\"" + LogPath + "\", \"async\\n\"); return default; }" : "")}}
+                     {{(grouperDeclaration.Contains("IDisposable") ? "public void Dispose() { System.IO.File.AppendAllText(@\"" + LogPath + "\", \"sync\\n\"); }" : "")}}
+                 }
+                 """;
+    }
 
     [Fact]
     public async Task DisposableGrouper_IsDisposedOnce_OnSuccess()
@@ -1143,7 +1253,7 @@ public sealed class GroupDatasetTests : IDisposable
     [Fact]
     public async Task DisposableGrouper_IsDisposedOnce_WhenGroupingThrows()
     {
-        var d = await FailAsync(DisposableModel("IDisposable", fail: true), WordsJson);
+        var d = await FailAsync(DisposableModel("IDisposable", true), WordsJson);
         Assert.Equal("STROP072", d.Id);
         Assert.Equal(["sync"], LogLines());
     }
@@ -1155,7 +1265,7 @@ public sealed class GroupDatasetTests : IDisposable
         Assert.Equal(["async"], LogLines());
         File.Delete(LogPath);
 
-        await FailAsync(DisposableModel("IAsyncDisposable", fail: true), WordsJson);
+        await FailAsync(DisposableModel("IAsyncDisposable", true), WordsJson);
         Assert.Equal(["async"], LogLines());
     }
 
@@ -1166,22 +1276,25 @@ public sealed class GroupDatasetTests : IDisposable
         Assert.Equal(["async"], LogLines());
     }
 
-    private string DisposableLoader(bool fail, string kind) => $$"""
-        namespace Snap;
+    private string DisposableLoader(bool fail, string kind)
+    {
+        return $$"""
+                 namespace Snap;
 
-        public sealed record Item(string Slug);
+                 public sealed record Item(string Slug);
 
-        public sealed class ProbeLoader : IStropDataLoader<IReadOnlyList<string>>, {{kind}}
-        {
-            public string Name => "Probe";
-            public Task<IReadOnlyList<string>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
-            {
-                {{(fail ? "throw new InvalidOperationException(\"boom\");" : "")}}
-                return Task.FromResult<IReadOnlyList<string>>(["x"]);
-            }
-            {{(kind == "IAsyncDisposable" ? "public System.Threading.Tasks.ValueTask DisposeAsync() { System.IO.File.AppendAllText(@\"" + LogPath + "\", \"async\\n\"); return default; }" : "public void Dispose() { System.IO.File.AppendAllText(@\"" + LogPath + "\", \"sync\\n\"); }")}}
-        }
-        """;
+                 public sealed class ProbeLoader : IStropDataLoader<IReadOnlyList<string>>, {{kind}}
+                 {
+                     public string Name => "Probe";
+                     public Task<IReadOnlyList<string>> LoadAsync(StropLoadContext context, CancellationToken ct = default)
+                     {
+                         {{(fail ? "throw new InvalidOperationException(\"boom\");" : "")}}
+                         return Task.FromResult<IReadOnlyList<string>>(["x"]);
+                     }
+                     {{(kind == "IAsyncDisposable" ? "public System.Threading.Tasks.ValueTask DisposeAsync() { System.IO.File.AppendAllText(@\"" + LogPath + "\", \"async\\n\"); return default; }" : "public void Dispose() { System.IO.File.AppendAllText(@\"" + LogPath + "\", \"sync\\n\"); }")}}
+                 }
+                 """;
+    }
 
     [Theory]
     [InlineData("IDisposable", "sync")]
@@ -1201,36 +1314,15 @@ public sealed class GroupDatasetTests : IDisposable
         Assert.Equal([expected], LogLines());
     }
 
-    // ---- where an attribute may be declared ----
-
-    private const string TwoCtorTemplate = """
-        namespace Snap;
-
-        [StropDataSource("Posts", "Content/posts.json")]
-        public sealed class Post
-        {
-            public Post() { }
-
-            [System.Text.Json.Serialization.JsonConstructor]
-            public Post(string slug, string title, /*A*/ string[] tags) { Slug = slug; Title = title; Tags = tags; }
-
-            public Post(string slug, /*B*/ string[] tags) { Slug = slug; Tags = tags; }
-
-            public string Slug { get; init; } = "";
-            public string Title { get; init; } = "";
-            public string[] Tags { get; init; } = [];
-        }
-        """;
-
     [Fact]
     public async Task IdenticalAttributeOnParameterAndProperty_Strop076()
     {
         var d = await FailAsync("""
-            namespace Snap;
+                                namespace Snap;
 
-            [StropDataSource("Posts", "Content/posts.json")]
-            public sealed record Post(string Slug, string Title, [GroupBy("Tags")] [property: GroupBy("Tags")] string[] Tags);
-            """);
+                                [StropDataSource("Posts", "Content/posts.json")]
+                                public sealed record Post(string Slug, string Title, [GroupBy("Tags")] [property: GroupBy("Tags")] string[] Tags);
+                                """);
         AssertLocated(d, "STROP076");
         Assert.Contains("on the property and", d.Message);
         Assert.Contains("not both", d.Message);
@@ -1239,52 +1331,40 @@ public sealed class GroupDatasetTests : IDisposable
     [Fact]
     public async Task ConflictingOptionsAcrossConstructors_Strop076_NamesBothDeclarations()
     {
-        var d = await FailAsync(TwoCtorTemplate.Replace("/*A*/", "[GroupBy(\"Tags\")]").Replace("/*B*/", "[GroupBy(\"Tags\", TypeName = \"Other\")]"));
+        var d = await FailAsync(TwoCtorTemplate.Replace("/*A*/", "[GroupBy(\"Tags\")]")
+            .Replace("/*B*/", "[GroupBy(\"Tags\", TypeName = \"Other\")]"));
         AssertLocated(d, "STROP076");
         Assert.Contains("TypeName = Other", d.Message);
         Assert.Contains("Post(String, String, String[])", d.Message);
         Assert.Contains("Post(String, String[])", d.Message);
 
-        var differentKind = await FailAsync(TwoCtorTemplate.Replace("/*A*/", "[GroupBy(\"Tags\")]").Replace("/*B*/", "[GroupBy<BucketGrouper>(\"Tags\")]") + "\n" + BucketGrouper);
+        var differentKind =
+            await FailAsync(TwoCtorTemplate.Replace("/*A*/", "[GroupBy(\"Tags\")]")
+                .Replace("/*B*/", "[GroupBy<BucketGrouper>(\"Tags\")]") + "\n" + BucketGrouper);
         Assert.Equal("STROP076", differentKind.Id);
     }
 
     [Fact]
     public async Task IdenticalAttributesAcrossConstructors_CountOnce()
     {
-        var data = await LoadAsync(TwoCtorTemplate.Replace("/*A*/", "[GroupBy(\"Tags\", OrderBy = \"Text\")]").Replace("/*B*/", "[GroupBy(\"Tags\", OrderBy = \"Text\")]"));
+        var data = await LoadAsync(TwoCtorTemplate.Replace("/*A*/", "[GroupBy(\"Tags\", OrderBy = \"Text\")]")
+            .Replace("/*B*/", "[GroupBy(\"Tags\", OrderBy = \"Text\")]"));
         Assert.Equal(3, Items(data, "Tags").Count);
     }
 
-    private const string RefTemplate = """
-        namespace Snap;
-
-        [StropDataSource("Authors", "Content/authors.json")]
-        public sealed record Author(string Id, string Name);
-
-        [StropDataSource("Posts", "Content/posts.json")]
-        public sealed class Post
-        {
-            public Post() { }
-
-            [System.Text.Json.Serialization.JsonConstructor]
-            public Post(string slug, /*A*/ Author author) { Slug = slug; Author = author; }
-
-            public Post(/*B*/ Author author) { Author = author; }
-
-            public string Slug { get; init; } = "";
-            /*P*/ public Author Author { get; init; } = null!;
-        }
-        """;
-
     private async Task SeedAuthorsAsync()
-        => await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "authors.json"), """[{"id":"ada","name":"Ada"}]""", Ct);
+    {
+        await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "authors.json"), """[{"id":"ada","name":"Ada"}]""",
+            Ct);
+    }
 
     [Fact]
     public async Task References_IdenticalAcrossConstructors_Resolve()
     {
         await SeedAuthorsAsync();
-        var data = await LoadAsync(RefTemplate.Replace("/*A*/", "[StropReference(\"Authors\")]").Replace("/*B*/", "[StropReference(\"Authors\")]").Replace("/*P*/", ""),
+        var data = await LoadAsync(
+            RefTemplate.Replace("/*A*/", "[StropReference(\"Authors\")]")
+                .Replace("/*B*/", "[StropReference(\"Authors\")]").Replace("/*P*/", ""),
             """[{"slug":"a","authorId":"ada"}]""");
         Assert.Same(Items(data, "Authors")[0], Get(Items(data, "Posts")[0], "Author"));
     }
@@ -1293,7 +1373,9 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task References_ConflictingAcrossConstructors_Strop078()
     {
         await SeedAuthorsAsync();
-        var d = await FailAsync(RefTemplate.Replace("/*A*/", "[StropReference(\"Authors\")]").Replace("/*B*/", "[StropReference(\"Authors\", Required = false)]").Replace("/*P*/", ""),
+        var d = await FailAsync(
+            RefTemplate.Replace("/*A*/", "[StropReference(\"Authors\")]")
+                .Replace("/*B*/", "[StropReference(\"Authors\", Required = false)]").Replace("/*P*/", ""),
             """[{"slug":"a","authorId":"ada"}]""");
         AssertLocated(d, "STROP078");
         Assert.Contains("[StropReference]", d.Message);
@@ -1304,7 +1386,9 @@ public sealed class GroupDatasetTests : IDisposable
     public async Task References_ParameterAndPropertyBoth_Strop078()
     {
         await SeedAuthorsAsync();
-        var d = await FailAsync(RefTemplate.Replace("/*A*/", "[StropReference(\"Authors\")]").Replace("/*B*/", "").Replace("/*P*/", "[StropReference(\"Authors\")]"),
+        var d = await FailAsync(
+            RefTemplate.Replace("/*A*/", "[StropReference(\"Authors\")]").Replace("/*B*/", "")
+                .Replace("/*P*/", "[StropReference(\"Authors\")]"),
             """[{"slug":"a","authorId":"ada"}]""");
         AssertLocated(d, "STROP078");
         Assert.Contains("not both", d.Message);

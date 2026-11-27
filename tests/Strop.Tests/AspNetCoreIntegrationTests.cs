@@ -1,10 +1,9 @@
 using System.Net;
-using Strop.Tests.Components;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Strop.Tests.Components;
 using Xunit;
 
 namespace Strop.Tests;
@@ -34,10 +33,7 @@ public sealed class AspNetCoreIntegrationTests : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(_tempRoot))
-        {
-            Directory.Delete(_tempRoot, recursive: true);
-        }
+        if (Directory.Exists(_tempRoot)) Directory.Delete(_tempRoot, true);
     }
 
     [Fact]
@@ -52,7 +48,11 @@ public sealed class AspNetCoreIntegrationTests : IDisposable
         builder.WebHost.UseTestServer();
 
         builder.Services.AddSingleton<TestArticleStore>();
-        builder.Services.AddStrop(o => { o.OutputPath = exportDir; o.IsDevelopment = true; });
+        builder.Services.AddStrop(o =>
+        {
+            o.OutputPath = exportDir;
+            o.IsDevelopment = true;
+        });
 
         await using var app = builder.Build();
 
@@ -61,7 +61,7 @@ public sealed class AspNetCoreIntegrationTests : IDisposable
         app.MapStaticPaged<TestPagedPage>(
             "/archive/page/{PageNumber}",
             (TestArticleStore store) => store.Articles,
-            pageSize: 2);
+            2);
         app.MapStatic("/rss.xml", (TestArticleStore store) =>
             StropResults.Xml($"<rss><count>{store.Articles.Count}</count></rss>"));
 
@@ -101,7 +101,8 @@ public sealed class AspNetCoreIntegrationTests : IDisposable
         var rssResp = await client.GetAsync("/rss.xml", TestContext.Current.CancellationToken);
         rssResp.EnsureSuccessStatusCode();
         Assert.Equal("application/xml", rssResp.Content.Headers.ContentType?.MediaType);
-        Assert.Equal("<rss><count>3</count></rss>", await rssResp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("<rss><count>3</count></rss>",
+            await rssResp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         // 6. Dynamic API endpoint
         var pingResp = await client.GetAsync("/api/ping", TestContext.Current.CancellationToken);

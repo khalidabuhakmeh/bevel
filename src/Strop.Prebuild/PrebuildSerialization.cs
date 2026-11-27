@@ -12,12 +12,19 @@ internal sealed record RefBinding(Type Owner, StropRefMember Member, Type Proper
     public string Describe => $"{Owner.Name}.{Member.Member} -> {Member.Attr.Dataset}.{Member.Attr.Key}";
 }
 
-/// <summary>Creates the JSON options Strop uses at prebuild time and validates that datasets survive a snapshot round-trip.</summary>
+/// <summary>
+///     Creates the JSON options Strop uses at prebuild time and validates that datasets survive a snapshot
+///     round-trip.
+/// </summary>
 internal static class PrebuildSerialization
 {
+    private const string Guidance =
+        "Make the member a public property with get and set/init, add a matching constructor parameter, avoid interface-typed or polymorphic members " +
+        "(or add [JsonDerivedType]), use concrete collection types, and break reference cycles.";
+
     /// <summary>
-    /// Snapshot options for the loaded datasets: <see cref="StropJsonDefaults.SnapshotOptions"/> semantics plus key-only
-    /// encoding of <c>[StropReference]</c> members, resolved against the loaded datasets on read.
+    ///     Snapshot options for the loaded datasets: <see cref="StropJsonDefaults.SnapshotOptions" /> semantics plus key-only
+    ///     encoding of <c>[StropReference]</c> members, resolved against the loaded datasets on read.
     /// </summary>
     public static JsonSerializerOptions CreateOptions(IReadOnlyList<LoadedDataSet> datasets)
     {
@@ -30,20 +37,18 @@ internal static class PrebuildSerialization
             if (!indexes.TryGetValue((a.Dataset, a.Key), out var index))
             {
                 index = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-                var source = datasets.FirstOrDefault(d => string.Equals(d.PropertyName, a.Dataset, StringComparison.OrdinalIgnoreCase));
+                var source = datasets.FirstOrDefault(d =>
+                    string.Equals(d.PropertyName, a.Dataset, StringComparison.OrdinalIgnoreCase));
                 if (source?.Value is IEnumerable items)
-                {
                     foreach (var item in items)
                     {
                         var text = item is null ? null : StropReferences.KeyText(ReadMember(item, a.Key));
-                        if (text is not null)
-                        {
-                            index.TryAdd(text, item!);
-                        }
+                        if (text is not null) index.TryAdd(text, item!);
                     }
-                }
+
                 indexes[(a.Dataset, a.Key)] = index;
             }
+
             return index.GetValueOrDefault(key);
         }
 
@@ -53,10 +58,7 @@ internal static class PrebuildSerialization
             {
                 foreach (var b in refs)
                 {
-                    if (ti.Type != b.Owner)
-                    {
-                        continue;
-                    }
+                    if (ti.Type != b.Owner) continue;
                     var a = b.Member.Attr;
                     var converter = StropReferences.Create(
                         b.PropertyType, b.Member.Elem, b.Member.IsCollection, a.Required, b.Describe,
@@ -74,15 +76,13 @@ internal static class PrebuildSerialization
         var t = item.GetType();
         const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase;
         var prop = t.GetProperty(name, flags);
-        if (prop is not null)
-        {
-            return prop.GetValue(item);
-        }
+        if (prop is not null) return prop.GetValue(item);
         return t.GetField(name, flags)?.GetValue(item);
     }
 
     /// <summary>
-    /// serialize → deserialize → re-serialize and compare. Returns a diagnostic message (without id/location) or null when OK.
+    ///     serialize → deserialize → re-serialize and compare. Returns a diagnostic message (without id/location) or null when
+    ///     OK.
     /// </summary>
     public static (string Id, string Message)? RoundTrip(LoadedDataSet ds, JsonSerializerOptions options)
     {
@@ -121,10 +121,7 @@ internal static class PrebuildSerialization
                 $"Dataset '{ds.PropertyName}' (CLR type '{typeName}') cannot be restored from its snapshot: {Root(ex).Message} {Guidance}");
         }
 
-        if (string.Equals(first, second, StringComparison.Ordinal))
-        {
-            return null;
-        }
+        if (string.Equals(first, second, StringComparison.Ordinal)) return null;
 
         var a = JsonNode.Parse(first);
         var b = JsonNode.Parse(second);
@@ -132,10 +129,6 @@ internal static class PrebuildSerialization
         return ("STROP050",
             $"Dataset '{ds.PropertyName}' (CLR type '{typeName}') does not survive a JSON round-trip: at {diff.Path} the snapshot holds {diff.Before} but after deserialization it becomes {diff.After}. {Guidance}");
     }
-
-    private const string Guidance =
-        "Make the member a public property with get and set/init, add a matching constructor parameter, avoid interface-typed or polymorphic members " +
-        "(or add [JsonDerivedType]), use concrete collection types, and break reference cycles.";
 
     private static bool IsCycle(Exception ex)
     {
@@ -145,15 +138,17 @@ internal static class PrebuildSerialization
                 && (e.Message.Contains("cycle", StringComparison.OrdinalIgnoreCase)
                     || e.Message.Contains("MaxDepth", StringComparison.OrdinalIgnoreCase)
                     || e.Message.Contains("depth", StringComparison.OrdinalIgnoreCase)))
-            {
                 return true;
-            }
             if (e.InnerException is null) break;
         }
+
         return false;
     }
 
-    private static Exception Root(Exception ex) => ex;
+    private static Exception Root(Exception ex)
+    {
+        return ex;
+    }
 
     private static (string Path, string Before, string After)? FirstDifference(JsonNode? a, JsonNode? b, string path)
     {
@@ -168,34 +163,26 @@ internal static class PrebuildSerialization
             foreach (var kv in oa)
             {
                 if (!ob.TryGetPropertyValue(kv.Key, out var other))
-                {
                     return ($"{path}.{kv.Key}", Show(kv.Value), "(missing)");
-                }
-                if (FirstDifference(kv.Value, other, $"{path}.{kv.Key}") is { } d)
-                {
-                    return d;
-                }
+                if (FirstDifference(kv.Value, other, $"{path}.{kv.Key}") is { } d) return d;
             }
+
             foreach (var kv in ob)
-            {
                 if (!oa.ContainsKey(kv.Key))
-                {
                     return ($"{path}.{kv.Key}", "(missing)", Show(kv.Value));
-                }
-            }
+
             return null;
         }
+
         if (a is JsonArray aa && b is JsonArray ab)
         {
             for (var i = 0; i < Math.Min(aa.Count, ab.Count); i++)
-            {
                 if (FirstDifference(aa[i], ab[i], $"{path}[{i}]") is { } d)
-                {
                     return d;
-                }
-            }
+
             return aa.Count == ab.Count ? null : ($"{path}.Length", aa.Count.ToString(), ab.Count.ToString());
         }
+
         return JsonNode.DeepEquals(a, b) ? null : (path, Show(a), Show(b));
     }
 }

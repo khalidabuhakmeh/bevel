@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Strop.SampleBlog.Data;
@@ -17,7 +15,9 @@ public interface IReadingTimeCalculator
 internal sealed class ReadingTimeCalculator(IOptions<BlogOptions> options) : IReadingTimeCalculator
 {
     public int Minutes(int wordCount)
-        => Math.Max(1, (int)Math.Ceiling(wordCount / (double)Math.Max(1, options.Value.WordsPerMinute)));
+    {
+        return Math.Max(1, (int)Math.Ceiling(wordCount / (double)Math.Max(1, options.Value.WordsPerMinute)));
+    }
 }
 
 public static class BlogServices

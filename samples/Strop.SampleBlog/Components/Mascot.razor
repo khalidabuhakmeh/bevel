@@ -2,47 +2,47 @@
    The one authored SVG on the site (everything else is Material Symbols). Decorative.
    Compact = head only, for the masthead brand mark; the favicon (wwwroot/img/favicon.svg) is the same head. *@
 <svg class="mascot @(Oops ? "mascot--oops" : "") @(Compact ? "mascot--compact" : "")" viewBox="@(Compact ? "14 8 92 92" : "0 0 120 120")" aria-hidden="true" focusable="false">
-    <g class="mascot-body" transform="@(Compact ? "" : "rotate(-6 60 60)")">
-        <ellipse cx="22" cy="40" rx="15" ry="8" transform="rotate(-22 22 40)" class="m-cow m-ear" />
-        <ellipse cx="22" cy="40" rx="8" ry="3.5" transform="rotate(-22 22 40)" class="m-inner" />
-        <ellipse cx="98" cy="40" rx="15" ry="8" transform="rotate(22 98 40)" class="m-cow m-ear" />
-        <ellipse cx="98" cy="40" rx="8" ry="3.5" transform="rotate(22 98 40)" class="m-inner" />
-        <ellipse cx="38" cy="22" rx="5.5" ry="9" transform="rotate(-18 38 22)" class="m-horn" />
-        <ellipse cx="82" cy="22" rx="5.5" ry="9" transform="rotate(18 82 22)" class="m-horn" />
-        <rect x="25" y="24" width="70" height="72" rx="32" class="m-cow" />
-        <path d="M27 46q0-18 16-20q10-1 10 9q-1 13-12 17q-14 5-14-6z" class="m-spot" />
-        <ellipse cx="88" cy="38" rx="7" ry="9" class="m-spot" />
-        <ellipse cx="60" cy="79" rx="25" ry="16" class="m-muzzle" />
-        <ellipse cx="51" cy="77" rx="3.2" ry="4.2" class="m-nostril" />
-        <ellipse cx="69" cy="77" rx="3.2" ry="4.2" class="m-nostril" />
-        <circle cx="46" cy="55" r="4.5" class="m-ink" />
-        <circle cx="74" cy="55" r="4.5" class="m-ink" />
-        <circle cx="36" cy="66" r="4.5" class="m-cheek" />
-        <circle cx="84" cy="66" r="4.5" class="m-cheek" />
-        @if (Oops)
-        {
-            <path d="M49 88q4-3.5 8 0t7 0t7 0" class="m-line" />
-        }
-        else
-        {
-            <path d="M51 86q9 7 18 0" class="m-line" />
-        }
-    </g>
-    @if (!Compact)
+  <g class="mascot-body" transform="@(Compact ? "" : "rotate(-6 60 60)")">
+    <ellipse cx="22" cy="40" rx="15" ry="8" transform="rotate(-22 22 40)" class="m-cow m-ear"/>
+    <ellipse cx="22" cy="40" rx="8" ry="3.5" transform="rotate(-22 22 40)" class="m-inner"/>
+    <ellipse cx="98" cy="40" rx="15" ry="8" transform="rotate(22 98 40)" class="m-cow m-ear"/>
+    <ellipse cx="98" cy="40" rx="8" ry="3.5" transform="rotate(22 98 40)" class="m-inner"/>
+    <ellipse cx="38" cy="22" rx="5.5" ry="9" transform="rotate(-18 38 22)" class="m-horn"/>
+    <ellipse cx="82" cy="22" rx="5.5" ry="9" transform="rotate(18 82 22)" class="m-horn"/>
+    <rect x="25" y="24" width="70" height="72" rx="32" class="m-cow"/>
+    <path d="M27 46q0-18 16-20q10-1 10 9q-1 13-12 17q-14 5-14-6z" class="m-spot"/>
+    <ellipse cx="88" cy="38" rx="7" ry="9" class="m-spot"/>
+    <ellipse cx="60" cy="79" rx="25" ry="16" class="m-muzzle"/>
+    <ellipse cx="51" cy="77" rx="3.2" ry="4.2" class="m-nostril"/>
+    <ellipse cx="69" cy="77" rx="3.2" ry="4.2" class="m-nostril"/>
+    <circle cx="46" cy="55" r="4.5" class="m-ink"/>
+    <circle cx="74" cy="55" r="4.5" class="m-ink"/>
+    <circle cx="36" cy="66" r="4.5" class="m-cheek"/>
+    <circle cx="84" cy="66" r="4.5" class="m-cheek"/>
+    @if (Oops)
     {
-        @if (Oops)
-        {
-            <path d="M98 12q6 8 0 13q-6-5 0-13z" class="m-drop" />
-        }
-        else
-        {
-            <path d="M104 6l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" class="m-spark" />
-            <path d="M12 98l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" class="m-spark m-spark--small" />
-        }
+      <path d="M49 88q4-3.5 8 0t7 0t7 0" class="m-line"/>
     }
+    else
+    {
+      <path d="M51 86q9 7 18 0" class="m-line"/>
+    }
+  </g>
+  @if (!Compact)
+  {
+    @if (Oops)
+    {
+      <path d="M98 12q6 8 0 13q-6-5 0-13z" class="m-drop"/>
+    }
+    else
+    {
+      <path d="M104 6l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" class="m-spark"/>
+      <path d="M12 98l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" class="m-spark m-spark--small"/>
+    }
+  }
 </svg>
 
 @code {
-    [Parameter] public bool Oops { get; set; }
-    [Parameter] public bool Compact { get; set; }
+  [Parameter] public bool Oops { get; set; }
+  [Parameter] public bool Compact { get; set; }
 }

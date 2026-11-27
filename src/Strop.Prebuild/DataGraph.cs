@@ -1,11 +1,16 @@
 using System.Collections;
 using System.Reflection;
-using Microsoft.CodeAnalysis;
 
 namespace Strop.Prebuild;
 
 /// <summary>A prebuild graph diagnostic in MSBuild canonical format.</summary>
-public sealed record StropDiagnostic(string Id, bool IsError, string Message, string? File = null, int Line = 0, int Column = 0)
+public sealed record StropDiagnostic(
+    string Id,
+    bool IsError,
+    string Message,
+    string? File = null,
+    int Line = 0,
+    int Column = 0)
 {
     public override string ToString()
     {
@@ -28,8 +33,14 @@ public sealed class StropDataGraphException : Exception
     public IReadOnlyList<StropDiagnostic> Diagnostics { get; }
 }
 
-/// <summary>A dataset generated from a [Group] member of <see cref="ItemType"/> items of <see cref="ParentDataset"/>.</summary>
-internal sealed record GroupInfo(string ParentDataset, Type ItemType, string TypeName, string KeyMember, Type ValueType, string Member)
+/// <summary>A dataset generated from a [Group] member of <see cref="ItemType" /> items of <see cref="ParentDataset" />.</summary>
+internal sealed record GroupInfo(
+    string ParentDataset,
+    Type ItemType,
+    string TypeName,
+    string KeyMember,
+    Type ValueType,
+    string Member)
 {
     /// <summary>Name of the generated static container class: <c>{ItemType}Groups</c>.</summary>
     public string Container => ItemType.Name + "Groups";
@@ -57,24 +68,34 @@ internal sealed record GraphNode(
         => DependsOn.Concat(References.Select(static r => r.Attr.Dataset)).Distinct(StringComparer.OrdinalIgnoreCase);
 }
 
-internal sealed record GraphPlan(IReadOnlyList<IReadOnlyList<GraphNode>> Layers, IReadOnlyList<StropDiagnostic> Warnings)
+internal sealed record GraphPlan(
+    IReadOnlyList<IReadOnlyList<GraphNode>> Layers,
+    IReadOnlyList<StropDiagnostic> Warnings)
 {
     public IEnumerable<GraphNode> Ordered => Layers.SelectMany(static l => l);
 }
 
 internal static class DataGraph
 {
-    public static GraphPlan Build(IReadOnlyList<GraphNode> nodes, Func<Type?, (string? File, int Line, int Col)?> locate)
+    private const int MaxCycles = 1000;
+
+    public static GraphPlan Build(IReadOnlyList<GraphNode> nodes,
+        Func<Type?, (string? File, int Line, int Col)?> locate)
     {
         var errors = new List<StropDiagnostic>();
 
         StropDiagnostic Diag(string id, bool isError, string message, Type? at)
         {
             var loc = at is null ? null : locate(at);
-            return loc is { File: not null } l ? new(id, isError, message, l.File, l.Line, l.Col) : new(id, isError, message);
+            return loc is { File: not null } l
+                ? new StropDiagnostic(id, isError, message, l.File, l.Line, l.Col)
+                : new StropDiagnostic(id, isError, message);
         }
 
-        string Declared(GraphNode n) => n.DeclaringType is null ? "strop.json" : n.DeclaringType.FullName ?? n.DeclaringType.Name;
+        string Declared(GraphNode n)
+        {
+            return n.DeclaringType is null ? "strop.json" : n.DeclaringType.FullName ?? n.DeclaringType.Name;
+        }
 
         // STROP012 duplicates
         var byName = new Dictionary<string, GraphNode>(StringComparer.OrdinalIgnoreCase);
@@ -83,25 +104,22 @@ internal static class DataGraph
             var list = group.ToList();
             byName[group.Key] = list[0];
             if (list.Count > 1)
-            {
                 errors.Add(Diag("STROP012", true,
                     $"Duplicate dataset name '{group.Key}' declared by: {string.Join(", ", list.Select(Declared))}. " +
                     "Rename one dataset (the [StropDataSource] name, or [StropDataSet(\"Name\")] on a loader).",
                     list.Select(static n => n.DeclaringType).FirstOrDefault(static t => t is not null)));
-            }
         }
 
         var known = byName.Keys.OrderBy(static k => k, StringComparer.OrdinalIgnoreCase).ToList();
 
         // STROP010 unknown dependencies, STROP013 invalid references
-        foreach (var node in nodes.Where(static n => !n.PreResolved).OrderBy(static n => n.Name, StringComparer.OrdinalIgnoreCase))
+        foreach (var node in nodes.Where(static n => !n.PreResolved)
+                     .OrderBy(static n => n.Name, StringComparer.OrdinalIgnoreCase))
         {
-            foreach (var dep in node.DependsOn.Concat(node.References.Select(static r => r.Attr.Dataset)).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var dep in node.DependsOn.Concat(node.References.Select(static r => r.Attr.Dataset))
+                         .Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                if (byName.ContainsKey(dep))
-                {
-                    continue;
-                }
+                if (byName.ContainsKey(dep)) continue;
                 var suggestion = Suggest(dep, known);
                 errors.Add(Diag("STROP010", true,
                     $"Dataset '{node.Name}' (declared by {Declared(node)}) depends on unknown dataset '{dep}'." +
@@ -112,24 +130,17 @@ internal static class DataGraph
 
             foreach (var r in node.References)
             {
-                if (!byName.TryGetValue(r.Attr.Dataset, out var target) || target.PreResolved)
-                {
-                    continue;
-                }
+                if (!byName.TryGetValue(r.Attr.Dataset, out var target) || target.PreResolved) continue;
                 if (target.IsCollection == false)
-                {
                     errors.Add(Diag("STROP013", true,
                         $"Dataset '{node.Name}' (declared by {Declared(node)}): [StropReference] on '{r.Member}' targets dataset '{r.Attr.Dataset}', which is not a collection. " +
                         "References resolve items by key, so the referenced loader must produce a list.",
                         node.DeclaringType));
-                }
                 else if (target.ItemType is { } item && !HasMember(item, r.Attr.Key))
-                {
                     errors.Add(Diag("STROP013", true,
                         $"Dataset '{node.Name}' (declared by {Declared(node)}): [StropReference] on '{r.Member}' uses Key '{r.Attr.Key}', which does not exist on '{item.Name}' (items of dataset '{r.Attr.Dataset}'). " +
                         "Fix the Key, or add that member to the referenced type.",
                         node.DeclaringType));
-                }
             }
         }
 
@@ -145,14 +156,12 @@ internal static class DataGraph
 
         foreach (var scc in StronglyConnected(real.Select(static n => n.Name).ToList(), adj))
         {
-            if (scc.Count == 1 && !adj[scc[0]].Contains(scc[0], StringComparer.OrdinalIgnoreCase))
-            {
-                continue;
-            }
+            if (scc.Count == 1 && !adj[scc[0]].Contains(scc[0], StringComparer.OrdinalIgnoreCase)) continue;
             var cycles = Cycles(scc, adj, out var total);
             var shown = cycles.Take(10).Select(static c => string.Join(" -> ", c.Append(c[0]))).ToList();
             var more = total - shown.Count;
-            var cycleText = string.Join("; ", shown) + (more > 0 ? $"; ...and {more}{(total >= MaxCycles ? "+" : "")} more" : "");
+            var cycleText = string.Join("; ", shown) +
+                            (more > 0 ? $"; ...and {more}{(total >= MaxCycles ? "+" : "")} more" : "");
             errors.Add(Diag("STROP011", true,
                 $"Circular dataset dependency among: {string.Join(", ", scc)}. Cycles: {cycleText}. " +
                 "Break the cycle by: extracting the shared data into a new dataset both can depend on; inverting the dependency so only one side reads the other; " +
@@ -160,14 +169,12 @@ internal static class DataGraph
                 byName[scc[0]].DeclaringType));
         }
 
-        if (errors.Count > 0)
-        {
-            throw new StropDataGraphException(errors);
-        }
+        if (errors.Count > 0) throw new StropDataGraphException(errors);
 
         // Layered Kahn: Order is only a tie-breaker inside a layer, then name.
         var pending = byName.Values.Where(static n => !n.PreResolved).ToList();
-        var done = new HashSet<string>(byName.Values.Where(static n => n.PreResolved).Select(static n => n.Name), StringComparer.OrdinalIgnoreCase);
+        var done = new HashSet<string>(byName.Values.Where(static n => n.PreResolved).Select(static n => n.Name),
+            StringComparer.OrdinalIgnoreCase);
         var layers = new List<IReadOnlyList<GraphNode>>();
         while (pending.Count > 0)
         {
@@ -186,22 +193,14 @@ internal static class DataGraph
 
         var warnings = new List<StropDiagnostic>();
         foreach (var n in layers.SelectMany(static l => l))
-        {
-            foreach (var dep in n.AllDependencies.OrderBy(static d => d, StringComparer.OrdinalIgnoreCase))
-            {
-                if (byName.TryGetValue(dep, out var d) && !d.PreResolved && n.HasOrder && d.HasOrder && n.Order < d.Order)
-                {
-                    warnings.Add(Diag("STROP020", false,
-                        $"Dataset '{n.Name}' (Order {n.Order}) depends on '{d.Name}' (Order {d.Order}); the Order hint was overridden by the dependency graph, so '{d.Name}' runs first.",
-                        n.DeclaringType));
-                }
-            }
-        }
+        foreach (var dep in n.AllDependencies.OrderBy(static d => d, StringComparer.OrdinalIgnoreCase))
+            if (byName.TryGetValue(dep, out var d) && !d.PreResolved && n.HasOrder && d.HasOrder && n.Order < d.Order)
+                warnings.Add(Diag("STROP020", false,
+                    $"Dataset '{n.Name}' (Order {n.Order}) depends on '{d.Name}' (Order {d.Order}); the Order hint was overridden by the dependency graph, so '{d.Name}' runs first.",
+                    n.DeclaringType));
 
         return new GraphPlan(layers, warnings);
     }
-
-    private const int MaxCycles = 1000;
 
     /// <summary>Tarjan SCC. Components are returned sorted by first member; members sorted.</summary>
     private static List<List<string>> StronglyConnected(List<string> nodes, Dictionary<string, List<string>> adj)
@@ -220,7 +219,6 @@ internal static class DataGraph
             stack.Push(v);
             onStack.Add(v);
             foreach (var w in adj[v])
-            {
                 if (!index.TryGetValue(w, out var value))
                 {
                     Visit(w);
@@ -230,7 +228,7 @@ internal static class DataGraph
                 {
                     low[v] = Math.Min(low[v], value);
                 }
-            }
+
             if (low[v] == index[v])
             {
                 var comp = new List<string>();
@@ -241,15 +239,15 @@ internal static class DataGraph
                     onStack.Remove(w);
                     comp.Add(w);
                 } while (!cmp.Equals(w, v));
+
                 comp.Sort(cmp);
                 result.Add(comp);
             }
         }
 
         foreach (var n in nodes.OrderBy(static n => n, cmp))
-        {
-            if (!index.ContainsKey(n)) Visit(n);
-        }
+            if (!index.ContainsKey(n))
+                Visit(n);
         return result.OrderBy(static c => c[0], cmp).ToList();
     }
 
@@ -291,6 +289,7 @@ internal static class DataGraph
             visited.Add(s);
             Walk(s, s);
         }
+
         total = count;
         return found;
     }
@@ -299,10 +298,7 @@ internal static class DataGraph
     {
         var parts = new List<string>();
         var pre = preResolved.OrderBy(static n => n, StringComparer.OrdinalIgnoreCase).ToList();
-        if (pre.Count > 0)
-        {
-            parts.Add($"[{string.Join(", ", pre)}]");
-        }
+        if (pre.Count > 0) parts.Add($"[{string.Join(", ", pre)}]");
         parts.AddRange(plan.Layers.Select(static l => $"[{string.Join(", ", l.Select(static n => n.Name))}]"));
         return "data graph: " + string.Join(" -> ", parts);
     }
@@ -311,34 +307,33 @@ internal static class DataGraph
     {
         var iface = loader.GetInterfaces()
             .FirstOrDefault(static i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IStropDataLoader<>));
-        if (iface is null)
-        {
-            return (null, null);
-        }
+        if (iface is null) return (null, null);
         var t = iface.GetGenericArguments()[0];
         if (t != typeof(string) && typeof(IEnumerable).IsAssignableFrom(t))
         {
             var elem = t.IsArray
                 ? t.GetElementType()
                 : t.GetInterfaces().Append(t)
-                    .FirstOrDefault(static i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>))?.GetGenericArguments()[0];
+                    .FirstOrDefault(static i =>
+                        i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>))
+                    ?.GetGenericArguments()[0];
             return (elem, true);
         }
+
         return (t, false);
     }
 
     private static bool HasMember(Type t, string key)
-        => t.GetProperty(key, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase) is not null
-        || t.GetField(key, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase) is not null;
+    {
+        return t.GetProperty(key, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase) is not null
+               || t.GetField(key, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase) is not null;
+    }
 
     private static string? Suggest(string name, IReadOnlyList<string> known)
     {
         // "Tags" -> "Posts.Tags": a group dataset is named after its parent.
         var qualified = known.FirstOrDefault(k => k.EndsWith("." + name, StringComparison.OrdinalIgnoreCase));
-        if (qualified is not null)
-        {
-            return qualified;
-        }
+        if (qualified is not null) return qualified;
         string? best = null;
         var bestDist = int.MaxValue;
         foreach (var k in known)
@@ -350,6 +345,7 @@ internal static class DataGraph
                 bestDist = d;
             }
         }
+
         return best is not null && bestDist <= Math.Max(2, name.Length / 3) ? best : null;
     }
 
@@ -361,11 +357,10 @@ internal static class DataGraph
             var cur = new int[b.Length + 1];
             cur[0] = i;
             for (var j = 1; j <= b.Length; j++)
-            {
                 cur[j] = Math.Min(Math.Min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
-            }
             prev = cur;
         }
+
         return prev[b.Length];
     }
 }

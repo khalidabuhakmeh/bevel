@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +10,7 @@ using Microsoft.Extensions.Options;
 namespace Strop;
 
 /// <summary>
-/// Summary of a static site export run.
+///     Summary of a static site export run.
 /// </summary>
 public sealed record StropExportResult(
     string OutputDirectory,
@@ -29,16 +30,16 @@ public sealed record StropExportedFile(
     long ByteCount);
 
 /// <summary>
-/// Materializes all registered Strop static endpoints into HTML/XML/JSON files on disk
-/// and copies static assets (such as CSS, JS, and images from <c>wwwroot</c>).
+///     Materializes all registered Strop static endpoints into HTML/XML/JSON files on disk
+///     and copies static assets (such as CSS, JS, and images from <c>wwwroot</c>).
 /// </summary>
 internal sealed class StropStaticExporter
 {
-    private readonly IServiceProvider _services;
-    private readonly StropEndpointRegistry _registry;
     private readonly IHostEnvironment _environment;
-    private readonly StropOptions _options;
     private readonly ILogger<StropStaticExporter> _logger;
+    private readonly StropOptions _options;
+    private readonly StropEndpointRegistry _registry;
+    private readonly IServiceProvider _services;
 
     public StropStaticExporter(
         IServiceProvider services,
@@ -82,12 +83,11 @@ internal sealed class StropStaticExporter
         foreach (var registration in _registry.Registrations)
         {
             var expanded = await registration.ExpandAsync(expansionScope.ServiceProvider, cancellationToken);
-            known[registration] = new HashSet<string>(expanded.Select(static e => e.Route), StringComparer.OrdinalIgnoreCase);
-            if (exportable.Contains(registration))
-            {
-                entries.AddRange(expanded);
-            }
+            known[registration] =
+                new HashSet<string>(expanded.Select(static e => e.Route), StringComparer.OrdinalIgnoreCase);
+            if (exportable.Contains(registration)) entries.AddRange(expanded);
         }
+
         expansionScope.ServiceProvider.GetRequiredService<StropExportState>().Activate(known);
 
         var writtenRelativePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -99,12 +99,11 @@ internal sealed class StropStaticExporter
 
             var relativePath = StropOutputPathResolver.ResolveRelativeFilePath(entry.Route, _options.OutputStyle);
             if (!writtenRelativePaths.Add(relativePath))
-            {
                 throw new InvalidOperationException(
                     $"Duplicate static output path '{relativePath}' produced for route '{entry.Route}'.");
-            }
 
-            var fullPath = Path.GetFullPath(Path.Combine(targetRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+            var fullPath =
+                Path.GetFullPath(Path.Combine(targetRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));
             StropOutputSafety.EnsureContained(targetRoot, fullPath, entry.Route);
 
             await using var scope = _services.CreateAsyncScope();
@@ -131,19 +130,14 @@ internal sealed class StropStaticExporter
         // Assets are copied only when exporting somewhere other than the web root (where they already live).
         if (_options.CopyStaticAssets && !isWebRoot && assetsSource is not null && Directory.Exists(assetsSource)
             && !StropOutputSafety.IsSameOrUnder(assetsSource, targetRoot))
-        {
             foreach (var file in Directory.GetFiles(assetsSource, "*", SearchOption.AllDirectories))
             {
                 var rel = Path.GetRelativePath(assetsSource, file).Replace('\\', '/');
-                if (writtenRelativePaths.Contains(rel) || rel == StropOutputManifest.FileName)
-                {
-                    continue;
-                }
+                if (writtenRelativePaths.Contains(rel) || rel == StropOutputManifest.FileName) continue;
                 var dest = Path.GetFullPath(Path.Combine(targetRoot, rel.Replace('/', Path.DirectorySeparatorChar)));
                 StropOutputSafety.EnsureContained(targetRoot, dest, rel);
                 planned.Add(new PlannedFile(rel, rel, dest, null, file, null));
             }
-        }
 
         // 3. Take the directory lock, then compare with the previous manifest: Strop only replaces or deletes files it wrote
         //    and that are still unmodified. Anything else fails the export before a single byte is written.
@@ -167,61 +161,57 @@ internal sealed class StropStaticExporter
                 conflicts.Add($"{file.Relative} (is a directory)");
                 continue;
             }
-            if (!File.Exists(file.FullPath))
-            {
-                continue;
-            }
+
+            if (!File.Exists(file.FullPath)) continue;
 
             var currentHash = StropOutputManifest.HashFile(file.FullPath);
-            if (currentHash == desiredHashes[file.Relative])
-            {
-                continue; // already exactly what we would write (adopted if it was not ours)
-            }
+            if (currentHash ==
+                desiredHashes
+                    [file.Relative]) continue; // already exactly what we would write (adopted if it was not ours)
 
             if (previous.TryGetValue(file.Relative, out var recorded))
             {
-                if (currentHash != recorded)
-                {
-                    modified.Add(file.Relative);
-                }
+                if (currentHash != recorded) modified.Add(file.Relative);
             }
             else
             {
-                conflicts.Add(file.AssetSource is not null ? $"{file.Relative} (asset copied from the static assets directory)" : $"{file.Relative} (route {file.Route})");
+                conflicts.Add(file.AssetSource is not null
+                    ? $"{file.Relative} (asset copied from the static assets directory)"
+                    : $"{file.Relative} (route {file.Route})");
             }
         }
 
         if (_options.CleanOutputDirectory)
-        {
             foreach (var (rel, recorded) in previous)
             {
                 var full = Path.GetFullPath(Path.Combine(targetRoot, rel.Replace('/', Path.DirectorySeparatorChar)));
-                if (StropOutputSafety.PassesThroughLink(targetRoot, full))
-                {
-                    continue; // never followed (and never deleted) by cleanup
-                }
+                if (StropOutputSafety.PassesThroughLink(targetRoot,
+                        full)) continue; // never followed (and never deleted) by cleanup
                 if (!plannedPaths.Contains(rel) && File.Exists(full) && StropOutputManifest.HashFile(full) != recorded)
-                {
                     modified.Add(rel + " (no longer produced; would be deleted)");
-                }
             }
-        }
 
         if (conflicts.Count > 0 || modified.Count > 0)
         {
-            var message = new System.Text.StringBuilder("Static export refused. Nothing was written.\n");
+            var message = new StringBuilder("Static export refused. Nothing was written.\n");
             if (conflicts.Count > 0)
             {
-                message.Append($"{conflicts.Count} file(s) in '{targetRoot}' already exist and were not written by Strop, so they would be overwritten:\n");
+                message.Append(
+                    $"{conflicts.Count} file(s) in '{targetRoot}' already exist and were not written by Strop, so they would be overwritten:\n");
                 conflicts.ForEach(c => message.Append($"  - {c}\n"));
-                message.Append("Rename the route or the file, delete the file, or add .ExcludeFromStaticExport() to the route.\n");
+                message.Append(
+                    "Rename the route or the file, delete the file, or add .ExcludeFromStaticExport() to the route.\n");
             }
+
             if (modified.Count > 0)
             {
-                message.Append($"{modified.Count} file(s) Strop wrote earlier were modified since, so replacing or deleting them would lose those changes:\n");
+                message.Append(
+                    $"{modified.Count} file(s) Strop wrote earlier were modified since, so replacing or deleting them would lose those changes:\n");
                 modified.ForEach(m => message.Append($"  - {m}\n"));
-                message.Append("Restore them to what Strop wrote, delete them, or move your edits elsewhere (exported files are regenerated on every export).\n");
+                message.Append(
+                    "Restore them to what Strop wrote, delete them, or move your edits elsewhere (exported files are regenerated on every export).\n");
             }
+
             throw new InvalidOperationException(message.ToString().TrimEnd());
         }
 
@@ -236,23 +226,18 @@ internal sealed class StropStaticExporter
             Directory.CreateDirectory(Path.GetDirectoryName(file.FullPath)!);
             StropOutputSafety.EnsureNoLinks(targetRoot, file.FullPath, file.Route);
 
-            var unchanged = File.Exists(file.FullPath) && StropOutputManifest.HashFile(file.FullPath) == desiredHashes[file.Relative];
+            var unchanged = File.Exists(file.FullPath) &&
+                            StropOutputManifest.HashFile(file.FullPath) == desiredHashes[file.Relative];
             if (file.AssetSource is not null)
             {
-                if (!unchanged)
-                {
-                    StropOutputManifest.CopyAtomic(file.AssetSource, file.FullPath);
-                }
+                if (!unchanged) StropOutputManifest.CopyAtomic(file.AssetSource, file.FullPath);
                 assetsCopied++;
                 manifest[file.Relative] = desiredHashes[file.Relative];
                 continue;
             }
 
             var bytes = file.Bytes!;
-            if (!unchanged)
-            {
-                StropOutputManifest.WriteAtomic(file.FullPath, bytes);
-            }
+            if (!unchanged) StropOutputManifest.WriteAtomic(file.FullPath, bytes);
             manifest[file.Relative] = desiredHashes[file.Relative];
             if (file.Meta is not null) manifestMeta[file.Relative] = file.Meta;
             exportedFiles.Add(new StropExportedFile(file.Route, file.Relative, file.FullPath, bytes.LongLength));
@@ -261,15 +246,13 @@ internal sealed class StropStaticExporter
         // 5. Remove files Strop wrote last time but did not produce now (only those, verified unmodified), then empty directories.
         foreach (var (rel, hash) in previous)
         {
-            if (manifest.ContainsKey(rel))
-            {
-                continue;
-            }
+            if (manifest.ContainsKey(rel)) continue;
             if (!_options.CleanOutputDirectory)
             {
                 manifest[rel] = hash; // keep owning it without deleting
                 continue;
             }
+
             StropOutputManifest.DeleteStale(targetRoot, rel);
         }
 
@@ -286,11 +269,11 @@ internal sealed class StropStaticExporter
         return new StropExportResult(targetRoot, exportedFiles, assetsCopied, sw.Elapsed);
     }
 
-    private sealed record PlannedFile(string Route, string Relative, string FullPath, byte[]? Bytes, string? AssetSource, StropOutputManifest.FileMeta? Meta);
-
     /// <summary>
-    /// Fail-closed authorization check. Returns the registrations to export; throws one error listing every protected route unless
-    /// it is excluded (<c>ExcludeFromStaticExport()</c>) or explicitly allowed (<c>AllowStaticExport()</c>, which logs a warning).
+    ///     Fail-closed authorization check. Returns the registrations to export; throws one error listing every protected
+    ///     route unless
+    ///     it is excluded (<c>ExcludeFromStaticExport()</c>) or explicitly allowed (<c>AllowStaticExport()</c>, which logs a
+    ///     warning).
     /// </summary>
     private async Task<HashSet<StropEndpointRegistration>> CheckAuthorizationAsync()
     {
@@ -306,11 +289,9 @@ internal sealed class StropStaticExporter
                 continue;
             }
 
-            var behaviors = endpoints.SelectMany(static e => e.Metadata.GetOrderedMetadata<StropExportMetadata>()).Select(static m => m.Behavior).ToList();
-            if (behaviors.Contains(StropExportBehavior.Exclude))
-            {
-                continue;
-            }
+            var behaviors = endpoints.SelectMany(static e => e.Metadata.GetOrderedMetadata<StropExportMetadata>())
+                .Select(static m => m.Behavior).ToList();
+            if (behaviors.Contains(StropExportBehavior.Exclude)) continue;
 
             var protectedOnLiveApp = endpoints.Any(e => StropAuthorization.RequiresAuthorization(e, hasFallback));
             if (!protectedOnLiveApp)
@@ -331,13 +312,11 @@ internal sealed class StropStaticExporter
         }
 
         if (blocked.Count > 0)
-        {
             throw new InvalidOperationException(
                 $"Static export refused: {blocked.Count} route(s) require authorization on the live app (RequireAuthorization()/[Authorize] metadata or an AuthorizationOptions.FallbackPolicy), and static files cannot enforce it:\n" +
                 string.Concat(blocked.Select(r => $"  - {r}\n")) +
                 "Nothing was written. Fix each route: .ExcludeFromStaticExport() to skip it in the export (it is still served live), " +
                 ".AllowStaticExport() to publish it anyway (the exported file is public), or .AllowAnonymous() if it is public.");
-        }
 
         return exportable;
     }
@@ -351,10 +330,7 @@ internal sealed class StropStaticExporter
     /// <summary>The configured/explicit output directory, or the web root when none is configured.</summary>
     private static string ResolveOutputDirectory(string? configuredPath, string contentRoot, string webRoot)
     {
-        if (string.IsNullOrWhiteSpace(configuredPath))
-        {
-            return webRoot;
-        }
+        if (string.IsNullOrWhiteSpace(configuredPath)) return webRoot;
 
         var path = Path.IsPathRooted(configuredPath) ? configuredPath : Path.Combine(contentRoot, configuredPath);
         return Path.GetFullPath(path);
@@ -363,12 +339,18 @@ internal sealed class StropStaticExporter
     private string? ResolveStaticAssetsDirectory(string contentRoot, string webRoot)
     {
         if (!string.IsNullOrWhiteSpace(_options.StaticAssetsPath))
-        {
             return Path.IsPathRooted(_options.StaticAssetsPath)
                 ? Path.GetFullPath(_options.StaticAssetsPath)
                 : Path.GetFullPath(Path.Combine(contentRoot, _options.StaticAssetsPath));
-        }
 
         return Directory.Exists(webRoot) ? webRoot : null;
     }
+
+    private sealed record PlannedFile(
+        string Route,
+        string Relative,
+        string FullPath,
+        byte[]? Bytes,
+        string? AssetSource,
+        StropOutputManifest.FileMeta? Meta);
 }

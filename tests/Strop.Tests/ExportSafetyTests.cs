@@ -1,5 +1,8 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Strop.Tests.Components;
 using Xunit;
 
 namespace Strop.Tests;
@@ -7,7 +10,6 @@ namespace Strop.Tests;
 public sealed class ExportSafetyTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"strop-safe-{Guid.NewGuid():N}");
-    private string Sentinel => Path.Combine(_root, "sentinel.txt");
 
     public ExportSafetyTests()
     {
@@ -15,7 +17,14 @@ public sealed class ExportSafetyTests : IDisposable
         File.WriteAllText(Sentinel, "keep");
     }
 
-    public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
+    private string Sentinel => Path.Combine(_root, "sentinel.txt");
+
+    private string Www => Path.Combine(_root, "wwwroot");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root)) Directory.Delete(_root, true);
+    }
 
     private WebApplication Build(string? outputPath, bool clean = true, Action<WebApplication>? map = null)
     {
@@ -25,16 +34,21 @@ public sealed class ExportSafetyTests : IDisposable
             WebRootPath = Path.Combine(_root, "wwwroot")
         });
         builder.Services.AddSingleton<TestArticleStore>();
-        builder.Services.AddStrop(o => { o.ExportOnStart = false; o.OutputPath = outputPath; o.CleanOutputDirectory = clean; });
+        builder.Services.AddStrop(o =>
+        {
+            o.ExportOnStart = false;
+            o.OutputPath = outputPath;
+            o.CleanOutputDirectory = clean;
+        });
         var app = builder.Build();
-        (map ?? (a => a.MapStatic<Components.TestHomePage>("/")))(app);
+        (map ?? (a => a.MapStatic<TestHomePage>("/")))(app);
         return app;
     }
 
     private static Task<StropExportResult> Export(WebApplication app)
-        => app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
-
-    private string Www => Path.Combine(_root, "wwwroot");
+    {
+        return app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
+    }
 
     // ---- custom output directories: refusals ------------------------------------------------
 
@@ -93,8 +107,8 @@ public sealed class ExportSafetyTests : IDisposable
         File.WriteAllText(Path.Combine(Www, "css", "site.css"), "user css");
         await using var app = Build(null, map: a =>
         {
-            a.MapStatic<Components.TestHomePage>("/");
-            a.MapStatic<Components.TestPostPage>("/posts/{Slug}", (TestArticleStore s) => s.Articles);
+            a.MapStatic<TestHomePage>("/");
+            a.MapStatic<TestPostPage>("/posts/{Slug}", (TestArticleStore s) => s.Articles);
         });
         var result = await Export(app);
 
@@ -127,7 +141,8 @@ public sealed class ExportSafetyTests : IDisposable
         await Task.Delay(30, TestContext.Current.CancellationToken);
         await Export(app);
         Assert.Equal(manifest1, File.ReadAllText(Path.Combine(Www, StropOutputManifest.FileName)));
-        Assert.Equal(written1, File.GetLastWriteTimeUtc(Path.Combine(Www, "index.html"))); // unchanged files are not rewritten
+        Assert.Equal(written1,
+            File.GetLastWriteTimeUtc(Path.Combine(Www, "index.html"))); // unchanged files are not rewritten
     }
 
     [Fact]
@@ -138,8 +153,9 @@ public sealed class ExportSafetyTests : IDisposable
         var withPosts = true;
         await using var app = Build(null, map: a =>
         {
-            a.MapStatic<Components.TestHomePage>("/");
-            a.MapStatic<Components.TestPostPage>("/posts/{Slug}", () => withPosts ? new TestArticleStore().Articles : new TestArticleStore().Articles.Take(1).ToList());
+            a.MapStatic<TestHomePage>("/");
+            a.MapStatic<TestPostPage>("/posts/{Slug}",
+                () => withPosts ? new TestArticleStore().Articles : new TestArticleStore().Articles.Take(1).ToList());
         });
         await Export(app);
         Assert.True(File.Exists(Path.Combine(Www, "posts", "third", "index.html")));
@@ -156,8 +172,9 @@ public sealed class ExportSafetyTests : IDisposable
     public async Task CleanFalse_KeepsStaleFiles()
     {
         var all = true;
-        await using var app = Build(null, clean: false, map: a =>
-            a.MapStatic<Components.TestPostPage>("/posts/{Slug}", () => all ? new TestArticleStore().Articles : new TestArticleStore().Articles.Take(1).ToList()));
+        await using var app = Build(null, false, a =>
+            a.MapStatic<TestPostPage>("/posts/{Slug}",
+                () => all ? new TestArticleStore().Articles : new TestArticleStore().Articles.Take(1).ToList()));
         await Export(app);
         all = false;
         await Export(app);
@@ -170,8 +187,8 @@ public sealed class ExportSafetyTests : IDisposable
         File.WriteAllText(Path.Combine(Www, "index.html"), "my hand-written home");
         await using var app = Build(null, map: a =>
         {
-            a.MapStatic<Components.TestHomePage>("/");
-            a.MapStatic<Components.TestHomePage>("/about");
+            a.MapStatic<TestHomePage>("/");
+            a.MapStatic<TestHomePage>("/about");
         });
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Export(app));
         Assert.Contains("index.html", ex.Message);
@@ -197,8 +214,8 @@ public sealed class ExportSafetyTests : IDisposable
         File.WriteAllText(Path.Combine(Www, "index.html"), "mine");
         await using var app = Build(null, map: a =>
         {
-            a.MapStatic<Components.TestHomePage>("/").ExcludeFromStaticExport();
-            a.MapStatic<Components.TestHomePage>("/about");
+            a.MapStatic<TestHomePage>("/").ExcludeFromStaticExport();
+            a.MapStatic<TestHomePage>("/about");
         });
         await Export(app);
         Assert.Equal("mine", File.ReadAllText(Path.Combine(Www, "index.html")));
@@ -243,8 +260,8 @@ public sealed class ExportSafetyTests : IDisposable
         var before = File.ReadAllText(Path.Combine(Www, "index.html"));
         await using var app = Build(null, map: a =>
         {
-            a.MapStatic<Components.TestHomePage>("/");
-            a.MapStatic("/boom", Microsoft.AspNetCore.Http.IResult () => throw new InvalidOperationException("render failed"));
+            a.MapStatic<TestHomePage>("/");
+            a.MapStatic("/boom", IResult () => throw new InvalidOperationException("render failed"));
         });
         await Assert.ThrowsAsync<InvalidOperationException>(() => Export(app));
         Assert.Equal(before, File.ReadAllText(Path.Combine(Www, "index.html")));
@@ -271,7 +288,8 @@ public sealed class ExportSafetyTests : IDisposable
     {
         foreach (var style in new[] { StropOutputStyle.DirectoryIndex, StropOutputStyle.FlatHtml })
         {
-            var ex = Assert.Throws<InvalidOperationException>(() => StropOutputPathResolver.ResolveRelativeFilePath(route, style));
+            var ex = Assert.Throws<InvalidOperationException>(() =>
+                StropOutputPathResolver.ResolveRelativeFilePath(route, style));
             Assert.Contains("cannot be exported", ex.Message);
         }
     }
@@ -282,7 +300,9 @@ public sealed class ExportSafetyTests : IDisposable
     [InlineData("/rss.xml", "rss.xml")]
     [InlineData("/a b/c", "a b/c/index.html")]
     public void NormalRoutes_StillResolve(string route, string expected)
-        => Assert.Equal(expected, StropOutputPathResolver.ResolveRelativeFilePath(route, StropOutputStyle.DirectoryIndex));
+    {
+        Assert.Equal(expected, StropOutputPathResolver.ResolveRelativeFilePath(route, StropOutputStyle.DirectoryIndex));
+    }
 
     [Fact]
     public async Task HostileHandlerRoute_FailsExport_AndWritesNothingOutside()
@@ -295,7 +315,10 @@ public sealed class ExportSafetyTests : IDisposable
         Assert.False(File.Exists(Path.Combine(Www, StropOutputManifest.FileName)));
     }
 
-    private static Microsoft.AspNetCore.Http.IResult StropResults_Text() => Strop.StropResults.Html("x");
+    private static IResult StropResults_Text()
+    {
+        return StropResults.Html("x");
+    }
 
     [Fact]
     public void SiblingPrefixDirectory_IsNotInside()
@@ -319,7 +342,7 @@ public sealed class ExportSafetyTests : IDisposable
         Directory.CreateSymbolicLink(Path.Combine(Www, "posts"), outside);
 
         await using var app = Build(null, map: a =>
-            a.MapStatic<Components.TestPostPage>("/posts/{Slug}", (TestArticleStore s) => s.Articles));
+            a.MapStatic<TestPostPage>("/posts/{Slug}", (TestArticleStore s) => s.Articles));
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Export(app));
         Assert.Contains("symbolic link", ex.Message);
         Assert.Empty(Directory.GetFileSystemEntries(outside));
@@ -409,7 +432,8 @@ public sealed class ExportSafetyTests : IDisposable
     {
         var all = true;
         await using var app = Build(null, map: a =>
-            a.MapStatic<Components.TestPostPage>("/posts/{Slug}", () => all ? new TestArticleStore().Articles : new TestArticleStore().Articles.Take(1).ToList()));
+            a.MapStatic<TestPostPage>("/posts/{Slug}",
+                () => all ? new TestArticleStore().Articles : new TestArticleStore().Articles.Take(1).ToList()));
         await Export(app);
         var third = Path.Combine(Www, "posts", "third", "index.html");
         File.AppendAllText(third, "edit");
@@ -440,7 +464,7 @@ public sealed class ExportSafetyTests : IDisposable
         await Export(app);
         Assert.Empty(Directory.GetFiles(Www, "*.strop-tmp", SearchOption.AllDirectories));
         Assert.False(File.Exists(Path.Combine(Www, StropOutputManifest.LockFileName)));
-        var manifest = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Www, StropOutputManifest.FileName)));
+        var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(Www, StropOutputManifest.FileName)));
         Assert.Equal(1, manifest.RootElement.GetProperty("version").GetInt32());
     }
 
@@ -454,6 +478,7 @@ public sealed class ExportSafetyTests : IDisposable
             Assert.Contains("Another Strop export", ex.Message);
             Assert.False(File.Exists(Path.Combine(Www, "index.html")));
         }
+
         await Export(app); // released: works
     }
 

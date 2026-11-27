@@ -15,22 +15,19 @@ internal sealed class StropRouteTableLogger(
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (export.Request.Enabled)
-        {
-            return;
-        }
+        if (export.Request.Enabled) return;
 
         logger.LogInformation("{ServeMode}", fileServer.Describe());
-        if (!environment.IsDevelopment())
-        {
-            return;
-        }
+        if (!environment.IsDevelopment()) return;
 
         await using var scope = services.CreateAsyncScope();
         foreach (var line in await FormatAsync(registry, scope.ServiceProvider, cancellationToken))
-        {
             logger.LogInformation("{RouteTableLine}", line);
-        }
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
     }
 
     /// <summary>One line per mapping: <c>/posts/{Slug} → PostPage · 4 pages · items: BlogPost</c>.</summary>
@@ -52,17 +49,14 @@ internal sealed class StropRouteTableLogger(
                 lines.Add($"{reg.Pattern} → {target} · pages unavailable ({ex.Message}) · {Source(reg)}");
             }
         }
+
         return lines;
     }
 
     private static string Source(StropEndpointRegistration reg)
     {
-        if (reg.Source is not null)
-        {
-            return reg.Source;
-        }
-        return reg.ComponentType is null ? "handler" : reg.ItemType is null ? "single page" : $"items: {StropModelMapping.Name(reg.ItemType)}";
+        if (reg.Source is not null) return reg.Source;
+        return reg.ComponentType is null ? "handler" :
+            reg.ItemType is null ? "single page" : $"items: {StropModelMapping.Name(reg.ItemType)}";
     }
-
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

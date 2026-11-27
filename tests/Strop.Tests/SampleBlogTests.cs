@@ -2,15 +2,16 @@ using System.Net;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Strop.SampleBlog;
 using Xunit;
 
 namespace Strop.Tests;
 
-public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Strop.SampleBlog.SampleBlogApp>>
+public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<SampleBlogApp>>
 {
-    private readonly WebApplicationFactory<Strop.SampleBlog.SampleBlogApp> _factory;
+    private readonly WebApplicationFactory<SampleBlogApp> _factory;
 
-    public SampleBlogTests(WebApplicationFactory<Strop.SampleBlog.SampleBlogApp> factory)
+    public SampleBlogTests(WebApplicationFactory<SampleBlogApp> factory)
     {
         _factory = factory;
     }
@@ -85,7 +86,8 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Strop.
 
         var missing = await client.GetAsync("/posts/nonexistent", ct);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-        Assert.Contains("Oops, nothing here.", await missing.Content.ReadAsStringAsync(ct)); // styled 404 page, live-rendered, status preserved
+        Assert.Contains("Oops, nothing here.",
+            await missing.Content.ReadAsStringAsync(ct)); // styled 404 page, live-rendered, status preserved
     }
 
     [Fact]
@@ -96,8 +98,8 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Strop.
         using var client = factory.CreateClient();
 
         // The sample exports into its wwwroot (git-ignored output); make sure an export exists, then request a page.
-        await factory.Services.GetRequiredService<Strop.StropStaticExporter>().ExportAsync(cancellationToken: ct);
-        var webRoot = factory.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>().WebRootPath;
+        await factory.Services.GetRequiredService<StropStaticExporter>().ExportAsync(cancellationToken: ct);
+        var webRoot = factory.Services.GetRequiredService<IWebHostEnvironment>().WebRootPath;
         var file = Path.Combine(webRoot, "posts", "why-razor-components-shine", "index.html");
 
         var response = await client.GetAsync("/posts/why-razor-components-shine", ct);

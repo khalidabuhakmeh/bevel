@@ -9,8 +9,8 @@ using Microsoft.Extensions.Logging;
 namespace Strop.Prebuild;
 
 /// <summary>
-/// Build-time equivalent of the app's host: configuration (mirroring WebApplication.CreateBuilder),
-/// environment name, and a DI container composed from the project's <see cref="IStropDataStartup"/>.
+///     Build-time equivalent of the app's host: configuration (mirroring WebApplication.CreateBuilder),
+///     environment name, and a DI container composed from the project's <see cref="IStropDataStartup" />.
 /// </summary>
 internal sealed class StropBuildHost : IAsyncDisposable
 {
@@ -27,14 +27,24 @@ internal sealed class StropBuildHost : IAsyncDisposable
     public string EnvironmentName { get; }
     public IServiceProvider Services => _provider;
 
+    public ValueTask DisposeAsync()
+    {
+        return _provider.DisposeAsync();
+    }
+
     /// <summary>ASPNETCORE_ENVIRONMENT, then DOTNET_ENVIRONMENT, then the MSBuild StropEnvironment value, then Production.</summary>
     public static string ResolveEnvironmentName(string? fallback)
-        => NonEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"))
-           ?? NonEmpty(Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT"))
-           ?? NonEmpty(fallback)
-           ?? "Production";
+    {
+        return NonEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"))
+               ?? NonEmpty(Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT"))
+               ?? NonEmpty(fallback)
+               ?? "Production";
+    }
 
-    private static string? NonEmpty(string? v) => string.IsNullOrWhiteSpace(v) ? null : v;
+    private static string? NonEmpty(string? v)
+    {
+        return string.IsNullOrWhiteSpace(v) ? null : v;
+    }
 
     public static string UserSecretsPath(string userSecretsId, string? root = null)
     {
@@ -44,12 +54,13 @@ internal sealed class StropBuildHost : IAsyncDisposable
         return Path.Combine(root, userSecretsId, "secrets.json");
     }
 
-    public static IConfigurationRoot BuildConfiguration(string projectDir, string environmentName, string? userSecretsId, string? userSecretsRoot)
+    public static IConfigurationRoot BuildConfiguration(string projectDir, string environmentName,
+        string? userSecretsId, string? userSecretsRoot)
     {
         var builder = new ConfigurationBuilder();
         var files = new PhysicalFileProvider(projectDir);
-        builder.AddJsonFile(files, "appsettings.json", optional: true, reloadOnChange: false);
-        builder.AddJsonFile(files, $"appsettings.{environmentName}.json", optional: true, reloadOnChange: false);
+        builder.AddJsonFile(files, "appsettings.json", true, false);
+        builder.AddJsonFile(files, $"appsettings.{environmentName}.json", true, false);
 
         // Same rule as the default host: user secrets only apply in Development.
         if (!string.IsNullOrWhiteSpace(userSecretsId)
@@ -57,10 +68,7 @@ internal sealed class StropBuildHost : IAsyncDisposable
         {
             var secrets = UserSecretsPath(userSecretsId, userSecretsRoot);
             var dir = Path.GetDirectoryName(secrets)!;
-            if (File.Exists(secrets))
-            {
-                builder.AddJsonFile(new PhysicalFileProvider(dir), "secrets.json", optional: true, reloadOnChange: false);
-            }
+            if (File.Exists(secrets)) builder.AddJsonFile(new PhysicalFileProvider(dir), "secrets.json", true, false);
         }
 
         builder.AddEnvironmentVariables();
@@ -68,8 +76,8 @@ internal sealed class StropBuildHost : IAsyncDisposable
     }
 
     /// <summary>
-    /// Discovers the startup in <paramref name="assembly"/> (errors are added to <paramref name="errors"/>)
-    /// and builds the provider. Returns null when errors were recorded.
+    ///     Discovers the startup in <paramref name="assembly" /> (errors are added to <paramref name="errors" />)
+    ///     and builds the provider. Returns null when errors were recorded.
     /// </summary>
     public static StropBuildHost? Create(
         Assembly assembly,
@@ -131,7 +139,8 @@ internal sealed class StropBuildHost : IAsyncDisposable
             {
                 var inner = ex is TargetInvocationException { InnerException: { } i } ? i : ex;
                 errors.Add(Diag("STROP042",
-                    $"IStropDataStartup '{type.FullName}' threw {inner.GetType().Name} in ConfigureServices: {inner.Message}", type));
+                    $"IStropDataStartup '{type.FullName}' threw {inner.GetType().Name} in ConfigureServices: {inner.Message}",
+                    type));
                 return null;
             }
         }
@@ -150,8 +159,8 @@ internal sealed class StropBuildHost : IAsyncDisposable
     }
 
     /// <summary>
-    /// Creates the loader in its own scope, checking constructor dependencies first so a missing registration
-    /// yields an actionable diagnostic. Returns null (and records an error) on failure.
+    ///     Creates the loader in its own scope, checking constructor dependencies first so a missing registration
+    ///     yields an actionable diagnostic. Returns null (and records an error) on failure.
     /// </summary>
     public (object Instance, AsyncServiceScope Scope)? CreateLoader(
         Type type, CSharpCompilation compilation, List<StropDiagnostic> errors,
@@ -178,12 +187,10 @@ internal sealed class StropBuildHost : IAsyncDisposable
             {
                 var best = missing.OrderBy(static m => m.Count).First();
                 foreach (var p in best)
-                {
                     errors.Add(Diag(missingId,
                         $"{kind} '{type.FullName}' requires a service of type '{p.ParameterType.FullName}' (constructor parameter '{p.Name}') " +
                         "that is not registered at build time. Register it in your IStropDataStartup.ConfigureServices " +
                         "(e.g. from the shared AddXxx method your Program.cs also calls); services configured only in Program.cs are not available at build time."));
-                }
                 return null;
             }
         }
@@ -202,8 +209,6 @@ internal sealed class StropBuildHost : IAsyncDisposable
             return null;
         }
     }
-
-    public ValueTask DisposeAsync() => _provider.DisposeAsync();
 }
 
 internal sealed class StropBuildEnvironment(string environmentName, string contentRoot) : IHostEnvironment
@@ -216,22 +221,34 @@ internal sealed class StropBuildEnvironment(string environmentName, string conte
 
 internal sealed class PrebuildLoggerProvider : ILoggerProvider
 {
-    public ILogger CreateLogger(string categoryName) => new PrebuildLogger(categoryName);
-    public void Dispose() { }
+    public ILogger CreateLogger(string categoryName)
+    {
+        return new PrebuildLogger(categoryName);
+    }
+
+    public void Dispose()
+    {
+    }
 
     private sealed class PrebuildLogger(string category) : ILogger
     {
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => logLevel is >= LogLevel.Information and not LogLevel.None;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
         {
-            if (!IsEnabled(logLevel))
-            {
-                return;
-            }
+            return null;
+        }
 
-            var message = formatter(state, exception) + (exception is null ? "" : $" ({exception.GetType().Name}: {exception.Message})");
+        public bool IsEnabled(LogLevel logLevel)
+        {
+            return logLevel is >= LogLevel.Information and not LogLevel.None;
+        }
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (!IsEnabled(logLevel)) return;
+
+            var message = formatter(state, exception) +
+                          (exception is null ? "" : $" ({exception.GetType().Name}: {exception.Message})");
             message = message.ReplaceLineEndings(" ");
             switch (logLevel)
             {

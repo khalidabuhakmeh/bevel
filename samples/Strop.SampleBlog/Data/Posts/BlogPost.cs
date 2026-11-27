@@ -4,7 +4,8 @@ namespace Strop.SampleBlog.Data;
 public sealed record BlogPost(
     string Slug,
     string Title,
-    [GroupByDate("Archive", GroupPeriod.Month)] DateOnly Date,
+    [GroupByDate("Archive", GroupPeriod.Month)]
+    DateOnly Date,
     string Summary,
     [GroupBy("Tags")] string[] Tags,
     [GroupBy("Categories")] string Category,

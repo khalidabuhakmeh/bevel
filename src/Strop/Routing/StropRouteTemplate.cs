@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Routing;
 namespace Strop;
 
 /// <summary>
-/// Parses route templates such as <c>/posts/{Slug}</c> and binds them against data items
-/// or matches live ASP.NET Core <see cref="RouteValueDictionary"/> values.
+///     Parses route templates such as <c>/posts/{Slug}</c> and binds them against data items
+///     or matches live ASP.NET Core <see cref="RouteValueDictionary" /> values.
 /// </summary>
 internal partial class StropRouteTemplate
 {
@@ -26,8 +26,8 @@ internal partial class StropRouteTemplate
     public string Pattern { get; }
 
     /// <summary>
-    /// Route pattern stripped of formatting suffixes (e.g. <c>{Date:yyyy}</c> -> <c>{Date}</c>)
-    /// suitable for ASP.NET Core <c>MapGet</c>.
+    ///     Route pattern stripped of formatting suffixes (e.g. <c>{Date:yyyy}</c> -> <c>{Date}</c>)
+    ///     suitable for ASP.NET Core <c>MapGet</c>.
     /// </summary>
     public string LiveRoutePattern { get; }
 
@@ -40,25 +40,18 @@ internal partial class StropRouteTemplate
 
     public string Bind(object? item)
     {
-        if (_tokens.Count == 0)
-        {
-            return Pattern;
-        }
+        if (_tokens.Count == 0) return Pattern;
 
         if (item is null)
-        {
             throw new InvalidOperationException($"Cannot bind route template '{Pattern}' against a null item.");
-        }
 
         var result = Pattern;
         foreach (var token in _tokens)
         {
             var rawValue = ResolveTokenValue(item, token.Path, _tokens.Count == 1);
             if (rawValue is null)
-            {
                 throw new InvalidOperationException(
                     $"Route token '{{{token.Raw}}}' in pattern '{Pattern}' evaluated to null on '{item.GetType().Name}'.");
-            }
 
             var formatted = FormatValue(rawValue, token.Format);
             var encoded = EncodeSegment(formatted);
@@ -69,7 +62,8 @@ internal partial class StropRouteTemplate
     }
 
     /// <summary>
-    /// Returns the names of route tokens that cannot be resolved from <paramref name="values"/> (an item, anonymous object or dictionary).
+    ///     Returns the names of route tokens that cannot be resolved from <paramref name="values" /> (an item, anonymous
+    ///     object or dictionary).
     /// </summary>
     public IReadOnlyList<string> GetMissingTokens(object? values)
     {
@@ -83,37 +77,23 @@ internal partial class StropRouteTemplate
 
     public bool Matches(object? item, RouteValueDictionary routeValues)
     {
-        if (_tokens.Count == 0)
-        {
-            return true;
-        }
+        if (_tokens.Count == 0) return true;
 
-        if (item is null)
-        {
-            return false;
-        }
+        if (item is null) return false;
 
         foreach (var token in _tokens)
         {
-            if (!routeValues.TryGetValue(token.ParameterName, out var actualObj) || actualObj is null)
-            {
-                return false;
-            }
+            if (!routeValues.TryGetValue(token.ParameterName, out var actualObj) || actualObj is null) return false;
 
             var expectedObj = ResolveTokenValue(item, token.Path, _tokens.Count == 1);
-            if (expectedObj is null)
-            {
-                return false;
-            }
+            if (expectedObj is null) return false;
 
             var expected = FormatValue(expectedObj, token.Format);
             var actual = actualObj.ToString() ?? string.Empty;
 
             if (!string.Equals(expected, actual, StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(EncodeSegment(expected), actual, StringComparison.OrdinalIgnoreCase))
-            {
                 return false;
-            }
         }
 
         return true;
@@ -121,21 +101,12 @@ internal partial class StropRouteTemplate
 
     public static string NormalizeRoute(string route)
     {
-        if (string.IsNullOrWhiteSpace(route))
-        {
-            return "/";
-        }
+        if (string.IsNullOrWhiteSpace(route)) return "/";
 
         var trimmed = route.Trim();
-        if (!trimmed.StartsWith('/'))
-        {
-            trimmed = "/" + trimmed;
-        }
+        if (!trimmed.StartsWith('/')) trimmed = "/" + trimmed;
 
-        while (trimmed.Length > 1 && trimmed.EndsWith('/'))
-        {
-            trimmed = trimmed[..^1];
-        }
+        while (trimmed.Length > 1 && trimmed.EndsWith('/')) trimmed = trimmed[..^1];
 
         return trimmed;
     }
@@ -143,18 +114,12 @@ internal partial class StropRouteTemplate
     private static object? ResolveTokenValue(object item, string path, bool allowPrimitiveDirect)
     {
         var type = item.GetType();
-        if (allowPrimitiveDirect && IsSimpleType(type))
-        {
-            return item;
-        }
+        if (allowPrimitiveDirect && IsSimpleType(type)) return item;
 
-        object? current = item;
+        var current = item;
         foreach (var segment in path.Split('.', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (current is null)
-            {
-                return null;
-            }
+            if (current is null) return null;
 
             if (current is IDictionary<string, object?> objDict)
             {
@@ -180,7 +145,8 @@ internal partial class StropRouteTemplate
                 continue;
             }
 
-            var field = currentType.GetField(segment, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            var field = currentType.GetField(segment,
+                BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
             if (field is not null)
             {
                 current = field.GetValue(current);
@@ -195,18 +161,11 @@ internal partial class StropRouteTemplate
 
     private static object? FindDictionaryValue<TValue>(IDictionary<string, TValue> dict, string key)
     {
-        if (dict.TryGetValue(key, out var exact))
-        {
-            return exact;
-        }
+        if (dict.TryGetValue(key, out var exact)) return exact;
 
         foreach (var (k, v) in dict)
-        {
             if (string.Equals(k, key, StringComparison.OrdinalIgnoreCase))
-            {
                 return v;
-            }
-        }
 
         return null;
     }
@@ -214,9 +173,7 @@ internal partial class StropRouteTemplate
     private static string FormatValue(object value, string? format)
     {
         if (!string.IsNullOrEmpty(format) && value is IFormattable formattable)
-        {
             return formattable.ToString(format, CultureInfo.InvariantCulture);
-        }
 
         return value switch
         {
@@ -238,14 +195,14 @@ internal partial class StropRouteTemplate
     {
         var underlying = Nullable.GetUnderlyingType(type) ?? type;
         return underlying.IsPrimitive
-            || underlying.IsEnum
-            || underlying == typeof(string)
-            || underlying == typeof(decimal)
-            || underlying == typeof(Guid)
-            || underlying == typeof(DateOnly)
-            || underlying == typeof(TimeOnly)
-            || underlying == typeof(DateTime)
-            || underlying == typeof(DateTimeOffset);
+               || underlying.IsEnum
+               || underlying == typeof(string)
+               || underlying == typeof(decimal)
+               || underlying == typeof(Guid)
+               || underlying == typeof(DateOnly)
+               || underlying == typeof(TimeOnly)
+               || underlying == typeof(DateTime)
+               || underlying == typeof(DateTimeOffset);
     }
 
     private static List<RouteToken> ParseTokens(string pattern)
@@ -260,6 +217,7 @@ internal partial class StropRouteTemplate
             var paramName = path.Replace('.', '_');
             tokens.Add(new RouteToken(raw, path, paramName, format));
         }
+
         return tokens;
     }
 
@@ -267,9 +225,7 @@ internal partial class StropRouteTemplate
     {
         var live = pattern;
         foreach (var token in tokens)
-        {
             live = live.Replace($"{{{token.Raw}}}", $"{{{token.ParameterName}}}", StringComparison.Ordinal);
-        }
         return live;
     }
 

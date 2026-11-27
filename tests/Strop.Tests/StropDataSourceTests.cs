@@ -1,3 +1,4 @@
+using System.Text;
 using System.Xml.Linq;
 using Strop.Prebuild;
 using Xunit;
@@ -6,23 +7,29 @@ namespace Strop.Tests;
 
 public sealed class StropDataSourceTests : IDisposable
 {
+    public enum Kind
+    {
+        Header,
+        Footer
+    }
+
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"strop-ds-{Guid.NewGuid():N}");
 
-    public StropDataSourceTests() => Directory.CreateDirectory(Path.Combine(_dir, "Content"));
+    public StropDataSourceTests()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "Content"));
+    }
 
     public void Dispose()
     {
         if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
     }
 
-    public enum Kind { Header, Footer }
-    public sealed record Item(string Label, int Count = 7, bool Active = false, Kind Where = Kind.Header, DateOnly? When = null, Guid? Id = null);
-    public sealed class Bag { public string Name { get; set; } = ""; public double Score { get; set; } }
-
     [Fact]
     public void Binder_MatchesAttributesThenChildren_CaseInsensitive_WithDefaults()
     {
-        var el = XElement.Parse("""<x LABEL="a" active="true"><count>42</count><where>footer</where><when>2026-01-02</when></x>""");
+        var el = XElement.Parse(
+            """<x LABEL="a" active="true"><count>42</count><where>footer</where><when>2026-01-02</when></x>""");
         var item = StropXmlBinder.Bind<Item>(el);
         Assert.Equal("a", item.Label);
         Assert.Equal(42, item.Count);
@@ -46,7 +53,10 @@ public sealed class StropDataSourceTests : IDisposable
 
     [Fact]
     public void Binder_BadValue_Throws()
-        => Assert.Throws<InvalidOperationException>(() => StropXmlBinder.Bind<Item>(XElement.Parse("""<x label="a" count="zz"/>""")));
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            StropXmlBinder.Bind<Item>(XElement.Parse("""<x label="a" count="zz"/>""")));
+    }
 
     private async Task<PrebuildResult> RunAsync(string code)
     {
@@ -66,27 +76,30 @@ public sealed class StropDataSourceTests : IDisposable
     public async Task AttributeDatasets_Json_Yaml_Xml_AndCodeLoaderDependency()
     {
         var c = Path.Combine(_dir, "Content");
-        await File.WriteAllTextAsync(Path.Combine(c, "people.json"), """[{"name":"Ann"},{"name":"Bob"}]""", TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(c, "site.yaml"), "title: Hello\n", TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(c, "nav.xml"), """<nav><link label="A" href="/a"/><link label="B"/></nav>""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(c, "people.json"), """[{"name":"Ann"},{"name":"Bob"}]""",
+            TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(c, "site.yaml"), "title: Hello\n",
+            TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(c, "nav.xml"),
+            """<nav><link label="A" href="/a"/><link label="B"/></nav>""", TestContext.Current.CancellationToken);
 
         var result = await RunAsync("""
-        namespace Ds;
-        [StropDataSource("People", "Content/people.json", Order = 1)]
-        public sealed record Person(string Name);
-        [StropDataSource("Site", "Content/site.yaml")]
-        public sealed record SiteInfo(string Title);
-        [StropDataSource("Nav", "Content/nav.xml", Element = "link")]
-        public sealed record Link(string Label, string Href = "/");
+                                    namespace Ds;
+                                    [StropDataSource("People", "Content/people.json", Order = 1)]
+                                    public sealed record Person(string Name);
+                                    [StropDataSource("Site", "Content/site.yaml")]
+                                    public sealed record SiteInfo(string Title);
+                                    [StropDataSource("Nav", "Content/nav.xml", Element = "link")]
+                                    public sealed record Link(string Label, string Href = "/");
 
-        [StropDependsOn("People")]
-        public sealed class CountLoader : IStropDataLoader<int>
-        {
-            public string Name => "PeopleCount";
-            public Task<int> LoadAsync(StropLoadContext context, CancellationToken ct = default)
-                => Task.FromResult(context.Get<IReadOnlyList<Person>>("People").Count);
-        }
-        """);
+                                    [StropDependsOn("People")]
+                                    public sealed class CountLoader : IStropDataLoader<int>
+                                    {
+                                        public string Name => "PeopleCount";
+                                        public Task<int> LoadAsync(StropLoadContext context, CancellationToken ct = default)
+                                            => Task.FromResult(context.Get<IReadOnlyList<Person>>("People").Count);
+                                    }
+                                    """);
 
         Assert.Equal(4, result.DatasetNames.Count);
         // Ordering is topological: a dependency always runs before the loader that depends on it.
@@ -107,10 +120,10 @@ public sealed class StropDataSourceTests : IDisposable
     public async Task AttributeDataset_MissingFile_ErrorNamesDatasetAndPath()
     {
         var ex = await Assert.ThrowsAnyAsync<Exception>(() => RunAsync("""
-        namespace Ds;
-        [StropDataSource("Ghost", "Content/nope.json")]
-        public sealed record G(string A);
-        """));
+                                                                       namespace Ds;
+                                                                       [StropDataSource("Ghost", "Content/nope.json")]
+                                                                       public sealed record G(string A);
+                                                                       """));
         Assert.Contains("Ghost", ex.Message);
         Assert.Contains("Content/nope.json", ex.Message);
     }
@@ -118,23 +131,21 @@ public sealed class StropDataSourceTests : IDisposable
     [Fact]
     public async Task AttributeDataset_DuplicateName_Errors()
     {
-        await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "a.json"), "[]", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "a.json"), "[]",
+            TestContext.Current.CancellationToken);
         var ex = await Assert.ThrowsAnyAsync<Exception>(() => RunAsync("""
-        namespace Ds;
-        [StropDataSource("Dup", "Content/a.json")] public sealed record A(string X);
-        [StropDataSource("Dup", "Content/a.json")] public sealed record B(string X);
-        """));
+                                                                       namespace Ds;
+                                                                       [StropDataSource("Dup", "Content/a.json")] public sealed record A(string X);
+                                                                       [StropDataSource("Dup", "Content/a.json")] public sealed record B(string X);
+                                                                       """));
         Assert.Contains("Dup", ex.Message);
     }
 
-    public sealed record Mixed(string Label)
-    {
-        public string? Extra { get; init; }
-    }
-
     private Task<object?> LoadDirectAsync<T>(string path, string? element = null)
-        => new StropDataSourceLoader(typeof(T), new StropDataSourceAttribute("Test", path) { Element = element })
+    {
+        return new StropDataSourceLoader(typeof(T), new StropDataSourceAttribute("Test", path) { Element = element })
             .LoadAsync(new StropLoadContext(_dir), TestContext.Current.CancellationToken);
+    }
 
     [Fact]
     public void Binder_SetsExtraProperties_AfterParameterizedCtor()
@@ -148,12 +159,16 @@ public sealed class StropDataSourceTests : IDisposable
     public async Task Xml_Element_MatchesLocalName_InDefaultNamespace()
     {
         await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "ns.xml"),
-            """<nav xmlns="urn:test"><link label="A"/><link label="B"/></nav>""", TestContext.Current.CancellationToken);
+            """<nav xmlns="urn:test"><link label="A"/><link label="B"/></nav>""",
+            TestContext.Current.CancellationToken);
 
-        var list = Assert.IsAssignableFrom<IReadOnlyList<Mixed>>(await LoadDirectAsync<Mixed>("Content/ns.xml", "link"));
+        var list = Assert.IsAssignableFrom<IReadOnlyList<Mixed>>(
+            await LoadDirectAsync<Mixed>("Content/ns.xml", "link"));
         Assert.Equal(["A", "B"], list.Select(static m => m.Label));
 
-        var expanded = Assert.IsAssignableFrom<IReadOnlyList<Mixed>>(await LoadDirectAsync<Mixed>("Content/ns.xml", "{urn:test}link"));
+        var expanded =
+            Assert.IsAssignableFrom<IReadOnlyList<Mixed>>(await LoadDirectAsync<Mixed>("Content/ns.xml",
+                "{urn:test}link"));
         Assert.Equal(2, expanded.Count);
     }
 
@@ -161,10 +176,31 @@ public sealed class StropDataSourceTests : IDisposable
     public async Task Json_WithUtf8Bom_InfersListShape()
     {
         await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "bom.json"),
-            """[{"label":"A"}]""", new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true), TestContext.Current.CancellationToken);
-        Assert.Equal(0xEF, (await File.ReadAllBytesAsync(Path.Combine(_dir, "Content", "bom.json"), TestContext.Current.CancellationToken))[0]);
+            """[{"label":"A"}]""", new UTF8Encoding(true), TestContext.Current.CancellationToken);
+        Assert.Equal(0xEF,
+            (await File.ReadAllBytesAsync(Path.Combine(_dir, "Content", "bom.json"),
+                TestContext.Current.CancellationToken))[0]);
 
         var list = Assert.IsAssignableFrom<IReadOnlyList<Mixed>>(await LoadDirectAsync<Mixed>("Content/bom.json"));
         Assert.Equal("A", Assert.Single(list).Label);
+    }
+
+    public sealed record Item(
+        string Label,
+        int Count = 7,
+        bool Active = false,
+        Kind Where = Kind.Header,
+        DateOnly? When = null,
+        Guid? Id = null);
+
+    public sealed class Bag
+    {
+        public string Name { get; set; } = "";
+        public double Score { get; set; }
+    }
+
+    public sealed record Mixed(string Label)
+    {
+        public string? Extra { get; init; }
     }
 }

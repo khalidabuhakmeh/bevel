@@ -1,10 +1,12 @@
-using Strop.Tests.Components;
+using System.Collections;
+using System.Net;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Strop.Tests.Components;
 using Xunit;
 
 namespace Strop.Tests;
@@ -23,34 +25,48 @@ public sealed class TwoModelParamsPage : ComponentBase
 public sealed class MarkedModelPage : ComponentBase
 {
     [Parameter] public TestBlogArticle First { get; set; } = default!;
-    [Parameter, StropModel] public TestBlogArticle Second { get; set; } = default!;
+    [Parameter] [StropModel] public TestBlogArticle Second { get; set; } = default!;
 }
 
 public sealed class ModelMappingTests : IDisposable
 {
+    private static readonly TestArticleStore Store = new();
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"strop-model-{Guid.NewGuid():N}");
 
-    public ModelMappingTests() => Directory.CreateDirectory(_root);
-    public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
+    public ModelMappingTests()
+    {
+        Directory.CreateDirectory(_root);
+    }
 
-    private static readonly TestArticleStore Store = new();
-
-    private sealed class ScopedStore { public IReadOnlyList<TestBlogArticle> Articles { get; } = Store.Articles; }
+    public void Dispose()
+    {
+        if (Directory.Exists(_root)) Directory.Delete(_root, true);
+    }
 
     private WebApplication Build(bool testServer = false)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root });
-        builder.Host.UseDefaultServiceProvider(o => { o.ValidateScopes = true; o.ValidateOnBuild = true; });
+        builder.Host.UseDefaultServiceProvider(o =>
+        {
+            o.ValidateScopes = true;
+            o.ValidateOnBuild = true;
+        });
         if (testServer) builder.WebHost.UseTestServer();
         builder.Services.AddSingleton<TestArticleStore>();
         builder.Services.AddScoped<ScopedStore>();
-        builder.Services.AddStrop(o => { o.ExportOnStart = false; o.IsDevelopment = true; });
+        builder.Services.AddStrop(o =>
+        {
+            o.ExportOnStart = false;
+            o.IsDevelopment = true;
+        });
         return builder.Build();
     }
 
     private static async Task<IReadOnlyList<string>> Routes(WebApplication app)
-        => await app.Services.GetRequiredService<StropEndpointRegistry>()
+    {
+        return await app.Services.GetRequiredService<StropEndpointRegistry>()
             .GetAllRoutesAsync(app.Services, TestContext.Current.CancellationToken);
+    }
 
     // ---- item sources ----------------------------------------------------------------------
 
@@ -60,19 +76,29 @@ public sealed class ModelMappingTests : IDisposable
         await using var app = Build();
         app.MapStatic<TestPostPage>("/posts/{Slug}", (TestArticleStore s) => s.Articles);
         Assert.Equal(["/posts/first", "/posts/second", "/posts/third"], await Routes(app));
-        Assert.Equal(typeof(TestBlogArticle), app.Services.GetRequiredService<StropEndpointRegistry>().Registrations[0].ItemType);
+        Assert.Equal(typeof(TestBlogArticle),
+            app.Services.GetRequiredService<StropEndpointRegistry>().Registrations[0].ItemType);
     }
 
-    public static IEnumerable<object[]> Sources() =>
-    [
-        [(Delegate)((TestArticleStore s) => s.Articles.ToArray())],
-        [(Delegate)((TestArticleStore s) => s.Articles.ToList())],
-        [(Delegate)((TestArticleStore s) => Task.FromResult(s.Articles))],
-        [(Delegate)(async (TestArticleStore s, CancellationToken ct) => { await Task.Yield(); return s.Articles.AsEnumerable(); })],
-        [(Delegate)((TestArticleStore s) => ValueTask.FromResult<IReadOnlyList<TestBlogArticle>>(s.Articles))],
-        [(Delegate)((TestArticleStore s) => AsyncItems(s))],
-        [(Delegate)((TestArticleStore s) => Task.FromResult(AsyncItems(s)))],
-    ];
+    public static IEnumerable<object[]> Sources()
+    {
+        return
+        [
+            [(Delegate)((TestArticleStore s) => s.Articles.ToArray())],
+            [(Delegate)((TestArticleStore s) => s.Articles.ToList())],
+            [(Delegate)((TestArticleStore s) => Task.FromResult(s.Articles))],
+            [
+                (Delegate)(async (TestArticleStore s, CancellationToken ct) =>
+                {
+                    await Task.Yield();
+                    return s.Articles.AsEnumerable();
+                })
+            ],
+            [(Delegate)((TestArticleStore s) => ValueTask.FromResult<IReadOnlyList<TestBlogArticle>>(s.Articles))],
+            [(Delegate)((TestArticleStore s) => AsyncItems(s))],
+            [(Delegate)((TestArticleStore s) => Task.FromResult(AsyncItems(s)))]
+        ];
+    }
 
     private static async IAsyncEnumerable<TestBlogArticle> AsyncItems(TestArticleStore s)
     {
@@ -87,7 +113,7 @@ public sealed class ModelMappingTests : IDisposable
     [MemberData(nameof(Sources))]
     public async Task SupportedReturnTypes_Work_ForExportAndLiveRequests(Delegate items)
     {
-        await using var app = Build(testServer: true);
+        await using var app = Build(true);
         app.MapStatic<TestPostPage>("/posts/{Slug}", items);
         Assert.Equal(["/posts/first", "/posts/second", "/posts/third"], await Routes(app));
 
@@ -100,31 +126,35 @@ public sealed class ModelMappingTests : IDisposable
     [Fact]
     public async Task ScopedService_InDelegate_Works_ForExportAndLive_UnderValidateScopes()
     {
-        await using var app = Build(testServer: true);
+        await using var app = Build(true);
         app.MapStatic<TestPostPage>("/posts/{Slug}", (ScopedStore s) => s.Articles);
         await using var scope = app.Services.CreateAsyncScope();
         var routes = await app.Services.GetRequiredService<StropEndpointRegistry>()
             .GetAllRoutesAsync(scope.ServiceProvider, TestContext.Current.CancellationToken);
         Assert.Equal(3, routes.Count);
         await app.StartAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(System.Net.HttpStatusCode.OK, (await app.GetTestClient().GetAsync("/posts/third", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await app.GetTestClient().GetAsync("/posts/third", TestContext.Current.CancellationToken)).StatusCode);
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
     public async Task ScopedService_Live_ResolvesFromRequestScope()
     {
-        await using var app = Build(testServer: true);
+        await using var app = Build(true);
         app.MapStatic<TestPostPage>("/posts/{Slug}", (ScopedStore s) => s.Articles);
         await app.StartAsync(TestContext.Current.CancellationToken);
         var resp = await app.GetTestClient().GetAsync("/posts/first", TestContext.Current.CancellationToken);
-        Assert.Equal(System.Net.HttpStatusCode.OK, resp.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
 
     // ---- map-time errors -------------------------------------------------------------------
 
-    private static InvalidOperationException MapError(Action map) => Assert.Throws<InvalidOperationException>(map);
+    private static InvalidOperationException MapError(Action map)
+    {
+        return Assert.Throws<InvalidOperationException>(map);
+    }
 
     [Fact]
     public async Task ReturnsString_Throws()
@@ -148,9 +178,9 @@ public sealed class ModelMappingTests : IDisposable
     public async Task ReturnsNonGenericEnumerable_Throws()
     {
         await using var app = Build();
-        var ex = MapError(() => app.MapStatic<TestPostPage>("/posts/{Slug}", () => new System.Collections.ArrayList()));
+        var ex = MapError(() => app.MapStatic<TestPostPage>("/posts/{Slug}", () => new ArrayList()));
         Assert.Contains("non-generic ArrayList", ex.Message);
-        var ex2 = MapError(() => app.MapStatic<TestPostPage>("/posts/{Slug}", () => (System.Collections.IEnumerable)new object[0]));
+        var ex2 = MapError(() => app.MapStatic<TestPostPage>("/posts/{Slug}", () => (IEnumerable)new object[0]));
         Assert.Contains("non-generic IEnumerable", ex2.Message);
     }
 
@@ -158,9 +188,12 @@ public sealed class ModelMappingTests : IDisposable
     public async Task ReturnsNonCollection_AndVoidTask_Throw()
     {
         await using var app = Build();
-        Assert.Contains("not a collection", MapError(() => app.MapStatic<TestPostPage>("/posts/{Slug}", () => 42)).Message);
-        Assert.Contains("not a collection", MapError(() => app.MapStatic<TestPostPage>("/posts/{Slug}", () => Task.CompletedTask)).Message);
-        Assert.Contains("not a collection", MapError(() => app.MapStatic<TestPostPage>("/posts/{Slug}", () => { })).Message);
+        Assert.Contains("not a collection",
+            MapError(() => app.MapStatic<TestPostPage>("/posts/{Slug}", () => 42)).Message);
+        Assert.Contains("not a collection",
+            MapError(() => app.MapStatic<TestPostPage>("/posts/{Slug}", () => Task.CompletedTask)).Message);
+        Assert.Contains("not a collection",
+            MapError(() => app.MapStatic<TestPostPage>("/posts/{Slug}", () => { })).Message);
     }
 
     [Fact]
@@ -230,13 +263,19 @@ public sealed class ModelMappingTests : IDisposable
     public async Task Paged_FollowsSameRules()
     {
         await using var app = Build();
-        Assert.Contains("not a collection", MapError(() => app.MapStaticPaged<TestPagedPage>("/p/{PageNumber}", () => 1)).Message);
-        var ex = MapError(() => app.MapStaticPaged<TestPostPage>("/p/{PageNumber}", (TestArticleStore s) => s.Articles));
+        Assert.Contains("not a collection",
+            MapError(() => app.MapStaticPaged<TestPagedPage>("/p/{PageNumber}", () => 1)).Message);
+        var ex = MapError(() =>
+            app.MapStaticPaged<TestPostPage>("/p/{PageNumber}", (TestArticleStore s) => s.Articles));
         Assert.Contains("StropPagedResult<TestBlogArticle>", ex.Message);
         var tok = MapError(() => app.MapStaticPaged<TestPagedPage>("/p/{Nope}", (TestArticleStore s) => s.Articles));
         Assert.Contains("PageNumber", tok.Message);
 
-        app.MapStaticPaged<TestPagedPage>("/p/{PageNumber}", async (TestArticleStore s) => { await Task.Yield(); return s.Articles; }, pageSize: 2);
+        app.MapStaticPaged<TestPagedPage>("/p/{PageNumber}", async (TestArticleStore s) =>
+        {
+            await Task.Yield();
+            return s.Articles;
+        }, 2);
         Assert.Equal(["/p/1", "/p/2"], await Routes(app));
     }
 
@@ -256,5 +295,10 @@ public sealed class ModelMappingTests : IDisposable
         Assert.Contains("Links.To<TPage>(item)", ex.Message);
         Assert.Equal("/marked/first", links.To<MarkedModelPage>(Store.Articles[0]));
         Assert.Equal("/posts/first", links.To<TestPostPage>(Store.Articles[0]));
+    }
+
+    private sealed class ScopedStore
+    {
+        public IReadOnlyList<TestBlogArticle> Articles { get; } = Store.Articles;
     }
 }

@@ -1,44 +1,49 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace Strop;
 
 /// <summary>
-/// <c>.strop-output.json</c>: the files Strop wrote into an output directory (relative path → SHA-256). It makes export safe to run into
-/// a directory that also holds hand-written files (the web root): only listed files are ever replaced or deleted.
+///     <c>.strop-output.json</c>: the files Strop wrote into an output directory (relative path → SHA-256). It makes
+///     export safe to run into
+///     a directory that also holds hand-written files (the web root): only listed files are ever replaced or deleted.
 /// </summary>
 internal static class StropOutputManifest
 {
     public const string FileName = ".strop-output.json";
 
-    private sealed record Model(int Version, Dictionary<string, string> Files, Dictionary<string, FileMeta>? Meta = null);
-
-    /// <summary>Response details captured at export so a served file matches the rendered response.</summary>
-    public sealed record FileMeta(int Status, string? ContentType);
-
-    public sealed record Loaded(Dictionary<string, string> Files, Dictionary<string, FileMeta> Meta);
-
-    public static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-
-    public static string HashFile(string path) => Hash(File.ReadAllBytes(path));
-
     public const string LockFileName = ".strop-output.lock";
 
+    private static readonly JsonSerializerOptions Options = new()
+        { WriteIndented = true, PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+    public static string Hash(byte[] bytes)
+    {
+        return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+    }
+
+    public static string HashFile(string path)
+    {
+        return Hash(File.ReadAllBytes(path));
+    }
+
     /// <summary>
-    /// Reads the previous manifest; entries that could escape the directory are dropped. A missing manifest means no previous export.
-    /// An unreadable or corrupt manifest throws: guessing would either disown or wrongly own files.
+    ///     Reads the previous manifest; entries that could escape the directory are dropped. A missing manifest means no
+    ///     previous export.
+    ///     An unreadable or corrupt manifest throws: guessing would either disown or wrongly own files.
     /// </summary>
-    public static Dictionary<string, string> Load(string root) => LoadAll(root).Files;
+    public static Dictionary<string, string> Load(string root)
+    {
+        return LoadAll(root).Files;
+    }
 
     public static Loaded LoadAll(string root)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         var meta = new Dictionary<string, FileMeta>(StringComparer.Ordinal);
         var path = Path.Combine(root, FileName);
-        if (!File.Exists(path))
-        {
-            return new Loaded(result, meta);
-        }
+        if (!File.Exists(path)) return new Loaded(result, meta);
 
         return Parse(root, File.ReadAllText(path), path);
     }
@@ -58,40 +63,51 @@ internal static class StropOutputManifest
             throw Corrupt(path, ex.Message);
         }
 
-        if (model is null || model.Version != 1 || model.Files is null || model.Files.Values.Any(static h => string.IsNullOrEmpty(h)))
-        {
+        if (model is null || model.Version != 1 || model.Files is null ||
+            model.Files.Values.Any(static h => string.IsNullOrEmpty(h)))
             throw Corrupt(path, "unexpected structure or version");
-        }
 
         foreach (var (rel, hash) in model.Files)
-        {
             if (IsSafeRelative(root, rel))
             {
                 result[rel] = hash;
-                if (model.Meta is not null && model.Meta.TryGetValue(rel, out var m) && m is not null)
-                {
-                    meta[rel] = m;
-                }
+                if (model.Meta is not null && model.Meta.TryGetValue(rel, out var m) && m is not null) meta[rel] = m;
             }
-        }
+
         return new Loaded(result, meta);
     }
 
-    private static InvalidOperationException Corrupt(string path, string why) => new(
-        $"Strop cannot read the export manifest '{path}' ({why}). Strop will not guess which files it owns. " +
-        "Restore the file (for example from version control or a backup), or delete it to start over (then every existing file in the directory counts as hand-written and must be identical to the new export, or be removed).");
+    private static InvalidOperationException Corrupt(string path, string why)
+    {
+        return new InvalidOperationException(
+            $"Strop cannot read the export manifest '{path}' ({why}). Strop will not guess which files it owns. " +
+            "Restore the file (for example from version control or a backup), or delete it to start over (then every existing file in the directory counts as hand-written and must be identical to the new export, or be removed).");
+    }
 
     public static void Save(string root, Dictionary<string, string> files, Dictionary<string, FileMeta>? meta = null)
     {
         var sorted = new SortedDictionary<string, string>(files, StringComparer.Ordinal);
-        var json = JsonSerializer.Serialize(new Model(1, new Dictionary<string, string>(sorted), meta is { Count: > 0 } ? meta.Where(kv => files.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value) : null), Options);
-        WriteAtomic(Path.Combine(root, FileName), System.Text.Encoding.UTF8.GetBytes(json + "\n"));
+        var json = JsonSerializer.Serialize(
+            new Model(1, new Dictionary<string, string>(sorted),
+                meta is { Count: > 0 }
+                    ? meta.Where(kv => files.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value)
+                    : null), Options);
+        WriteAtomic(Path.Combine(root, FileName), Encoding.UTF8.GetBytes(json + "\n"));
     }
 
-    /// <summary>Writes to a temporary file in the same directory, then renames over the target, so a crash never leaves a half-written file.</summary>
-    public static void WriteAtomic(string path, byte[] bytes) => ReplaceAtomic(path, tmp => File.WriteAllBytes(tmp, bytes));
+    /// <summary>
+    ///     Writes to a temporary file in the same directory, then renames over the target, so a crash never leaves a
+    ///     half-written file.
+    /// </summary>
+    public static void WriteAtomic(string path, byte[] bytes)
+    {
+        ReplaceAtomic(path, tmp => File.WriteAllBytes(tmp, bytes));
+    }
 
-    public static void CopyAtomic(string source, string path) => ReplaceAtomic(path, tmp => File.Copy(source, tmp, overwrite: true));
+    public static void CopyAtomic(string source, string path)
+    {
+        ReplaceAtomic(path, tmp => File.Copy(source, tmp, true));
+    }
 
     private static void ReplaceAtomic(string path, Action<string> writeTemp)
     {
@@ -99,55 +115,55 @@ internal static class StropOutputManifest
         try
         {
             writeTemp(tmp);
-            File.Move(tmp, path, overwrite: true);
+            File.Move(tmp, path, true);
         }
         finally
         {
-            if (File.Exists(tmp))
-            {
-                File.Delete(tmp);
-            }
+            if (File.Exists(tmp)) File.Delete(tmp);
         }
     }
 
     /// <summary>
-    /// Takes an exclusive OS-level lock on <c>.strop-output.lock</c> so two exports cannot interleave in one directory.
-    /// A lock file left behind by a crashed export is not held by anyone, so it is simply taken over.
+    ///     Takes an exclusive OS-level lock on <c>.strop-output.lock</c> so two exports cannot interleave in one directory.
+    ///     A lock file left behind by a crashed export is not held by anyone, so it is simply taken over.
     /// </summary>
     public static FileStream AcquireLock(string root)
     {
         var path = Path.Combine(root, LockFileName);
         try
         {
-            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1,
+                FileOptions.DeleteOnClose);
         }
         catch (IOException ex)
         {
             throw new InvalidOperationException(
-                $"Another Strop export into '{root}' is in progress (it holds '{LockFileName}'). Wait for it to finish and run the export again.", ex);
+                $"Another Strop export into '{root}' is in progress (it holds '{LockFileName}'). Wait for it to finish and run the export again.",
+                ex);
         }
     }
 
     /// <summary>Deletes one stale file (never following links) and then any directories that became empty.</summary>
     public static void DeleteStale(string root, string rel)
     {
-        if (!IsSafeRelative(root, rel))
+        if (!IsSafeRelative(root, rel)) return;
+
+        var full = Path.GetFullPath(Path.Combine(root, rel.Replace('/', Path.DirectorySeparatorChar)));
+        try
+        {
+            StropOutputSafety.EnsureNoLinks(root, full, rel);
+        }
+        catch (InvalidOperationException)
         {
             return;
         }
 
-        var full = Path.GetFullPath(Path.Combine(root, rel.Replace('/', Path.DirectorySeparatorChar)));
-        try { StropOutputSafety.EnsureNoLinks(root, full, rel); }
-        catch (InvalidOperationException) { return; }
-
-        if (File.Exists(full))
-        {
-            File.Delete(full);
-        }
+        if (File.Exists(full)) File.Delete(full);
 
         var dir = Path.GetDirectoryName(full);
         while (dir is not null && !StropOutputSafety.SamePath(dir, root) && StropOutputSafety.IsSameOrUnder(root, dir)
-               && Directory.Exists(dir) && !StropOutputSafety.IsLink(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+               && Directory.Exists(dir) && !StropOutputSafety.IsLink(dir) &&
+               !Directory.EnumerateFileSystemEntries(dir).Any())
         {
             Directory.Delete(dir);
             dir = Path.GetDirectoryName(dir);
@@ -156,13 +172,19 @@ internal static class StropOutputManifest
 
     private static bool IsSafeRelative(string root, string rel)
     {
-        if (string.IsNullOrWhiteSpace(rel) || Path.IsPathRooted(rel) || rel.Contains('\\') || rel.Split('/').Any(static s => s is "" or "." or ".."))
-        {
-            return false;
-        }
+        if (string.IsNullOrWhiteSpace(rel) || Path.IsPathRooted(rel) || rel.Contains('\\') ||
+            rel.Split('/').Any(static s => s is "" or "." or "..")) return false;
         var full = Path.GetFullPath(Path.Combine(root, rel.Replace('/', Path.DirectorySeparatorChar)));
         return !StropOutputSafety.SamePath(full, root) && StropOutputSafety.IsSameOrUnder(root, full);
     }
 
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true, PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private sealed record Model(
+        int Version,
+        Dictionary<string, string> Files,
+        Dictionary<string, FileMeta>? Meta = null);
+
+    /// <summary>Response details captured at export so a served file matches the rendered response.</summary>
+    public sealed record FileMeta(int Status, string? ContentType);
+
+    public sealed record Loaded(Dictionary<string, string> Files, Dictionary<string, FileMeta> Meta);
 }

@@ -3,60 +3,72 @@
 @inject ISiteLinks Links
 
 <SectionContent SectionName="head">
-    <title>@Data.Site.Title — @Data.Site.Subtitle</title>
+  <title>@Data.Site.Title — @Data.Site.Subtitle</title>
 </SectionContent>
 
 <section class="hero">
-    <div class="hero-text">
-        <h1>@Data.Site.Subtitle</h1>
-        <div class="squiggle" aria-hidden="true"></div>
-        <p class="lead">@Data.Site.Description</p>
-    </div>
-    <div class="hero-art"><Mascot /></div>
+  <div class="hero-text">
+    <h1>@Data.Site.Subtitle</h1>
+    <div class="squiggle" aria-hidden="true"></div>
+    <p class="lead">@Data.Site.Description</p>
+  </div>
+  <div class="hero-art">
+    <Mascot/>
+  </div>
 </section>
 
 <div class="filter" role="search">
-    <Icon Name="search" /><input id="blog-search" type="search" placeholder="Filter posts by title, summary or tag" aria-label="Filter posts" />
+  <Icon Name="search"/><input id="blog-search" type="search" placeholder="Filter posts by title, summary or tag" aria-label="Filter posts"/>
 </div>
 
 <ol class="slips" id="post-list">
-    @foreach (var post in Data.Posts)
-    {
-        <li class="slip searchable-item" data-search="@($"{post.Title} {post.Summary} {string.Join(' ', post.Tags)}".ToLowerInvariant())">
-            <PostCard Post="post" />
-        </li>
-    }
+  @foreach (var post in Data.Posts)
+  {
+    <li class="slip searchable-item" data-search="@($"{post.Title} {post.Summary} {string.Join(' ', post.Tags)}".ToLowerInvariant())">
+      <PostCard Post="post"/>
+    </li>
+  }
 </ol>
 <p class="empty" id="no-results" role="status">No posts match that. Try a tag name.</p>
 
 <section class="topics" aria-labelledby="topics-heading">
-    <h2 id="topics-heading"><Icon Name="sell" />Browse by topic</h2>
-    <ul class="chips chips--big">
-        @foreach (var tag in Data.Posts.Tags)
-        {
-            <li><a href="@Links.To(tag)">#@tag.Text <span class="n">@tag.Count</span></a></li>
-        }
-    </ul>
+  <h2 id="topics-heading"><Icon Name="sell"/>Browse by topic</h2>
+  <ul class="chips chips--big">
+    @foreach (var tag in Data.Posts.Tags)
+    {
+      <li>
+        <a href="@Links.To(tag)">#@tag.Text <span class="n">@tag.Count</span></a>
+      </li>
+    }
+  </ul>
 </section>
 
 <section class="topics" aria-labelledby="categories-heading">
-    <h2 id="categories-heading"><Icon Name="folder" />Browse by category</h2>
-    <ul class="chips chips--big">
-        @foreach (var category in Data.Posts.Categories)
-        {
-            <li><a href="@Links.To(category)">@category.Text <span class="n">@category.Count</span></a></li>
-        }
-    </ul>
+  <h2 id="categories-heading"><Icon Name="folder"/>Browse by category</h2>
+  <ul class="chips chips--big">
+    @foreach (var category in Data.Posts.Categories)
+    {
+      <li>
+        <a href="@Links.To(category)">
+          @category.Text <span class="n">@category.Count</span>
+        </a>
+      </li>
+    }
+  </ul>
 </section>
 
 <section class="topics" aria-labelledby="archive-heading">
-    <h2 id="archive-heading"><Icon Name="calendar_month" />Archive</h2>
-    <ul class="chips chips--big">
-        @foreach (var month in Data.Posts.Archive)
-        {
-            <li><a href="@Links.To(month)">@month.Text <span class="n">@month.Count</span></a></li>
-        }
-    </ul>
+  <h2 id="archive-heading"><Icon Name="calendar_month"/>Archive</h2>
+  <ul class="chips chips--big">
+    @foreach (var month in Data.Posts.Archive)
+    {
+      <li>
+        <a href="@Links.To(month)">
+          @month.Text <span class="n">@month.Count</span>
+        </a>
+      </li>
+    }
+  </ul>
 </section>
 
 <script>

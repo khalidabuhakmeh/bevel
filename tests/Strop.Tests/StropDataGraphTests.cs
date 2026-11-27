@@ -5,10 +5,36 @@ namespace Strop.Tests;
 
 public sealed class StropDataGraphTests : IDisposable
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"strop-graph-{Guid.NewGuid():N}");
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+    private const string AuthorType = """
+                                      [StropDataSource("Authors", "Content/authors.json")]
+                                      public sealed record Author(string Id, string Name);
+                                      """;
 
-    public StropDataGraphTests() => Directory.CreateDirectory(Path.Combine(_dir, "Content", "posts"));
+    private const string PostType = """
+                                    [StropDataSource("Posts", "Content/posts", OrderBy = "Date desc, Title")]
+                                    public sealed record Post(string Slug, string Title, DateOnly Date, string Summary, string[] Tags, bool Featured,
+                                        [StropReference("Authors")] Author Author, string Html, string Excerpt, int WordCount, int ReadingMinutes,
+                                        IReadOnlyList<MarkdownHeading> Headings);
+                                    """;
+
+    private const string SinglePost =
+        "[StropDataSource(\"Posts\", \"Content/posts\")]\npublic sealed record Post(string Title, [StropReference(\"Authors\")] Author Author);";
+
+    private const string ManyPost =
+        "[StropDataSource(\"Posts\", \"Content/posts\")]\npublic sealed record Post(string Title, [StropReference(\"Authors\", From = \"ids\")] Author[] Authors);";
+
+    private const string ManyOptional =
+        "[StropDataSource(\"Posts\", \"Content/posts\")]\npublic sealed record Post(string Title, [StropReference(\"Authors\", From = \"ids\", Required = false)] Author[] Authors);";
+
+    private const string Authors2 = """[{"id":"ada","name":"Ada"},{"id":"khalid","name":"Khalid"}]""";
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"strop-graph-{Guid.NewGuid():N}");
+
+    public StropDataGraphTests()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "Content", "posts"));
+    }
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public void Dispose()
     {
@@ -36,36 +62,35 @@ public sealed class StropDataGraphTests : IDisposable
         }, Ct);
     }
 
-    private async Task<string> GeneratedAsync(PrebuildResult r) => await File.ReadAllTextAsync(r.GeneratedFilePath, Ct);
+    private async Task<string> GeneratedAsync(PrebuildResult r)
+    {
+        return await File.ReadAllTextAsync(r.GeneratedFilePath, Ct);
+    }
 
     private async Task<StropDataGraphException> FailGraphAsync(string code)
-        => await Assert.ThrowsAsync<StropDataGraphException>(() => RunAsync(code));
+    {
+        return await Assert.ThrowsAsync<StropDataGraphException>(() => RunAsync(code));
+    }
 
     private async Task SeedAuthors()
-        => await Write("Content/authors.json", """[{"id":"ada","name":"Ada"},{"id":"khalid","name":"Khalid"}]""");
-
-    private const string AuthorType = """
-        [StropDataSource("Authors", "Content/authors.json")]
-        public sealed record Author(string Id, string Name);
-        """;
+    {
+        await Write("Content/authors.json", """[{"id":"ada","name":"Ada"},{"id":"khalid","name":"Khalid"}]""");
+    }
 
     // ---------- Markdown flat binding, drafts, OrderBy, references ----------
 
     private async Task SeedPosts()
     {
         await SeedAuthors();
-        await Write("Content/posts/b-second.md", "---\ntitle: Beta\ndate: 2026-11-12\nauthorId: ADA\nsummary: s2\ntags:\n  - x\n  - y\nfeatured: true\n---\n# Head One\n\nBody text here.\n\n## Head Two\n\nMore.\n");
-        await Write("Content/posts/a-first.md", "---\ntitle: Alpha\ndate: 2026-11-12\nauthorId: khalid\nsummary: s1\ntags: [z]\nslug: custom-slug\n---\nHello world.\n");
-        await Write("Content/posts/c-newest.md", "---\ntitle: Gamma\ndate: 2026-11-25\nauthorId: ada\nsummary: s3\ntags: []\n---\nNewest.\n");
-        await Write("Content/posts/d-draft.md", "---\ntitle: Draft\ndate: 2026-12-01\nauthorId: ada\nsummary: s4\ntags: []\ndraft: true\n---\nWIP.\n");
+        await Write("Content/posts/b-second.md",
+            "---\ntitle: Beta\ndate: 2026-11-12\nauthorId: ADA\nsummary: s2\ntags:\n  - x\n  - y\nfeatured: true\n---\n# Head One\n\nBody text here.\n\n## Head Two\n\nMore.\n");
+        await Write("Content/posts/a-first.md",
+            "---\ntitle: Alpha\ndate: 2026-11-12\nauthorId: khalid\nsummary: s1\ntags: [z]\nslug: custom-slug\n---\nHello world.\n");
+        await Write("Content/posts/c-newest.md",
+            "---\ntitle: Gamma\ndate: 2026-11-25\nauthorId: ada\nsummary: s3\ntags: []\n---\nNewest.\n");
+        await Write("Content/posts/d-draft.md",
+            "---\ntitle: Draft\ndate: 2026-12-01\nauthorId: ada\nsummary: s4\ntags: []\ndraft: true\n---\nWIP.\n");
     }
-
-    private const string PostType = """
-        [StropDataSource("Posts", "Content/posts", OrderBy = "Date desc, Title")]
-        public sealed record Post(string Slug, string Title, DateOnly Date, string Summary, string[] Tags, bool Featured,
-            [StropReference("Authors")] Author Author, string Html, string Excerpt, int WordCount, int ReadingMinutes,
-            IReadOnlyList<MarkdownHeading> Headings);
-        """;
 
     [Fact]
     public async Task Markdown_FlatBinding_Drafts_OrderBy_Reference_AndAutoDependency()
@@ -73,11 +98,11 @@ public sealed class StropDataGraphTests : IDisposable
         await SeedPosts();
         // Authors has a HIGHER Order than Posts; the reference alone must make it load first.
         var r = await RunAsync($$"""
-            namespace Gr;
-            [StropDataSource("Authors", "Content/authors.json", Order = 9)]
-            public sealed record Author(string Id, string Name);
-            {{PostType}}
-            """);
+                                 namespace Gr;
+                                 [StropDataSource("Authors", "Content/authors.json", Order = 9)]
+                                 public sealed record Author(string Id, string Name);
+                                 {{PostType}}
+                                 """);
         var code = await GeneratedAsync(r);
         Assert.True(r.DatasetNames.ToList().IndexOf("Authors") < r.DatasetNames.ToList().IndexOf("Posts"));
         Assert.Contains("IReadOnlyList<global::Gr.Post> Posts", code);
@@ -88,11 +113,11 @@ public sealed class StropDataGraphTests : IDisposable
         var iA = json.IndexOf("\"Title\":\"Alpha\"", StringComparison.Ordinal);
         var iB = json.IndexOf("\"Title\":\"Beta\"", StringComparison.Ordinal);
         Assert.True(iG >= 0 && iG < iA && iA < iB);
-        Assert.Contains("\"Slug\":\"custom-slug\"", json);   // front-matter slug override
+        Assert.Contains("\"Slug\":\"custom-slug\"", json); // front-matter slug override
         Assert.Contains("\"Slug\":\"b-second\"", json);
         Assert.Contains("\"Tags\":[\"x\",\"y\"]", json);
         Assert.Contains("\"Featured\":true", json);
-        Assert.Contains("\"Author\":\"ada\"", json);   // case-insensitive key (ADA); stored as the key only
+        Assert.Contains("\"Author\":\"ada\"", json); // case-insensitive key (ADA); stored as the key only
         Assert.Contains("\"Headings\":[{\"Level\":1,\"Text\":\"Head One\"", json);
         Assert.Contains("Head Two", json);
         Assert.Contains("WordCount", json);
@@ -103,10 +128,10 @@ public sealed class StropDataGraphTests : IDisposable
     {
         await SeedPosts();
         var r = await RunAsync("""
-            namespace Gr;
-            [StropDataSource("Posts", "Content/posts", IncludeDrafts = true)]
-            public sealed record Post(string Slug, string Title, bool Draft);
-            """);
+                               namespace Gr;
+                               [StropDataSource("Posts", "Content/posts", IncludeDrafts = true)]
+                               public sealed record Post(string Slug, string Title, bool Draft);
+                               """);
         var code = await GeneratedAsync(r);
         Assert.Contains("\"Title\":\"Draft\",\"Draft\":true", code);
     }
@@ -116,10 +141,10 @@ public sealed class StropDataGraphTests : IDisposable
     {
         await SeedPosts();
         var ex = await Assert.ThrowsAnyAsync<Exception>(() => RunAsync("""
-            namespace Gr;
-            [StropDataSource("Posts", "Content/posts", OrderBy = "Nope")]
-            public sealed record Post(string Slug, string Title);
-            """));
+                                                                       namespace Gr;
+                                                                       [StropDataSource("Posts", "Content/posts", OrderBy = "Nope")]
+                                                                       public sealed record Post(string Slug, string Title);
+                                                                       """));
         Assert.Contains("Posts", ex.Message);
         Assert.Contains("Nope", ex.Message);
     }
@@ -130,11 +155,11 @@ public sealed class StropDataGraphTests : IDisposable
         await SeedAuthors();
         await Write("Content/posts/p.md", "---\ntitle: P\nauthors: [ada, khalid]\n---\nx\n");
         var r = await RunAsync($$"""
-            namespace Gr;
-            {{AuthorType}}
-            [StropDataSource("Posts", "Content/posts")]
-            public sealed record Post(string Title, [StropReference("Authors", From = "authors")] IReadOnlyList<Author> Writers);
-            """);
+                                 namespace Gr;
+                                 {{AuthorType}}
+                                 [StropDataSource("Posts", "Content/posts")]
+                                 public sealed record Post(string Title, [StropReference("Authors", From = "authors")] IReadOnlyList<Author> Writers);
+                                 """);
         var code = await GeneratedAsync(r);
         Assert.Contains("\"Writers\":[\"ada\",\"khalid\"]", code);
     }
@@ -145,11 +170,11 @@ public sealed class StropDataGraphTests : IDisposable
         await SeedAuthors();
         await Write("Content/posts/p.md", "---\ntitle: P\nauthorId: ghost\n---\nx\n");
         var ex = await Assert.ThrowsAnyAsync<Exception>(() => RunAsync($$"""
-            namespace Gr;
-            {{AuthorType}}
-            [StropDataSource("Posts", "Content/posts")]
-            public sealed record Post(string Title, [StropReference("Authors")] Author Author);
-            """));
+                                                                         namespace Gr;
+                                                                         {{AuthorType}}
+                                                                         [StropDataSource("Posts", "Content/posts")]
+                                                                         public sealed record Post(string Title, [StropReference("Authors")] Author Author);
+                                                                         """));
         Assert.Contains("Posts", ex.Message);
         Assert.Contains("p.md", ex.Message);
         Assert.Contains("ghost", ex.Message);
@@ -162,18 +187,18 @@ public sealed class StropDataGraphTests : IDisposable
         await SeedAuthors();
         await Write("Content/posts/p.md", "---\ntitle: P\n---\nx\n");
         await Assert.ThrowsAnyAsync<Exception>(() => RunAsync($$"""
-            namespace Gr;
-            {{AuthorType}}
-            [StropDataSource("Posts", "Content/posts")]
-            public sealed record Post(string Title, [StropReference("Authors")] Author Author);
-            """));
+                                                                namespace Gr;
+                                                                {{AuthorType}}
+                                                                [StropDataSource("Posts", "Content/posts")]
+                                                                public sealed record Post(string Title, [StropReference("Authors")] Author Author);
+                                                                """));
 
         var r = await RunAsync($$"""
-            namespace Gr;
-            {{AuthorType}}
-            [StropDataSource("Posts", "Content/posts")]
-            public sealed record Post(string Title, [StropReference("Authors", Required = false)] Author? Author);
-            """);
+                                 namespace Gr;
+                                 {{AuthorType}}
+                                 [StropDataSource("Posts", "Content/posts")]
+                                 public sealed record Post(string Title, [StropReference("Authors", Required = false)] Author? Author);
+                                 """);
         Assert.Contains("\"Author\":null", await GeneratedAsync(r));
     }
 
@@ -183,11 +208,11 @@ public sealed class StropDataGraphTests : IDisposable
         await SeedAuthors();
         await Write("Content/books.json", """[{"title":"T","authorId":"khalid"}]""");
         var r = await RunAsync($$"""
-            namespace Gr;
-            {{AuthorType}}
-            [StropDataSource("Books", "Content/books.json")]
-            public sealed record Book(string Title, [StropReference("Authors")] Author Author);
-            """);
+                                 namespace Gr;
+                                 {{AuthorType}}
+                                 [StropDataSource("Books", "Content/books.json")]
+                                 public sealed record Book(string Title, [StropReference("Authors")] Author Author);
+                                 """);
         Assert.Contains("\"Author\":\"khalid\"", await GeneratedAsync(r));
     }
 
@@ -198,15 +223,15 @@ public sealed class StropDataGraphTests : IDisposable
     {
         await SeedAuthors();
         var ex = await FailGraphAsync($$"""
-            namespace Gr;
-            {{AuthorType}}
-            [StropDependsOn("Autors")]
-            public sealed class L : IStropDataLoader<int>
-            {
-                public string Name => "Count";
-                public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1);
-            }
-            """);
+                                        namespace Gr;
+                                        {{AuthorType}}
+                                        [StropDependsOn("Autors")]
+                                        public sealed class L : IStropDataLoader<int>
+                                        {
+                                            public string Name => "Count";
+                                            public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1);
+                                        }
+                                        """);
         var d = Assert.Single(ex.Diagnostics);
         Assert.Equal("STROP010", d.Id);
         Assert.Contains("Did you mean 'Authors'?", d.Message);
@@ -219,12 +244,12 @@ public sealed class StropDataGraphTests : IDisposable
     public async Task Cycle_TwoNodes_PrintsPathAndAdvice()
     {
         var ex = await FailGraphAsync("""
-            namespace Gr;
-            [StropDependsOn("Tags")]
-            public sealed class P : IStropDataLoader<int> { public string Name => "Posts"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
-            [StropDependsOn("Posts")]
-            public sealed class T : IStropDataLoader<int> { public string Name => "Tags"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
-            """);
+                                      namespace Gr;
+                                      [StropDependsOn("Tags")]
+                                      public sealed class P : IStropDataLoader<int> { public string Name => "Posts"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
+                                      [StropDependsOn("Posts")]
+                                      public sealed class T : IStropDataLoader<int> { public string Name => "Tags"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
+                                      """);
         var d = Assert.Single(ex.Diagnostics);
         Assert.Equal("STROP011", d.Id);
         Assert.Contains("Posts -> Tags -> Posts", d.Message);
@@ -236,10 +261,10 @@ public sealed class StropDataGraphTests : IDisposable
     public async Task SelfDependency_IsCycle()
     {
         var ex = await FailGraphAsync("""
-            namespace Gr;
-            [StropDependsOn("Me")]
-            public sealed class P : IStropDataLoader<int> { public string Name => "Me"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
-            """);
+                                      namespace Gr;
+                                      [StropDependsOn("Me")]
+                                      public sealed class P : IStropDataLoader<int> { public string Name => "Me"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
+                                      """);
         var d = Assert.Single(ex.Diagnostics);
         Assert.Equal("STROP011", d.Id);
         Assert.Contains("Me -> Me", d.Message);
@@ -250,19 +275,19 @@ public sealed class StropDataGraphTests : IDisposable
     {
         var marker = Path.Combine(_dir, "ran.txt");
         var ex = await FailGraphAsync($$"""
-            namespace Gr;
-            public sealed class Ok : IStropDataLoader<int>
-            {
-                public string Name => "Ok";
-                public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) { File.WriteAllText(@"{{marker}}", "x"); return Task.FromResult(1); }
-            }
-            [StropDependsOn("Missing")]
-            public sealed class A : IStropDataLoader<int> { public string Name => "A"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
-            [StropDependsOn("C")]
-            public sealed class B : IStropDataLoader<int> { public string Name => "B"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
-            [StropDependsOn("B")]
-            public sealed class C : IStropDataLoader<int> { public string Name => "C"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
-            """);
+                                        namespace Gr;
+                                        public sealed class Ok : IStropDataLoader<int>
+                                        {
+                                            public string Name => "Ok";
+                                            public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) { File.WriteAllText(@"{{marker}}", "x"); return Task.FromResult(1); }
+                                        }
+                                        [StropDependsOn("Missing")]
+                                        public sealed class A : IStropDataLoader<int> { public string Name => "A"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
+                                        [StropDependsOn("C")]
+                                        public sealed class B : IStropDataLoader<int> { public string Name => "B"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
+                                        [StropDependsOn("B")]
+                                        public sealed class C : IStropDataLoader<int> { public string Name => "C"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
+                                        """);
         Assert.Equal(["STROP010", "STROP011"], ex.Diagnostics.Select(static d => d.Id).Order().ToArray());
         Assert.False(File.Exists(marker));
     }
@@ -271,10 +296,10 @@ public sealed class StropDataGraphTests : IDisposable
     public async Task DuplicateNames_ListEveryDeclaringType()
     {
         var ex = await FailGraphAsync("""
-            namespace Gr;
-            public sealed class A : IStropDataLoader<int> { public string Name => "Dup"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
-            public sealed class B : IStropDataLoader<int> { public string Name => "dup"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
-            """);
+                                      namespace Gr;
+                                      public sealed class A : IStropDataLoader<int> { public string Name => "Dup"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
+                                      public sealed class B : IStropDataLoader<int> { public string Name => "dup"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
+                                      """);
         var d = Assert.Single(ex.Diagnostics);
         Assert.Equal("STROP012", d.Id);
         Assert.Contains("Gr.A", d.Message);
@@ -287,14 +312,14 @@ public sealed class StropDataGraphTests : IDisposable
         await SeedAuthors();
         await Write("Content/posts/p.md", "---\ntitle: P\n---\nx\n");
         var ex = await FailGraphAsync($$"""
-            namespace Gr;
-            {{AuthorType}}
-            public sealed class One : IStropDataLoader<int> { public string Name => "One"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
-            [StropDataSource("Posts", "Content/posts")]
-            public sealed record Post(string Title,
-                [StropReference("Authors", Key = "Nope")] Author Author,
-                [StropReference("One")] Author Other);
-            """);
+                                        namespace Gr;
+                                        {{AuthorType}}
+                                        public sealed class One : IStropDataLoader<int> { public string Name => "One"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
+                                        [StropDataSource("Posts", "Content/posts")]
+                                        public sealed record Post(string Title,
+                                            [StropReference("Authors", Key = "Nope")] Author Author,
+                                            [StropReference("One")] Author Other);
+                                        """);
         Assert.All(ex.Diagnostics, static d => Assert.Equal("STROP013", d.Id));
         Assert.Equal(2, ex.Diagnostics.Count);
         Assert.Contains(ex.Diagnostics, static d => d.Message.Contains("'Nope'"));
@@ -306,17 +331,17 @@ public sealed class StropDataGraphTests : IDisposable
     {
         await SeedAuthors();
         var r = await RunAsync("""
-            namespace Gr;
-            [StropDataSource("Authors", "Content/authors.json", Order = 5)]
-            public sealed record Author(string Id, string Name);
-            [StropDependsOn("Authors")]
-            [StropOrder(1)]
-            public sealed class L : IStropDataLoader<int>
-            {
-                public string Name => "Count";
-                public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(c.Get<IReadOnlyList<Author>>("Authors").Count);
-            }
-            """);
+                               namespace Gr;
+                               [StropDataSource("Authors", "Content/authors.json", Order = 5)]
+                               public sealed record Author(string Id, string Name);
+                               [StropDependsOn("Authors")]
+                               [StropOrder(1)]
+                               public sealed class L : IStropDataLoader<int>
+                               {
+                                   public string Name => "Count";
+                                   public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(c.Get<IReadOnlyList<Author>>("Authors").Count);
+                               }
+                               """);
         Assert.Contains(r.Diagnostics, static d => d.Contains("warning STROP020") && d.Contains("overridden"));
         Assert.Equal(["Authors", "Count"], r.DatasetNames);
     }
@@ -328,13 +353,13 @@ public sealed class StropDataGraphTests : IDisposable
         await Write("Content/b.json", "[]");
         await Write("Content/a.json", "[]");
         var r = await RunAsync("""
-            namespace Gr;
-            [StropDataSource("Zeta", "Content/b.json", Order = 1)] public sealed record Z(string X);
-            [StropDataSource("Alpha", "Content/a.json", Order = 1)] public sealed record A(string X);
-            [StropDataSource("Mid", "Content/a.json", Order = 0)] public sealed record M(string X);
-            [StropDependsOn("Zeta", "Alpha")]
-            public sealed class L : IStropDataLoader<int> { public string Name => "After"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
-            """);
+                               namespace Gr;
+                               [StropDataSource("Zeta", "Content/b.json", Order = 1)] public sealed record Z(string X);
+                               [StropDataSource("Alpha", "Content/a.json", Order = 1)] public sealed record A(string X);
+                               [StropDataSource("Mid", "Content/a.json", Order = 0)] public sealed record M(string X);
+                               [StropDependsOn("Zeta", "Alpha")]
+                               public sealed class L : IStropDataLoader<int> { public string Name => "After"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }
+                               """);
         Assert.Equal(["Mid", "Alpha", "Zeta", "After"], r.DatasetNames);
         Assert.Contains("data graph: [Mid, Alpha, Zeta] -> [After]", r.Diagnostics);
     }
@@ -345,22 +370,24 @@ public sealed class StropDataGraphTests : IDisposable
         await Write("Content/site.json", """{"title":"T"}""");
         await Write("strop.json", """{"datasets":{"Site":{"format":"json","path":"Content/site.json"}}}""");
         var r = await RunAsync("""
-            namespace Gr;
-            [StropDependsOn("Site")]
-            public sealed class L : IStropDataLoader<int>
-            {
-                public string Name => "UsesSite";
-                public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) { c.Get<System.Text.Json.JsonElement>("Site"); return Task.FromResult(1); }
-            }
-            """);
+                               namespace Gr;
+                               [StropDependsOn("Site")]
+                               public sealed class L : IStropDataLoader<int>
+                               {
+                                   public string Name => "UsesSite";
+                                   public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) { c.Get<System.Text.Json.JsonElement>("Site"); return Task.FromResult(1); }
+                               }
+                               """);
         Assert.Contains("Site", r.DatasetNames);
         Assert.Contains("UsesSite", r.DatasetNames);
         Assert.Contains(r.Diagnostics, static d => d.StartsWith("data graph: [Site] -> [UsesSite]"));
     }
 
     private static string Loader(string name, params string[] deps)
-        => (deps.Length > 0 ? $"[StropDependsOn({string.Join(", ", deps.Select(static d => $"\"{d}\""))})]\n" : "")
-         + $"public sealed class L{name} : IStropDataLoader<int> {{ public string Name => \"{name}\"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }}\n";
+    {
+        return (deps.Length > 0 ? $"[StropDependsOn({string.Join(", ", deps.Select(static d => $"\"{d}\""))})]\n" : "")
+               + $"public sealed class L{name} : IStropDataLoader<int> {{ public string Name => \"{name}\"; public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1); }}\n";
+    }
 
     // ---------- Cycles via SCC ----------
 
@@ -379,13 +406,15 @@ public sealed class StropDataGraphTests : IDisposable
 
         var second = await FailGraphAsync(code);
         Assert.Equal(d.ToString(), second.Diagnostics[0].ToString());
-        Assert.True(d.Message.IndexOf("A -> B -> C -> A", StringComparison.Ordinal) < d.Message.IndexOf("A -> C -> A", StringComparison.Ordinal));
+        Assert.True(d.Message.IndexOf("A -> B -> C -> A", StringComparison.Ordinal) <
+                    d.Message.IndexOf("A -> C -> A", StringComparison.Ordinal));
     }
 
     [Fact]
     public async Task Cycles_DisjointCycles_ProduceTwoErrors()
     {
-        var ex = await FailGraphAsync("namespace Gr;\n" + Loader("A", "B") + Loader("B", "A") + Loader("X", "Y") + Loader("Y", "X"));
+        var ex = await FailGraphAsync("namespace Gr;\n" + Loader("A", "B") + Loader("B", "A") + Loader("X", "Y") +
+                                      Loader("Y", "X"));
         Assert.Equal(2, ex.Diagnostics.Count);
         Assert.All(ex.Diagnostics, static d => Assert.Equal("STROP011", d.Id));
         Assert.Contains("A -> B -> A", ex.Diagnostics[0].Message);
@@ -399,16 +428,16 @@ public sealed class StropDataGraphTests : IDisposable
     {
         await SeedAuthors();
         var r = await RunAsync("""
-            namespace Gr;
-            [StropDataSource("Authors", "Content/authors.json", Order = 5)]
-            public sealed record Author(string Id, string Name);
-            [StropDependsOn("Authors")]
-            public sealed class L : IStropDataLoader<int>
-            {
-                public string Name => "Count";
-                public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1);
-            }
-            """);
+                               namespace Gr;
+                               [StropDataSource("Authors", "Content/authors.json", Order = 5)]
+                               public sealed record Author(string Id, string Name);
+                               [StropDependsOn("Authors")]
+                               public sealed class L : IStropDataLoader<int>
+                               {
+                                   public string Name => "Count";
+                                   public Task<int> LoadAsync(StropLoadContext c, CancellationToken ct = default) => Task.FromResult(1);
+                               }
+                               """);
         Assert.DoesNotContain(r.Diagnostics, static d => d.Contains("STROP020"));
         Assert.Equal(["Authors", "Count"], r.DatasetNames);
     }
@@ -419,34 +448,33 @@ public sealed class StropDataGraphTests : IDisposable
         await SeedAuthors();
         await Write("Content/posts/p.md", "---\ntitle: P\nauthorId: ada\n---\nx\n");
         var r = await RunAsync("""
-            namespace Gr;
-            [StropDataSource("Authors", "Content/authors.json", Order = 5)]
-            public sealed record Author(string Id, string Name);
-            [StropDataSource("Posts", "Content/posts", Order = 1)]
-            public sealed record Post(string Title, [StropReference("Authors")] Author Author);
-            """);
+                               namespace Gr;
+                               [StropDataSource("Authors", "Content/authors.json", Order = 5)]
+                               public sealed record Author(string Id, string Name);
+                               [StropDataSource("Posts", "Content/posts", Order = 1)]
+                               public sealed record Post(string Title, [StropReference("Authors")] Author Author);
+                               """);
         Assert.Contains(r.Diagnostics, static d => d.Contains("warning STROP020"));
     }
 
     // ---------- Reference key validation ----------
 
     private Task<PrebuildResult> RunPostsWithAuthors(string authorsJson, string frontMatter, string postType)
-        => Task.Run(async () =>
+    {
+        return Task.Run(async () =>
         {
             await Write("Content/authors.json", authorsJson);
             await Write("Content/posts/p.md", $"---\n{frontMatter}\n---\nx\n");
-            return await RunAsync($"namespace Gr;\n[StropDataSource(\"Authors\", \"Content/authors.json\")]\npublic sealed record Author(string Id, string Name);\n{postType}");
+            return await RunAsync(
+                $"namespace Gr;\n[StropDataSource(\"Authors\", \"Content/authors.json\")]\npublic sealed record Author(string Id, string Name);\n{postType}");
         }, Ct);
-
-    private const string SinglePost = "[StropDataSource(\"Posts\", \"Content/posts\")]\npublic sealed record Post(string Title, [StropReference(\"Authors\")] Author Author);";
-    private const string ManyPost = "[StropDataSource(\"Posts\", \"Content/posts\")]\npublic sealed record Post(string Title, [StropReference(\"Authors\", From = \"ids\")] Author[] Authors);";
-    private const string ManyOptional = "[StropDataSource(\"Posts\", \"Content/posts\")]\npublic sealed record Post(string Title, [StropReference(\"Authors\", From = \"ids\", Required = false)] Author[] Authors);";
-    private const string Authors2 = """[{"id":"ada","name":"Ada"},{"id":"khalid","name":"Khalid"}]""";
+    }
 
     [Fact]
     public async Task RefKeys_EmptySingle_Required_Errors_NotRequired_Null()
     {
-        var ex = await Assert.ThrowsAnyAsync<Exception>(() => RunPostsWithAuthors(Authors2, "title: P\nauthorId: ''", SinglePost));
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() =>
+            RunPostsWithAuthors(Authors2, "title: P\nauthorId: ''", SinglePost));
         Assert.Contains("Posts", ex.Message);
         Assert.Contains("p.md", ex.Message);
         Assert.Contains("'Author'", ex.Message);
@@ -460,7 +488,8 @@ public sealed class StropDataGraphTests : IDisposable
     [Fact]
     public async Task RefKeys_NullEntryInCollection_Required_ErrorsWithIndex()
     {
-        var ex = await Assert.ThrowsAnyAsync<Exception>(() => RunPostsWithAuthors(Authors2, "title: P\nids: [ada, '', khalid]", ManyPost));
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() =>
+            RunPostsWithAuthors(Authors2, "title: P\nids: [ada, '', khalid]", ManyPost));
         Assert.Contains("index 1", ex.Message);
         Assert.Contains("'Authors'", ex.Message);
         Assert.Contains("p.md", ex.Message);
@@ -477,7 +506,8 @@ public sealed class StropDataGraphTests : IDisposable
     public async Task RefKeys_DuplicateTargetKeys_CaseInsensitive_Errors()
     {
         var ex = await Assert.ThrowsAnyAsync<Exception>(() => RunPostsWithAuthors(
-            """[{"id":"ada","name":"A"},{"id":"ADA","name":"B"},{"id":"x","name":"C"}]""", "title: P\nauthorId: x", SinglePost));
+            """[{"id":"ada","name":"A"},{"id":"ADA","name":"B"},{"id":"x","name":"C"}]""", "title: P\nauthorId: x",
+            SinglePost));
         Assert.Contains("Authors", ex.Message);
         Assert.Contains("duplicate", ex.Message);
         Assert.Contains("'Id'", ex.Message);
@@ -491,14 +521,14 @@ public sealed class StropDataGraphTests : IDisposable
         await Write("Content/books.json", """[{"title":"A","authorId":1},{"title":"B","authorId":2.0}]""");
         await Write("Content/posts/p.md", "---\ntitle: P\nauthorId: 2\n---\nx\n");
         var r = await RunAsync("""
-            namespace Gr;
-            [StropDataSource("Authors", "Content/authors.json")]
-            public sealed record Author(int Id, string Name);
-            [StropDataSource("Books", "Content/books.json")]
-            public sealed record Book(string Title, [StropReference("Authors")] Author Author);
-            [StropDataSource("Posts", "Content/posts")]
-            public sealed record Post(string Title, [StropReference("Authors")] Author Author);
-            """);
+                               namespace Gr;
+                               [StropDataSource("Authors", "Content/authors.json")]
+                               public sealed record Author(int Id, string Name);
+                               [StropDataSource("Books", "Content/books.json")]
+                               public sealed record Book(string Title, [StropReference("Authors")] Author Author);
+                               [StropDataSource("Posts", "Content/posts")]
+                               public sealed record Post(string Title, [StropReference("Authors")] Author Author);
+                               """);
         var code = await GeneratedAsync(r);
         Assert.Contains("{\"Title\":\"A\",\"Author\":\"1\"}", code);
         Assert.Contains("{\"Title\":\"B\",\"Author\":\"2\"}", code);

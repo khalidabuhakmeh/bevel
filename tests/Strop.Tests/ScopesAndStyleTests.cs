@@ -1,9 +1,10 @@
+using System.Net;
 using System.Text.RegularExpressions;
-using Strop.Tests.Components;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Strop.Tests.Components;
 using Xunit;
 
 namespace Strop.Tests;
@@ -23,16 +24,30 @@ public sealed class ScopesAndStyleTests : IDisposable
         File.WriteAllText(Path.Combine(_root, "wwwroot", "site.css"), "x{}");
     }
 
-    public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
-
-    private WebApplication Build(Action<StropOptions>? configure = null, string env = "Development", bool testServer = false)
+    public void Dispose()
     {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root, EnvironmentName = env });
-        builder.Host.UseDefaultServiceProvider(o => { o.ValidateScopes = true; o.ValidateOnBuild = true; });
+        if (Directory.Exists(_root)) Directory.Delete(_root, true);
+    }
+
+    private WebApplication Build(Action<StropOptions>? configure = null, string env = "Development",
+        bool testServer = false)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            { ContentRootPath = _root, EnvironmentName = env });
+        builder.Host.UseDefaultServiceProvider(o =>
+        {
+            o.ValidateScopes = true;
+            o.ValidateOnBuild = true;
+        });
         if (testServer) builder.WebHost.UseTestServer();
         builder.Services.AddScoped<ScopedArticles>();
         builder.Services.AddSingleton<TestArticleStore>();
-        builder.Services.AddStrop(o => { o.ExportOnStart = false; o.IsDevelopment = true; configure?.Invoke(o); });
+        builder.Services.AddStrop(o =>
+        {
+            o.ExportOnStart = false;
+            o.IsDevelopment = true;
+            configure?.Invoke(o);
+        });
         return builder.Build();
     }
 
@@ -62,7 +77,8 @@ public sealed class ScopesAndStyleTests : IDisposable
 
         await using var scope = app.Services.CreateAsyncScope();
         var lines = await StropRouteTableLogger.FormatAsync(
-            app.Services.GetRequiredService<StropEndpointRegistry>(), scope.ServiceProvider, TestContext.Current.CancellationToken);
+            app.Services.GetRequiredService<StropEndpointRegistry>(), scope.ServiceProvider,
+            TestContext.Current.CancellationToken);
         Assert.DoesNotContain("unavailable", Assert.Single(lines));
     }
 
@@ -79,11 +95,12 @@ public sealed class ScopesAndStyleTests : IDisposable
         app.MapStatic<TestPostPage>("/from/{Slug}", () => new[] { new TestBlogArticle("a", "A", "b") });
         app.MapStatic<TestHomePage>("/about");
         app.MapStatic("/rss.xml", () => StropResults.Xml("<rss/>"));
-        app.MapStaticPaged<TestPagedPage>("/archive/page/{PageNumber}", (TestArticleStore s) => s.Articles, pageSize: 2);
+        app.MapStaticPaged<TestPagedPage>("/archive/page/{PageNumber}", (TestArticleStore s) => s.Articles, 2);
 
         await using var scope = app.Services.CreateAsyncScope();
         var lines = await StropRouteTableLogger.FormatAsync(
-            app.Services.GetRequiredService<StropEndpointRegistry>(), scope.ServiceProvider, TestContext.Current.CancellationToken);
+            app.Services.GetRequiredService<StropEndpointRegistry>(), scope.ServiceProvider,
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(
         [
@@ -105,7 +122,9 @@ public sealed class ScopesAndStyleTests : IDisposable
     [InlineData("/about", StropOutputStyle.DirectoryIndex, "/about")]
     [InlineData("/", StropOutputStyle.DirectoryIndex, "/")]
     public void ResolveLinkUrl(string route, StropOutputStyle style, string expected)
-        => Assert.Equal(expected, Strop.StropOutputPathResolver.ResolveLinkUrl(route, style));
+    {
+        Assert.Equal(expected, StropOutputPathResolver.ResolveLinkUrl(route, style));
+    }
 
     private static void MapSite(WebApplication app)
     {
@@ -117,7 +136,8 @@ public sealed class ScopesAndStyleTests : IDisposable
             var hrefs = new List<string> { links.To<TestHomePage>(), "/rss.xml" };
             hrefs.AddRange(store.Articles.Select(a => links.To(a)));
             hrefs.Add(links.To<TestPostPage>(new { Slug = "second" }));
-            return StropResults.Html("<html><body>" + string.Concat(hrefs.Select(h => $"<a href=\"{h}\">x</a>")) + "</body></html>");
+            return StropResults.Html("<html><body>" + string.Concat(hrefs.Select(h => $"<a href=\"{h}\">x</a>")) +
+                                     "</body></html>");
         });
     }
 
@@ -127,7 +147,11 @@ public sealed class ScopesAndStyleTests : IDisposable
     public async Task EveryLink_ResolvesToExportedFile(StropOutputStyle style)
     {
         var dist = Path.Combine(_root, $"dist-{style}");
-        await using var app = Build(o => { o.OutputStyle = style; o.OutputPath = dist; });
+        await using var app = Build(o =>
+        {
+            o.OutputStyle = style;
+            o.OutputPath = dist;
+        });
         MapSite(app);
         await app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -166,7 +190,8 @@ public sealed class ScopesAndStyleTests : IDisposable
             var resp = await client.GetAsync(url, TestContext.Current.CancellationToken);
             Assert.True(resp.IsSuccessStatusCode, $"{url} -> {(int)resp.StatusCode}");
         }
-        Assert.Equal(System.Net.HttpStatusCode.NotFound,
+
+        Assert.Equal(HttpStatusCode.NotFound,
             (await client.GetAsync("/posts/nope.html", TestContext.Current.CancellationToken)).StatusCode);
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
@@ -178,7 +203,7 @@ public sealed class ScopesAndStyleTests : IDisposable
         MapSite(app);
         await app.StartAsync(TestContext.Current.CancellationToken);
         var resp = await app.GetTestClient().GetAsync("/about.html", TestContext.Current.CancellationToken);
-        Assert.Equal(System.Net.HttpStatusCode.NotFound, resp.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
 }
