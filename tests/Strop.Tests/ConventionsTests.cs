@@ -33,7 +33,22 @@ public sealed record TestTag(string Name);
 
 public sealed class CollectingLoggerProvider : ILoggerProvider
 {
-    public List<(LogLevel Level, string Message)> Entries { get; } = [];
+    private readonly List<(LogLevel Level, string Message)> _entries = [];
+
+    /// <summary>
+    /// A snapshot of the log entries so far. Hosts log from background threads while tests read, so reads copy
+    /// under the same lock the writers use instead of enumerating the live list.
+    /// </summary>
+    public IReadOnlyList<(LogLevel Level, string Message)> Entries
+    {
+        get
+        {
+            lock (_entries)
+            {
+                return [.. _entries];
+            }
+        }
+    }
 
     public ILogger CreateLogger(string categoryName)
     {
@@ -59,9 +74,9 @@ public sealed class CollectingLoggerProvider : ILoggerProvider
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
             Func<TState, Exception?, string> formatter)
         {
-            lock (owner.Entries)
+            lock (owner._entries)
             {
-                owner.Entries.Add((logLevel, formatter(state, exception)));
+                owner._entries.Add((logLevel, formatter(state, exception)));
             }
         }
     }
