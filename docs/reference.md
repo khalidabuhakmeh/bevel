@@ -51,7 +51,7 @@ Lists (`Author[]`, `IReadOnlyList<Author>`) resolve from a list of keys. The sna
 
 See the [changelog](../CHANGELOG.md) for what changed from the first version of this feature: renamed attributes, the `<Dataset>Collection` type and `Posts.Tags` dataset names.
 
-A grouping attribute on a constructor parameter or property of a dataset's item type turns that property into a dataset of groups. A member declares its grouping attribute in one place: on the property, or on constructor parameters. A positional record declares it on the parameter. If a member has the attribute on both, or on several constructors with different options, the build fails with `STROP076`. The same attribute repeated identically on several constructors counts once. `[Reference]` follows the same rule (`STROP078`).
+A grouping attribute on a constructor parameter or property of a dataset's item type turns that property into a dataset of groups. A member declares its grouping attribute in one place: on the property, or on constructor parameters. A positional record declares it on the parameter. If a member has the attribute on both, or on several constructors with different options, the build fails with `BEVEL076`. The same attribute repeated identically on several constructors counts once. `[Reference]` follows the same rule (`BEVEL078`).
 
 | Attribute | Property types | Value | Default `OrderBy` |
 | --- | --- | --- | --- |
@@ -69,7 +69,7 @@ Options shared by all four: `TypeName`, `Key`, `Source` and `OrderBy`.
 - `Source`: the parent dataset. Only needed when the item type belongs to several datasets.
 - `OrderBy`: `Text`, `Slug`, `Value` and `Count`, each with an optional `asc` or `desc`.
 
-Text groups trim values, skip empty ones, and merge values that have the same slug. `Text` is the first spelling Strop finds. Spellings that differ only in case or spacing merge silently. Spellings that differ in other ways but still share a slug (`Node.js` and `Node js`) merge too, with warning `STROP077` that lists them. `[GroupByDate]` has a required `GroupPeriod` (`Year`, `Month` or `Day`) and an optional `Format`. Slugs are `2026`, `2026-11` and `2026-11-25`. Default text is `2026`, `November 2026` and `November 25, 2026`, in the invariant culture. `Format` is a .NET date format applied to `Value` and changes only the text. `DateTime` and `DateTimeOffset` use the date as written, with no time-zone conversion. `[GroupByFlag]` takes the text for `true` and `false` (`Yes` and `No` by default). Null values are skipped.
+Text groups trim values, skip empty ones, and merge values that have the same slug. `Text` is the first spelling Bevel finds. Spellings that differ only in case or spacing merge silently. Spellings that differ in other ways but still share a slug (`Node.js` and `Node js`) merge too, with warning `BEVEL077` that lists them. `[GroupByDate]` has a required `GroupPeriod` (`Year`, `Month` or `Day`) and an optional `Format`. Slugs are `2026`, `2026-11` and `2026-11-25`. Default text is `2026`, `November 2026` and `November 25, 2026`, in the invariant culture. `Format` is a .NET date format applied to `Value` and changes only the text. `DateTime` and `DateTimeOffset` use the date as written, with no time-zone conversion. `[GroupByFlag]` takes the text for `true` and `false` (`Yes` and `No` by default). Null values are skipped.
 
 ### What gets generated
 
@@ -100,9 +100,9 @@ The graph names a group dataset `Posts.Tags`. A loader that needs it declares `[
 
 ### Slugs
 
-`StropSlug.Slugify` keeps letters and digits, removes accents and turns every other run of characters into one dash. It also spells out three symbols so common names stay distinct: `#` becomes `sharp`, `+` becomes `plus` and `&` becomes `and`. `C#` is `c-sharp`, `C++` is `c-plus-plus` and `R&D` is `r-and-d`. `ASP.NET Core` is still `asp-net-core`. Text that has no letters or digits becomes `item`.
+`BevelSlug.Slugify` keeps letters and digits, removes accents and turns every other run of characters into one dash. It also spells out three symbols so common names stay distinct: `#` becomes `sharp`, `+` becomes `plus` and `&` becomes `and`. `C#` is `c-sharp`, `C++` is `c-plus-plus` and `R&D` is `r-and-d`. `ASP.NET Core` is still `asp-net-core`. Text that has no letters or digits becomes `item`.
 
-**Compatibility.** Before this change, `#`, `+` and `&` were treated like any other punctuation, so `C#` produced `c` and `C++` produced `c`. They now produce `c-sharp` and `c-plus-plus`. Any slug you compute with `StropSlug.Slugify` can change if the input has one of these symbols. That covers group slugs and the links or paths your own code builds with it, so existing URLs may move. Update the links, or keep the old URLs working with a redirect:
+**Compatibility.** Before this change, `#`, `+` and `&` were treated like any other punctuation, so `C#` produced `c` and `C++` produced `c`. They now produce `c-sharp` and `c-plus-plus`. Any slug you compute with `BevelSlug.Slugify` can change if the input has one of these symbols. That covers group slugs and the links or paths your own code builds with it, so existing URLs may move. Update the links, or keep the old URLs working with a redirect:
 
 ```csharp
 app.MapGet("/tags/c", () => Results.Redirect("/tags/c-sharp", permanent: true));
@@ -123,7 +123,7 @@ public readonly record struct GroupKey<TGroupValue>(TGroupValue Value, string Te
 
 `GetGroups` returns zero keys to leave a value ungrouped, or several to put it in several groups. For a collection property, it runs once per element. Null values are never passed in. `Slug` defaults to the slug of `Text`. Keys with the same slug merge, and the first `Text` and `Value` win. Two different values with one slug, or an empty `Text`, fail the build. A grouper that implements `IDisposable` or `IAsyncDisposable` is disposed after grouping, even when grouping fails.
 
-Strop creates one grouper per attribute with the build-time service container, so constructor dependencies come from your `IStropDataStartup`. The type must be declared under `Data/`.
+Bevel creates one grouper per attribute with the build-time service container, so constructor dependencies come from your `IBevelDataStartup`. The type must be declared under `Data/`.
 
 ### Names
 
@@ -131,7 +131,7 @@ Group names are properties of the parent collection. They must be unique within 
 
 ## The data graph
 
-Strop builds a graph of every dataset, with edges from `[DependsOn]` and `[Reference]`. It validates the graph, then runs datasets in layers. `[LoadOrder]` and `Order` only break ties inside a layer. The build prints the result:
+Bevel builds a graph of every dataset, with edges from `[DependsOn]` and `[Reference]`. It validates the graph, then runs datasets in layers. `[LoadOrder]` and `Order` only break ties inside a layer. The build prints the result:
 
 ```
 data graph: [Authors, Site] -> [Posts] -> [Posts.Tags] -> [Metrics]
@@ -153,7 +153,7 @@ public static IServiceCollection AddBlogServices(this IServiceCollection service
     return services;
 }
 
-public sealed class DataStartup : IStropDataStartup
+public sealed class DataStartup : IBevelDataStartup
 {
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
         => services.AddBlogServices(configuration);
@@ -164,8 +164,8 @@ builder.Services.AddBlogServices(builder.Configuration);
 ```
 
 - Configuration follows `WebApplication.CreateBuilder`: `appsettings.json`, `appsettings.{Environment}.json`, user secrets (Development only), then environment variables. The content root is the project directory.
-- The environment comes from `ASPNETCORE_ENVIRONMENT`, then `DOTNET_ENVIRONMENT`, then the `StropEnvironment` property.
-- Built in: `IConfiguration`, `IHostEnvironment`, `StropLoadContext` and `ILogger<T>`.
+- The environment comes from `ASPNETCORE_ENVIRONMENT`, then `DOTNET_ENVIRONMENT`, then the `BevelEnvironment` property.
+- Built in: `IConfiguration`, `IHostEnvironment`, `BevelLoadContext` and `ILogger<T>`.
 - Each loader runs in its own scope.
 - Packages used by `Data/**/*.cs` (EF Core, Microsoft.Data.Sqlite) load in an isolated context. A package that needs a newer `Microsoft.Extensions.*` assembly than the SDK ships will not work at build time.
 
@@ -187,4 +187,4 @@ Link errors fail the export:
 - Two mappings render the type: use `Links.To<TPage>(item)`.
 - `No page '/posts/nope' exists`: fix the value.
 
-`{Date:yyyy}` formats a token, and `{Author.Handle}` walks nested properties. In Development, Strop logs one line per mapping at startup.
+`{Date:yyyy}` formats a token, and `{Author.Handle}` walks nested properties. In Development, Bevel logs one line per mapping at startup.

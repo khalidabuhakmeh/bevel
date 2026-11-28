@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Bevel/Bevel.csproj" />
+    <Project Path="src/Bevel.Prebuild/Bevel.Prebuild.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Bevel.Tests/Bevel.Tests.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Bevel.SampleBlog/Bevel.SampleBlog.csproj" />
+  </Folder>
+</Solution>

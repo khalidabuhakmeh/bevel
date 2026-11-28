@@ -2,28 +2,28 @@
 
 ## Where files go
 
-Export writes into `wwwroot` by default (created if missing). Set `StropOptions.OutputPath` or pass `--strop-build <dir>` for another directory. Then `wwwroot` assets are copied next to the pages. The publish target (`$(PublishDir)wwwroot`) is another directory.
+Export writes into `wwwroot` by default (created if missing). Set `BevelOptions.OutputPath` or pass `--bevel-build <dir>` for another directory. Then `wwwroot` assets are copied next to the pages. The publish target (`$(PublishDir)wwwroot`) is another directory.
 
-In export mode `AddStrop` swaps the server for a no-op one, so no port is bound. It exports before other hosted services start, then stops the app. Failures exit non-zero. Use `builder.AddStrop(...)` rather than `services.AddStrop`, which fails with a clear error if a server is registered later. You can also call `app.ExportStaticSiteAsync()` yourself.
+In export mode `AddBevel` swaps the server for a no-op one, so no port is bound. It exports before other hosted services start, then stops the app. Failures exit non-zero. Use `builder.AddBevel(...)` rather than `services.AddBevel`, which fails with a clear error if a server is registered later. You can also call `app.ExportStaticSiteAsync()` yourself.
 
-## What Strop will touch
+## What Bevel will touch
 
-Strop never deletes recursively. It keeps `.strop-output.json` in the output directory: the relative path and SHA-256 of every file it wrote.
+Bevel never deletes recursively. It keeps `.bevel-output.json` in the output directory: the relative path and SHA-256 of every file it wrote.
 
 - New files are written. Files from the previous manifest that this export no longer produces are deleted, along with directories left empty. Set `CleanOutputDirectory = false` to keep them.
 - If an export would overwrite a file that is not in the previous manifest (a hand-written `wwwroot/index.html`), it fails before writing anything and lists the conflicts. Rename the route or the file, or use `.ExcludeFromStaticExport()`. A file with identical content is adopted.
 - If you edited a file the manifest lists, the export fails and lists it. Restore, delete or move the file.
-- Custom output directories are refused when they are a filesystem root, your home directory, the content root or one of its ancestors, an ancestor of the web root, a symbolic link, or anything containing a `*.csproj`, `*.sln`, `*.slnx` or `.git` entry. `--strop-build .` fails without touching anything.
+- Custom output directories are refused when they are a filesystem root, your home directory, the content root or one of its ancestors, an ancestor of the web root, a symbolic link, or anything containing a `*.csproj`, `*.sln`, `*.slnx` or `.git` entry. `--bevel-build .` fails without touching anything.
 - Route segments are URL-decoded and checked. `..`, empty segments, separators, `:`, `*`, `?` and Windows device names (`con`, `nul`, `com1`) are rejected. Slugs must be safe as file names.
 - Everything is rendered and checked in memory first, so a failed export leaves the old output alone.
-- Files and the manifest are written to a temp file and renamed. A lock file (`.strop-output.lock`) makes a second export fail fast.
+- Files and the manifest are written to a temp file and renamed. A lock file (`.bevel-output.lock`) makes a second export fail fast.
 - A page that declares `@page "/x"` is rejected. Only `MapStatic` routes pages.
 
 ## Development and production
 
-Strop endpoints win over files in `wwwroot`. Strop hides the files at the URLs it serves, so `UseStaticFiles()` never answers a Strop URL directly. That would skip authorization, CORS and caching. `/index.html`, `<route>/index.html` and `<route>.html` are served by the endpoint, with your conventions.
+Bevel endpoints win over files in `wwwroot`. Bevel hides the files at the URLs it serves, so `UseStaticFiles()` never answers a Bevel URL directly. That would skip authorization, CORS and caching. `/index.html`, `<route>/index.html` and `<route>.html` are served by the endpoint, with your conventions.
 
-`StropOptions.IsDevelopment` is resolved once at startup:
+`BevelOptions.IsDevelopment` is resolved once at startup:
 
 | `IsDevelopment` | Development environment | Any other environment |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ Strop endpoints win over files in `wwwroot`. Strop hides the files at the URLs i
 
 The default is production-first. A forgotten setting never deploys development behavior.
 
-When serving files, only files listed in `.strop-output.json` with a matching SHA-256 are used. Pages up to 1 MB are cached in memory (64 MB total, least recently used evicted first). Replacing an exported file on disk without re-exporting has no effect on cached pages. Re-export instead of copying files over.
+When serving files, only files listed in `.bevel-output.json` with a matching SHA-256 are used. Pages up to 1 MB are cached in memory (64 MB total, least recently used evicted first). Replacing an exported file on disk without re-exporting has no effect on cached pages. Re-export instead of copying files over.
 
 Responses carry the exported `Content-Type` and status code, `ETag`, and `Last-Modified`. They answer `304` to conditional requests, and support `HEAD`.
 
@@ -43,11 +43,11 @@ Custom handlers (`MapStatic(pattern, handler)`) always run live. Exported copies
 
 Status-code pages and error handlers work: `app.UseStatusCodePagesWithReExecute("/404.html")` with `app.MapStatic<NotFoundPage>("/404.html")` renders the page and keeps the original status.
 
-Endpoint filters run before Strop serves a file or renders a page, in both modes. A filter that denies the request wins.
+Endpoint filters run before Bevel serves a file or renders a page, in both modes. A filter that denies the request wins.
 
 ## Deployment flow
 
-Export, then publish the web root with the files in it: `dotnet run -- --strop-build` then `dotnet publish`, or set `<StropExportOnPublish>true</StropExportOnPublish>`. Run the published app as is. Routes that need authorization are not exported unless you call `AllowStaticExport()`, so they keep rendering live.
+Export, then publish the web root with the files in it: `dotnet run -- --bevel-build` then `dotnet publish`, or set `<BevelExportOnPublish>true</BevelExportOnPublish>`. Run the published app as is. Routes that need authorization are not exported unless you call `AllowStaticExport()`, so they keep rendering live.
 
 For a pure static host, copy the exported directory.
 
@@ -76,7 +76,7 @@ app.MapStatic<PrivatePage>("/members", ...).RequireAuthorization().AllowStaticEx
 app.MapStatic<DraftPage>("/draft").ExcludeFromStaticExport();
 ```
 
-Excluded routes are left out of `StropEndpointRegistry.GetAllRoutesAsync` (sitemaps). Linking to one from an exported page fails the export.
+Excluded routes are left out of `BevelEndpointRegistry.GetAllRoutesAsync` (sitemaps). Linking to one from an exported page fails the export.
 
 Group prefixes are part of the route: `app.MapGroup("/blog").MapStatic<PostPage>("/posts/{Slug}", ...)` serves, exports and links `/blog/posts/x`. A prefix with route parameters cannot be exported.
 

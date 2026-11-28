@@ -1,6 +1,6 @@
-# Strop
+# Bevel
 
-Strop adds static pages to an ASP.NET Core app. Your pages are Razor components (`.razor`). Your content lives in files under `Data/` (Markdown, JSON, YAML, XML, or C# loaders). Strop reads those files at build time and turns them into typed C# data.
+Bevel adds static pages to an ASP.NET Core app. Your pages are Razor components (`.razor`). Your content lives in files under `Data/` (Markdown, JSON, YAML, XML, or C# loaders). Bevel reads those files at build time and turns them into typed C# data.
 
 While you develop, the app renders pages live. When you are ready, one command writes plain HTML files you can host anywhere.
 
@@ -14,7 +14,7 @@ While you develop, the app renders pages live. When you are ready, one command w
 ## Install
 
 ```sh
-dotnet add package Strop --prerelease
+dotnet add package Bevel --prerelease
 ```
 
 Drop `--prerelease` once 1.0 ships.
@@ -29,10 +29,10 @@ This walkthrough starts from nothing and ends with `wwwroot/index.html`. Replace
 mkdir MySite && cd MySite
 dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
 dotnet new web -n MySite -f net10.0 -o .
-dotnet add package Strop --prerelease
+dotnet add package Bevel --prerelease
 ```
 
-**2. Add some data.** Strop loads anything under `Data/` at build time. Create `Data/Site/site.json`:
+**2. Add some data.** Bevel loads anything under `Data/` at build time. Create `Data/Site/site.json`:
 
 ```json
 { "title": "My Site" }
@@ -47,13 +47,13 @@ namespace MySite.Data.Site;
 public sealed record SiteInfo(string Title);
 ```
 
-When you build, Strop generates an `ISiteData` interface with a `Site` property of type `SiteInfo`.
+When you build, Bevel generates an `ISiteData` interface with a `Site` property of type `SiteInfo`.
 
 **3. Add the page.** Create `_Imports.razor` in the project root:
 
 ```razor
 @using Microsoft.AspNetCore.Components.Web
-@using Strop
+@using Bevel
 ```
 
 Then `Pages/HomePage.razor`:
@@ -72,7 +72,7 @@ Then `Pages/HomePage.razor`:
 using MySite.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.AddStrop();
+builder.AddBevel();
 
 var app = builder.Build();
 app.MapStatic<HomePage>("/");
@@ -90,18 +90,18 @@ Open the URL it prints. In the Development environment the page renders live, so
 **6. Export it.**
 
 ```sh
-dotnet run -- --strop-build
+dotnet run -- --bevel-build
 ```
 
 This renders every mapped page and writes `wwwroot/index.html`. The app binds no port and exits when it is done. Copy `wwwroot` to any static host.
 
-Strop also writes `wwwroot/.strop-output.json`, a manifest of what it wrote. You can ignore it or leave it out of your upload.
+Bevel also writes `wwwroot/.bevel-output.json`, a manifest of what it wrote. You can ignore it or leave it out of your upload.
 
 ## Next steps
 
 ### One page per item
 
-Map a route with a token and an items delegate. Strop renders one page for each item.
+Map a route with a token and an items delegate. Bevel renders one page for each item.
 
 ```csharp
 app.MapStatic<PostPage>("/posts/{Slug}", (ISiteData data) => data.Posts);
@@ -117,7 +117,7 @@ app.MapStatic<PostPage>("/posts/{Slug}", (ISiteData data) => data.Posts);
 
 If a page has more than one parameter that could take the item, mark the right one with `[Model]`. Delegates can inject services and a `CancellationToken`, and can be async. Mistakes such as an unknown route token fail at the `MapStatic` call with a message that says what to fix.
 
-For paging, use `MapStaticPaged<TPage>("/page/{PageNumber}", items, pageSize: 10)`. The page receives a `StropPagedResult<T>`.
+For paging, use `MapStaticPaged<TPage>("/page/{PageNumber}", items, pageSize: 10)`. The page receives a `BevelPagedResult<T>`.
 
 ### Markdown posts
 
@@ -139,7 +139,7 @@ summary: My first post.
 Body text in **Markdown**.
 ```
 
-Strop fills `Slug`, `Html`, `Excerpt`, `WordCount`, `ReadingMinutes`, `Headings`, `SourcePath` and `RawMarkdown` for you. A file with `draft: true` is skipped unless you set `IncludeDrafts = true`. Output the body with `@((MarkupString)Post.Html)`.
+Bevel fills `Slug`, `Html`, `Excerpt`, `WordCount`, `ReadingMinutes`, `Headings`, `SourcePath` and `RawMarkdown` for you. A file with `draft: true` is skipped unless you set `IncludeDrafts = true`. Output the body with `@((MarkupString)Post.Html)`.
 
 Use `./x.json`, `./x.yaml`, `./x.xml` the same way. A JSON or YAML array becomes `IReadOnlyList<T>`; an object becomes `T`. Paths starting with `./` or `../` are relative to the `.cs` file that holds the attribute.
 
@@ -153,11 +153,11 @@ public sealed record BlogPost(
     [Reference("Authors")] Author Author);
 ```
 
-With `authorId: ada` in the front matter, `post.Author` is the same `Author` instance that is in `Data.Authors`. A missing or unknown key fails the build. Strop orders datasets by their dependencies for you.
+With `authorId: ada` in the front matter, `post.Author` is the same `Author` instance that is in `Data.Authors`. A missing or unknown key fails the build. Bevel orders datasets by their dependencies for you.
 
 ### Group items (tags, categories)
 
-Put a grouping attribute on a property and Strop builds a dataset of groups from it:
+Put a grouping attribute on a property and Bevel builds a dataset of groups from it:
 
 ```csharp
 [DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
@@ -176,7 +176,7 @@ app.MapStatic<TagPage>("/tags/{Slug}", (ISiteData data) => data.Posts.Tags);
 app.MapStatic<CategoryPage>("/categories/{Slug}", (ISiteData data) => data.Posts.Categories);
 ```
 
-Each group has `Text`, `Slug`, `Count`, `Keys` and `Items`. `Items` are the same instances as `data.Posts`. Strop generates the group types for you, nested in a static class named after the item type, so a page takes `BlogPostGroups.Tag`:
+Each group has `Text`, `Slug`, `Count`, `Keys` and `Items`. `Items` are the same instances as `data.Posts`. Bevel generates the group types for you, nested in a static class named after the item type, so a page takes `BlogPostGroups.Tag`:
 
 ```razor
 @code {
@@ -223,14 +223,14 @@ If a link points at a page that does not exist, the export fails. Broken interna
 
 ```csharp
 app.MapStatic("/rss.xml", (ISiteData data, ISiteLinks links) =>
-    StropResults.Xml(BuildRss(data, links)));
+    BevelResults.Xml(BuildRss(data, links)));
 ```
 
-`StropResults` also has `Html`, `Json`, `Text` and `Razor`. See the sample for a working RSS feed, sitemap and search index.
+`BevelResults` also has `Html`, `Json`, `Text` and `Razor`. See the sample for a working RSS feed, sitemap and search index.
 
 ### Development and production
 
-`StropOptions.IsDevelopment` decides how pages are answered:
+`BevelOptions.IsDevelopment` decides how pages are answered:
 
 | Setting | In Development | In other environments |
 | --- | --- | --- |
@@ -238,33 +238,33 @@ app.MapStatic("/rss.xml", (ISiteData data, ISiteLinks links) =>
 | `true` | Renders live | Renders live |
 | `false` | Serves exported files | Serves exported files |
 
-Exported files are served by the Strop endpoint itself, so authentication, CORS and output caching still run. Only files that match the SHA-256 in `.strop-output.json` are served. If a file is missing or changed, the page renders live and a warning is logged.
+Exported files are served by the Bevel endpoint itself, so authentication, CORS and output caching still run. Only files that match the SHA-256 in `.bevel-output.json` are served. If a file is missing or changed, the page renders live and a warning is logged.
 
 Routes made with `MapStatic(pattern, handler)` always run your handler.
 
 ### Exporting and deploying
 
-- `dotnet run -- --strop-build` writes into `wwwroot`. Pass a directory (`--strop-build dist`) or set `StropOptions.OutputPath` to write elsewhere. Your `wwwroot` assets are copied alongside.
-- `OutputStyle = StropOutputStyle.DirectoryIndex` (default) writes `about/index.html`. `FlatHtml` writes `about.html`. Links follow the style.
-- To export during `dotnet publish`, set `<StropExportOnPublish>true</StropExportOnPublish>` in your project file.
-- Strop only deletes files it wrote itself, and it refuses to overwrite a file it did not write. Custom output directories that look dangerous (your project folder, home directory, a git repo) are refused.
+- `dotnet run -- --bevel-build` writes into `wwwroot`. Pass a directory (`--bevel-build dist`) or set `BevelOptions.OutputPath` to write elsewhere. Your `wwwroot` assets are copied alongside.
+- `OutputStyle = BevelOutputStyle.DirectoryIndex` (default) writes `about/index.html`. `FlatHtml` writes `about.html`. Links follow the style.
+- To export during `dotnet publish`, set `<BevelExportOnPublish>true</BevelExportOnPublish>` in your project file.
+- Bevel only deletes files it wrote itself, and it refuses to overwrite a file it did not write. Custom output directories that look dangerous (your project folder, home directory, a git repo) are refused.
 - Slugs must be safe as file names. Anything with `..`, separators or reserved Windows names fails the export.
 
 The details are in [docs/export-and-serving.md](docs/export-and-serving.md).
 
 ### Build-time services
 
-Loaders can take constructor dependencies. Write a `Data/DataStartup.cs` that implements `IStropDataStartup`, register your services there, and call the same method from `Program.cs`:
+Loaders can take constructor dependencies. Write a `Data/DataStartup.cs` that implements `IBevelDataStartup`, register your services there, and call the same method from `Program.cs`:
 
 ```csharp
-public sealed class DataStartup : IStropDataStartup
+public sealed class DataStartup : IBevelDataStartup
 {
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
         => services.AddBlogServices(configuration);
 }
 ```
 
-Write an `IStropDataLoader<T>` when you need to combine datasets, compute values or call a database. Use `[DependsOn("Posts")]` to run after another dataset. The build needs access to whatever the loaders use, and loader output is embedded in generated code, so never put secrets into a dataset.
+Write an `IBevelDataLoader<T>` when you need to combine datasets, compute values or call a database. Use `[DependsOn("Posts")]` to run after another dataset. The build needs access to whatever the loaders use, and loader output is embedded in generated code, so never put secrets into a dataset.
 
 ### Authorization and exported files
 
@@ -274,7 +274,7 @@ Conventions such as `RequireAuthorization()` apply to the live app. They cannot 
 
 ### Options
 
-Set these in `builder.AddStrop(options => { ... })`.
+Set these in `builder.AddBevel(options => { ... })`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -293,44 +293,44 @@ Set these in `builder.AddStrop(options => { ... })`.
 
 | Property | Default | Meaning |
 | --- | --- | --- |
-| `StropPrebuildEnabled` | `true` | Turn the build-time data step off. |
-| `StropDataInterfaceName` | `ISiteData` | Name of the generated data interface. |
-| `StropDataClassName` | `SiteData` | Name of the generated data class. |
-| `StropEnvironment` | `Development` for Debug, else `Production` | Environment used by build-time loaders, after `ASPNETCORE_ENVIRONMENT` and `DOTNET_ENVIRONMENT`. |
-| `StropExportOnPublish` | `false` | Export during `dotnet publish`. |
-| `StropOutputPath` | `$(PublishDir)wwwroot` (resolved at publish time, relative paths are project-relative) | Where the publish export writes. |
-| `StropImplicitUsings` | `true` | Add `using Strop;` when `ImplicitUsings` is on. |
+| `BevelPrebuildEnabled` | `true` | Turn the build-time data step off. |
+| `BevelDataInterfaceName` | `ISiteData` | Name of the generated data interface. |
+| `BevelDataClassName` | `SiteData` | Name of the generated data class. |
+| `BevelEnvironment` | `Development` for Debug, else `Production` | Environment used by build-time loaders, after `ASPNETCORE_ENVIRONMENT` and `DOTNET_ENVIRONMENT`. |
+| `BevelExportOnPublish` | `false` | Export during `dotnet publish`. |
+| `BevelOutputPath` | `$(PublishDir)wwwroot` (resolved at publish time, relative paths are project-relative) | Where the publish export writes. |
+| `BevelImplicitUsings` | `true` | Add `using Bevel;` when `ImplicitUsings` is on. |
 
 ### Command line and environment
 
 | What | Effect |
 | --- | --- |
-| `--strop-build [dir]` or `--strop-build=dir` | Export and exit. |
-| `STROP_BUILD=true` | Same as `--strop-build`. |
-| `STROP_OUT=dir` | Export directory when `STROP_BUILD` is set. |
+| `--bevel-build [dir]` or `--bevel-build=dir` | Export and exit. |
+| `BEVEL_BUILD=true` | Same as `--bevel-build`. |
+| `BEVEL_OUT=dir` | Export directory when `BEVEL_BUILD` is set. |
 
 ### Diagnostics
 
-Build-time problems are reported as `file(line,col): error STROP0xx`. The full table is in [docs/diagnostics.md](docs/diagnostics.md). More detail on every option is in [docs/reference.md](docs/reference.md).
+Build-time problems are reported as `file(line,col): error BEVEL0xx`. The full table is in [docs/diagnostics.md](docs/diagnostics.md). More detail on every option is in [docs/reference.md](docs/reference.md).
 
 ## The sample
 
-`samples/Strop.SampleBlog` is a small blog. It uses YAML for site settings, JSON for authors, XML for navigation, Markdown posts, C# loaders for tags and metrics, an RSS feed, a sitemap, a search index and a live `/api/search` endpoint. Its third-party icons and fonts are credited in `THIRD-PARTY-NOTICES.md`.
+`samples/Bevel.SampleBlog` is a small blog. It uses YAML for site settings, JSON for authors, XML for navigation, Markdown posts, C# loaders for tags and metrics, an RSS feed, a sitemap, a search index and a live `/api/search` endpoint. Its third-party icons and fonts are credited in `THIRD-PARTY-NOTICES.md`.
 
 ```sh
-dotnet run --project samples/Strop.SampleBlog                        # live
-dotnet run --project samples/Strop.SampleBlog -- --strop-build      # writes samples/Strop.SampleBlog/wwwroot
+dotnet run --project samples/Bevel.SampleBlog                        # live
+dotnet run --project samples/Bevel.SampleBlog -- --bevel-build      # writes samples/Bevel.SampleBlog/wwwroot
 ```
 
 ## Contributing
 
 ```sh
-dotnet build Strop.slnx
-dotnet test Strop.slnx
-./eng/smoke-test.sh      # packs Strop and installs it into a fresh app
+dotnet build Bevel.slnx
+dotnet test Bevel.slnx
+./eng/smoke-test.sh      # packs Bevel and installs it into a fresh app
 ```
 
-Source is in `src/Strop` (runtime and MSBuild targets) and `src/Strop.Prebuild` (the build-time data step). Tests are in `tests/Strop.Tests`.
+Source is in `src/Bevel` (runtime and MSBuild targets) and `src/Bevel.Prebuild` (the build-time data step). Tests are in `tests/Bevel.Tests`.
 
 ## Releasing
 

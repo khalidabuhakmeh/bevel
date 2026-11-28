@@ -425,7 +425,7 @@ FodyWeavers.xsd
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
 
-# --- Strop / repo specific ---
+# --- Bevel / repo specific ---
 Library/
 .local/
 **/.nuget/

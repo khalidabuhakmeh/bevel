@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs Strop and proves it installs into a brand-new ASP.NET Core app from the produced .nupkg:
+# Packs Bevel and proves it installs into a brand-new ASP.NET Core app from the produced .nupkg:
 # add package -> build (prebuild generates typed data) -> static export -> run in Production.
 set -euo pipefail
 
@@ -8,13 +8,13 @@ ARTIFACTS="$ROOT/artifacts"
 WORK="$(mktemp -d)"
 trap '[[ -z "${KEEP:-}" ]] && rm -rf "$WORK"; [[ -n "${APP_PID:-}" ]] && kill "$APP_PID" 2>/dev/null || true' EXIT
 
-echo "==> Packing Strop"
+echo "==> Packing Bevel"
 rm -rf "$ARTIFACTS"
-dotnet pack "$ROOT/src/Strop" -c Release -o "$ARTIFACTS" --nologo -v q
+dotnet pack "$ROOT/src/Bevel" -c Release -o "$ARTIFACTS" --nologo -v q
 
 # Make sure the freshly packed version is used, not a stale copy from the global packages cache.
 GLOBAL="$(dotnet nuget locals global-packages --list | sed 's/^global-packages: //')"
-rm -rf "${GLOBAL%/}/strop"
+rm -rf "${GLOBAL%/}/bevel"
 
 echo "==> Creating a fresh app in $WORK/app"
 mkdir -p "$WORK/app" && cd "$WORK/app"
@@ -30,13 +30,13 @@ cat > nuget.config <<XML
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
-    <packageSource key="local"><package pattern="Strop" /></packageSource>
+    <packageSource key="local"><package pattern="Bevel" /></packageSource>
     <packageSource key="nuget.org"><package pattern="*" /></packageSource>
   </packageSourceMapping>
 </configuration>
 XML
 
-dotnet add package Strop --prerelease --no-restore >/dev/null
+dotnet add package Bevel --prerelease --no-restore >/dev/null
 # Fall back to the already-cached packages if nuget.org is unreachable.
 dotnet restore --nologo -v q || dotnet restore --nologo -v q --source "$ARTIFACTS" --source "$GLOBAL"
 
@@ -53,7 +53,7 @@ echo '{ "title": "Smoke Test Site" }' > Data/Site/site.json
 cat > Data/Site/SiteStartup.cs <<'CS'
 namespace SmokeApp.Data.Site;
 
-public sealed class SiteStartup : IStropDataStartup
+public sealed class SiteStartup : IBevelDataStartup
 {
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
     {
@@ -63,7 +63,7 @@ CS
 
 cat > _Imports.razor <<'RZ'
 @using Microsoft.AspNetCore.Components.Web
-@using Strop
+@using Bevel
 RZ
 cat > Pages/HomePage.razor <<'RZ'
 @inject ISiteData Data
@@ -76,7 +76,7 @@ cat > Program.cs <<'CS'
 using SmokeApp.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.AddStrop();
+builder.AddBevel();
 var app = builder.Build();
 app.MapStatic<HomePage>("/");
 app.Run();
@@ -86,7 +86,7 @@ echo "==> Building"
 dotnet build -c Release --no-restore --nologo -v q
 
 echo "==> Static export"
-dotnet run -c Release --no-build -- --strop-build
+dotnet run -c Release --no-build -- --bevel-build
 grep -q "Smoke Test Site" wwwroot/index.html || { echo "FAIL: wwwroot/index.html missing site title"; exit 1; }
 
 echo "==> Running in Production"
@@ -101,22 +101,22 @@ grep -q "Smoke Test Site" "$WORK/home.html" || { echo "FAIL: GET / missing site 
 
 kill "$APP_PID" 2>/dev/null || true; APP_PID=""
 
-# Publish export: StropExportOnPublish must export into the PUBLISH wwwroot, never the project's.
+# Publish export: BevelExportOnPublish must export into the PUBLISH wwwroot, never the project's.
 echo "==> Publish export (app with datasets)"
-rm -rf wwwroot   # drop the earlier `--strop-build` output so we can prove publish does not recreate it
-dotnet publish -c Release --no-restore -o "$WORK/pub" -p:StropExportOnPublish=true --nologo -v q
+rm -rf wwwroot   # drop the earlier `--bevel-build` output so we can prove publish does not recreate it
+dotnet publish -c Release --no-restore -o "$WORK/pub" -p:BevelExportOnPublish=true --nologo -v q
 grep -q "Smoke Test Site" "$WORK/pub/wwwroot/index.html" || { echo "FAIL: publish/wwwroot/index.html missing site title"; exit 1; }
 [[ ! -e wwwroot/index.html ]] || { echo "FAIL: publish exported into the project's wwwroot"; exit 1; }
 
-echo "==> Publish export (app without Data/ or strop.json)"
+echo "==> Publish export (app without Data/ or bevel.json)"
 mkdir -p "$WORK/nodata" && cd "$WORK/nodata"
 cp "$ROOT/global.json" global.json
 cp ../app/nuget.config nuget.config
 dotnet new web -n NoDataApp -f net10.0 -o . --no-restore >/dev/null
-dotnet add package Strop --prerelease --no-restore >/dev/null
+dotnet add package Bevel --prerelease --no-restore >/dev/null
 dotnet restore --nologo -v q || dotnet restore --nologo -v q --source "$ARTIFACTS" --source "$GLOBAL"
 mkdir -p Pages
-printf '@using Microsoft.AspNetCore.Components.Web\n@using Strop\n' > _Imports.razor
+printf '@using Microsoft.AspNetCore.Components.Web\n@using Bevel\n' > _Imports.razor
 cat > Pages/PlainPage.razor <<'RZ'
 <html><head><title>Plain</title></head><body><h1>No Data Here</h1></body></html>
 RZ
@@ -124,12 +124,12 @@ cat > Program.cs <<'CS'
 using NoDataApp.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.AddStrop();
+builder.AddBevel();
 var app = builder.Build();
 app.MapStatic<PlainPage>("/");
 app.Run();
 CS
-dotnet publish -c Release --no-restore -o "$WORK/pub2" -p:StropExportOnPublish=true --nologo -v q
+dotnet publish -c Release --no-restore -o "$WORK/pub2" -p:BevelExportOnPublish=true --nologo -v q
 grep -q "No Data Here" "$WORK/pub2/wwwroot/index.html" || { echo "FAIL: no-data publish did not export"; exit 1; }
 [[ ! -e wwwroot/index.html ]] || { echo "FAIL: no-data publish exported into the project's wwwroot"; exit 1; }
 

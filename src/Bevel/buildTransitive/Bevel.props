@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <BevelPrebuildEnabled Condition="'$(BevelPrebuildEnabled)' == ''">true</BevelPrebuildEnabled>
+    <BevelDataInterfaceName Condition="'$(BevelDataInterfaceName)' == ''">ISiteData</BevelDataInterfaceName>
+    <BevelDataClassName Condition="'$(BevelDataClassName)' == ''">SiteData</BevelDataClassName>
+    <BevelEnvironment Condition="'$(BevelEnvironment)' == '' and '$(Configuration)' == 'Debug'">Development</BevelEnvironment>
+    <BevelEnvironment Condition="'$(BevelEnvironment)' == ''">Production</BevelEnvironment>
+    <BevelExportOnPublish Condition="'$(BevelExportOnPublish)' == ''">false</BevelExportOnPublish>
+    <!-- BevelOutputPath (publish export target) is defaulted in Bevel.targets: PublishDir is not assigned yet while props are imported. -->
+    <BevelImplicitUsings Condition="'$(BevelImplicitUsings)' == ''">true</BevelImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup
+    Condition="'$(BevelImplicitUsings)' != 'false' and ('$(ImplicitUsings)' == 'enable' or '$(ImplicitUsings)' == 'true')">
+    <Using Include="Bevel" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(BevelPrebuildEnabled)' == 'true'">
+    <BevelDataFiles Include="Data\**\*.cs" Condition="Exists('$(MSBuildProjectDirectory)\Data')" />
+  </ItemGroup>
+</Project>

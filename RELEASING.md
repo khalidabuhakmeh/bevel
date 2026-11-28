@@ -1,4 +1,4 @@
-# Releasing Strop
+# Releasing Bevel
 
 ## Versioning
 
@@ -11,19 +11,19 @@ Versions come from git tags via [MinVer](https://github.com/adamralph/minver); t
 ## Local pack
 
 ```sh
-dotnet pack src/Strop -c Release -o artifacts   # Strop.<version>.nupkg + .snupkg
+dotnet pack src/Bevel -c Release -o artifacts   # Bevel.<version>.nupkg + .snupkg
 ./eng/smoke-test.sh                             # installs the package into a fresh `dotnet new web` app
 ```
 
-The single `Strop` package contains the library (`lib/net10.0`), the MSBuild integration (`buildTransitive/`) and the
-prebuild tool with its dependencies (`tools/net10.0/any/`). `Strop.Prebuild` is not a NuGet dependency.
+The single `Bevel` package contains the library (`lib/net10.0`), the MSBuild integration (`buildTransitive/`) and the
+prebuild tool with its dependencies (`tools/net10.0/any/`). `Bevel.Prebuild` is not a NuGet dependency.
 
 ## Publishing (one-time setup)
 
-1. Create the package on nuget.org (first push claims the ID `Strop`).
+1. Create the package on nuget.org (first push claims the ID `Bevel`).
 2. Authenticate the release workflow, either:
    - **Recommended: [NuGet trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing)** (GitHub OIDC, no long-lived secret). Configure a trusted publisher for this repo and `release.yml`, then swap the push step for the `NuGet/login` action.
-   - **API key:** create a key scoped to `Strop` at <https://www.nuget.org/account/apikeys> and add it as the repository secret `NUGET_API_KEY`.
+   - **API key:** create a key scoped to `Bevel` at <https://www.nuget.org/account/apikeys> and add it as the repository secret `NUGET_API_KEY`.
 3. Until a secret exists, the release workflow builds, tests and creates the GitHub Release but skips the NuGet push (with a notice).
 
 ## Cutting a release

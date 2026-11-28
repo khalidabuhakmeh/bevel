@@ -20,10 +20,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: dotnet restore Strop.slnx
-      - run: dotnet build Strop.slnx -c Release --no-restore
-      - run: dotnet test Strop.slnx -c Release --no-build
-      - run: dotnet pack src/Strop -c Release --no-build -o artifacts
+      - run: dotnet restore Bevel.slnx
+      - run: dotnet build Bevel.slnx -c Release --no-restore
+      - run: dotnet test Bevel.slnx -c Release --no-build
+      - run: dotnet pack src/Bevel -c Release --no-build -o artifacts
       - run: ./eng/smoke-test.sh
 
       - name: Push to NuGet.org

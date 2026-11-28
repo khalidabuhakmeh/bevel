@@ -1,0 +1,74 @@
+<Project>
+  <PropertyGroup>
+    <!-- Packaged layout: <pkg>/buildTransitive/Bevel.targets and <pkg>/tools/net10.0/any/Bevel.Prebuild.dll. -->
+    <BevelPrebuildAssembly
+      Condition="'$(BevelPrebuildAssembly)' == '' and Exists('$(MSBuildThisFileDirectory)..\tools\net10.0\any\Bevel.Prebuild.dll')">
+      $(MSBuildThisFileDirectory)..\tools\net10.0\any\Bevel.Prebuild.dll
+    </BevelPrebuildAssembly>
+    <!-- In-repo development (targets imported from src/Bevel/buildTransitive): use the locally built tool. -->
+    <BevelPrebuildAssembly Condition="'$(BevelPrebuildAssembly)' == ''">$(MSBuildThisFileDirectory)..\..\Bevel.Prebuild\bin\$(Configuration)\net10.0\Bevel.Prebuild.dll</BevelPrebuildAssembly>
+    <!-- Tolerate formatters that wrap the value above onto several lines. -->
+    <BevelPrebuildAssembly>$(BevelPrebuildAssembly.Trim())</BevelPrebuildAssembly>
+  </PropertyGroup>
+
+  <Target Name="BevelPrebuild"
+          BeforeTargets="CoreCompile"
+          AfterTargets="ResolveAssemblyReferences"
+          Condition="'$(BevelPrebuildEnabled)' == 'true' and ('@(BevelDataFiles)' != '' or Exists('$(MSBuildProjectDirectory)\bevel.json'))">
+
+    <PropertyGroup>
+      <_BevelIntermediateDir>$(IntermediateOutputPath)Bevel\</_BevelIntermediateDir>
+      <_BevelGeneratedFile>$(_BevelIntermediateDir)BevelData.g.cs</_BevelGeneratedFile>
+      <_BevelSourcesRsp>$(_BevelIntermediateDir)bevel-sources.rsp</_BevelSourcesRsp>
+      <_BevelRefsRsp>$(_BevelIntermediateDir)bevel-refs.rsp</_BevelRefsRsp>
+      <_BevelAssetsRsp>$(_BevelIntermediateDir)bevel-runtime-assets.rsp</_BevelAssetsRsp>
+      <_BevelUsingsRsp>$(_BevelIntermediateDir)bevel-usings.rsp</_BevelUsingsRsp>
+    </PropertyGroup>
+
+    <MakeDir Directories="$(_BevelIntermediateDir)" />
+
+    <WriteLinesToFile File="$(_BevelSourcesRsp)"
+                      Lines="@(BevelDataFiles->'%(FullPath)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <WriteLinesToFile File="$(_BevelRefsRsp)"
+                      Lines="@(ReferencePathWithRefAssemblies->'%(FullPath)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <WriteLinesToFile File="$(_BevelAssetsRsp)"
+                      Lines="@(ReferenceCopyLocalPaths->'%(FullPath)');@(NativeCopyLocalItems->'%(FullPath)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <!-- The project's global usings (the SDK's implicit usings are Using items from evaluation; Remove and ImplicitUsings=disable are already reflected).
+         One line per item: Include|Alias|Static. -->
+    <WriteLinesToFile File="$(_BevelUsingsRsp)"
+                      Lines="@(Using->'%(Identity)|%(Alias)|%(Static)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <Exec
+      Command="dotnet &quot;$(BevelPrebuildAssembly)&quot; --project-dir &quot;$(MSBuildProjectDirectory)&quot; --output-dir &quot;$(_BevelIntermediateDir)&quot; --namespace &quot;$(RootNamespace)&quot; --interface-name &quot;$(BevelDataInterfaceName)&quot; --class-name &quot;$(BevelDataClassName)&quot; --sources-file &quot;$(_BevelSourcesRsp)&quot; --references-file &quot;$(_BevelRefsRsp)&quot; --runtime-assets-file &quot;$(_BevelAssetsRsp)&quot; --environment &quot;$(BevelEnvironment)&quot; --user-secrets-id &quot;$(UserSecretsId)&quot; --usings-file &quot;$(_BevelUsingsRsp)&quot; --lang-version &quot;$(LangVersion)&quot; --nullable &quot;$(Nullable)&quot; --define-constants &quot;$(DefineConstants)&quot;" />
+
+    <ItemGroup Condition="Exists('$(_BevelGeneratedFile)')">
+      <Compile Remove="$(_BevelGeneratedFile)" />
+      <Compile Include="$(_BevelGeneratedFile)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="BevelExportStaticSite"
+          AfterTargets="Publish"
+          Condition="'$(BevelExportOnPublish)' == 'true'">
+    <!-- Evaluated at execution time, after the SDK has assigned PublishDir (honors -o and user overrides). -->
+    <PropertyGroup>
+      <_BevelExportDir Condition="'$(BevelOutputPath)' != ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BevelOutputPath)'))</_BevelExportDir>
+      <_BevelExportDir Condition="'$(BevelOutputPath)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)', 'wwwroot'))</_BevelExportDir>
+    </PropertyGroup>
+
+    <!-- Runs the built app (same bits as the publish output) in export mode, writing pages + copied assets into the publish wwwroot. -->
+    <Exec Command="dotnet &quot;$(TargetPath)&quot; --bevel-build &quot;$(_BevelExportDir)&quot;"
+          WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+</Project>

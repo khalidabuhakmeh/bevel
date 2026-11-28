@@ -7,7 +7,7 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
 
-  <!-- Package metadata (only meaningful for packable projects; Strop.csproj sets IsPackable=true). -->
+  <!-- Package metadata (only meaningful for packable projects; Bevel.csproj sets IsPackable=true). -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <Authors>Khalid Abuhakmeh</Authors>
@@ -15,8 +15,8 @@
     <Copyright>Copyright (c) 2026 Khalid Abuhakmeh</Copyright>
     <Description>Static site generation for ASP.NET Core with Razor components and build-time typed data.</Description>
     <PackageTags>aspnetcore;razor;static-site;ssg;blazor-components</PackageTags>
-    <PackageProjectUrl>https://github.com/khalidabuhakmeh/strop</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/khalidabuhakmeh/strop</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/khalidabuhakmeh/bevel</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/khalidabuhakmeh/bevel</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>

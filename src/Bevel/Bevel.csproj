@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <PackageId>Bevel</PackageId>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Markdig" Version="1.2.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bevel.Prebuild" />
+    <InternalsVisibleTo Include="Bevel.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="buildTransitive\**" Pack="true" PackagePath="buildTransitive\" />
+    <None Include="$(MSBuildThisFileDirectory)..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <!--
+    Ship the prebuild tool inside the package (tools/net10.0/any). Bevel.Prebuild is published by a nested MSBuild call
+    (no ProjectReference, so it never becomes a NuGet dependency and there is no project cycle). BevelInnerPublish
+    marks the nested Bevel build so this target does not recurse.
+  -->
+  <Target Name="_BevelPublishPrebuildTool"
+          BeforeTargets="_GetPackageFiles"
+          Condition="'$(BevelInnerPublish)' != 'true'">
+    <PropertyGroup>
+      <_BevelToolPublishDir>$(MSBuildProjectDirectory)\obj\prebuild-tool\$(Configuration)\</_BevelToolPublishDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_BevelToolPublishDir)" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\Bevel.Prebuild\Bevel.Prebuild.csproj"
+             Targets="Restore;Publish"
+             Properties="Configuration=$(Configuration);BevelInnerPublish=true;PublishDir=$(_BevelToolPublishDir);SatelliteResourceLanguages=en;UseAppHost=false;ContinuousIntegrationBuild=$(ContinuousIntegrationBuild)" />
+    <ItemGroup>
+      <_BevelToolFile Include="$(_BevelToolPublishDir)**\*" Exclude="$(_BevelToolPublishDir)**\*.pdb;$(_BevelToolPublishDir)**\*.xml" />
+      <None Include="@(_BevelToolFile)" Pack="true" PackagePath="tools\net10.0\any\%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+</Project>

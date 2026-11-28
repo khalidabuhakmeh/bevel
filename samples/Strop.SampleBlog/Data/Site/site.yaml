@@ -1,6 +1,0 @@
-title: The Strop Dispatch
-subtitle: Static Sites, Compiled Cleanly in C# & Razor
-description: Essays on ASP.NET Core architecture, Razor Components, compile-time content pipelines, and pragmatic web engineering.
-baseUrl: https://strop-dispatch.example.dev
-copyright: "© 2026 The Strop Dispatch. Built with ASP.NET Core & Strop."
-accentColor: "#b45309"

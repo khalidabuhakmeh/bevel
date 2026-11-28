@@ -5,7 +5,7 @@
 ### Added
 
 - Grouping attributes that turn a property of a dataset item into a dataset of groups: `[GroupBy]` for text, `[GroupByDate]` for dates, `[GroupByFlag]` for `bool`, and `[GroupBy<TGrouper>]` for any type through an `IGrouper<TValue, TGroupValue>`. See [Groups](docs/reference.md#groups).
-- Diagnostics `STROP060` to `STROP078` for groups, and `STROP077` as a warning when text spellings with the same slug are merged.
+- Diagnostics `BEVEL060` to `BEVEL078` for groups, and `BEVEL077` as a warning when text spellings with the same slug are merged.
 
 ### Fixed
 
@@ -19,5 +19,5 @@
 
 ### Breaking
 
-- Attributes you put on your data types drop the `Strop` prefix, like `[GroupBy]`: `[StropDataSource]` is now `[DataSource]`, `[StropReference]` is `[Reference]`, `[StropDependsOn]` is `[DependsOn]`, `[StropOrder]` is `[LoadOrder]`, `[StropDataSet]` is `[DataSet]`, `[StropModel]` is `[Model]` and `[StropNoLayout]` is `[NoLayout]`. The `Order` property on `[DataSource]` is now `LoadOrder`. Rename them in your code.
-- `StropSlug.Slugify` spells out `#`, `+` and `&` as `sharp`, `plus` and `and`. `C#` was `c` and is now `c-sharp`. Slugs built with it can change, and so can URLs that use them. Update links or add redirects. Markdown file-name slugs are unaffected. See [Slugs](docs/reference.md#slugs).
+- Attributes you put on your data types drop the `Bevel` prefix, like `[GroupBy]`: `[BevelDataSource]` is now `[DataSource]`, `[BevelReference]` is `[Reference]`, `[BevelDependsOn]` is `[DependsOn]`, `[BevelOrder]` is `[LoadOrder]`, `[BevelDataSet]` is `[DataSet]`, `[BevelModel]` is `[Model]` and `[BevelNoLayout]` is `[NoLayout]`. The `Order` property on `[DataSource]` is now `LoadOrder`. Rename them in your code.
+- `BevelSlug.Slugify` spells out `#`, `+` and `&` as `sharp`, `plus` and `and`. `C#` was `c` and is now `c-sharp`. Slugs built with it can change, and so can URLs that use them. Update links or add redirects. Markdown file-name slugs are unaffected. See [Slugs](docs/reference.md#slugs).
