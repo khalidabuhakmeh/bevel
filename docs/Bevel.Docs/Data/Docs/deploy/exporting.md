@@ -42,7 +42,7 @@ The export runs as a child process with `DOTNET_gcServer=0`. An explicit `DOTNET
 
 ## Run steps after the export
 
-:since[0.2] Run your own steps, such as a search indexer or a link checker, after a successful export. The files are already written when a step runs.
+:since[0.3] Run your own steps, such as a search indexer or a link checker, after a successful export. The files are already written when a step runs.
 
 ```csharp title="Program.cs"
 builder.AddBevel(o => o.AfterExport.Add(async (ctx, ct) =>
@@ -108,7 +108,7 @@ Bevel does not ship an indexer. The step is your code.
 > [!NOTE]
 > Files a step writes into the output folder are not in Bevel's manifest. A step can add, say, a `pagefind/` folder. Bevel does not delete it on the next export, because it never deletes files it did not write.
 
-## Leave files out of the export :since[0.2]
+## Leave files out of the export :since[0.3]
 
 The export copies everything in `wwwroot` (and your asset folders). To keep a file out of the exported site, add a glob to <xref:BevelOptions.ExcludeAssets>:
 
@@ -130,7 +130,7 @@ Excluded files are not copied and are not listed in `.bevel-output.json`. If an 
 
 ## What Bevel will touch
 
-Bevel never deletes recursively. It keeps `.bevel-output.json` in the output directory. The manifest lists the relative path and SHA-256 of every file Bevel wrote. For each file it also records the `ContentType` :since[0.2].
+Bevel never deletes recursively. It keeps `.bevel-output.json` in the output directory. The manifest lists the relative path and SHA-256 of every file Bevel wrote. For each file it also records the `ContentType` :since[0.3].
 
 - New files are written. Files from the previous manifest that this export no longer produces are deleted, along with directories left empty. Set <xref:BevelOptions.CleanOutputDirectory> to `false` to keep them.
 - If an export would overwrite a file that is not in the previous manifest (a hand-written `wwwroot/index.html`), it fails before it writes anything and lists the conflicts. Rename the route or the file, or use `.ExcludeFromStaticExport()`. A file with identical content is adopted.

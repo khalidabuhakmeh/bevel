@@ -22,7 +22,7 @@ A processor computes a value at build time. Bevel ships none. You write them, so
 | --- | --- | --- |
 | Member | `[Process<T>(nameof(Source))]` on a property or constructor parameter | `IProcessor<TSource, TResult>` |
 | Record | `[Process<T>]` on the item type. Optional `Order` (lower first). Repeatable. | `IProcessor<TItem>` |
-| Whole dataset :since[0.2] | `[PostProcess<T>]` on the item type. Optional `Order`. Repeatable. | `IDatasetProcessor<TItem>` |
+| Whole dataset :since[0.3] | `[PostProcess<T>]` on the item type. Optional `Order`. Repeatable. | `IDatasetProcessor<TItem>` |
 
 ```csharp
 public interface IProcessor<in TSource, TResult> { TResult Process(TSource source); }
@@ -59,7 +59,7 @@ public sealed class PostStats(IBlogMarkdown markdown, IReadingTimeCalculator tim
 1. Bevel binds the file.
 2. Member processors run.
 3. Record processors run (lowest `Order` first, then the order you wrote them).
-4. :since[0.2] Dataset processors (`[PostProcess<T>]`) run, once per dataset.
+4. :since[0.3] Dataset processors (`[PostProcess<T>]`) run, once per dataset.
 5. `OrderBy`, `[Unique]`, references, groups and later datasets run. All of them see the processed values.
 
 ## Rules
@@ -74,7 +74,7 @@ public sealed class PostStats(IBlogMarkdown markdown, IReadingTimeCalculator tim
 
 Processor diagnostics are [[BEVEL081]] to [[BEVEL088]] and [[BEVEL093]].
 
-## Report problems with file and line :since[0.2]
+## Report problems with file and line :since[0.3]
 
 Take `BevelLoadContext` in your constructor. It is registered in the build-time services. Report warnings and errors with your own code:
 
@@ -98,7 +98,7 @@ public sealed class DescriptionCheck(BevelLoadContext ctx) : IProcessor<string, 
 - `file` is relative to the content root, or starts with `@/` for the repo root.
 - Warnings appear when the data step runs. An up-to-date incremental build skips the step and does not repeat them.
 
-## Read files from the repo :since[0.2]
+## Read files from the repo :since[0.3]
 
 A processor can read files outside its content root. Bevel tracks them as build inputs.
 
@@ -111,7 +111,7 @@ var sample = ctx.ReadAllText("@/samples/App/Program.cs");
 - `ctx.ReadAllText(path)`, `ctx.ReadTextAsync(path)` and `ctx.FileExists(path)` read through the context and register the file as a build input. Changing it (or creating a missing one) reruns the data step.
 - If you read a file yourself, call `ctx.RegisterInputFile(path)`.
 
-## Process a whole dataset :since[0.2]
+## Process a whole dataset :since[0.3]
 
 `[PostProcess<T>]` runs an `IDatasetProcessor<TItem>` once, after every item is bound and processed. Use it for previous and next links, navigation, cross-references and link checks. It returns the items, possibly replaced, filtered or reordered. It runs before `OrderBy`, `[Unique]` and groups.
 

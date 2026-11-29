@@ -49,7 +49,7 @@ If you generate a sitemap with `MapSitemap()`, it skips non-HTML routes such as 
 
 ::: tabs
 ### In an export step
-<Since Version="0.2" />
+<Since Version="0.3" />
 
 Bevel runs your steps after the export has written its files. Register one that starts the Pagefind binary.
 

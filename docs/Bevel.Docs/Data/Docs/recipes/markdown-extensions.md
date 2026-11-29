@@ -70,7 +70,7 @@ The `Markdown` component renders `RawMarkdown`. It parses once and shares the re
 ```
 
 > [!WARNING]
-> Links in Markdown HTML are plain strings, so they miss your `PathBase`. Turn on `options.RewriteHtmlLinks = true` <Since Version="0.2" /> and Bevel prefixes root-relative `href`, `src` and similar values for you. See <xref:BevelOptions.RewriteHtmlLinks>.
+> Links in Markdown HTML are plain strings, so they miss your `PathBase`. Turn on `options.RewriteHtmlLinks = true` <Since Version="0.3" /> and Bevel prefixes root-relative `href`, `src` and similar values for you. See <xref:BevelOptions.RewriteHtmlLinks>.
 
 ## Alerts
 

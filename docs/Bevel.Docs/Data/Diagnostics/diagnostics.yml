@@ -962,7 +962,7 @@
 
 - code: BEVEL096
   severity: Error
-  since: "0.2"
+  since: "0.3"
   title: "The post-processor type is not usable"
   summary: "The type in `[PostProcess<T>]` is abstract, generic, or does not match the item type."
   meaning: |-
@@ -977,7 +977,7 @@
 
 - code: BEVEL097
   severity: Error
-  since: "0.2"
+  since: "0.3"
   title: "A post-processor failed"
   summary: "A post-processor threw, returned `null`, or sits on a dataset with a single object."
   meaning: |-
@@ -993,7 +993,7 @@
 
 - code: BEVEL098
   severity: Error
-  since: "0.2"
+  since: "0.3"
   title: "Bevel cannot read this file format"
   summary: "A `[DataSource]` path ends in an extension no format reader handles."
   meaning: |-
@@ -1012,7 +1012,7 @@
 
 - code: BEVEL099
   severity: Error
-  since: "0.2"
+  since: "0.3"
   title: "A format reader failed"
   summary: "A format reader threw while reading one of your files."
   meaning: |-
@@ -1028,7 +1028,7 @@
 
 - code: BEVEL100
   severity: Error
-  since: "0.2"
+  since: "0.3"
   title: "A format reader cannot be registered"
   summary: "Bevel rejected the reader you passed to `AddBevelFormat`."
   meaning: |-

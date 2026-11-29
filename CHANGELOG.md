@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-11-29)
+
+The documentation moved to a site built with Bevel: https://khalidabuhakmeh.github.io/bevel/. Building it drove the additions below.
 
 ### Added
 
@@ -14,10 +16,24 @@
 - `ISiteLinks.Route(route)`: links a single-route mapping that is not a page (`Links.Route("/calendar.ics")`), with `PathBase` and output style, and throws (listing known routes) for an unknown route or one excluded from the export. The Conference sample uses it instead of `Links.Asset`.
 - Diagnostic help links: every `BEVELnnn` message (prebuild output and runtime exceptions such as `GroupException`) ends with `Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelnnn/`, after the MSBuild prefix so lines still parse.
 - `MapSitemap(trailingSlash: true)`: lists directory-style URLs with a trailing slash (`/about/`) to match canonical URLs on hosts such as GitHub Pages. Ignored for `FlatHtml`.
-- `Bevel.Templates` package with two `dotnet new` templates: `bevel` (minimal site) and `bevel-blog` (Markdown blog with paging, RSS and a sitemap). Options: `--site-title`, `--base-path` (for sub-path hosting) and, for `bevel-blog`, `--no-sample-content`. Each template pins its `Bevel` reference to the template pack's version at pack time.
-- `eng/template-test.sh` installs the template pack into an isolated hive and builds and exports every template/option combination; it runs in CI and before a release.
 - `BevelOptions.ExcludeAssets`: glob patterns (`*.map`, `js/dev-*.html`, `dev/**`, case-insensitive, matched against the output path) for files from `wwwroot`/`StaticAssetsPath` and asset folders that the export should not copy or list in `.bevel-output.json`. Live serving is unchanged. Default: empty.
 - Pluggable data format readers: implement `IBevelFormatReader` (`Extensions`, `Read(BevelFormatSource)` returning a `JsonObject` or `JsonArray`) to load TOML, CSV or any text format through `[DataSource("X", "./*.toml")]` with binding, required members, `[Unique]`, `[Reference]`, processors, groups, globs, recursive folders and input tracking. Public classes in `Data/**/*.cs` register themselves; packages call `services.AddBevelFormat<TReader>()` from `IBevelDataStartup`. JSON and YAML go through the same registry (`replaceBuiltIn: true` replaces them; `.md`, `.markdown` and `.xml` are fixed). Throw `BevelFormatException(message, line, column)` for a bad file. New codes `BEVEL098` (unsupported extension, lists what Bevel can load), `BEVEL099` (format reader failed, with file and line) and `BEVEL100` (invalid or clashing registration). Bevel adds no TOML or CSV dependency. See [Teach Bevel a new format](https://khalidabuhakmeh.github.io/bevel/content/custom-formats/).
+
+### Fixed
+
+- Export mode (`--bevel-build`) no longer prints the console lifetime messages ("Application started", "Application is shutting down..."): they appeared in the wrong order and added noise.
+- Static files were shadowed by page routes whose last segment is a bare parameter (e.g. `MapStatic<Page>("/{Section}/{Slug}")` turned `/css/site.css` into a 404 under `dotnet run`): Unguarded Bevel endpoints now decline requests for files that exist in the web root (a matcher policy; endpoints with any access guard — authorization or a fallback policy, endpoint filters, CORS/rate-limiting/antiforgery metadata — always win over a file at the same URL; no static-file middleware is added or reordered, so app authorization on static files is unaffected) and the app's own `UseStaticFiles()` serves them; its hiding file provider no longer treats an extension-bearing file under such a route as a Bevel-owned URL.
+
+### Changed
+
+- The README (also the NuGet package readme) is now a short introduction that links to the documentation site. The long-form docs in `docs/*.md` moved into the site.
+
+## 0.2.0 (2026-11-29)
+
+### Added
+
+- `Bevel.Templates` package with two `dotnet new` templates: `bevel` (minimal site) and `bevel-blog` (Markdown blog with paging, RSS and a sitemap). Options: `--site-title`, `--base-path` (for sub-path hosting) and, for `bevel-blog`, `--no-sample-content`. Each template pins its `Bevel` reference to the template pack's version at pack time.
+- `eng/template-test.sh` installs the template pack into an isolated hive and builds and exports every template/option combination; it runs in CI and before a release.
 - Future: a GitHub Pages workflow option for the templates.
 
 ## 0.1.0 (2026-11-29)
@@ -26,8 +42,6 @@ First release. Bevel is pre-1.0, so APIs may change between minor versions.
 
 ### Fixed
 
-- Export mode (`--bevel-build`) no longer prints the console lifetime messages ("Application started", "Application is shutting down..."): they appeared in the wrong order and added noise.
-- Static files were shadowed by page routes whose last segment is a bare parameter (e.g. `MapStatic<Page>("/{Section}/{Slug}")` turned `/css/site.css` into a 404 under `dotnet run`): Unguarded Bevel endpoints now decline requests for files that exist in the web root (a matcher policy; endpoints with any access guard — authorization or a fallback policy, endpoint filters, CORS/rate-limiting/antiforgery metadata — always win over a file at the same URL; no static-file middleware is added or reordered, so app authorization on static files is unaffected) and the app's own `UseStaticFiles()` serves them; its hiding file provider no longer treats an extension-bearing file under such a route as a Bevel-owned URL.
 - Concurrent exports into sibling output directories no longer delete each other's live staging directory. Cleanup of leftover `.bevel-staging-*` directories now relies on an owner record (process id, start time) in the marker file plus an in-process registry of live directories, not on file locks, and leaves a directory alone whenever its owner is alive or cannot be determined.
 
 ### Changed

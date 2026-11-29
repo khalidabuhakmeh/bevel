@@ -64,11 +64,11 @@ The root and routes that already have an extension (`/rss.xml`) do not change. I
 
 When you set <xref:BevelOptions.PathBase>, `Links.To(...)`, `Links.Asset(...)` and `Links.Route(...)` add it. `/css/site.css` becomes `/repo/css/site.css`. Absolute URLs are left alone.
 
-Hand-written `href="/about"` in your markup is **not** rewritten. Use `Links.To`, `Links.Route` or `Links.Asset`, or turn on `RewriteHtmlLinks` :since[0.2] for HTML you do not control. A `<base href>` element does not help: it only changes how *relative* URLs resolve, and a root-relative `href="/about"` ignores it.
+Hand-written `href="/about"` in your markup is **not** rewritten. Use `Links.To`, `Links.Route` or `Links.Asset`, or turn on `RewriteHtmlLinks` :since[0.3] for HTML you do not control. A `<base href>` element does not help: it only changes how *relative* URLs resolve, and a root-relative `href="/about"` ignores it.
 
 ## Rewrite links in HTML you cannot change
 
-:since[0.2] Markdown rendered to a `MarkupString` has no `Links` calls. Turn on `RewriteHtmlLinks` and Bevel prefixes root-relative links for you:
+:since[0.3] Markdown rendered to a `MarkupString` has no `Links` calls. Turn on `RewriteHtmlLinks` and Bevel prefixes root-relative links for you:
 
 ```csharp title="Program.cs"
 builder.AddBevel(options =>
@@ -90,7 +90,7 @@ To rewrite one string, call `Links.RewriteHtmlLinks(html)`.
 
 ## Make a link absolute
 
-:since[0.2] Set `BevelOptions.SiteUrl` to your public origin, then call `Links.AbsoluteUrl` on a URL you built with `To`, `Route` or `Asset`:
+:since[0.3] Set `BevelOptions.SiteUrl` to your public origin, then call `Links.AbsoluteUrl` on a URL you built with `To`, `Route` or `Asset`:
 
 ```csharp
 builder.AddBevel(o => { o.SiteUrl = "https://you.github.io"; o.PathBase = "/repo"; });

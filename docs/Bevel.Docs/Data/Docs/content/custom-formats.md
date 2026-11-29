@@ -2,7 +2,7 @@
 title: Teach Bevel a new format
 description: Add TOML, CSV or any text format to Bevel datasets by writing a small format reader, with no loader and no changes to your records.
 order: 4
-since: "0.2"
+since: "0.3"
 ---
 
 ```csharp

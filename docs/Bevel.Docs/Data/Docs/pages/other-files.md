@@ -31,7 +31,7 @@ Handlers may also take `HttpContext`, `HttpRequest` and `HttpResponse`. The expo
 
 ## Add a sitemap and robots.txt
 
-:since[0.2] Set your public origin, then map both files:
+:since[0.3] Set your public origin, then map both files:
 
 ```csharp title="Program.cs"
 builder.AddBevel(o =>
@@ -63,7 +63,7 @@ The file name in the route decides the exported file:
 
 <<< @/samples/Bevel.Conference/Program.cs#ics-route
 
-Bevel exports the response bytes unchanged to `calendar.ics`. Text is UTF-8 without a byte order mark. The content type goes into `.bevel-output.json` and into `BevelExportedFile.ContentType` :since[0.2]. In Production, Bevel serves the exported file with that content type.
+Bevel exports the response bytes unchanged to `calendar.ics`. Text is UTF-8 without a byte order mark. The content type goes into `.bevel-output.json` and into `BevelExportedFile.ContentType` :since[0.3]. In Production, Bevel serves the exported file with that content type.
 
 Link to it with `Links.Route`, which adds the path base and fails the export if the route is missing:
 

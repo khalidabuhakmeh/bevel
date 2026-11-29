@@ -50,7 +50,7 @@ Routing and the exported-file server then see unprefixed paths.
 Hand-written `href="/about"` in your markup is **not** rewritten. Pick one:
 
 - Use `Links`: `href="@(Links.To<AboutPage>())"`.
-- Turn on `RewriteHtmlLinks` :since[0.2] for HTML you cannot change, such as Markdown rendered to a `MarkupString`.
+- Turn on `RewriteHtmlLinks` :since[0.3] for HTML you cannot change, such as Markdown rendered to a `MarkupString`.
 
 Do not reach for `<base href>`. It only affects *relative* URLs such as `href="about"`. A root-relative `href="/about"` ignores it, and it also changes how fragment links (`href="#top"`) resolve, so they point back to the base page.
 
@@ -66,7 +66,7 @@ It prefixes root-relative `href`, `src`, `srcset`, `action` and `poster` values 
 
 ## Combine with SiteUrl
 
-:since[0.2] `SiteUrl` is the public origin only, and the sub-path is `PathBase`. They work together:
+:since[0.3] `SiteUrl` is the public origin only, and the sub-path is `PathBase`. They work together:
 
 ```csharp
 builder.AddBevel(o =>

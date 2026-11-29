@@ -2,7 +2,7 @@
 title: Build a docs site
 description: See how this docs site is built with Bevel, from Markdown files and a build-time processor to Pagefind search and GitHub Pages.
 order: 2
-since: "0.2"
+since: "0.3"
 ---
 
 ```bash
@@ -90,7 +90,7 @@ The pipeline is Markdig's advanced extensions, YAML front matter, alert blocks a
 | Snippet includes | `<<< @/path#region` pulls real code from the repo. |
 | Tree blocks | ` ```tree ` draws a file tree. |
 | Cross-references | `[[BEVEL012]]` and `<xref:uid>`. A broken link fails the build. |
-| Badges | `:since[0.2]` and `:badge[...]`. |
+| Badges | `:since[0.3]` and `:badge[...]`. |
 | Components | Allow-listed tags such as `<OptionsTable />`. |
 
 An unknown alert, container or component fails the build on purpose. See <xref:recipes/markdown-extensions> for how to write your own.

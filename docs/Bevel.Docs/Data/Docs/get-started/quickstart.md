@@ -18,7 +18,7 @@ That is the whole loop. You need the .NET 10 SDK first (see <xref:get-started/in
 ## Create the site
 
 ::: steps
-### Install the templates
+### Install the templates :since[0.2]
 You install them once.
 
 ```bash

@@ -78,7 +78,7 @@ env:
 
 ## Add SiteUrl for sitemaps
 
-:since[0.2] If you use `MapSitemap`, set `SiteUrl` to the origin. A path is ignored, so keep the sub-path in `PathBase`:
+:since[0.3] If you use `MapSitemap`, set `SiteUrl` to the origin. A path is ignored, so keep the sub-path in `PathBase`:
 
 ```csharp
 options.SiteUrl = "https://you.github.io";

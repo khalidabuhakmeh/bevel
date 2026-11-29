@@ -43,7 +43,7 @@ entries:
     type: IList<string>
     default: empty
     meaning: Globs (`*.map`, `dev/**`) for static files to leave out of the export. Live serving is unchanged.
-    since: "0.2"
+    since: "0.3"
   - name: CleanOutputDirectory
     type: bool
     default: "true"
@@ -83,14 +83,14 @@ entries:
     type: string?
     default: "null"
     meaning: "Public origin of the deployed site, such as `https://example.com`. Used for absolute URLs, `MapSitemap()` and `MapRobots()`. Only the scheme and host count: set the sub-path with `PathBase`. A value that is not an absolute http or https URL throws."
-    since: "0.2"
+    since: "0.3"
   - name: AfterExport
     type: IList<Func<BevelExportContext, CancellationToken, Task>>
     default: empty
     meaning: "Steps that run after a successful export, in order, before steps registered with `AddBevelExportStep`. A step that throws fails the export."
-    since: "0.2"
+    since: "0.3"
   - name: RewriteHtmlLinks
     type: bool
     default: "false"
     meaning: "Prefix root-relative `href`, `src`, `srcset`, `action` and `poster` values in rendered HTML with `PathBase`, live and on export. Use it for HTML that comes from Markdown. It never double-prefixes."
-    since: "0.2"
+    since: "0.3"

@@ -182,7 +182,7 @@ Diagnostics: [[BEVEL081]] to [[BEVEL088]], [[BEVEL093]].
 public sealed record Page(string Title /* ... */);
 ```
 
-<Since Version="0.2" />
+<Since Version="0.3" />
 
 Runs an `IDatasetProcessor<TItem>` once, after every item is loaded and processed, and before `OrderBy`, `[Unique]` and groups. Use it for navigation, cross-references and link checks. Target: class or struct, repeatable. List datasets only.
 

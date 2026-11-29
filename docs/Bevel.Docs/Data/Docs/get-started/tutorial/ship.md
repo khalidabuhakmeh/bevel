@@ -107,7 +107,7 @@ Open `https://<you>.github.io/<repo>/`. You should see the finished site: speake
 - **CS8974 when you build.** You wrote `href="@Links.To<HomePage>()"`. Add parentheses: `href="@(Links.To<HomePage>())"`.
 
 > [!TIP]
-> `Links.AbsoluteUrl(Links.To(session))` needs `SiteUrl` :since[0.2]. It adds the origin to a link that already has the path base. Without `SiteUrl` it throws. See <xref:BevelOptions.SiteUrl>.
+> `Links.AbsoluteUrl(Links.To(session))` needs `SiteUrl` :since[0.3]. It adds the origin to a link that already has the path base. Without `SiteUrl` it throws. See <xref:BevelOptions.SiteUrl>.
 
 > [!NOTE]
 > **Why it works this way.** `PathBase` changes the links, not the files. That way the export is the same on every host, and you move the folder, not the content. More on hosting options in [Deploy](xref:deploy).
