@@ -129,4 +129,23 @@ internal static class BevelOutputSafety
             return true;
         }
     }
+
+    /// <summary>
+    ///     True when <paramref name="directory" /> is on a case-sensitive file system. Creates a temporary file with a
+    ///     lowercase name and checks whether the uppercase spelling resolves to it.
+    /// </summary>
+    internal static bool ProbeCaseSensitive(string directory)
+    {
+        var name = ".bevel-case-probe-" + Guid.NewGuid().ToString("N");
+        var lower = Path.Combine(directory, name);
+        try
+        {
+            File.WriteAllBytes(lower, []);
+            return !File.Exists(Path.Combine(directory, name.ToUpperInvariant()));
+        }
+        finally
+        {
+            try { File.Delete(lower); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
 }

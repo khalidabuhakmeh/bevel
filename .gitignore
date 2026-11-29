@@ -22,6 +22,8 @@ mono_crash.*
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
+# The sample's release-history data lives in a folder named Releases.
+!samples/Bevel.SampleBlog/Data/Releases/
 
 [Dd]ebug/x64/
 [Dd]ebugPublic/x64/

@@ -7,9 +7,13 @@ namespace Bevel;
 /// <summary>Converts untyped YAML into JSON nodes. Scalars stay strings; <see cref="BevelBinding" /> parses leniently.</summary>
 internal static class BevelYamlNodes
 {
+    // One shared untyped deserializer. YamlDotNet's Deserializer keeps no per-call state (each Deserialize call builds
+    // its own parser), so reuse is safe; the dataset loader calls it sequentially. Building one per file was costly.
+    internal static readonly IDeserializer Untyped = new DeserializerBuilder().Build();
+
     public static JsonNode? ParseText(string yaml)
     {
-        return ToNode(new DeserializerBuilder().Build().Deserialize<object?>(yaml));
+        return ToNode(Untyped.Deserialize<object?>(yaml));
     }
 
     public static JsonNode? ToNode(object? raw)

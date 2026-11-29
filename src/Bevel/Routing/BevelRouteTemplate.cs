@@ -12,7 +12,11 @@ namespace Bevel;
 /// </summary>
 internal partial class BevelRouteTemplate
 {
-    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> PropertyCache = new();
+    // (runtime type, path segment) -> how to read that segment. Written by concurrent exports, so a ConcurrentDictionary;
+    // the entries are immutable. A segment that resolves to nothing is cached too (null accessor).
+    private static readonly ConcurrentDictionary<(Type Type, string Segment), MemberAccessor?> MemberCache = new();
+    private readonly string[] _tokenNames;
+    private readonly string[] _tokenPaths;
     private readonly List<RouteToken> _tokens;
 
     public BevelRouteTemplate(string pattern)
@@ -21,6 +25,8 @@ internal partial class BevelRouteTemplate
         Pattern = NormalizeRoute(pattern);
         _tokens = ParseTokens(Pattern);
         LiveRoutePattern = BuildLiveRoutePattern(Pattern, _tokens);
+        _tokenNames = _tokens.Select(static t => t.Name).ToArray();
+        _tokenPaths = _tokens.Select(static t => t.Path).ToArray();
     }
 
     public string Pattern { get; }
@@ -31,10 +37,10 @@ internal partial class BevelRouteTemplate
     /// </summary>
     public string LiveRoutePattern { get; }
 
-    public IReadOnlyList<string> TokenNames => _tokens.Select(static t => t.Name).ToList();
+    public IReadOnlyList<string> TokenNames => _tokenNames;
 
     /// <summary>Token property paths (without format suffixes), e.g. <c>Slug</c>, <c>Author.Handle</c>.</summary>
-    public IReadOnlyList<string> TokenPaths => _tokens.Select(static t => t.Path).ToList();
+    public IReadOnlyList<string> TokenPaths => _tokenPaths;
 
     public bool HasTokens => _tokens.Count > 0;
 
@@ -55,7 +61,7 @@ internal partial class BevelRouteTemplate
 
             var formatted = FormatValue(rawValue, token.Format);
             var encoded = EncodeSegment(formatted);
-            result = result.Replace($"{{{token.Raw}}}", encoded, StringComparison.Ordinal);
+            result = result.Replace(token.Placeholder, encoded, StringComparison.Ordinal);
         }
 
         return NormalizeRoute(result);
@@ -68,11 +74,23 @@ internal partial class BevelRouteTemplate
     public IReadOnlyList<string> GetMissingTokens(object? values)
     {
         if (_tokens.Count == 0) return [];
-        if (values is null) return _tokens.Select(static t => t.Name).ToList();
-        return _tokens
-            .Where(t => ResolveTokenValue(values, t.Path, _tokens.Count == 1) is null)
-            .Select(static t => t.Name)
-            .ToList();
+        if (values is null) return _tokenNames;
+        List<string>? missing = null;
+        foreach (var token in _tokens)
+            if (ResolveTokenValue(values, token.Path, _tokens.Count == 1) is null)
+                (missing ??= []).Add(token.Name);
+        return missing is null ? [] : missing;
+    }
+
+    /// <summary>True when <see cref="GetMissingTokens" /> would return anything; allocates nothing.</summary>
+    public bool HasMissingTokens(object? values)
+    {
+        if (_tokens.Count == 0) return false;
+        if (values is null) return true;
+        foreach (var token in _tokens)
+            if (ResolveTokenValue(values, token.Path, _tokens.Count == 1) is null)
+                return true;
+        return false;
     }
 
     public bool Matches(object? item, RouteValueDictionary routeValues)
@@ -116,48 +134,38 @@ internal partial class BevelRouteTemplate
         var type = item.GetType();
         if (allowPrimitiveDirect && IsSimpleType(type)) return item;
 
+        // Almost every token is a single name; skip the Split for it.
+        if (path.Length > 0 && path.IndexOf('.') < 0) return ReadSegment(item, path);
+
         var current = item;
         foreach (var segment in path.Split('.', StringSplitOptions.RemoveEmptyEntries))
         {
             if (current is null) return null;
-
-            if (current is IDictionary<string, object?> objDict)
-            {
-                current = FindDictionaryValue(objDict, segment);
-                continue;
-            }
-
-            if (current is IDictionary<string, string> strDict)
-            {
-                current = FindDictionaryValue(strDict, segment);
-                continue;
-            }
-
-            var currentType = current.GetType();
-            var props = PropertyCache.GetOrAdd(
-                currentType,
-                static t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance));
-
-            var prop = Array.Find(props, p => string.Equals(p.Name, segment, StringComparison.OrdinalIgnoreCase));
-            if (prop is not null)
-            {
-                current = prop.GetValue(current);
-                continue;
-            }
-
-            var field = currentType.GetField(segment,
-                BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
-            if (field is not null)
-            {
-                current = field.GetValue(current);
-                continue;
-            }
-
-            return null;
+            current = ReadSegment(current, segment);
         }
 
         return current;
     }
+
+    private static object? ReadSegment(object current, string segment)
+    {
+        if (current is IDictionary<string, object?> objDict) return FindDictionaryValue(objDict, segment);
+        if (current is IDictionary<string, string> strDict) return FindDictionaryValue(strDict, segment);
+
+        var accessor = MemberCache.GetOrAdd((current.GetType(), segment), static key =>
+        {
+            var property = Array.Find(key.Type.GetProperties(BindingFlags.Public | BindingFlags.Instance),
+                p => string.Equals(p.Name, key.Segment, StringComparison.OrdinalIgnoreCase));
+            if (property is not null) return new MemberAccessor(property, null);
+            var field = key.Type.GetField(key.Segment,
+                BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            return field is null ? null : new MemberAccessor(null, field);
+        });
+        if (accessor is null) return null;
+        return accessor.Property is { } prop ? prop.GetValue(current) : accessor.Field!.GetValue(current);
+    }
+
+    private sealed record MemberAccessor(PropertyInfo? Property, FieldInfo? Field);
 
     private static object? FindDictionaryValue<TValue>(IDictionary<string, TValue> dict, string key)
     {
@@ -185,10 +193,32 @@ internal partial class BevelRouteTemplate
         };
     }
 
-    private static string EncodeSegment(string value)
+    /// <summary>
+    ///     Percent-encodes each <c>/</c>-separated part of <paramref name="value" /> with
+    ///     <see cref="Uri.EscapeDataString(string)" />; empty parts (leading, trailing or doubled slashes) are dropped.
+    /// </summary>
+    internal static string EncodeSegment(string value)
     {
-        var parts = value.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        return string.Join('/', parts.Select(Uri.EscapeDataString));
+        if (value.Length == 0) return value;
+        var slash = value.IndexOf('/');
+        if (slash < 0) return Uri.EscapeDataString(value); // the common case: one part
+        var builder = new System.Text.StringBuilder(value.Length + 8);
+        var rest = value.AsSpan();
+        while (!rest.IsEmpty)
+        {
+            var next = rest.IndexOf('/');
+            var part = next < 0 ? rest : rest[..next];
+            if (!part.IsEmpty)
+            {
+                if (builder.Length > 0) builder.Append('/');
+                builder.Append(Uri.EscapeDataString(part.ToString()));
+            }
+
+            if (next < 0) break;
+            rest = rest[(next + 1)..];
+        }
+
+        return builder.ToString();
     }
 
     private static bool IsSimpleType(Type type)
@@ -235,5 +265,8 @@ internal partial class BevelRouteTemplate
     private sealed record RouteToken(string Raw, string Path, string ParameterName, string? Format)
     {
         public string Name => Path;
+
+        /// <summary><c>{Raw}</c>, as it appears in the pattern.</summary>
+        public string Placeholder { get; } = $"{{{Raw}}}";
     }
 }

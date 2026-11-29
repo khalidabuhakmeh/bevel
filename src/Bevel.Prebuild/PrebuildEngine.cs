@@ -28,11 +28,13 @@ public static class PrebuildEngine
     {
         ArgumentNullException.ThrowIfNull(options);
 
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         var projectDir = Path.GetFullPath(options.ProjectDirectory);
         var outputDir = Path.GetFullPath(options.OutputDirectory);
         Directory.CreateDirectory(outputDir);
 
         var generatedFile = Path.Combine(outputDir, "BevelData.g.cs");
+        var statsFile = Path.Combine(outputDir, "BevelStats.g.cs");
         var manifestPath = Path.Combine(projectDir, "bevel.json");
         var hasManifest = File.Exists(manifestPath);
         var sourceFiles = options.SourceFiles
@@ -42,9 +44,12 @@ public static class PrebuildEngine
             .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        // A stale list must never outlive a failed or partial run: the next build has to retry.
+        if (options.InputsFile is { Length: > 0 } staleInputs && File.Exists(staleInputs)) File.Delete(staleInputs);
+
         if (sourceFiles.Count == 0 && !hasManifest)
         {
-            if (File.Exists(generatedFile)) File.Delete(generatedFile);
+            CleanOutputs(outputDir);
             return new PrebuildResult(false, generatedFile, [], []);
         }
 
@@ -75,7 +80,7 @@ public static class PrebuildEngine
 
         if (datasets.Count == 0)
         {
-            if (File.Exists(generatedFile)) File.Delete(generatedFile);
+            CleanOutputs(outputDir);
             return new PrebuildResult(false, generatedFile, [], loadContext.Diagnostics);
         }
 
@@ -102,22 +107,83 @@ public static class PrebuildEngine
 
         if (nameErrors.Count > 0) throw new BevelDataGraphException(nameErrors);
 
-        ValidateSnapshots(datasets);
-
-        var code = PrebuildCodeGenerator.Generate(
-            options.RootNamespace,
-            options.InterfaceName,
-            options.ClassName,
-            datasets);
-
-        var regenerated = true;
-        if (!options.Force && File.Exists(generatedFile))
+        // Dataset snapshots: embedded resources, one file per dataset. Each is staged as soon as it is validated (so only
+        // one snapshot is in memory at a time) and promoted after everything validated and the code was generated: a
+        // failing build leaves the previous outputs untouched.
+        // Consistency invariant: BevelData.g.cs (the MSBuild output) exists only while the resources match it. Before any
+        // resource changes it is deleted (the next build's Outputs are then missing and the prebuild reruns), and it is
+        // written last (temp file + move), so an interruption at any point is repaired by the next run.
+        var dataDir = Path.Combine(outputDir, "data");
+        Directory.CreateDirectory(dataDir);
+        var stagingDir = Path.Combine(dataDir, ".staging"); // not matched by the data\*.json resource glob
+        if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, true);
+        // Recorded inputs first: a failure here must never leave a fresh BevelData.g.cs without them.
+        if (options.InputsFile is { Length: > 0 } inputsFile)
         {
-            var existing = await File.ReadAllTextAsync(generatedFile, cancellationToken);
-            if (string.Equals(existing, code, StringComparison.Ordinal)) regenerated = false;
+            await WriteInputsFileAsync(inputsFile, loadContext, cancellationToken);
+            options.FailurePoint?.Invoke("inputs-written");
         }
 
-        if (regenerated) await File.WriteAllTextAsync(generatedFile, code, new UTF8Encoding(false), cancellationToken);
+        Directory.CreateDirectory(stagingDir);
+        string code;
+        var regenerated = true;
+        try
+        {
+            var staged = ValidateSnapshots(datasets, options.RootNamespace, stagingDir);
+
+            code = PrebuildCodeGenerator.Generate(
+                options.RootNamespace,
+                options.InterfaceName,
+                options.ClassName,
+                datasets,
+                environmentName);
+
+            var keep = new HashSet<string>(staged.Select(static r => r.Name), StringComparer.OrdinalIgnoreCase);
+            var stale = Directory.EnumerateFiles(dataDir).Where(f => !keep.Contains(Path.GetFileName(f))).ToList();
+            var changed = new List<(string Target, string Staged)>();
+            foreach (var (name, stagedPath) in staged)
+            {
+                var target = Path.Combine(dataDir, name);
+                if (File.Exists(target) && await SameContentAsync(target, stagedPath, cancellationToken)) continue;
+                changed.Add((target, stagedPath));
+            }
+
+            var codeSame = !options.Force && File.Exists(generatedFile) &&
+                           string.Equals(await File.ReadAllTextAsync(generatedFile, cancellationToken), code,
+                               StringComparison.Ordinal);
+            regenerated = !codeSame || changed.Count > 0 || stale.Count > 0;
+
+            if (regenerated)
+            {
+                if (File.Exists(generatedFile)) File.Delete(generatedFile); // invalidate first
+                options.FailurePoint?.Invoke("invalidated");
+                foreach (var s in stale) File.Delete(s);
+                foreach (var (target, stagedPath) in changed) File.Move(stagedPath, target, true);
+                options.FailurePoint?.Invoke("resources-promoted");
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, true);
+        }
+
+        var statsJson = JsonSerializer.Serialize(
+            new BevelStatsSnapshot(clock.ElapsedMilliseconds, loadContext.DatasetStats, loadContext.WarningStats),
+            BevelStatsSnapshot.Options);
+        await File.WriteAllTextAsync(statsFile, PrebuildCodeGenerator.GenerateStats(statsJson),
+            new UTF8Encoding(false), cancellationToken);
+
+        if (regenerated)
+        {
+            var temp = generatedFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            await File.WriteAllTextAsync(temp, code, new UTF8Encoding(false), cancellationToken);
+            File.Move(temp, generatedFile, true); // last: completes the set
+        }
+        else
+        {
+            // Unchanged content still needs a fresh timestamp, otherwise newer inputs would rerun the target forever.
+            File.SetLastWriteTimeUtc(generatedFile, DateTime.UtcNow);
+        }
 
         return new PrebuildResult(
             regenerated,
@@ -126,29 +192,148 @@ public static class PrebuildEngine
             loadContext.Diagnostics);
     }
 
+    /// <summary>No datasets: remove every generated output (code, stats, snapshots) so nothing stale is compiled or embedded.</summary>
+    private static void CleanOutputs(string outputDir)
+    {
+        var generated = Path.Combine(outputDir, "BevelData.g.cs");
+        if (File.Exists(generated)) File.Delete(generated); // first: invalidates the set
+        var stats = Path.Combine(outputDir, "BevelStats.g.cs");
+        if (File.Exists(stats)) File.Delete(stats);
+        var data = Path.Combine(outputDir, "data");
+        if (Directory.Exists(data)) Directory.Delete(data, true);
+    }
+
+    private static string KindOf(IBevelDataLoader instance, GraphNode node)
+    {
+        if (node.Group is not null) return "group";
+        if (instance is not BevelDataSourceLoader source) return "loader";
+        return KindOfPath(source.SourcePath);
+    }
+
+    private static string KindOfPath(string path)
+    {
+        return Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".json" => "json",
+            ".yaml" or ".yml" => "yaml",
+            ".xml" => "xml",
+            _ => "markdown"
+        };
+    }
+
+    private static int CountItems(object? value)
+    {
+        return value switch
+        {
+            null => 0,
+            string => 1,
+            System.Collections.IDictionary => 1,
+            JsonElement { ValueKind: JsonValueKind.Array } e => e.GetArrayLength(),
+            System.Collections.ICollection c => c.Count,
+            System.Collections.IEnumerable e => e.Cast<object?>().Count(),
+            _ => 1
+        };
+    }
+
+    internal const string RecursiveMarker = "#recursive";
+
+    private static string AsDirectory(string path)
+    {
+        return Path.TrimEndingDirectorySeparator(path) + Path.DirectorySeparatorChar;
+    }
+
+    /// <summary>
+    ///     Writes the files and directories the loaders read (absolute, sorted, deduplicated) atomically. Directories end with a separator; recursive roots are written as <c>root/#recursive</c>. Parent
+    ///     directories of every input are included so that deleting a file changes a tracked timestamp.
+    /// </summary>
+    internal static async Task WriteInputsFileAsync(string path, BevelLoadContext context,
+        CancellationToken cancellationToken)
+    {
+        var entries = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var f in context.InputFiles)
+        {
+            entries.Add(f);
+            if (Path.GetDirectoryName(f) is { Length: > 0 } parent) entries.Add(AsDirectory(parent));
+        }
+
+        foreach (var d in context.InputDirectories)
+        {
+            entries.Add(AsDirectory(d));
+            if (!Directory.Exists(d)) continue;
+            foreach (var sub in Directory.EnumerateDirectories(d, "*", SearchOption.AllDirectories))
+                entries.Add(AsDirectory(sub));
+        }
+
+        // Recursive roots: "<root>/#recursive" (not a wildcard char: MSBuild escapes them when reading lines) lets Bevel.targets list every file beneath, so a new nested folder (or a deletion) changes the listing.
+        foreach (var r in context.RecursiveInputDirectories)
+            entries.Add(AsDirectory(r) + RecursiveMarker);
+
+        var full = Path.GetFullPath(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        var temp = full + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        await File.WriteAllLinesAsync(temp, entries.OrderBy(static e => e, StringComparer.Ordinal),
+            new UTF8Encoding(false), cancellationToken);
+        File.Move(temp, full, true);
+    }
+
     /// <summary>
     ///     Proves every dataset survives serialize → deserialize → re-serialize with the snapshot options, so the
-    ///     generated hydration code returns exactly what the loaders produced. Fails the build otherwise.
+    ///     generated hydration code returns exactly what the loaders produced. Fails the build otherwise. Each validated
+    ///     snapshot is written to <paramref name="stagingDir" /> straight away (it is the resource content) and its
+    ///     bytes released; returns the staged files by resource name.
     /// </summary>
-    private static void ValidateSnapshots(IReadOnlyList<LoadedDataSet> datasets)
+    private static List<(string Name, string Path)> ValidateSnapshots(IReadOnlyList<LoadedDataSet> datasets,
+        string rootNamespace, string stagingDir)
     {
+        var staged = new List<(string, string)>();
+        var safeNs = PrebuildCodeGenerator.SanitizeNamespace(rootNamespace);
         var options = PrebuildSerialization.CreateOptions(datasets);
         var errors = new List<BevelDiagnostic>();
+        var collisions = PrebuildCodeGenerator.CheckResourceNames(
+            datasets.Select(d => (d.PropertyName, PrebuildCodeGenerator.ResourceName(safeNs, d))));
+        if (collisions.Count > 0) throw new BevelDataGraphException(collisions);
         foreach (var ds in datasets)
         {
             var target = ds.Group is null
                 ? ds
                 : new LoadedDataSet(ds.PropertyName, PrebuildCodeGenerator.GroupSnapshotListType(ds),
                     PrebuildCodeGenerator.ToGroupSnapshot(ds));
+            byte[]? snapshot = null;
             var problem = PrebuildCodeGenerator.CheckReferenceShape(ds) ??
-                          PrebuildSerialization.RoundTrip(target, options);
-            if (problem is not { } p) continue;
+                          PrebuildSerialization.RoundTrip(target, options, out snapshot);
+            if (problem is not { } p)
+            {
+                var name = PrebuildCodeGenerator.ResourceName(safeNs, ds);
+                var path = Path.Combine(stagingDir, name);
+                File.WriteAllBytes(path, snapshot!);
+                staged.Add((name, path));
+                continue;
+            }
+
             errors.Add(ds.Location is { } l
                 ? new BevelDiagnostic(p.Id, true, p.Message, l.File, l.Line, l.Col)
                 : new BevelDiagnostic(p.Id, true, p.Message));
         }
 
         if (errors.Count > 0) throw new BevelDataGraphException(errors);
+        return staged;
+    }
+
+    /// <summary>Length first, then a streamed comparison: neither file is read into memory.</summary>
+    private static async Task<bool> SameContentAsync(string a, string b, CancellationToken cancellationToken)
+    {
+        if (new FileInfo(a).Length != new FileInfo(b).Length) return false;
+        await using var sa = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.Read, 1, FileOptions.SequentialScan);
+        await using var sb = new FileStream(b, FileMode.Open, FileAccess.Read, FileShare.Read, 1, FileOptions.SequentialScan);
+        var bufA = new byte[81920];
+        var bufB = new byte[81920];
+        while (true)
+        {
+            var n = await sa.ReadAtLeastAsync(bufA, bufA.Length, false, cancellationToken);
+            var m = await sb.ReadAtLeastAsync(bufB, bufB.Length, false, cancellationToken);
+            if (n != m || !bufA.AsSpan(0, n).SequenceEqual(bufB.AsSpan(0, m))) return false;
+            if (n == 0) return true;
+        }
     }
 
     private static async Task<IReadOnlyList<string>> ReadManifestNamesAsync(string manifestPath,
@@ -198,6 +383,8 @@ public static class PrebuildEngine
                 throw new InvalidOperationException(
                     $"Dataset '{name}' in bevel.json must specify both 'format' and 'path'.");
 
+            context.BeginDataset();
+            var manifestClock = System.Diagnostics.Stopwatch.StartNew();
             var resolved = context.ResolvePath(path);
             object? loadedValue;
             Type loadedType;
@@ -284,6 +471,10 @@ public static class PrebuildEngine
             }
 
             SetDataset(context, datasets, name, loadedType, loadedValue);
+            var (manifestLoad, manifestProcessing) = context.SplitTime(manifestClock.Elapsed);
+            context.DatasetStats.Add(new BevelDatasetStats(name,
+                format is "md" ? "markdown" : format is "yml" ? "yaml" : format!, CountItems(loadedValue),
+                context.EndDataset(), new Dictionary<string, int>(), manifestLoad, manifestProcessing));
         }
     }
 
@@ -373,7 +564,7 @@ public static class PrebuildEngine
                     d.Id is "CS0246" or "CS0234" && d.Severity == DiagnosticSeverity.Error))
                 errors.Add(
                     "BevelPrebuild: error BEVEL074: A type used in your Data/ code could not be resolved. Prebuild compiles only Data/**/*.cs and the project's package references, so " +
-                    "types such as a grouper used in [Group<TGrouper>(\"...\")] must be declared under Data/ (not in other project folders). Move the type there.");
+                    "types such as a grouper used in [GroupBy<TGrouper>(\"...\")] or a processor used in [Process<TProcessor>(\"...\")] must be declared under Data/ (not in other project folders). Move the type there.");
             throw new PrebuildCompilationException(errors);
         }
 
@@ -402,7 +593,11 @@ public static class PrebuildEngine
                 .ToList();
 
             var plan = DataGraph.Build(nodes, type => Locate(compilation, type));
-            foreach (var w in plan.Warnings) context.Log(w.ToString());
+            foreach (var w in plan.Warnings)
+            {
+                context.Log(w.ToString());
+                context.WarningStats.Add(new BevelWarningStats(w.Id, w.Message));
+            }
             context.Log(DataGraph.Describe(plan, manifestNames));
 
             // Reference members must be storable as keys; check before loaders run (binding would fail first otherwise).
@@ -427,6 +622,8 @@ public static class PrebuildEngine
                 var instance = descriptor.Instance!;
                 scopes.TryGetValue(instance, out var lease);
                 context.Services = lease is not null ? lease.Scope.ServiceProvider : host.Services;
+                context.BeginDataset();
+                var datasetClock = System.Diagnostics.Stopwatch.StartNew();
                 try
                 {
                     object? value;
@@ -442,13 +639,30 @@ public static class PrebuildEngine
                     }
 
                     SetDataset(context, datasets, descriptor.Name, instance.DataType, value, descriptor, compilation);
+                    var (load, processing) = context.SplitTime(datasetClock.Elapsed);
+                    context.DatasetStats.Add(new BevelDatasetStats(descriptor.Name, KindOf(instance, descriptor),
+                        CountItems(value), context.EndDataset(), context.RemovedCounts(descriptor.Name), load,
+                        processing));
+                    if (instance is BevelDataSourceLoader { UniqueWarnings.Count: > 0 } unique)
+                        foreach (var (member, text) in unique.UniqueWarnings)
+                        {
+                            context.WarningStats.Add(new BevelWarningStats("BEVEL089", text));
+                            var at = LocateUniqueAttribute(compilation, descriptor.ItemType, member);
+                            context.Log((at is { } l
+                                ? new BevelDiagnostic("BEVEL089", false, text, l.File, l.Line, l.Col)
+                                : new BevelDiagnostic("BEVEL089", false, text)).ToString());
+                        }
+
                     if (instance is IGroupWarnings { Warnings.Count: > 0 } withWarnings)
                     {
                         var at = LocateGroupAttribute(compilation, descriptor.Group);
                         foreach (var w in withWarnings.Warnings)
+                        {
+                            context.WarningStats.Add(new BevelWarningStats("BEVEL077", w));
                             context.Log((at is { } l
                                 ? new BevelDiagnostic("BEVEL077", false, w, l.File, l.Line, l.Col)
                                 : new BevelDiagnostic("BEVEL077", false, w)).ToString());
+                        }
                     }
                 }
                 finally
@@ -533,6 +747,30 @@ public static class PrebuildEngine
             }
 
         return Locate(compilation, group.ItemType);
+    }
+
+    /// <summary>Source location of the [Unique] attribute on an item type member (falls back to the type).</summary>
+    private static (string File, int Line, int Col)? LocateUniqueAttribute(CSharpCompilation compilation, Type? itemType,
+        string member)
+    {
+        if (itemType?.FullName is null) return null;
+        var symbol = compilation.GetTypeByMetadataName(itemType.FullName);
+        var attrs = (symbol?.GetMembers() ?? []).SelectMany(m => m switch
+        {
+            IPropertySymbol p when string.Equals(p.Name, member, StringComparison.OrdinalIgnoreCase) => p.GetAttributes(),
+            IMethodSymbol { MethodKind: MethodKind.Constructor } c => c.Parameters
+                .Where(p => string.Equals(p.Name, member, StringComparison.OrdinalIgnoreCase)).SelectMany(p => p.GetAttributes()),
+            _ => []
+        });
+        foreach (var attr in attrs)
+            if (attr.AttributeClass?.Name == "UniqueAttribute" &&
+                attr.ApplicationSyntaxReference?.GetSyntax().GetLocation() is { IsInSource: true } loc)
+            {
+                var span = loc.GetLineSpan();
+                return (span.Path, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1);
+            }
+
+        return Locate(compilation, itemType);
     }
 
     private static BevelDiagnostic Diagnostic(CSharpCompilation compilation, string id, string message, Type? at)
@@ -915,6 +1153,209 @@ public static class PrebuildEngine
         return null;
     }
 
+    /// <summary>
+    ///     Validates the [Process&lt;T&gt;] members of a dataset's item type and creates their processors from the
+    ///     build-time service provider. All problems are reported (BEVEL081-BEVEL086) at the item type. The lease owns
+    ///     the processors and disposes them when the dataset is loaded (also on failure).
+    /// </summary>
+    private static List<ProcessorBinding> PlanProcessors(
+        Type type, CSharpCompilation compilation, BevelBuildHost host, List<BevelDiagnostic> errors,
+        out List<TypeProcessorBinding> typeProcessors, out LoaderLease? lease)
+    {
+        lease = null;
+        typeProcessors = [];
+        var result = new List<ProcessorBinding>();
+        var members = AttributeDeclarations.Discover<ProcessAttributeBase>(type);
+        var typeAttrs = OrderedTypeProcessors(type, compilation);
+        if (members.Count == 0 && typeAttrs.Count == 0) return result;
+
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase;
+        var referenced = BevelBinding.GetReferences(type).Select(static r => r.Member)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var processedNames = members.Select(static m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var owned = new List<LoaderLease>();
+        var failed = false;
+
+        foreach (var member in members)
+        {
+            var attr = member.Attributes[0];
+            var where = $"[Process<{attr.ProcessorType.Name}>(\"{attr.Source}\")] on '{type.Name}.{member.Name}'";
+
+            void Fail(string id, string message)
+            {
+                failed = true;
+                errors.Add(Diagnostic(compilation, id, $"{where}: {message}", type));
+            }
+
+            if (member.Conflict is not null)
+            {
+                Fail("BEVEL078", member.Conflict);
+                continue;
+            }
+
+            if (referenced.Contains(member.Name))
+            {
+                Fail("BEVEL088",
+                    "a member cannot have both [Reference] and [Process]: the reference is resolved to the target item before processors run, so the processor would overwrite it. Use [Reference] on one member and [Process] on another.");
+                continue;
+            }
+
+            if (member.Property is null)
+            {
+                Fail("BEVEL081", "the member must be a public property (or a constructor parameter backed by one).");
+                continue;
+            }
+
+            if (attr.Source is null)
+            {
+                Fail("BEVEL087",
+                    "a member-level processor needs the name of its source member, for example [Process<T>(nameof(Body))]. Use the parameterless [Process<T>] only on the item type.");
+                continue;
+            }
+
+            var sourceProp = type.GetProperty(attr.Source, flags);
+            if (sourceProp is null || !sourceProp.CanRead)
+            {
+                Fail("BEVEL081", $"source member '{attr.Source}' does not exist on '{type.Name}' (it must be a public readable property).");
+                continue;
+            }
+
+            if (processedNames.Contains(sourceProp.Name))
+            {
+                Fail("BEVEL082",
+                    sourceProp.Name.Equals(member.Name, StringComparison.OrdinalIgnoreCase)
+                        ? $"a member cannot be its own source ('{attr.Source}')."
+                        : $"source member '{sourceProp.Name}' is itself processed. Processors cannot be chained; process '{member.Name}' from a member that is not processed.");
+                continue;
+            }
+
+            var processorType = attr.ProcessorType;
+            var interfaces = processorType.GetInterfaces()
+                .Where(static i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IProcessor<,>)).ToList();
+            if (processorType.IsAbstract || processorType.IsInterface || processorType.IsGenericTypeDefinition ||
+                !processorType.IsClass)
+            {
+                Fail("BEVEL083", $"processor '{processorType.FullName}' must be a non-abstract, non-generic class.");
+                continue;
+            }
+
+            if (interfaces.Count != 1)
+            {
+                Fail("BEVEL083",
+                    interfaces.Count == 0
+                        ? $"processor '{processorType.FullName}' does not implement IProcessor<TSource, TResult>."
+                        : $"processor '{processorType.FullName}' implements IProcessor<TSource, TResult> {interfaces.Count} times; it must implement it exactly once.");
+                continue;
+            }
+
+            var args = interfaces[0].GetGenericArguments();
+            var sourceType = sourceProp.PropertyType;
+            var targetType = member.Property.PropertyType;
+            var resultOk = targetType.IsAssignableFrom(args[1]) ||
+                           Nullable.GetUnderlyingType(targetType) is { } under && under.IsAssignableFrom(args[1]);
+            if (!args[0].IsAssignableFrom(sourceType) || !resultOk)
+            {
+                static string N(Type t) => PrebuildCodeGenerator.FormatCSharpType(t).Replace("global::", "");
+                Fail("BEVEL084", !args[0].IsAssignableFrom(sourceType)
+                    ? $"processor '{processorType.Name}' takes '{N(args[0])}', but source member '{sourceProp.Name}' is '{N(sourceType)}'."
+                    : $"processor '{processorType.Name}' returns '{N(args[1])}', which is not assignable to member '{member.Name}' of type '{N(targetType)}'.");
+                continue;
+            }
+
+            var created = host.CreateLoader(processorType, compilation, errors, "Processor", "BEVEL086", "BEVEL086", type);
+            if (created is null)
+            {
+                failed = true;
+                continue;
+            }
+
+            owned.Add(new LoaderLease(created.Value.Scope, created.Value.Instance));
+            result.Add(new ProcessorBinding(member.Property.Name, sourceProp.Name, sourceType, args[1], processorType,
+                created.Value.Instance, interfaces[0].GetMethod(nameof(IProcessor<object, object>.Process))!));
+        }
+
+        var typeBound = new List<TypeProcessorBinding>();
+        foreach (var attr in typeAttrs)
+        {
+            var where = $"[Process<{attr.ProcessorType.Name}>] on '{type.Name}'";
+
+            void Fail(string id, string message)
+            {
+                failed = true;
+                errors.Add(Diagnostic(compilation, id, $"{where}: {message}", type));
+            }
+
+            if (attr.Source is not null)
+            {
+                Fail("BEVEL087", $"a type-level processor takes no source member (got '{attr.Source}'). Use [Process<T>] without arguments on the item type.");
+                continue;
+            }
+
+            var processorType = attr.ProcessorType;
+            if (processorType.IsAbstract || processorType.IsInterface || processorType.IsGenericTypeDefinition ||
+                !processorType.IsClass)
+            {
+                Fail("BEVEL083", $"processor '{processorType.FullName}' must be a non-abstract, non-generic class.");
+                continue;
+            }
+
+            var interfaces = processorType.GetInterfaces()
+                .Where(static i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IProcessor<>)).ToList();
+            if (interfaces.Count != 1)
+            {
+                Fail("BEVEL083",
+                    interfaces.Count == 0
+                        ? $"processor '{processorType.FullName}' does not implement IProcessor<{type.Name}>."
+                        : $"processor '{processorType.FullName}' implements IProcessor<TItem> {interfaces.Count} times; it must implement it exactly once.");
+                continue;
+            }
+
+            if (interfaces[0].GetGenericArguments()[0] != type)
+            {
+                Fail("BEVEL084",
+                    $"processor '{processorType.Name}' processes '{interfaces[0].GetGenericArguments()[0].Name}', but the item type is '{type.Name}'.");
+                continue;
+            }
+
+            var created = host.CreateLoader(processorType, compilation, errors, "Processor", "BEVEL086", "BEVEL086", type);
+            if (created is null)
+            {
+                failed = true;
+                continue;
+            }
+
+            owned.Add(new LoaderLease(created.Value.Scope, created.Value.Instance));
+            typeBound.Add(new TypeProcessorBinding(processorType, created.Value.Instance,
+                interfaces[0].GetMethod(nameof(IProcessor<object>.Process))!));
+        }
+
+        if (owned.Count > 0) lease = new LoaderLease(host.Services.CreateAsyncScope(), new LeaseSet(owned));
+        if (failed) result.Clear();
+        else typeProcessors = typeBound;
+        return result;
+    }
+
+    /// <summary>
+    ///     Type-level [Process] attributes in run order: ascending <c>Order</c>, then the order the attributes are
+    ///     written in the source (taken from Roslyn, because reflection does not promise attribute order).
+    /// </summary>
+    private static List<ProcessAttributeBase> OrderedTypeProcessors(Type type, CSharpCompilation compilation)
+    {
+        var attrs = type.GetCustomAttributes<ProcessAttributeBase>(false).ToList();
+        if (attrs.Count < 2) return attrs;
+        var written = compilation.GetTypeByMetadataName(type.FullName ?? "")?.GetAttributes()
+            .Where(static a => a.AttributeClass is { Name: "ProcessAttribute", TypeArguments.Length: 1 } c && IsBevelAttribute(c))
+            .Select(static a => a.AttributeClass!.TypeArguments[0].ToDisplayString())
+            .ToList() ?? [];
+        int Position(ProcessAttributeBase a)
+        {
+            var i = written.IndexOf((a.ProcessorType.FullName ?? "").Replace('+', '.'));
+            return i < 0 ? int.MaxValue : i;
+        }
+
+        return attrs.OrderBy(static a => a.Order).ThenBy(Position).ToList();
+    }
+
     private static List<GraphNode> DiscoverLoaders(
         Assembly assembly,
         CSharpCompilation compilation,
@@ -933,10 +1374,13 @@ public static class PrebuildEngine
                     if (!errors.Any(e => e.Message == conflict))
                         errors.Add(Diagnostic(compilation, "BEVEL078", conflict, type));
 
+                var processors = PlanProcessors(type, compilation, host, errors, out var typeProcessors, out var processorLease);
+                var sourceLoader = new BevelDataSourceLoader(type, src)
+                    { SourceDirectory = DeclaringDirectory(compilation, type, src), Processors = processors, TypeProcessors = typeProcessors };
+                if (processorLease is not null) scopes[sourceLoader] = processorLease;
                 list.Add(new GraphNode(
                     src.Name,
-                    new BevelDataSourceLoader(type, src)
-                        { SourceDirectory = DeclaringDirectory(compilation, type, src) },
+                    sourceLoader,
                     src.LoadOrder,
                     src.HasLoadOrder,
                     [],
@@ -1042,6 +1486,15 @@ public sealed class PrebuildCompilationException : Exception
 ///     itself, or the custom grouper of a group dataset). ActivatorUtilities does not hand ownership to the scope, so
 ///     disposal is explicit: <see cref="IAsyncDisposable" /> is preferred over <see cref="IDisposable" />.
 /// </summary>
+/// <summary>Disposes several leases (one per processor) as one.</summary>
+internal sealed class LeaseSet(List<LoaderLease> leases) : IAsyncDisposable
+{
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var lease in leases) await lease.DisposeAsync();
+    }
+}
+
 internal sealed class LoaderLease(AsyncServiceScope scope, object? owned)
 {
     private bool _disposed;

@@ -13,6 +13,9 @@ internal static class BevelOutputManifest
 {
     public const string FileName = ".bevel-output.json";
 
+    /// <summary>Journal written before an export mutates the output; see <see cref="SavePending" />.</summary>
+    public const string PendingFileName = ".bevel-output.pending.json";
+
     public const string LockFileName = ".bevel-output.lock";
 
     private static readonly JsonSerializerOptions Options = new()
@@ -25,7 +28,9 @@ internal static class BevelOutputManifest
 
     public static string HashFile(string path)
     {
-        return Hash(File.ReadAllBytes(path));
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
+            81920, FileOptions.SequentialScan);
+        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
     }
 
     /// <summary>
@@ -93,6 +98,54 @@ internal static class BevelOutputManifest
                     ? meta.Where(kv => files.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value)
                     : null), Options);
         WriteAtomic(Path.Combine(root, FileName), Encoding.UTF8.GetBytes(json + "\n"));
+    }
+
+    /// <summary>
+    ///     Writes the pending journal (atomically): for every path the hashes Bevel may have written, i.e. the previous
+    ///     manifest's, those of an earlier interrupted export, and the planned ones. A later export treats any listed hash as
+    ///     Bevel's own, so a half-finished commit can be repaired.
+    /// </summary>
+    public static void SavePending(string root, Dictionary<string, SortedSet<string>> files)
+    {
+        var sorted = new SortedDictionary<string, string[]>(StringComparer.Ordinal);
+        foreach (var (rel, hashes) in files) sorted[rel] = [.. hashes];
+        var json = JsonSerializer.Serialize(new PendingModel(1, new Dictionary<string, string[]>(sorted)), Options);
+        WriteAtomic(Path.Combine(root, PendingFileName), Encoding.UTF8.GetBytes(json + "\n"));
+    }
+
+    /// <summary>Reads the pending journal of an interrupted export (empty when there is none). Unsafe paths are dropped.</summary>
+    public static Dictionary<string, HashSet<string>> LoadPending(string root)
+    {
+        var result = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        var path = Path.Combine(root, PendingFileName);
+        if (!File.Exists(path)) return result;
+        PendingModel? model;
+        try
+        {
+            model = JsonSerializer.Deserialize<PendingModel>(File.ReadAllText(path), Options);
+        }
+        catch (JsonException ex)
+        {
+            throw CorruptPending(path, ex.Message);
+        }
+
+        if (model is null || model.Version != 1 || model.Files is null) throw CorruptPending(path, "unexpected structure or version");
+        foreach (var (rel, hashes) in model.Files)
+            if (IsSafeRelative(root, rel) && hashes is not null)
+                result[rel] = new HashSet<string>(hashes.Where(static h => !string.IsNullOrEmpty(h)), StringComparer.Ordinal);
+        return result;
+    }
+
+    public static void DeletePending(string root)
+    {
+        var path = Path.Combine(root, PendingFileName);
+        if (File.Exists(path)) File.Delete(path);
+    }
+
+    private static InvalidOperationException CorruptPending(string path, string why)
+    {
+        return new InvalidOperationException(
+            $"Bevel cannot read the pending export journal '{path}' ({why}). It is left by an interrupted export. Delete it and, if files were modified by the interrupted export, delete the output files Bevel listed in '{FileName}' so they are regenerated.");
     }
 
     /// <summary>
@@ -177,6 +230,8 @@ internal static class BevelOutputManifest
         var full = Path.GetFullPath(Path.Combine(root, rel.Replace('/', Path.DirectorySeparatorChar)));
         return !BevelOutputSafety.SamePath(full, root) && BevelOutputSafety.IsSameOrUnder(root, full);
     }
+
+    private sealed record PendingModel(int Version, Dictionary<string, string[]> Files);
 
     private sealed record Model(
         int Version,

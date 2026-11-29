@@ -24,9 +24,19 @@ internal sealed class BevelExportState
 
     public IReadOnlyDictionary<BevelEndpointRegistration, HashSet<string>>? KnownRoutes { get; private set; }
 
-    public void Activate(IReadOnlyDictionary<BevelEndpointRegistration, HashSet<string>> knownRoutes)
+    /// <summary>Registrations excluded from export, computed once per export; null falls back to a live lookup.</summary>
+    public IReadOnlySet<BevelEndpointRegistration>? Excluded { get; private set; }
+
+    public void Activate(IReadOnlyDictionary<BevelEndpointRegistration, HashSet<string>> knownRoutes,
+        IReadOnlySet<BevelEndpointRegistration>? excluded = null)
     {
         Active = true;
         KnownRoutes = knownRoutes;
+        Excluded = excluded;
+    }
+
+    public bool IsExcluded(BevelEndpointRegistration registration)
+    {
+        return Excluded?.Contains(registration) ?? registration.IsExcludedFromExport;
     }
 }

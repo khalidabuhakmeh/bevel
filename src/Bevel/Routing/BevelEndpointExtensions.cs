@@ -105,7 +105,7 @@ public static class BevelEndpointExtensions
                 {
                     var captured = item;
                     entries.Add(new BevelStaticRouteEntry(registration.Template!.Bind(item), (_, _, _) =>
-                        Task.FromResult(RenderItem<TPage>(captured))));
+                        Task.FromResult(RenderItem<TPage>(captured)), captured));
                 }
 
                 return entries;
@@ -154,8 +154,8 @@ public static class BevelEndpointExtensions
             {
                 IReadOnlyList<BevelStaticRouteEntry> list =
                 [
-                    new(registration.Pattern, async (sp, _, ct) =>
-                        BevelDelegateInvoker.ToResult(await BevelDelegateInvoker.InvokeAsync(handler, sp, ct)))
+                    new(registration.Pattern, async (sp, http, ct) =>
+                        BevelDelegateInvoker.ToResult(await BevelDelegateInvoker.InvokeAsync(handler, sp, ct, http)))
                 ];
                 return Task.FromResult(list);
             })
@@ -163,7 +163,7 @@ public static class BevelEndpointExtensions
             Source = "handler"
         };
 
-        return Register(endpoints, registration, MapBevelGet(endpoints, normalized, handler));
+        return Register(endpoints, registration, MapBevelGet(endpoints, normalized, handler), handler: handler);
     }
 
     /// <summary>
@@ -222,7 +222,7 @@ public static class BevelEndpointExtensions
                         ? registration.RootRoute!
                         : registration.Template!.Bind(page);
                     entries.Add(new BevelStaticRouteEntry(route,
-                        (_, _, _) => Task.FromResult(RenderItem<TPage>(page))));
+                        (_, _, _) => Task.FromResult(RenderItem<TPage>(page)), page));
                 }
 
                 return entries;
@@ -257,7 +257,11 @@ public static class BevelEndpointExtensions
                         if (template.Matches(page, http.Request.RouteValues))
                             // Page 1 lives at the root route only (that is what export writes and links point to).
                             return mapFirstPageAtRoot && ReferenceEquals(page, pages[0])
-                                ? Results.Redirect(registration.RootRoute!, true)
+                                ? Results.Redirect(
+                                    // Same shaping and path-base precedence as ISiteLinks (configured PathBase, else Request.PathBase).
+                                    http.RequestServices.GetService<ISiteLinks>() is SiteLinks sl
+                                        ? sl.Format(registration.RootRoute!)
+                                        : registration.RootRoute!, true)
                                 : RenderItem<TPage>(page);
 
                     return Results.NotFound();
@@ -277,14 +281,36 @@ public static class BevelEndpointExtensions
     ///     render live).
     ///     The check lives inside the handler, which is innermost by construction, so every user endpoint filter (
     ///     <c>AddEndpointFilter</c>,
-    ///     filter factories, <c>Finally</c> conventions, group-level filters) has already run. Custom
-    ///     <c>MapStatic(pattern, handler)</c> routes never
-    ///     serve files: the user's handler always runs.
+    ///     filter factories, <c>Finally</c> conventions, group-level filters) has already run. Handler
+    ///     routes (<c>MapStatic(pattern, handler)</c>) are served by an innermost endpoint filter instead.
     /// </summary>
     private static async ValueTask<IResult?> ServedFile(HttpContext http, BevelEndpointRegistration registration)
     {
         var server = http.RequestServices.GetService<BevelExportedFileServer>();
         return server is null ? null : await server.TryServeAsync(http, registration);
+    }
+
+    /// <summary>
+    ///     Handler routes (<c>MapStatic(pattern, handler)</c>): the handler is the user's own delegate, so its parameter binding must
+    ///     stay untouched and Bevel cannot put the file check inside it as it does for pages. Instead, once every convention has
+    ///     run (this is a <c>Finally</c> convention) the request delegate is rebuilt from the same handler with the final filter
+    ///     list plus one Bevel filter appended last. That makes it the innermost filter: user filters, authorization, CORS and
+    ///     output caching have all run when it serves the verified file or lets the handler run.
+    /// </summary>
+    private static RequestDelegate? ServeExportedFiles(IServiceProvider services, RouteEndpointBuilder builder,
+        Delegate handler, BevelEndpointRegistration registration)
+    {
+        builder.FilterFactories.Add((_, next) => async invocation =>
+            await ServedFile(invocation.HttpContext, registration) ?? await next(invocation));
+        var options = new RequestDelegateFactoryOptions
+        {
+            ServiceProvider = services,
+            RouteParameterNames = builder.RoutePattern.Parameters.Select(static p => p.Name).ToArray(),
+            ThrowOnBadRequest = services.GetService<IOptions<RouteHandlerOptions>>()?.Value.ThrowOnBadRequest ?? false,
+            DisableInferBodyFromParameters = true, // Bevel handler routes answer GET and HEAD only
+            EndpointBuilder = builder
+        };
+        return RequestDelegateFactory.Create(handler, options).RequestDelegate;
     }
 
     private static void RejectPageDirective<TPage>() where TPage : IComponent
@@ -333,6 +359,16 @@ public static class BevelEndpointExtensions
         RouteHandlerBuilder primary,
         params IEndpointConventionBuilder[] secondaries)
     {
+        return Register(endpoints, registration, primary, null, secondaries);
+    }
+
+    private static RouteHandlerBuilder Register(
+        IEndpointRouteBuilder endpoints,
+        BevelEndpointRegistration registration,
+        RouteHandlerBuilder primary,
+        Delegate? handler,
+        params IEndpointConventionBuilder[] secondaries)
+    {
         // Secondary endpoints (paged root route) must not repeat unique endpoint names.
         IEndpointConventionBuilder[] builders =
             [primary, .. secondaries.Select(static b => (IEndpointConventionBuilder)new SecondaryEndpointBuilder(b))];
@@ -344,6 +380,7 @@ public static class BevelEndpointExtensions
         var registry = endpoints.ServiceProvider.GetRequiredService<BevelEndpointRegistry>();
         var grouped = endpoints is RouteGroupBuilder;
         registration.IsGrouped = grouped;
+        registration.Registry = registry;
         if (!grouped) registry.RootRouteBuilder ??= endpoints;
 
         // Final endpoints (group prefixes and conventions applied) come from the application's root builder.
@@ -353,10 +390,7 @@ public static class BevelEndpointExtensions
             var root = registration.RootAccessor() ?? throw new InvalidOperationException(
                 $"Bevel cannot read the endpoints of {registration.DisplayName} ('{registration.Pattern}'), which is mapped in a route group, because the application's endpoint builder is not available yet. " +
                 "Start the host, or call ExportStaticSiteAsync() on the WebApplication.");
-            return root.DataSources
-                .SelectMany(static d => d.Endpoints)
-                .Where(e => ReferenceEquals(e.Metadata.GetMetadata<BevelEndpointMarker>()?.Registration, registration))
-                .ToList();
+            return registry.EndpointsOf(root, registration);
         };
 
         // Exported files are served from inside the Bevel page handlers (see ServedFile), never from a filter, so every user filter runs first.
@@ -367,6 +401,9 @@ public static class BevelEndpointExtensions
         {
             var inner = endpointBuilder.RequestDelegate;
             if (inner is null) return;
+
+            if (handler is not null && endpointBuilder is RouteEndpointBuilder routeBuilder)
+                inner = ServeExportedFiles(endpoints.ServiceProvider, routeBuilder, handler, registration) ?? inner;
 
             endpointBuilder.RequestDelegate = context =>
             {

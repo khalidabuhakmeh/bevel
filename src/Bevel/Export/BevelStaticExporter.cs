@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -37,6 +39,7 @@ internal sealed class BevelStaticExporter
 {
     private readonly IHostEnvironment _environment;
     private readonly ILogger<BevelStaticExporter> _logger;
+    private readonly IReadOnlyList<string> _dataEnvironments;
     private readonly BevelOptions _options;
     private readonly BevelEndpointRegistry _registry;
     private readonly IServiceProvider _services;
@@ -46,8 +49,11 @@ internal sealed class BevelStaticExporter
         BevelEndpointRegistry registry,
         IHostEnvironment environment,
         IOptions<BevelOptions> options,
-        ILogger<BevelStaticExporter> logger)
+        ILogger<BevelStaticExporter> logger,
+        IEnumerable<BevelDataBuildEnvironment>? dataEnvironments = null)
     {
+        _dataEnvironments = dataEnvironments?.Select(static e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList() ?? [];
         _services = services;
         _registry = registry;
         _environment = environment;
@@ -55,28 +61,139 @@ internal sealed class BevelStaticExporter
         _logger = logger;
     }
 
+    /// <summary>
+    ///     Seam: decides whether a directory's file system is case-sensitive. Defaults to probing the directory with a
+    ///     temporary file; tests replace it to force either mode.
+    /// </summary>
+    internal Func<string, bool> IsCaseSensitiveDirectory { get; set; } = BevelOutputSafety.ProbeCaseSensitive;
+
+    /// <summary>What the last export in this process did; null before the first one.</summary>
+    internal BevelExportStats? LastExport
+    {
+        get => Volatile.Read(ref _lastExport);
+        private set => Volatile.Write(ref _lastExport, value);
+    }
+
+    private BevelExportStats? _lastExport;
+
+    /// <summary>
+    ///     Runs an export. Phases, in order: locations and safety, authorization, expand mappings, plan and validate every
+    ///     output path (nothing rendered yet), render pages (in parallel up to
+    ///     <see cref="BevelOptions.ExportParallelism" />) into the staging directory, verify against the previous manifest
+    ///     under the directory lock, commit, then clean up stale files and write the manifest.
+    /// </summary>
     public async Task<BevelExportResult> ExportAsync(
         string? outputDirectory = null,
         CancellationToken cancellationToken = default)
     {
         var sw = Stopwatch.StartNew();
+        var parallelism = _options.EffectiveExportParallelism();
+        // Conventions (RequireAuthorization, ExcludeFromStaticExport) may have been added after an earlier lookup cached the
+        // endpoints. Read them fresh once per export; the authorization check and the excluded snapshot rely on it.
+        _registry.InvalidateEndpointCache();
+        WarnIfDevelopmentData();
+
+        // 1. Refuse dangerous output directories before anything else happens.
+        var locations = ResolveLocations(outputDirectory);
+
+        // 2. Fail closed on routes that require authorization on the live app.
+        var exportable = await CheckAuthorizationAsync();
+
+        // Every page is rendered into a staging directory next to the output directory (only metadata stays in memory) and
+        // every path validated BEFORE any page renders and before the output directory is touched, so a failed export
+        // leaves existing output intact.
+        using var staging = BevelExportStaging.Create(locations.TargetRoot,
+            [locations.WebRoot, locations.AssetsSource, .. BevelAssetFolders.Resolve(_options, locations.ContentRoot, [locations.WebRoot, locations.AssetsSource]).Select(static f => f.Source)],
+            _logger);
+
+        // 3. Expand every mapping into concrete routes (one scope).
+        var expansion = await ExpandMappingsAsync(exportable, cancellationToken);
+
+        // 4. Plan and validate every output path; allocate staging paths. Sequential and deterministic.
+        var plan = PlanOutputs(locations, expansion, staging, cancellationToken);
+
+        // 5. Render pages.
+        var pages = await RenderPagesAsync(plan.Pages, expansion, parallelism, cancellationToken);
+        var planned = new List<PlannedFile>(pages.Length + plan.Extras.Count);
+        planned.AddRange(pages);
+        planned.AddRange(plan.Extras);
+
+        // 6. Take the directory lock, check case collisions, and compare with the previous manifest: Bevel only replaces or
+        //    deletes files it wrote and that are still unmodified. Anything else fails the export before a single byte is
+        //    written.
+        Directory.CreateDirectory(locations.TargetRoot);
+        await using var directoryLock = BevelOutputManifest.AcquireLock(locations.TargetRoot);
+        ReportCaseCollisions(locations.TargetRoot, plan.CaseCollisions);
+        var previous = BevelOutputManifest.Load(locations.TargetRoot);
+        // An interrupted export left a journal: any hash it lists is Bevel's own, so a half-finished commit is repaired.
+        var pending = BevelOutputManifest.LoadPending(locations.TargetRoot);
+        var hashes = new ExistingFileHashes();
+        var desiredHashes = VerifyAgainstPreviousExport(locations.TargetRoot, planned, previous, pending, hashes);
+
+        // 7. Journal first (old + pending + planned hashes), then commit (atomic per file).
+        var journal = new Dictionary<string, SortedSet<string>>(StringComparer.Ordinal);
+        foreach (var (rel, hash) in previous) journal[rel] = new SortedSet<string>(StringComparer.Ordinal) { hash };
+        foreach (var (rel, set) in pending)
+            if (journal.TryGetValue(rel, out var existing)) existing.UnionWith(set);
+            else journal[rel] = new SortedSet<string>(set, StringComparer.Ordinal);
+        foreach (var (rel, hash) in desiredHashes)
+            if (journal.TryGetValue(rel, out var existing)) existing.Add(hash);
+            else journal[rel] = new SortedSet<string>(StringComparer.Ordinal) { hash };
+        BevelOutputManifest.SavePending(locations.TargetRoot, journal);
+        var commit = CommitFiles(locations.TargetRoot, planned, pages.Length, desiredHashes, hashes, FailurePoint);
+
+        // 8. Remove stale files, write the manifest, then drop the journal (last: completes the export), log.
+        var deleted = RemoveStaleFiles(locations.TargetRoot, previous, pending, commit.Manifest);
+        FailurePoint?.Invoke("before-manifest", 0);
+        BevelOutputManifest.Save(locations.TargetRoot, commit.Manifest, commit.ManifestMeta);
+        BevelOutputManifest.DeletePending(locations.TargetRoot);
+        var exportStats = new BevelExportStats(commit.Written, commit.Unchanged, deleted, commit.Bytes);
+        LastExport = exportStats;
+
+        sw.Stop();
+        _logger.LogInformation(
+            "Bevel exported {PageCount} static files and {AssetCount} assets to '{OutputDir}' in {ElapsedMs}ms.",
+            commit.Files.Count,
+            commit.AssetsCopied,
+            locations.TargetRoot,
+            sw.ElapsedMilliseconds);
+        if (_services.GetService<BevelStatsProvider>() is { } statsProvider)
+            await statsProvider.LogIfEnabledAsync(cancellationToken, exportStats);
+
+        return new BevelExportResult(locations.TargetRoot, commit.Files, commit.AssetsCopied, sw.Elapsed);
+    }
+
+    /// <summary>Test hook: <c>("file-committed", index)</c> after each commit step and <c>("before-manifest", 0)</c>; throwing simulates an interruption.</summary>
+    internal Action<string, int>? FailurePoint { get; set; }
+
+    private void WarnIfDevelopmentData()
+    {
+        if (_dataEnvironments.Any(static e => string.Equals(e, "Development", StringComparison.OrdinalIgnoreCase)))
+            _logger.LogWarning(
+                "Exporting data built for the 'Development' environment. Build-time code (processors, loaders) ran as Development, so content meant only for Development (such as drafts) may be included. Build with -c Release or set ASPNETCORE_ENVIRONMENT=Production to export production data.");
+    }
+
+    private ExportLocations ResolveLocations(string? outputDirectory)
+    {
         var contentRoot = Path.GetFullPath(_environment.ContentRootPath);
         var webRoot = ResolveWebRoot(contentRoot);
         var targetRoot = ResolveOutputDirectory(outputDirectory ?? _options.OutputPath, contentRoot, webRoot);
         var assetsSource = ResolveStaticAssetsDirectory(contentRoot, webRoot);
         var isWebRoot = BevelOutputSafety.SamePath(targetRoot, webRoot);
 
-        // 1. Refuse dangerous output directories before anything else happens.
         var protectedRoots = new List<string> { webRoot };
         if (assetsSource is not null) protectedRoots.Add(assetsSource);
         BevelOutputSafety.EnsureSafeOutputDirectory(targetRoot, contentRoot, protectedRoots, isWebRoot);
+        return new ExportLocations(contentRoot, webRoot, targetRoot, assetsSource, isWebRoot);
+    }
 
-        // 2. Fail closed on routes that require authorization on the live app.
-        var exportable = await CheckAuthorizationAsync();
-
-        // Scoping: one scope expands every mapping; every page renders in its own fresh scope (one request per page).
-        // Everything is rendered and every path validated in memory BEFORE the output directory is touched, so a failed
-        // export leaves existing output intact.
+    /// <summary>
+    ///     Expands every mapping in one scope. Records the routes of every mapping (for link validation) and the excluded
+    ///     mappings; both are read-only afterwards and shared by every page's scope.
+    /// </summary>
+    private async Task<Expansion> ExpandMappingsAsync(HashSet<BevelEndpointRegistration> exportable,
+        CancellationToken cancellationToken)
+    {
         await using var expansionScope = _services.CreateAsyncScope();
         var known = new Dictionary<BevelEndpointRegistration, HashSet<string>>();
         var entries = new List<BevelStaticRouteEntry>();
@@ -88,12 +205,26 @@ internal sealed class BevelStaticExporter
             if (exportable.Contains(registration)) entries.AddRange(expanded);
         }
 
-        expansionScope.ServiceProvider.GetRequiredService<BevelExportState>().Activate(known);
+        var excluded = _registry.ExcludedRegistrations();
+        expansionScope.ServiceProvider.GetRequiredService<BevelExportState>().Activate(known, excluded);
+        return new Expansion(known, excluded, entries);
+    }
 
-        var writtenRelativePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var planned = new List<PlannedFile>(entries.Count);
+    /// <summary>
+    ///     Resolves, de-duplicates and containment-checks every output path, in entry order, and allocates each page's
+    ///     staging file. Pages, asset-folder files and static assets are all planned here, so every path error is reported
+    ///     before any page renders.
+    /// </summary>
+    private OutputPlan PlanOutputs(ExportLocations locations, Expansion expansion, BevelExportStaging staging,
+        CancellationToken cancellationToken)
+    {
+        var targetRoot = locations.TargetRoot;
+        var writtenRelativePaths = new HashSet<string>(StringComparer.Ordinal);
+        var foldedPaths = new Dictionary<string, (string Route, string Path)>(StringComparer.OrdinalIgnoreCase);
+        var caseCollisions = new List<((string Route, string Path) First, (string Route, string Path) Second)>();
+        var pages = new List<PageJob>(expansion.Entries.Count);
 
-        foreach (var entry in entries)
+        foreach (var entry in expansion.Entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -101,50 +232,238 @@ internal sealed class BevelStaticExporter
             if (!writtenRelativePaths.Add(relativePath))
                 throw new InvalidOperationException(
                     $"Duplicate static output path '{relativePath}' produced for route '{entry.Route}'.");
+            if (foldedPaths.TryGetValue(relativePath, out var firstEntry))
+                caseCollisions.Add((firstEntry, (entry.Route, relativePath)));
+            else
+                foldedPaths[relativePath] = (entry.Route, relativePath);
 
             var fullPath =
                 Path.GetFullPath(Path.Combine(targetRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));
             BevelOutputSafety.EnsureContained(targetRoot, fullPath, entry.Route);
 
-            await using var scope = _services.CreateAsyncScope();
-            scope.ServiceProvider.GetRequiredService<BevelExportState>().Activate(known);
+            pages.Add(new PageJob(entry, relativePath, fullPath, staging.NextFilePath()));
+        }
+
+        var extras = new List<PlannedFile>();
+        var assetOwners = new Dictionary<string, string>(StringComparer.Ordinal);
+        PlanAssetFolders(locations, writtenRelativePaths, foldedPaths, caseCollisions, assetOwners, extras);
+        PlanStaticAssets(locations, writtenRelativePaths, assetOwners, extras);
+        return new OutputPlan(pages, extras, caseCollisions);
+    }
+
+    /// <summary>
+    ///     Asset folders (<see cref="BevelOptions.AssetFolders" />): copied to <c>RequestPath/relative</c>. A path that
+    ///     collides with a page or another asset fails the export, naming both.
+    /// </summary>
+    private void PlanAssetFolders(ExportLocations locations, HashSet<string> writtenRelativePaths,
+        Dictionary<string, (string Route, string Path)> foldedPaths,
+        List<((string Route, string Path) First, (string Route, string Path) Second)> caseCollisions,
+        Dictionary<string, string> assetOwners, List<PlannedFile> extras)
+    {
+        var targetRoot = locations.TargetRoot;
+        foreach (var folder in BevelAssetFolders.Resolve(_options, locations.ContentRoot,
+                     [locations.WebRoot, locations.AssetsSource]))
+        {
+            if (BevelOutputSafety.IsSameOrUnder(folder.Source, targetRoot))
+                throw new InvalidOperationException(
+                    $"Asset folder '{folder.Source}' contains the output directory '{targetRoot}'; choose a different OutputPath.");
+            foreach (var (full, relative) in folder.Files(link => _logger.LogWarning("Asset folder '{Source}': skipped the symbolic link '{Link}' (links are never followed or exported).", folder.Source, link)))
+            {
+                var rel = folder.OutputPath(relative);
+                var owner = $"asset '{full}'";
+                if (foldedPaths.TryGetValue(rel, out var existing) && writtenRelativePaths.Contains(rel))
+                    throw new InvalidOperationException(
+                        $"Output path '{rel}' is produced by both route '{existing.Route}' and {owner}. Rename the asset, move the folder's RequestPath, or exclude the route.");
+                if (assetOwners.TryGetValue(rel, out var other))
+                    throw new InvalidOperationException(
+                        $"Output path '{rel}' is produced by both {other} and {owner}. Fix the overlapping AssetFolders.");
+                assetOwners[rel] = owner;
+                if (foldedPaths.TryGetValue(rel, out var folded))
+                    caseCollisions.Add((folded, (owner, rel)));
+                else
+                    foldedPaths[rel] = (owner, rel);
+                var dest = Path.GetFullPath(Path.Combine(targetRoot, rel.Replace('/', Path.DirectorySeparatorChar)));
+                BevelOutputSafety.EnsureContained(targetRoot, dest, rel);
+                extras.Add(new PlannedFile(rel, rel, dest, null, full, null, null, 0));
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Static assets are copied only when exporting somewhere other than the web root (where they already live).
+    /// </summary>
+    private void PlanStaticAssets(ExportLocations locations, HashSet<string> writtenRelativePaths,
+        Dictionary<string, string> assetOwners, List<PlannedFile> extras)
+    {
+        var targetRoot = locations.TargetRoot;
+        var assetsSource = locations.AssetsSource;
+        if (!_options.CopyStaticAssets || locations.IsWebRoot || assetsSource is null ||
+            !Directory.Exists(assetsSource) || BevelOutputSafety.IsSameOrUnder(assetsSource, targetRoot)) return;
+
+        // Files a previous export into the web root wrote (listed in its manifest) are earlier output, not assets:
+        // copying them would resurrect stale pages (e.g. drafts exported by an earlier Debug run, with unrewritten links).
+        HashSet<string> previousOutput;
+        try
+        {
+            previousOutput = new HashSet<string>(BevelOutputManifest.Load(assetsSource).Keys, StringComparer.Ordinal);
+        }
+        catch (InvalidOperationException)
+        {
+            previousOutput = [];
+        }
+
+        foreach (var file in Directory.GetFiles(assetsSource, "*", SearchOption.AllDirectories))
+        {
+            var rel = Path.GetRelativePath(assetsSource, file).Replace('\\', '/');
+            if (writtenRelativePaths.Contains(rel) || previousOutput.Contains(rel) ||
+                rel == BevelOutputManifest.FileName) continue;
+            if (assetOwners.TryGetValue(rel, out var assetOwner))
+                throw new InvalidOperationException(
+                    $"Output path '{rel}' is produced by both the static assets directory file '{file}' and {assetOwner}. Rename one of them.");
+            var dest = Path.GetFullPath(Path.Combine(targetRoot, rel.Replace('/', Path.DirectorySeparatorChar)));
+            BevelOutputSafety.EnsureContained(targetRoot, dest, rel);
+            extras.Add(new PlannedFile(rel, rel, dest, null, file, null, null, 0));
+        }
+    }
+
+    /// <summary>
+    ///     Renders every page into its staging file, up to <paramref name="parallelism" /> at a time, and returns the
+    ///     results in entry order. If pages fail, the failure of the lowest-index page is thrown (so the error does not
+    ///     depend on timing) and pages after the first failure are not started. Cancellation propagates.
+    /// </summary>
+    private async Task<PlannedFile[]> RenderPagesAsync(IReadOnlyList<PageJob> pages, Expansion expansion,
+        int parallelism, CancellationToken cancellationToken)
+    {
+        var results = new PlannedFile[pages.Count];
+        if (parallelism <= 1 || pages.Count <= 1)
+        {
+            for (var i = 0; i < pages.Count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                results[i] = await RenderPageAsync(pages[i], expansion, cancellationToken);
+            }
+
+            return results;
+        }
+
+        var lowestFailure = int.MaxValue;
+        var failures = new Exception?[pages.Count];
+        try
+        {
+            await Parallel.ForEachAsync(Enumerable.Range(0, pages.Count),
+                new ParallelOptions { MaxDegreeOfParallelism = parallelism, CancellationToken = cancellationToken },
+                async (index, ct) =>
+                {
+                    // Pages are handed out in index order, so every page below a failed one has already started.
+                    if (index > Volatile.Read(ref lowestFailure)) return;
+                    try
+                    {
+                        results[index] = await RenderPageAsync(pages[index], expansion, ct);
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        failures[index] = ex;
+                        int seen;
+                        while (index < (seen = Volatile.Read(ref lowestFailure)) &&
+                               Interlocked.CompareExchange(ref lowestFailure, index, seen) != seen)
+                        {
+                        }
+                    }
+                });
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+
+        for (var i = 0; i < failures.Length; i++)
+            if (failures[i] is { } failure)
+                ExceptionDispatchInfo.Capture(failure).Throw();
+
+        return results;
+    }
+
+    /// <summary>
+    ///     Renders one page in its own scope and request. The response is written to the page's staging file; its SHA-256
+    ///     is computed while writing. Only thread-safe, read-only state is shared between pages.
+    /// </summary>
+    private async Task<PlannedFile> RenderPageAsync(PageJob job, Expansion expansion, CancellationToken cancellationToken)
+    {
+        string hash;
+        long size;
+        BevelOutputManifest.FileMeta meta;
+        await using (var scope = _services.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<BevelExportState>().Activate(expansion.Known, expansion.Excluded);
             var httpContext = new DefaultHttpContext
             {
                 RequestServices = scope.ServiceProvider,
                 RequestAborted = cancellationToken
             };
             httpContext.Request.Method = HttpMethods.Get;
-            httpContext.Request.Path = entry.Route;
-            await using var bodyStream = new MemoryStream();
-            httpContext.Response.Body = bodyStream;
+            httpContext.Request.Path = job.Entry.Route;
+            if (_options.PathBase.Length > 0) httpContext.Request.PathBase = _options.PathBase;
+            await using var file = new FileStream(job.StagedPath, FileMode.CreateNew, FileAccess.ReadWrite,
+                FileShare.None, 81920, FileOptions.Asynchronous);
+            await using var body = new BevelHashingStream(file);
+            httpContext.Response.Body = body;
 
-            var result = await entry.ExecuteAsync(scope.ServiceProvider, httpContext, cancellationToken);
+            var result = await job.Entry.ExecuteAsync(scope.ServiceProvider, httpContext, cancellationToken);
             await result.ExecuteAsync(httpContext);
-
-            planned.Add(new PlannedFile(entry.Route, relativePath, fullPath, bodyStream.ToArray(), null,
-                new BevelOutputManifest.FileMeta(httpContext.Response.StatusCode, httpContext.Response.ContentType)));
-        }
-
-        var pageCount = planned.Count;
-
-        // Assets are copied only when exporting somewhere other than the web root (where they already live).
-        if (_options.CopyStaticAssets && !isWebRoot && assetsSource is not null && Directory.Exists(assetsSource)
-            && !BevelOutputSafety.IsSameOrUnder(assetsSource, targetRoot))
-            foreach (var file in Directory.GetFiles(assetsSource, "*", SearchOption.AllDirectories))
+            await body.FlushAsync(cancellationToken);
+            size = file.Length;
+            if (body.IsReliable(size))
             {
-                var rel = Path.GetRelativePath(assetsSource, file).Replace('\\', '/');
-                if (writtenRelativePaths.Contains(rel) || rel == BevelOutputManifest.FileName) continue;
-                var dest = Path.GetFullPath(Path.Combine(targetRoot, rel.Replace('/', Path.DirectorySeparatorChar)));
-                BevelOutputSafety.EnsureContained(targetRoot, dest, rel);
-                planned.Add(new PlannedFile(rel, rel, dest, null, file, null));
+                hash = body.GetHashHex();
+            }
+            else
+            {
+                // Something wrote around the stream (or seeked): the running hash is not the file's. Hash the file.
+                file.Position = 0;
+                hash = Convert.ToHexStringLower(await SHA256.HashDataAsync(file, cancellationToken));
             }
 
-        // 3. Take the directory lock, then compare with the previous manifest: Bevel only replaces or deletes files it wrote
-        //    and that are still unmodified. Anything else fails the export before a single byte is written.
-        Directory.CreateDirectory(targetRoot);
-        await using var directoryLock = BevelOutputManifest.AcquireLock(targetRoot);
+            meta = new BevelOutputManifest.FileMeta(httpContext.Response.StatusCode, httpContext.Response.ContentType);
+        }
 
-        var previous = BevelOutputManifest.Load(targetRoot);
+        return new PlannedFile(job.Entry.Route, job.Relative, job.FullPath, job.StagedPath, null, meta, hash, size);
+    }
+
+    /// <summary>
+    ///     Routes whose output paths differ only by case overwrite each other on a case-insensitive file system. Probes the
+    ///     real output directory (once per export). Fails before anything is written, or warns when both can coexist here.
+    /// </summary>
+    private void ReportCaseCollisions(string targetRoot,
+        List<((string Route, string Path) First, (string Route, string Path) Second)> caseCollisions)
+    {
+        if (caseCollisions.Count == 0) return;
+        var sensitive = IsCaseSensitiveDirectory(targetRoot);
+        var lines = caseCollisions.Select(static c =>
+            $"route '{c.First.Route}' -> '{c.First.Path}' and route '{c.Second.Route}' -> '{c.Second.Path}'").ToList();
+        if (!sensitive)
+            throw new InvalidOperationException(
+                $"Static output paths differ only by case, and '{targetRoot}' is on a case-insensitive file system, so one file would overwrite the other: " +
+                string.Join("; ", lines) + ". Rename a route or make the values unique (for example [Unique(IgnoreCase = true)]).");
+        foreach (var line in lines)
+            _logger.LogWarning(
+                "Static output paths differ only by case: {Collision}. Both files are written here, but they will collide on case-insensitive hosts (Windows, macOS by default).",
+                line);
+    }
+
+    /// <summary>
+    ///     Compares every planned file with what is on disk and with the previous manifest; throws one error when files
+    ///     would be overwritten that Bevel did not write or that were modified since. Returns the hash every planned file
+    ///     will have. Existing files are hashed at most once (see <see cref="ExistingFileHashes" />).
+    /// </summary>
+    private Dictionary<string, string> VerifyAgainstPreviousExport(string targetRoot, List<PlannedFile> planned,
+        Dictionary<string, string> previous, Dictionary<string, HashSet<string>> pending, ExistingFileHashes hashes)
+    {
+        bool Ours(string rel, string hash) =>
+            (previous.TryGetValue(rel, out var rec) && rec == hash) || (pending.TryGetValue(rel, out var set) && set.Contains(hash));
         var conflicts = new List<string>();
         var modified = new List<string>();
         var plannedPaths = new HashSet<string>(planned.Select(static f => f.Relative), StringComparer.Ordinal);
@@ -152,9 +471,7 @@ internal sealed class BevelStaticExporter
         foreach (var file in planned)
         {
             BevelOutputSafety.EnsureNoLinks(targetRoot, file.FullPath, file.Route);
-            desiredHashes[file.Relative] = file.AssetSource is not null
-                ? BevelOutputManifest.HashFile(file.AssetSource)
-                : BevelOutputManifest.Hash(file.Bytes!);
+            desiredHashes[file.Relative] = file.Hash ?? BevelOutputManifest.HashFile(file.AssetSource!);
 
             if (Directory.Exists(file.FullPath))
             {
@@ -164,14 +481,15 @@ internal sealed class BevelStaticExporter
 
             if (!File.Exists(file.FullPath)) continue;
 
-            var currentHash = BevelOutputManifest.HashFile(file.FullPath);
+            var currentHash = hashes.Get(file.FullPath);
             if (currentHash ==
                 desiredHashes
                     [file.Relative]) continue; // already exactly what we would write (adopted if it was not ours)
 
-            if (previous.TryGetValue(file.Relative, out var recorded))
+            if (Ours(file.Relative, currentHash)) continue;
+            if (previous.ContainsKey(file.Relative))
             {
-                if (currentHash != recorded) modified.Add(file.Relative);
+                modified.Add(file.Relative);
             }
             else
             {
@@ -187,63 +505,104 @@ internal sealed class BevelStaticExporter
                 var full = Path.GetFullPath(Path.Combine(targetRoot, rel.Replace('/', Path.DirectorySeparatorChar)));
                 if (BevelOutputSafety.PassesThroughLink(targetRoot,
                         full)) continue; // never followed (and never deleted) by cleanup
-                if (!plannedPaths.Contains(rel) && File.Exists(full) && BevelOutputManifest.HashFile(full) != recorded)
+                if (!plannedPaths.Contains(rel) && File.Exists(full) && !Ours(rel, hashes.Get(full)))
                     modified.Add(rel + " (no longer produced; would be deleted)");
             }
 
-        if (conflicts.Count > 0 || modified.Count > 0)
+        if (_options.CleanOutputDirectory)
+            foreach (var rel in pending.Keys)
+            {
+                // Files only an interrupted export wrote (not in the manifest) that are not produced now: ours only when unchanged.
+                if (previous.ContainsKey(rel) || plannedPaths.Contains(rel)) continue;
+                var full = Path.GetFullPath(Path.Combine(targetRoot, rel.Replace('/', Path.DirectorySeparatorChar)));
+                if (!BevelOutputSafety.PassesThroughLink(targetRoot, full) && File.Exists(full) &&
+                    !Ours(rel, hashes.Get(full)))
+                    modified.Add(rel + " (left by an interrupted export; no longer produced)");
+            }
+
+        if (conflicts.Count == 0 && modified.Count == 0) return desiredHashes;
+
+        var message = new StringBuilder("Static export refused. Nothing was written.\n");
+        if (conflicts.Count > 0)
         {
-            var message = new StringBuilder("Static export refused. Nothing was written.\n");
-            if (conflicts.Count > 0)
-            {
-                message.Append(
-                    $"{conflicts.Count} file(s) in '{targetRoot}' already exist and were not written by Bevel, so they would be overwritten:\n");
-                conflicts.ForEach(c => message.Append($"  - {c}\n"));
-                message.Append(
-                    "Rename the route or the file, delete the file, or add .ExcludeFromStaticExport() to the route.\n");
-            }
-
-            if (modified.Count > 0)
-            {
-                message.Append(
-                    $"{modified.Count} file(s) Bevel wrote earlier were modified since, so replacing or deleting them would lose those changes:\n");
-                modified.ForEach(m => message.Append($"  - {m}\n"));
-                message.Append(
-                    "Restore them to what Bevel wrote, delete them, or move your edits elsewhere (exported files are regenerated on every export).\n");
-            }
-
-            throw new InvalidOperationException(message.ToString().TrimEnd());
+            message.Append(
+                $"{conflicts.Count} file(s) in '{targetRoot}' already exist and were not written by Bevel, so they would be overwritten:\n");
+            conflicts.ForEach(c => message.Append($"  - {c}\n"));
+            message.Append(
+                "Rename the route or the file, delete the file, or add .ExcludeFromStaticExport() to the route.\n");
         }
 
-        // 4. Write atomically (temp file + rename).
+        if (modified.Count > 0)
+        {
+            message.Append(
+                $"{modified.Count} file(s) Bevel wrote earlier were modified since, so replacing or deleting them would lose those changes:\n");
+            modified.ForEach(m => message.Append($"  - {m}\n"));
+            message.Append(
+                "Restore them to what Bevel wrote, delete them, or move your edits elsewhere (exported files are regenerated on every export).\n");
+        }
+
+        throw new InvalidOperationException(message.ToString().TrimEnd());
+    }
+
+    /// <summary>Writes every planned file that differs from what is on disk (staged files are renamed into place).</summary>
+    private static CommitResult CommitFiles(string targetRoot, List<PlannedFile> planned, int pageCount,
+        Dictionary<string, string> desiredHashes, ExistingFileHashes hashes, Action<string, int>? failurePoint = null)
+    {
         var manifest = new Dictionary<string, string>(StringComparer.Ordinal);
         var manifestMeta = new Dictionary<string, BevelOutputManifest.FileMeta>(StringComparer.Ordinal);
         var exportedFiles = new List<BevelExportedFile>(pageCount);
         var assetsCopied = 0;
+        int written = 0, unchanged = 0;
+        long bytes = 0;
+        var index = 0;
         foreach (var file in planned)
         {
             BevelOutputSafety.EnsureNoLinks(targetRoot, file.FullPath, file.Route);
             Directory.CreateDirectory(Path.GetDirectoryName(file.FullPath)!);
             BevelOutputSafety.EnsureNoLinks(targetRoot, file.FullPath, file.Route);
 
-            var unchanged = File.Exists(file.FullPath) &&
-                            BevelOutputManifest.HashFile(file.FullPath) == desiredHashes[file.Relative];
+            var same = File.Exists(file.FullPath) && hashes.Get(file.FullPath) == desiredHashes[file.Relative];
+            if (same) unchanged++;
+            else written++;
+            bytes += file.AssetSource is not null ? new FileInfo(file.AssetSource).Length : file.Size;
             if (file.AssetSource is not null)
             {
-                if (!unchanged) BevelOutputManifest.CopyAtomic(file.AssetSource, file.FullPath);
+                if (!same) BevelOutputManifest.CopyAtomic(file.AssetSource, file.FullPath);
                 assetsCopied++;
                 manifest[file.Relative] = desiredHashes[file.Relative];
+                failurePoint?.Invoke("file-committed", index++);
                 continue;
             }
 
-            var bytes = file.Bytes!;
-            if (!unchanged) BevelOutputManifest.WriteAtomic(file.FullPath, bytes);
+            // Staging and the output directory are on the same volume, so this is a rename that replaces the target.
+            if (!same) File.Move(file.StagedPath!, file.FullPath, true);
             manifest[file.Relative] = desiredHashes[file.Relative];
             if (file.Meta is not null) manifestMeta[file.Relative] = file.Meta;
-            exportedFiles.Add(new BevelExportedFile(file.Route, file.Relative, file.FullPath, bytes.LongLength));
+            exportedFiles.Add(new BevelExportedFile(file.Route, file.Relative, file.FullPath, file.Size));
+            failurePoint?.Invoke("file-committed", index++);
         }
 
-        // 5. Remove files Bevel wrote last time but did not produce now (only those, verified unmodified), then empty directories.
+        return new CommitResult(manifest, manifestMeta, exportedFiles, assetsCopied, written, unchanged, bytes);
+    }
+
+    /// <summary>
+    ///     Removes files Bevel wrote last time but did not produce now (only those, verified unmodified), then empty
+    ///     directories. Returns how many files were deleted. When cleaning is off, they stay owned by the manifest.
+    /// </summary>
+    private int RemoveStaleFiles(string targetRoot, Dictionary<string, string> previous,
+        Dictionary<string, HashSet<string>> pending, Dictionary<string, string> manifest)
+    {
+        var deleted = 0;
+        // Files only an interrupted export wrote are deleted too (verified earlier); never kept when cleaning is off.
+        if (_options.CleanOutputDirectory)
+            foreach (var rel in pending.Keys)
+            {
+                if (previous.ContainsKey(rel) || manifest.ContainsKey(rel)) continue;
+                var full = Path.GetFullPath(Path.Combine(targetRoot, rel.Replace('/', Path.DirectorySeparatorChar)));
+                if (File.Exists(full)) deleted++;
+                BevelOutputManifest.DeleteStale(targetRoot, rel);
+            }
+
         foreach (var (rel, hash) in previous)
         {
             if (manifest.ContainsKey(rel)) continue;
@@ -253,20 +612,12 @@ internal sealed class BevelStaticExporter
                 continue;
             }
 
+            if (File.Exists(Path.GetFullPath(Path.Combine(targetRoot, rel.Replace('/', Path.DirectorySeparatorChar)))))
+                deleted++;
             BevelOutputManifest.DeleteStale(targetRoot, rel);
         }
 
-        BevelOutputManifest.Save(targetRoot, manifest, manifestMeta);
-
-        sw.Stop();
-        _logger.LogInformation(
-            "Bevel exported {PageCount} static files and {AssetCount} assets to '{OutputDir}' in {ElapsedMs}ms.",
-            exportedFiles.Count,
-            assetsCopied,
-            targetRoot,
-            sw.ElapsedMilliseconds);
-
-        return new BevelExportResult(targetRoot, exportedFiles, assetsCopied, sw.Elapsed);
+        return deleted;
     }
 
     /// <summary>
@@ -346,11 +697,58 @@ internal sealed class BevelStaticExporter
         return Directory.Exists(webRoot) ? webRoot : null;
     }
 
+    private sealed record ExportLocations(
+        string ContentRoot,
+        string WebRoot,
+        string TargetRoot,
+        string? AssetsSource,
+        bool IsWebRoot);
+
+    /// <summary>
+    ///     What the mappings expanded to. <see cref="Known" /> and <see cref="Excluded" /> are never modified after
+    ///     expansion; every page's scope reads them concurrently.
+    /// </summary>
+    private sealed record Expansion(
+        IReadOnlyDictionary<BevelEndpointRegistration, HashSet<string>> Known,
+        IReadOnlySet<BevelEndpointRegistration> Excluded,
+        List<BevelStaticRouteEntry> Entries);
+
+    private sealed record PageJob(BevelStaticRouteEntry Entry, string Relative, string FullPath, string StagedPath);
+
+    private sealed record OutputPlan(
+        List<PageJob> Pages,
+        List<PlannedFile> Extras,
+        List<((string Route, string Path) First, (string Route, string Path) Second)> CaseCollisions);
+
+    private sealed record CommitResult(
+        Dictionary<string, string> Manifest,
+        Dictionary<string, BevelOutputManifest.FileMeta> ManifestMeta,
+        List<BevelExportedFile> Files,
+        int AssetsCopied,
+        int Written,
+        int Unchanged,
+        long Bytes);
+
+    /// <summary>The hash of each existing target file, computed on first use and reused by every later phase.</summary>
+    private sealed class ExistingFileHashes
+    {
+        private readonly Dictionary<string, string> _hashes = new(StringComparer.Ordinal);
+
+        public string Get(string fullPath)
+        {
+            if (!_hashes.TryGetValue(fullPath, out var hash))
+                _hashes[fullPath] = hash = BevelOutputManifest.HashFile(fullPath);
+            return hash;
+        }
+    }
+
     private sealed record PlannedFile(
         string Route,
         string Relative,
         string FullPath,
-        byte[]? Bytes,
+        string? StagedPath,
         string? AssetSource,
-        BevelOutputManifest.FileMeta? Meta);
+        BevelOutputManifest.FileMeta? Meta,
+        string? Hash,
+        long Size);
 }

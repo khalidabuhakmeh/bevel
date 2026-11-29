@@ -169,7 +169,7 @@ internal static class BevelModelMapping
 internal static class BevelDelegateInvoker
 {
     public static async Task<object?> InvokeAsync(Delegate handler, IServiceProvider services,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, HttpContext? http = null)
     {
         var parameters = handler.GetType().GetMethod("Invoke")!.GetParameters();
         var args = new object?[parameters.Length];
@@ -183,6 +183,17 @@ internal static class BevelDelegateInvoker
             else if (p.ParameterType == typeof(IServiceProvider))
             {
                 args[i] = services;
+            }
+            else if (p.ParameterType == typeof(HttpContext) || p.ParameterType == typeof(HttpRequest) ||
+                     p.ParameterType == typeof(HttpResponse))
+            {
+                // The export renders each route with its own HttpContext (GET, the route's path, the response body is the output file).
+                if (http is null)
+                    throw new InvalidOperationException(
+                        $"Parameter '{p.Name}' of type '{p.ParameterType.Name}' is only available to MapStatic(route, handler) handlers, not here.");
+                args[i] = p.ParameterType == typeof(HttpContext) ? http
+                    : p.ParameterType == typeof(HttpRequest) ? http.Request
+                    : http.Response;
             }
             else
             {
@@ -205,14 +216,31 @@ internal static class BevelDelegateInvoker
             throw;
         }
 
-        if (raw is not null && raw.GetType() is { IsGenericType: true } t &&
+        var declared = handler.Method.ReturnType;
+        var voidLike = declared == typeof(Task) || declared == typeof(ValueTask);
+        if (raw is ValueTask plain) raw = plain.AsTask(); // void-like: awaited below, empty result
+        else if (raw is not null && raw.GetType() is { IsGenericType: true } t &&
             t.GetGenericTypeDefinition() == typeof(ValueTask<>)) raw = t.GetMethod("AsTask")!.Invoke(raw, null);
 
         if (raw is Task task)
         {
             await task.ConfigureAwait(false);
-            var taskType = task.GetType();
-            raw = taskType.IsGenericType ? taskType.GetProperty("Result")?.GetValue(task) : null;
+            // Declared Task / ValueTask is void-like even when the runtime task carries a result (e.g. WriteAsync's Task<FlushResult>).
+            if (voidLike)
+                return null;
+            // Async state-machine boxes are Task<T> subclasses: find the real Task<T> base, never trust the runtime type's own args.
+            Type? resultTask = null;
+            for (var tt = task.GetType(); tt is not null; tt = tt.BaseType)
+                if (tt.IsGenericType && tt.GetGenericTypeDefinition() == typeof(Task<>))
+                {
+                    resultTask = tt;
+                    break;
+                }
+
+            raw = resultTask is not null &&
+                  resultTask.GetGenericArguments()[0].FullName != "System.Threading.Tasks.VoidTaskResult"
+                ? resultTask.GetProperty("Result")?.GetValue(task)
+                : null;
         }
 
         return raw;

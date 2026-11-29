@@ -1,3 +1,4 @@
+using Microsoft.Extensions.FileSystemGlobbing;
 using System.Collections;
 using System.Reflection;
 using System.Text.Json;
@@ -14,11 +15,17 @@ namespace Bevel;
 /// </summary>
 internal sealed class BevelDataSourceLoader : IBevelDataLoader
 {
+    private readonly List<(string Member, string Message)> _uniqueWarnings = [];
+
+    /// <summary>BEVEL089 warnings of the last load: [Unique] values that differ only by case.</summary>
+    public IReadOnlyList<(string Member, string Message)> UniqueWarnings => _uniqueWarnings;
+
     private readonly DataSourceAttribute _source;
     private readonly Type _targetType;
     private Type? _dataType;
 
     private string _full = ""; // resolved absolute file/directory (or directory for patterns)
+    private bool _isMarkdown;
     private string? _pattern; // wildcard last segment, if any
 
     public BevelDataSourceLoader(Type targetType, DataSourceAttribute source)
@@ -33,7 +40,82 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
     /// </summary>
     public string? SourceDirectory { get; init; }
 
+    /// <summary>Processed members ([Process&lt;T&gt;]) planned by prebuild; empty when there are none.</summary>
+    public IReadOnlyList<ProcessorBinding> Processors { get; init; } = [];
+
+    /// <summary>Type-level processors ([Process&lt;T&gt;] on the item type), in run order.</summary>
+    public IReadOnlyList<TypeProcessorBinding> TypeProcessors { get; init; } = [];
+
+    private bool HasProcessing => Processors.Count > 0 || TypeProcessors.Count > 0;
+
+    private void Process(JsonObject obj, string where)
+    {
+        if (Processors.Count == 0) return;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        try
+        {
+            ProcessorBinding.Apply(Processors, obj, Name, where);
+        }
+        finally
+        {
+            _ctx?.AddProcessorTicks(started);
+        }
+    }
+
+    private BevelLoadContext? _ctx;
+
+    // Binds an item, then runs the type-level processors on it. Member processors already ran on the node.
+    // Returns false when a processor removed the item (single-object datasets: error).
+    private bool BindItem<T>(JsonObject obj, string where, out T item, bool single = false)
+    {
+        BevelRequired.Check(typeof(T), obj, Name, where, _isMarkdown, Processors, TypeProcessors.Count > 0);
+        var bound = BevelBinding.Bind(typeof(T), obj, Name, where)!;
+        if (TypeProcessors.Count == 0)
+        {
+            item = (T)bound;
+            return true;
+        }
+
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        string? removedBy;
+        object? result;
+        try
+        {
+            result = TypeProcessorBinding.Apply(TypeProcessors, bound, Name, where, out removedBy);
+        }
+        finally
+        {
+            _ctx?.AddProcessorTicks(started);
+        }
+        if (result is null)
+        {
+            if (single)
+                throw new GroupException("BEVEL093",
+                    $"Dataset '{Name}': {where}: processor '{removedBy}' removed the item, but '{_source.Path}' loads a single {typeof(T).Name}. A single-object dataset cannot lose its item; only list datasets can have items removed.");
+            _ctx?.RecordRemoved(Name, bound, removedBy!);
+            item = default!;
+            return false;
+        }
+
+        BevelRequired.CheckProcessed(typeof(T), result, Name, where);
+        item = (T)result;
+        return true;
+    }
+
+    // Xml items are bound straight from elements; processing round-trips the bound item through JSON.
+    private bool ProcessBound<T>(T item, string where, out T processed, bool single = false)
+    {
+        processed = item;
+        if (!HasProcessing || item is null) return true;
+        var obj = (JsonObject)JsonSerializer.SerializeToNode(item, typeof(T), BevelBinding.Options)!;
+        Process(obj, where);
+        return BindItem(obj, where, out processed, single);
+    }
+
     public string Name => _source.Name;
+
+    /// <summary>The declared path or pattern (build stats derive the dataset kind from it).</summary>
+    internal string SourcePath => _source.Path;
 
     /// <summary>Concrete inferred type. Throws until <see cref="LoadAsync" /> has run.</summary>
     public Type DataType => _dataType
@@ -45,9 +127,12 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         try
         {
             var result = await LoadCoreAsync(context, cancellationToken);
-            return ApplyOrderBy(result);
+            result = ApplyOrderBy(result);
+            CheckUnique(result);
+            return result;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException && ex is not BevelDataSourceException)
+        catch (Exception ex) when (ex is not OperationCanceledException && ex is not BevelDataSourceException &&
+                                       ex is not GroupException)
         {
             throw new BevelDataSourceException(
                 $"Dataset '{Name}' (path '{_source.Path}'{(_full.Length > 0 ? $", resolved '{_full}'" : "")}): {ex.Message}",
@@ -61,6 +146,7 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         var full = Resolve(context, declared, out var pattern);
         _full = full;
         _pattern = pattern;
+        _ctx = context;
 
         if (pattern is not null)
         {
@@ -112,17 +198,26 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
                              norm.StartsWith("../", StringComparison.Ordinal);
         string full;
         pattern = null;
-        var last = norm[(norm.LastIndexOf('/') + 1)..];
-        if (last.IndexOfAny(['*', '?']) >= 0)
+        // Split at the first segment containing a wildcard: everything before is the root directory, the rest a glob.
+        var segments = norm.Split('/');
+        var firstWild = Array.FindIndex(segments, static x => x.IndexOfAny(['*', '?']) >= 0);
+        if (firstWild >= 0)
         {
-            pattern = last;
-            norm = norm[..^last.Length];
-            if (norm.Length == 0) norm = "./";
+            for (var i = firstWild; i < segments.Length; i++)
+            {
+                var seg = segments[i];
+                var wild = seg.IndexOfAny(['*', '?']) >= 0;
+                if (wild && i < segments.Length - 1 && seg != "**" ||
+                    seg == "**" && i == segments.Length - 1)
+                    throw new BevelDataSourceException(
+                        $"Dataset '{Name}': wildcards are only allowed in the last path segment, or as '**' ('{declared}').");
+            }
+
+            pattern = string.Join('/', segments[firstWild..]);
+            norm = string.Join('/', segments[..firstWild]) + "/";
+            if (norm == "/" && firstWild == 0) norm = "./";
         }
 
-        if (norm.IndexOfAny(['*', '?']) >= 0)
-            throw new BevelDataSourceException(
-                $"Dataset '{Name}': wildcards are only allowed in the last path segment ('{declared}').");
         if (sourceRelative && SourceDirectory is not null)
             full = Path.GetFullPath(Path.Combine(SourceDirectory, norm));
         else
@@ -131,12 +226,62 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         return pattern is null ? full : Path.TrimEndingDirectorySeparator(full);
     }
 
+    private bool IsRecursive => _pattern is not null && _pattern.Contains('/');
+
     private IEnumerable<string> GlobFiles(BevelLoadContext c)
     {
-        var files = Directory.GetFiles(_full, _pattern!, SearchOption.TopDirectoryOnly)
-            .OrderBy(static f => f, StringComparer.OrdinalIgnoreCase).ToList();
-        foreach (var f in files) c.RegisterInputFile(f);
-        return files;
+        c.RegisterInputDirectory(_full);
+        if (!IsRecursive)
+        {
+            var files = Directory.GetFiles(_full, _pattern!, SearchOption.TopDirectoryOnly)
+                .OrderBy(static f => f, StringComparer.OrdinalIgnoreCase).ToList();
+            foreach (var f in files) c.RegisterInputFile(f);
+            return files;
+        }
+
+        c.RegisterRecursiveInputDirectory(_full);
+
+        // Hidden/system entries are skipped silently; symlinks/reparse points are skipped (never followed, so
+        // loops are impossible) and logged.
+        var relative = new List<string>();
+        Walk(c, _full, relative);
+        var matcher = new Matcher(StringComparison.OrdinalIgnoreCase);
+        matcher.AddInclude(_pattern!);
+        var matched = matcher.Match(_full, relative).Files.Select(static m => m.Path)
+            .OrderBy(static f => f, StringComparer.Ordinal)
+            .Select(f => Path.Combine(_full, f)).ToList();
+        foreach (var f in matched) c.RegisterInputFile(f);
+        return matched;
+    }
+
+    private void Walk(BevelLoadContext c, string dir, List<string> files)
+    {
+        var options = new EnumerationOptions
+        {
+            AttributesToSkip = 0,
+            IgnoreInaccessible = true,
+            ReturnSpecialDirectories = false
+        };
+        foreach (var entry in new DirectoryInfo(dir).EnumerateFileSystemInfos("*", options))
+        {
+            if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint) || entry.LinkTarget is not null)
+            {
+                var rel = Path.GetRelativePath(c.ContentRootPath, entry.FullName).Replace('\\', '/');
+                c.Log($"Dataset '{Name}': skipped symbolic link '{rel}' (symlinks are not followed).");
+                continue;
+            }
+
+            if ((entry.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+            if (entry is DirectoryInfo)
+            {
+                c.RegisterInputDirectory(entry.FullName);
+                Walk(c, entry.FullName, files);
+            }
+            else
+            {
+                files.Add(Path.GetRelativePath(_full, entry.FullName).Replace('\\', '/'));
+            }
+        }
     }
 
     private async Task<object?> InvokeAsync(string method, BevelLoadContext context, CancellationToken ct)
@@ -189,42 +334,22 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
 
     private async Task<object?> JsonList<T>(BevelLoadContext c, CancellationToken ct)
     {
-        var resolver = Resolver<T>(c);
-        if (resolver is null)
-        {
-            var list = await c.ReadJsonAsync<List<T>>(_full, cancellationToken: ct);
-            _dataType = typeof(IReadOnlyList<T>);
-            return list;
-        }
-
-        return Items<T>(await ReadNodeAsync(c, _full, false, ct), resolver);
+        return Items<T>(await ReadNodeAsync(c, _full, false, ct), Resolver<T>(c));
     }
 
     private async Task<object?> JsonOne<T>(BevelLoadContext c, CancellationToken ct)
     {
-        var resolver = Resolver<T>(c);
-        if (resolver is null) return await Done<T>(await c.ReadJsonAsync<T>(_full, cancellationToken: ct));
-        return await Done<T>(One<T>(await ReadNodeAsync(c, _full, false, ct), resolver));
+        return await Done<T>(One<T>(await ReadNodeAsync(c, _full, false, ct), Resolver<T>(c)));
     }
 
     private async Task<object?> YamlList<T>(BevelLoadContext c, CancellationToken ct)
     {
-        var resolver = Resolver<T>(c);
-        if (resolver is null)
-        {
-            var list = await c.ReadYamlAsync<List<T>>(_full, cancellationToken: ct);
-            _dataType = typeof(IReadOnlyList<T>);
-            return list;
-        }
-
-        return Items<T>(await ReadNodeAsync(c, _full, true, ct), resolver);
+        return Items<T>(await ReadNodeAsync(c, _full, true, ct), Resolver<T>(c));
     }
 
     private async Task<object?> YamlOne<T>(BevelLoadContext c, CancellationToken ct)
     {
-        var resolver = Resolver<T>(c);
-        if (resolver is null) return await Done<T>(await c.ReadYamlAsync<T>(_full, cancellationToken: ct));
-        return await Done<T>(One<T>(await ReadNodeAsync(c, _full, true, ct), resolver));
+        return await Done<T>(One<T>(await ReadNodeAsync(c, _full, true, ct), Resolver<T>(c)));
     }
 
     private async Task<object?> JsonGlob<T>(BevelLoadContext c, CancellationToken ct)
@@ -248,7 +373,8 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
             var obj = node as JsonObject ?? throw new BevelDataSourceException(
                 $"Dataset '{Name}': {where} must contain an object (pattern datasets bind one {typeof(T).Name} per file).");
             resolver?.Resolve(obj, where);
-            list.Add((T)BevelBinding.Bind(typeof(T), obj, Name, where)!);
+            Process(obj, where);
+            if (BindItem<T>(obj, where, out var kept)) list.Add(kept);
         }
 
         _dataType = typeof(IReadOnlyList<T>);
@@ -263,7 +389,7 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         return yaml ? BevelYamlNodes.ParseText(text) : BevelBinding.ParseJson(text);
     }
 
-    private object? Items<T>(JsonNode? root, BevelReferenceResolver resolver)
+    private object? Items<T>(JsonNode? root, BevelReferenceResolver? resolver)
     {
         var list = new List<T>();
         var arr = root as JsonArray ?? throw new InvalidOperationException("Expected a list at the document root.");
@@ -272,21 +398,24 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
             var where = $"'{_source.Path}' item #{i + 1}";
             var obj = arr[i] as JsonObject ??
                       throw new BevelDataSourceException($"Dataset '{Name}': {where} must be an object.");
-            resolver.Resolve(obj, where);
-            list.Add((T)BevelBinding.Bind(typeof(T), obj, Name, where)!);
+            resolver?.Resolve(obj, where);
+            Process(obj, where);
+            if (BindItem<T>(obj, where, out var kept)) list.Add(kept);
         }
 
         _dataType = typeof(IReadOnlyList<T>);
         return list;
     }
 
-    private T One<T>(JsonNode? root, BevelReferenceResolver resolver)
+    private T One<T>(JsonNode? root, BevelReferenceResolver? resolver)
     {
         var where = $"'{_source.Path}'";
         var obj = root as JsonObject ??
                   throw new BevelDataSourceException($"Dataset '{Name}': {where} must contain an object.");
-        resolver.Resolve(obj, where);
-        return (T)BevelBinding.Bind(typeof(T), obj, Name, where)!;
+        resolver?.Resolve(obj, where);
+        Process(obj, where);
+        BindItem<T>(obj, where, out var one, single: true);
+        return one;
     }
 
     private async Task<object?> XmlList<T>(BevelLoadContext c, CancellationToken ct)
@@ -299,7 +428,9 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         var matches = element.StartsWith('{')
             ? doc.Descendants(XName.Get(element))
             : doc.Descendants().Where(e => e.Name.LocalName == element);
-        IReadOnlyList<T> list = matches.Select(BevelXmlBinder.Bind<T>).ToList();
+        var list = new List<T>();
+        foreach (var e in matches)
+            if (ProcessBound(XmlBind<T>(e), $"'{_source.Path}'", out var kept)) list.Add(kept);
         _dataType = typeof(IReadOnlyList<T>);
         return list;
     }
@@ -309,7 +440,19 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         RejectXmlReferences<T>();
         var doc = await c.ReadXmlDocumentAsync(_full, ct);
         var root = doc.Root ?? throw new InvalidOperationException("XML document has no root element.");
-        return await Done<T>(BevelXmlBinder.Bind<T>(root));
+        ProcessBound(XmlBind<T>(root), $"'{_source.Path}'", out var one, single: true);
+        return await Done<T>(one);
+    }
+
+    // Same BEVEL092 rule set as JSON/YAML/Markdown: a presence node (attribute/child names) goes through BevelRequired
+    // before the binder, which would otherwise silently default missing constructor parameters.
+    private T XmlBind<T>(XElement e)
+    {
+        var presence = new JsonObject();
+        foreach (var a in e.Attributes()) presence[a.Name.LocalName] = a.Value;
+        foreach (var c in e.Elements()) presence[c.Name.LocalName] = c.Value;
+        BevelRequired.Check(typeof(T), presence, Name, $"'{_source.Path}'", false, Processors, TypeProcessors.Count > 0);
+        return BevelXmlBinder.Bind<T>(e);
     }
 
     private void RejectXmlReferences<T>()
@@ -319,50 +462,148 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
                 $"Dataset '{Name}': [Reference] is not supported for XML datasets.");
     }
 
-    private JsonObject MergeDocument(string fullPath, BevelMarkdownDocument doc, out bool draft)
+    private static JsonObject MergeDocument(BevelLoaders.MarkdownDataLoader.ParsedDocument doc)
     {
-        var front = BevelLoaders.MarkdownDataLoader.ReadFrontMatterNode(fullPath);
-        var d = BevelBinding.Find(front, "draft");
-        draft = d is JsonValue v && string.Equals(v.ToString(), "true", StringComparison.OrdinalIgnoreCase);
-
-        if (BevelBinding.Find(front, "slug") is null) BevelBinding.Set(front, "Slug", doc.Slug);
+        var front = doc.Front;
+        if (BevelBinding.Find(front, "slug") is JsonValue sv && sv.TryGetValue<string>(out var fs))
+            BevelBinding.Set(front, "slug", fs.Normalize(System.Text.NormalizationForm.FormC));
+        if (BevelBinding.Find(front, "slug") is null)
+        {
+            // index.md inside a folder takes the folder's name; an index.md at the root keeps "index".
+            var slug = doc.Slug;
+            var rel = doc.SourcePath.Split('/');
+            if (rel.Length > 1 && slug.Equals("index", StringComparison.OrdinalIgnoreCase)) slug = rel[^2].Normalize(System.Text.NormalizationForm.FormC);
+            BevelBinding.Set(front, "Slug", slug);
+        }
         BevelBinding.Set(front, "SourcePath", doc.SourcePath);
-        BevelBinding.Set(front, "Html", doc.Html);
-        BevelBinding.Set(front, "RawMarkdown", doc.RawMarkdown);
-        BevelBinding.Set(front, "Excerpt", doc.Excerpt);
-        BevelBinding.Set(front, "WordCount", doc.WordCount);
-        BevelBinding.Set(front, "ReadingMinutes", doc.ReadingMinutes);
-        BevelBinding.Set(front, "Headings", JsonSerializer.SerializeToNode(doc.Headings, BevelBinding.Options));
+        BevelBinding.Set(front, "RawMarkdown", doc.Body);
         return front;
+    }
+
+    private string[]? _declaredRemoved;
+
+    private static readonly string[] RemovedMarkdownMembers = ["Html", "Excerpt", "WordCount", "ReadingMinutes", "Headings"];
+
+    // Bevel used to render Markdown at build time. A record that still declares those members would silently get
+    // defaults, so fail with a clear message (unless the document's front matter supplies the value itself).
+    private void RejectRemovedMembers<T>(JsonObject front, string where)
+    {
+        // Which of the removed members the item type declares is a per-dataset constant; look it up once.
+        _declaredRemoved ??= RemovedMarkdownMembers.Where(name =>
+            TypeProcessors.Count == 0 &&
+            !Processors.Any(p => string.Equals(p.Member, name, StringComparison.OrdinalIgnoreCase)) &&
+            typeof(T).GetProperty(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase) is not null).ToArray();
+        foreach (var name in _declaredRemoved)
+        {
+            if (BevelBinding.Find(front, name) is null)
+                throw new GroupException("BEVEL080",
+                    $"Dataset '{Name}': {where}: '{name}' is not provided for Markdown datasets. Bevel no longer " +
+                    "renders Markdown at build time. Remove it from the record and render 'RawMarkdown' (the body " +
+                    "without front matter) in a Razor component, or compute the value at build time with [Process<TProcessor>(nameof(RawMarkdown))] and an IProcessor<TSource, TResult>.");
+        }
     }
 
     private async Task<object?> MarkdownOne<T>(BevelLoadContext c, CancellationToken ct)
     {
-        var doc = await c.ReadMarkdownAsync(_full, cancellationToken: ct);
-        var obj = MergeDocument(_full, doc, out _);
+        _isMarkdown = true;
+        var file = c.ResolvePath(_full);
+        c.RegisterInputFile(file);
+        var obj = MergeDocument(await BevelLoaders.MarkdownDataLoader.ReadParsedAsync(file, c.ContentRootPath, ct));
+        RejectRemovedMembers<T>(obj, $"'{_source.Path}'");
         Resolver<T>(c)?.Resolve(obj, $"'{_source.Path}'");
-        return await Done<T>(BevelBinding.Bind(typeof(T), obj, Name, $"'{_source.Path}'"));
+        Process(obj, $"'{_source.Path}'");
+        BindItem<T>(obj, $"'{_source.Path}'", out var one, single: true);
+        return await Done<T>(one);
     }
 
     private async Task<object?> MarkdownDir<T>(BevelLoadContext c, CancellationToken ct)
     {
-        var docs = _pattern is null
-            ? await c.ReadMarkdownDirectoryAsync(_full, cancellationToken: ct)
-            : await c.ReadMarkdownDirectoryAsync(_full, _pattern, SearchOption.TopDirectoryOnly, cancellationToken: ct);
+        _isMarkdown = true;
+        var files = _pattern is null
+            ? c.ListMarkdownFiles(_full, "*.md", SearchOption.AllDirectories)
+            : !IsRecursive
+                ? c.ListMarkdownFiles(_full, _pattern, SearchOption.TopDirectoryOnly)
+                : GlobFiles(c);
+
+        // Every file is read and parsed once, before any item is processed, so a bad file is reported before a
+        // processing error in an earlier one (as before). Entries are released as they are consumed.
+        var docs = new List<BevelLoaders.MarkdownDataLoader.ParsedDocument>();
+        foreach (var file in files)
+            docs.Add(await BevelLoaders.MarkdownDataLoader.ReadParsedAsync(file, _full, ct));
+
         var resolver = Resolver<T>(c);
-        var list = new List<T>();
-        var dir = _full;
-        foreach (var doc in docs)
+        var list = new List<T>(docs.Count);
+        for (var i = 0; i < docs.Count; i++)
         {
-            var obj = MergeDocument(Path.Combine(dir, doc.SourcePath), doc, out var draft);
-            if (draft && !_source.IncludeDrafts) continue;
-            var where = $"'{_source.Path}/{doc.SourcePath}'";
+            var sourcePath = docs[i].SourcePath;
+            var obj = MergeDocument(docs[i]);
+            docs[i] = default;
+            var where = $"'{_source.Path}/{sourcePath}'";
+            RejectRemovedMembers<T>(obj, where);
+
             resolver?.Resolve(obj, where);
-            list.Add((T)BevelBinding.Bind(typeof(T), obj, Name, where)!);
+            Process(obj, where);
+            if (BindItem<T>(obj, where, out var kept)) list.Add(kept);
         }
 
         _dataType = typeof(IReadOnlyList<T>);
         return list;
+    }
+
+    // [Unique]: runs on the final values (after processors and OrderBy). Null values are skipped.
+    private void CheckUnique(object? result)
+    {
+        _uniqueWarnings.Clear();
+        var members = AttributeDeclarations.Discover<UniqueAttribute>(_targetType);
+        if (members.Count == 0) return;
+        foreach (var m in members.Where(static m => m.Conflict is not null))
+            throw new GroupException("BEVEL078", $"Dataset '{Name}': [Unique] on '{_targetType.Name}.{m.Name}': {m.Conflict}");
+        if (result is null || _dataType is not { IsGenericType: true } dt || dt.GetGenericTypeDefinition() != typeof(IReadOnlyList<>))
+            throw new GroupException("BEVEL090",
+                $"Dataset '{Name}': [Unique] on '{_targetType.Name}.{members[0].Name}' applies only to list datasets. '{_source.Path}' loads a single {_targetType.Name}.");
+
+        var items = ((IEnumerable)result).Cast<object?>().ToList();
+        var sourcePath = _targetType.GetProperty("SourcePath", BindingFlags.Public | BindingFlags.Instance);
+        string Label(int i) => sourcePath?.GetValue(items[i]) is string { Length: > 0 } sp ? sp : $"item #{i + 1}";
+
+        foreach (var m in members)
+        {
+            var prop = m.Property ?? throw new GroupException("BEVEL090",
+                $"Dataset '{Name}': [Unique] on '{_targetType.Name}.{m.Name}': the member must be a public property (or a constructor parameter backed by one).");
+            var ignoreCase = m.Attributes[0].IgnoreCase;
+            if (ignoreCase && prop.PropertyType != typeof(string))
+                throw new GroupException("BEVEL091",
+                    $"Dataset '{Name}': [Unique(IgnoreCase = true)] on '{_targetType.Name}.{m.Name}' needs a string member, but it is {prop.PropertyType.Name}.");
+
+            var exact = new Dictionary<object, int>(ignoreCase ? new IgnoreCaseComparer() : EqualityComparer<object>.Default);
+            var folded = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var warned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (items[i] is null || prop.GetValue(items[i]) is not { } value) continue;
+                if (exact.TryGetValue(value, out var first))
+                    throw new GroupException("BEVEL079",
+                        $"Dataset '{Name}': '{m.Name}' value '{value}' is used by '{Label(first)}' and '{Label(i)}'.");
+                exact[value] = i;
+                if (ignoreCase || value is not string text) continue;
+                if (folded.TryGetValue(text, out var other))
+                {
+                    if (warned.Add(text))
+                        _uniqueWarnings.Add((m.Name,
+                            $"Dataset '{Name}': '{m.Name}' values '{(string)prop.GetValue(items[other])!}' ('{Label(other)}') and '{text}' ('{Label(i)}') differ only by case. They are unique, but if they are used in file names or URLs they can overwrite each other on case-insensitive file systems (Windows, macOS by default). Use [Unique(IgnoreCase = true)] to make this an error."));
+                }
+                else
+                {
+                    folded[text] = i;
+                }
+            }
+        }
+    }
+
+    private sealed class IgnoreCaseComparer : IEqualityComparer<object>
+    {
+        public new bool Equals(object? x, object? y) => string.Equals((string?)x, (string?)y, StringComparison.OrdinalIgnoreCase);
+        public int GetHashCode(object o) => StringComparer.OrdinalIgnoreCase.GetHashCode((string)o);
     }
 
     private object? ApplyOrderBy(object? result)

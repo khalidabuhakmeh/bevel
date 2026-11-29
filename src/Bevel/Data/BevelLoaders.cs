@@ -6,11 +6,6 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Xml.Linq;
 using System.Xml.Serialization;
-using Markdig;
-using Markdig.Extensions.AutoIdentifiers;
-using Markdig.Renderers.Html;
-using Markdig.Syntax;
-using Markdig.Syntax.Inlines;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
 using YamlDotNet.Serialization;
@@ -19,38 +14,25 @@ using YamlDotNet.Serialization.NamingConventions;
 namespace Bevel;
 
 /// <summary>
-///     Represents a heading extracted from a Markdown document for table-of-contents generation.
-/// </summary>
-public sealed record MarkdownHeading(int Level, string Text, string Id);
-
-/// <summary>
-///     Represents a parsed Markdown document with typed YAML frontmatter and rendered HTML.
+///     A Markdown document with typed YAML front matter. <see cref="RawMarkdown" /> is the body with the front
+///     matter removed. Bevel does not render Markdown; render it in a component.
 /// </summary>
 /// <typeparam name="TFrontMatter">Frontmatter model type.</typeparam>
 public sealed record BevelMarkdownDocument<TFrontMatter>(
     string Slug,
     string SourcePath,
     TFrontMatter FrontMatter,
-    string RawMarkdown,
-    string Html,
-    string Excerpt,
-    int WordCount,
-    int ReadingMinutes,
-    IReadOnlyList<MarkdownHeading> Headings);
+    string RawMarkdown);
 
 /// <summary>
-///     Represents a parsed Markdown document with dynamic string-keyed frontmatter.
+///     A Markdown document with dynamic string-keyed front matter. <see cref="RawMarkdown" /> is the body with the
+///     front matter removed. Bevel does not render Markdown; render it in a component.
 /// </summary>
 public sealed record BevelMarkdownDocument(
     string Slug,
     string SourcePath,
     IReadOnlyDictionary<string, string> FrontMatter,
-    string RawMarkdown,
-    string Html,
-    string Excerpt,
-    int WordCount,
-    int ReadingMinutes,
-    IReadOnlyList<MarkdownHeading> Headings);
+    string RawMarkdown);
 
 /// <summary>
 ///     Built-in static data retrieval helpers for JSON, YAML, Markdown (with YAML frontmatter), and XML.
@@ -179,85 +161,48 @@ public static class BevelLoaders
     /// <summary>Loads Markdown files with front matter.</summary>
     public sealed class MarkdownDataLoader
     {
-        private static readonly MarkdownPipeline DefaultPipeline = new MarkdownPipelineBuilder()
-            .UseAdvancedExtensions()
-            .UseAutoIdentifiers(AutoIdentifierOptions.GitHub)
-            .Build();
-
         /// <summary>Loads a Markdown file with typed front matter.</summary>
         public async Task<BevelMarkdownDocument<TFrontMatter>> LoadAsync<TFrontMatter>(
             string filePath,
-            MarkdownPipeline? pipeline = null,
             string? rootDirectory = null,
             CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
             var raw = await File.ReadAllTextAsync(filePath, cancellationToken);
             var (yaml, body) = SplitFrontMatter(raw);
-
             var frontMatter = YamlDataLoader.DeserializeFrontMatter<TFrontMatter>(yaml);
-            var activePipeline = pipeline ?? DefaultPipeline;
-            var syntaxTree = Markdig.Markdown.Parse(body, activePipeline);
-            var html = syntaxTree.ToHtml(activePipeline);
-            var headings = ExtractHeadings(syntaxTree);
-            var bodyParagraphText = ExtractParagraphText(syntaxTree);
-            var fullText = ExtractWordCountText(syntaxTree);
-            var wordCount = CountWords(fullText);
-            var readingMinutes = Math.Max(1, (int)Math.Ceiling(wordCount / 220.0));
-            var excerpt = BuildExcerpt(bodyParagraphText, 220);
-            var slug = Path.GetFileNameWithoutExtension(filePath);
-            var relativePath = rootDirectory is not null
-                ? Path.GetRelativePath(rootDirectory, filePath).Replace('\\', '/')
-                : Path.GetFileName(filePath);
-
             return new BevelMarkdownDocument<TFrontMatter>(
-                slug,
-                relativePath,
-                frontMatter,
-                body,
-                html,
-                excerpt,
-                wordCount,
-                readingMinutes,
-                headings);
+                Slugify(filePath), RelativeTo(filePath, rootDirectory), frontMatter, body);
         }
 
         /// <summary>Loads a Markdown file with untyped front matter.</summary>
         public async Task<BevelMarkdownDocument> LoadAsync(
             string filePath,
-            MarkdownPipeline? pipeline = null,
             string? rootDirectory = null,
             CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
             var raw = await File.ReadAllTextAsync(filePath, cancellationToken);
             var (yaml, body) = SplitFrontMatter(raw);
-
             var frontMatter = YamlDataLoader.DeserializeFrontMatterDictionary(yaml);
-            var activePipeline = pipeline ?? DefaultPipeline;
-            var syntaxTree = Markdig.Markdown.Parse(body, activePipeline);
-            var html = syntaxTree.ToHtml(activePipeline);
-            var headings = ExtractHeadings(syntaxTree);
-            var bodyParagraphText = ExtractParagraphText(syntaxTree);
-            var fullText = ExtractWordCountText(syntaxTree);
-            var wordCount = CountWords(fullText);
-            var readingMinutes = Math.Max(1, (int)Math.Ceiling(wordCount / 220.0));
-            var excerpt = BuildExcerpt(bodyParagraphText, 220);
-            var slug = Path.GetFileNameWithoutExtension(filePath);
-            var relativePath = rootDirectory is not null
+            return new BevelMarkdownDocument(
+                Slugify(filePath),
+                RelativeTo(filePath, rootDirectory),
+                new Dictionary<string, string>(frontMatter, StringComparer.OrdinalIgnoreCase),
+                body);
+        }
+
+        // File-name slugs are NFC-normalized (not lowercased) so macOS (NFD) and Linux/Windows (NFC) agree.
+        internal static string Slugify(string filePath)
+        {
+            return Path.GetFileNameWithoutExtension(filePath).Normalize(System.Text.NormalizationForm.FormC);
+        }
+
+        private static string RelativeTo(string filePath, string? rootDirectory)
+        {
+            return rootDirectory is not null
                 ? Path.GetRelativePath(rootDirectory, filePath).Replace('\\', '/')
                 : Path.GetFileName(filePath);
-
-            return new BevelMarkdownDocument(
-                slug,
-                relativePath,
-                new Dictionary<string, string>(frontMatter, StringComparer.OrdinalIgnoreCase),
-                body,
-                html,
-                excerpt,
-                wordCount,
-                readingMinutes,
-                headings);
         }
 
         /// <summary>Loads all matching Markdown files in a directory with typed front matter.</summary>
@@ -265,7 +210,6 @@ public static class BevelLoaders
             string directoryPath,
             string searchPattern = "*.md",
             SearchOption searchOption = SearchOption.AllDirectories,
-            MarkdownPipeline? pipeline = null,
             CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
@@ -276,7 +220,7 @@ public static class BevelLoaders
 
             var docs = new List<BevelMarkdownDocument<TFrontMatter>>();
             foreach (var file in files)
-                docs.Add(await LoadAsync<TFrontMatter>(file, pipeline, directoryPath, cancellationToken));
+                docs.Add(await LoadAsync<TFrontMatter>(file, directoryPath, cancellationToken));
             return docs;
         }
 
@@ -285,7 +229,6 @@ public static class BevelLoaders
             string directoryPath,
             string searchPattern = "*.md",
             SearchOption searchOption = SearchOption.AllDirectories,
-            MarkdownPipeline? pipeline = null,
             CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
@@ -295,95 +238,95 @@ public static class BevelLoaders
                 .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase);
 
             var docs = new List<BevelMarkdownDocument>();
-            foreach (var file in files) docs.Add(await LoadAsync(file, pipeline, directoryPath, cancellationToken));
+            foreach (var file in files) docs.Add(await LoadAsync(file, directoryPath, cancellationToken));
             return docs;
         }
 
-        internal static JsonObject ReadFrontMatterNode(string filePath)
+        /// <summary>One Markdown file, read, split and parsed once for the dataset loader.</summary>
+        internal readonly record struct ParsedDocument(string Slug, string SourcePath, JsonObject Front, string Body);
+
+        /// <summary>
+        ///     Reads a Markdown file once: one read, one front matter split, one YAML parse. The front matter is the root
+        ///     mapping as a node (empty when there is none).
+        /// </summary>
+        internal static async Task<ParsedDocument> ReadParsedAsync(string filePath, string? rootDirectory,
+            CancellationToken cancellationToken)
         {
-            var (yaml, _) = SplitFrontMatter(File.ReadAllText(filePath));
+            var raw = await File.ReadAllTextAsync(filePath, cancellationToken);
+            var (yaml, body) = SplitFrontMatter(raw);
+            return new ParsedDocument(Slugify(filePath), RelativeTo(filePath, rootDirectory), ParseFrontMatter(yaml),
+                body);
+        }
+
+        /// <summary>The files <see cref="LoadDirectoryAsync(string,string,SearchOption,CancellationToken)" /> would read, in its order.</summary>
+        internal static IEnumerable<string> ListFiles(string directoryPath, string searchPattern,
+            SearchOption searchOption)
+        {
+            return Directory.Exists(directoryPath)
+                ? Directory.GetFiles(directoryPath, searchPattern, searchOption)
+                    .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase)
+                : [];
+        }
+
+        // The Markdown dataset path used to parse twice: a strict Dictionary<string, object?> parse (whose result was
+        // discarded) and then a lenient untyped one. Its effective behaviour is kept with a single parse: a root that is
+        // not a mapping (or a mapping with a non-scalar key) raises exactly what the strict parse raised.
+        internal static JsonObject ParseFrontMatter(string yaml)
+        {
             if (string.IsNullOrWhiteSpace(yaml)) return new JsonObject();
-            var raw = new DeserializerBuilder().Build().Deserialize<object?>(yaml);
+            object? raw;
+            try
+            {
+                raw = BevelYamlNodes.Untyped.Deserialize<object?>(yaml);
+            }
+            catch
+            {
+                YamlDataLoader.DeserializeFrontMatterDictionary(yaml); // its error wins, as it always did
+                throw;
+            }
+
+            if (raw is null) return new JsonObject();
+            if (raw is not IDictionary map || map.Keys.Cast<object?>().Any(static k => k is IDictionary or IList))
+            {
+                YamlDataLoader.DeserializeFrontMatterDictionary(yaml); // throws
+                return new JsonObject();
+            }
+
             return BevelYamlNodes.ToNode(raw) as JsonObject ?? new JsonObject();
         }
 
+        private static bool IsDelimiter(ReadOnlySpan<char> line)
+        {
+            return line.Length >= 3 && line.StartsWith("---", StringComparison.Ordinal) &&
+                   line[3..].IndexOfAnyExcept(" \t") < 0;
+        }
+
+        // Always returns LF-normalized text. A delimiter is "---" plus optional spaces/tabs on a line of its own.
+        // Works on spans: without a '\r' the only allocations are the front matter and the body.
         private static (string Yaml, string Body) SplitFrontMatter(string raw)
         {
-            var normalized = raw.Replace("\r\n", "\n");
-            if (!normalized.StartsWith("---\n", StringComparison.Ordinal)) return (string.Empty, raw);
+            var text = raw.Contains('\r') ? raw.Replace("\r\n", "\n").Replace('\r', '\n') : raw;
+            var span = text.AsSpan();
+            var firstEnd = span.IndexOf('\n');
+            if (!IsDelimiter(firstEnd < 0 ? span : span[..firstEnd]) || firstEnd < 0) return (string.Empty, text);
 
-            var endMarker = normalized.IndexOf("\n---\n", 4, StringComparison.Ordinal);
-            if (endMarker < 0)
+            var yamlStart = firstEnd + 1;
+            var pos = yamlStart;
+            while (true)
             {
-                if (normalized.EndsWith("\n---", StringComparison.Ordinal)) return (normalized[4..^4], string.Empty);
-                return (string.Empty, raw);
-            }
-
-            var yaml = normalized[4..endMarker];
-            var body = normalized[(endMarker + 5)..].TrimStart('\n');
-            return (yaml, body);
-        }
-
-        private static IReadOnlyList<MarkdownHeading> ExtractHeadings(MarkdownDocument document)
-        {
-            var headings = new List<MarkdownHeading>();
-            foreach (var block in document.Descendants<HeadingBlock>())
-            {
-                var text = ExtractInlineText(block.Inline);
-                var id = block.TryGetAttributes()?.Id ?? string.Empty;
-                headings.Add(new MarkdownHeading(block.Level, text, id));
-            }
-
-            return headings;
-        }
-
-        private static string ExtractParagraphText(MarkdownDocument document)
-        {
-            var parts = new List<string>();
-            foreach (var paragraph in document.Descendants<ParagraphBlock>())
-            {
-                var text = ExtractInlineText(paragraph.Inline);
-                if (!string.IsNullOrWhiteSpace(text)) parts.Add(text);
-            }
-
-            return string.Join(' ', parts);
-        }
-
-        private static string ExtractWordCountText(MarkdownDocument document)
-        {
-            var parts = new List<string>();
-            foreach (var block in document.Descendants<LeafBlock>())
-                if (block.Inline is not null)
+                var rest = span[pos..];
+                var nl = rest.IndexOf('\n');
+                if (IsDelimiter(nl < 0 ? rest : rest[..nl]))
                 {
-                    var text = ExtractInlineText(block.Inline);
-                    if (!string.IsNullOrWhiteSpace(text)) parts.Add(text);
+                    var yaml = pos == yamlStart ? string.Empty : text.Substring(yamlStart, pos - 1 - yamlStart);
+                    var afterClose = nl < 0 ? ReadOnlySpan<char>.Empty : span[(pos + nl + 1)..];
+                    var body = afterClose.TrimStart('\n');
+                    return (yaml, body.Length == 0 ? string.Empty : body.ToString());
                 }
 
-            return string.Join(' ', parts);
-        }
-
-        private static string ExtractInlineText(ContainerInline? container)
-        {
-            if (container is null) return string.Empty;
-
-            var writer = new StringWriter();
-            foreach (var inline in container.FindDescendants<LiteralInline>()) writer.Write(inline.Content.ToString());
-            return writer.ToString().Trim();
-        }
-
-        private static int CountWords(string text)
-        {
-            if (string.IsNullOrWhiteSpace(text)) return 0;
-            return text.Split([' ', '\t', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries).Length;
-        }
-
-        private static string BuildExcerpt(string plainText, int maxLength)
-        {
-            if (string.IsNullOrWhiteSpace(plainText) || plainText.Length <= maxLength) return plainText;
-
-            var cut = plainText.LastIndexOf(' ', maxLength);
-            if (cut <= 0) cut = maxLength;
-            return $"{plainText[..cut].TrimEnd('.', ',', ';', ' ')}...";
+                if (nl < 0) return (string.Empty, text);
+                pos += nl + 1;
+            }
         }
     }
 

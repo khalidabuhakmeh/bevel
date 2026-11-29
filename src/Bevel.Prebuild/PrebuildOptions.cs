@@ -39,6 +39,15 @@ public sealed class PrebuildOptions
     public IReadOnlyList<string> ReferencePaths { get; init; } = [];
     public bool Force { get; init; }
 
+    /// <summary>Test hook: called with a step name during output promotion; throwing simulates an interruption.</summary>
+    internal Action<string>? FailurePoint { get; init; }
+
+    /// <summary>
+    ///     When set, the files and directories read by the loaders are written here after a successful run, one absolute
+    ///     path per line, so MSBuild can use them as incremental inputs.
+    /// </summary>
+    public string? InputsFile { get; init; }
+
     /// <summary>
     ///     The project's global usings (MSBuild <c>@(Using)</c>, including the SDK's implicit usings), applied to Data
     ///     code like the main compilation.

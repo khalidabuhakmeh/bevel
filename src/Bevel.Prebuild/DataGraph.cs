@@ -144,12 +144,33 @@ internal static class DataGraph
             }
         }
 
+        // BEVEL094: [Reference] to the dataset that owns the item type. Reported here instead of BEVEL011.
+        foreach (var node in nodes.Where(static n => !n.PreResolved)
+                     .OrderBy(static n => n.Name, StringComparer.OrdinalIgnoreCase))
+        foreach (var r in node.References.Where(r => string.Equals(r.Attr.Dataset, node.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            var key = r.Attr.Key;
+            var owner = node.ItemType?.Name ?? node.Name;
+            var inst = char.ToLowerInvariant(owner[0]) + owner[1..];
+            var example = r.IsCollection
+                ? $"'string[] {r.Member}{key}s') and look the items up when the page renders, for example: Data.{node.Name}.Where(p => {inst}.{r.Member}{key}s.Contains(p.{key}))"
+                : $"'string? {r.Member}{key}') and look the item up when the page renders, for example: Data.{node.Name}.FirstOrDefault(p => p.{key} == {inst}.{r.Member}{key})";
+            errors.Add(Diag("BEVEL094", true,
+                $"Dataset '{node.Name}': [Reference(\"{r.Attr.Dataset}\")] on '{owner}.{r.Member}' points at its own dataset. " +
+                "Bevel does not resolve references within one dataset, because items would have to exist before they are built. " +
+                $"Store the keys instead (for example {example}. " +
+                $"Mark the key with [Unique] so each lookup finds one item.",
+                node.ItemType ?? node.DeclaringType));
+        }
+
         // BEVEL011: one error per strongly connected component that contains a cycle.
         var real = byName.Values.Where(static n => !n.PreResolved)
             .OrderBy(static n => n.Name, StringComparer.OrdinalIgnoreCase).ToList();
         var adj = real.ToDictionary(
             static n => n.Name,
-            n => n.AllDependencies.Where(d => byName.TryGetValue(d, out var t) && !t.PreResolved)
+            n => n.AllDependencies.Where(d => byName.TryGetValue(d, out var t) && !t.PreResolved
+                                         && !(string.Equals(d, n.Name, StringComparison.OrdinalIgnoreCase)
+                                              && !n.DependsOn.Contains(d, StringComparer.OrdinalIgnoreCase)))
                 .Select(d => byName[d].Name)
                 .OrderBy(static d => d, StringComparer.OrdinalIgnoreCase).ToList(),
             StringComparer.OrdinalIgnoreCase);

@@ -1,6 +1,8 @@
 <Project>
   <PropertyGroup>
     <BevelPrebuildEnabled Condition="'$(BevelPrebuildEnabled)' == ''">true</BevelPrebuildEnabled>
+    <!-- Set to true when a loader reads something MSBuild cannot track (database, network): the prebuild then runs on every build. -->
+    <BevelPrebuildAlwaysRun Condition="'$(BevelPrebuildAlwaysRun)' == ''">false</BevelPrebuildAlwaysRun>
     <BevelDataInterfaceName Condition="'$(BevelDataInterfaceName)' == ''">ISiteData</BevelDataInterfaceName>
     <BevelDataClassName Condition="'$(BevelDataClassName)' == ''">SiteData</BevelDataClassName>
     <BevelEnvironment Condition="'$(BevelEnvironment)' == '' and '$(Configuration)' == 'Debug'">Development</BevelEnvironment>
@@ -17,5 +19,11 @@
 
   <ItemGroup Condition="'$(BevelPrebuildEnabled)' == 'true'">
     <BevelDataFiles Include="Data\**\*.cs" Condition="Exists('$(MSBuildProjectDirectory)\Data')" />
+  </ItemGroup>
+
+  <!-- dotnet watch rebuilds when content changes. Data/**/*.cs is already watched as Compile items. -->
+  <ItemGroup Condition="'$(BevelPrebuildEnabled)' == 'true'">
+    <Watch Include="Data\**\*" Exclude="Data\**\*.cs;$(DefaultItemExcludes)" />
+    <Watch Include="bevel.json" Condition="Exists('$(MSBuildProjectDirectory)\bevel.json')" />
   </ItemGroup>
 </Project>

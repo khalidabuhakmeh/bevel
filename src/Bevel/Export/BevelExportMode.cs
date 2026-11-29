@@ -197,7 +197,7 @@ internal sealed class BevelExportHostedService : IHostedLifecycleService
         var lifetime = _services.GetRequiredService<IHostApplicationLifetime>();
         try
         {
-            // The exporter logs the single summary line.
+            // The exporter logs the summary line and, when LogStats is on, the stats table.
             await _services.GetRequiredService<BevelStaticExporter>()
                 .ExportAsync(request.OutputDirectory, cancellationToken);
         }

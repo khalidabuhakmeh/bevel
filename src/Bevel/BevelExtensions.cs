@@ -31,11 +31,16 @@ public static class BevelExtensions
         services.TryAddSingleton<BevelEndpointRegistry>();
         services.TryAddSingleton<BevelRazorRenderer>();
         services.TryAddSingleton<BevelStaticExporter>();
+        services.TryAddSingleton<Microsoft.AspNetCore.Http.IHttpContextAccessor,
+            Microsoft.AspNetCore.Http.HttpContextAccessor>();
         services.TryAddScoped<ISiteLinks, SiteLinks>();
         services.TryAddScoped<BevelExportState>();
         services.TryAddSingleton<BevelExportedFileServer>();
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, BevelStartupFilter>());
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, BevelAssetStartupFilter>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, BevelRouteTableLogger>());
+        services.TryAddSingleton<BevelStatsProvider>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, BevelStatsLogger>());
 
         BevelExportMode.Register(services);
 
@@ -97,11 +102,31 @@ public static class BevelExtensions
         return exporter.ExportAsync(outputDirectory, cancellationToken);
     }
 
+    /// <summary>
+    ///     What Bevel processed: datasets (kind, items, files, items removed by processors), build environment and
+    ///     duration, warnings, routes, and the last export in this process. <c>ToString()</c> / <c>WriteTo</c> render a table.
+    /// </summary>
+    public static Task<BevelStats> GetBevelStatsAsync(this IHost host, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        if (host is IEndpointRouteBuilder routes)
+            host.Services.GetRequiredService<BevelEndpointRegistry>().RootRouteBuilder ??= routes;
+        return host.Services.GetRequiredService<BevelStatsProvider>().GetAsync(cancellationToken);
+    }
+
     private static void RegisterGeneratedDataFromAssembly(IServiceCollection services, Assembly assembly)
     {
+        if (assembly.GetCustomAttribute<BevelDataStatsAttribute>() is { } statsAttr &&
+            !string.IsNullOrWhiteSpace(statsAttr.Json))
+        {
+            services.AddSingleton(new BevelDataBuildStats(statsAttr.Json, assembly.FullName ?? ""));
+        }
+
         var attributes = assembly.GetCustomAttributes<BevelDataRegistrationAttribute>();
         foreach (var attr in attributes)
         {
+            if (!string.IsNullOrWhiteSpace(attr.Environment))
+                services.AddSingleton(new BevelDataBuildEnvironment(attr.Environment));
             services.TryAddSingleton(attr.ImplementationType);
             services.TryAddSingleton(attr.InterfaceType, sp => sp.GetRequiredService(attr.ImplementationType));
         }

@@ -1,6 +1,6 @@
+using System.Reflection;
 using System.Text.Json;
 using System.Xml.Linq;
-using Markdig;
 using Microsoft.Extensions.Configuration;
 using YamlDotNet.Serialization;
 
@@ -16,6 +16,8 @@ public sealed class BevelLoadContext
     private readonly Dictionary<string, object?> _datasets = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _diagnostics = [];
     private readonly HashSet<string> _inputFiles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _inputDirectories = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _recursiveInputDirectories = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Creates a context rooted at <paramref name="contentRootPath" />.</summary>
     public BevelLoadContext(string contentRootPath)
@@ -63,6 +65,32 @@ public sealed class BevelLoadContext
     public IReadOnlyCollection<string> InputFiles => _inputFiles;
 
     /// <summary>
+    ///     Directories whose listing was read (wildcard roots, directory loads). A file added to or removed from one
+    ///     invalidates the incremental prebuild.
+    /// </summary>
+    public IReadOnlyCollection<string> InputDirectories => _inputDirectories;
+
+    /// <summary>
+    ///     Directories read recursively (<c>**</c> wildcard roots, <see cref="SearchOption.AllDirectories" /> loads). A file added or removed
+    ///     anywhere beneath one, including in a new nested folder, invalidates the incremental prebuild.
+    /// </summary>
+    public IReadOnlyCollection<string> RecursiveInputDirectories => _recursiveInputDirectories;
+
+    /// <summary>Records a directory read recursively, so additions and deletions anywhere beneath it are tracked.</summary>
+    public void RegisterRecursiveInputDirectory(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+        RegisterInputDirectory(path);
+        _recursiveInputDirectories.Add(Path.GetFullPath(path));
+    }
+
+    /// <summary>Records a directory whose listing was read, so additions and deletions are tracked.</summary>
+    public void RegisterInputDirectory(string path)
+    {
+        if (!string.IsNullOrWhiteSpace(path)) _inputDirectories.Add(Path.GetFullPath(path));
+    }
+
+    /// <summary>
     ///     Informational messages recorded by loaders during prebuild.
     /// </summary>
     public IReadOnlyList<string> Diagnostics => _diagnostics;
@@ -81,8 +109,56 @@ public sealed class BevelLoadContext
     /// <summary>Records a file as an input of the data build so it is tracked for changes.</summary>
     public void RegisterInputFile(string path)
     {
-        if (!string.IsNullOrWhiteSpace(path)) _inputFiles.Add(Path.GetFullPath(path));
+        if (string.IsNullOrWhiteSpace(path)) return;
+        var full = Path.GetFullPath(path);
+        _inputFiles.Add(full);
+        _datasetFiles?.Add(full);
     }
+
+    private HashSet<string>? _datasetFiles;
+    private long _processorTicks;
+
+    /// <summary>Adds time spent inside processors for the dataset being loaded (build stats).</summary>
+    internal void AddProcessorTicks(long startTimestamp)
+    {
+        _processorTicks += System.Diagnostics.Stopwatch.GetTimestamp() - startTimestamp;
+    }
+
+    /// <summary>Splits the dataset's total time into load time and processor time.</summary>
+    internal (TimeSpan Load, TimeSpan Processor) SplitTime(TimeSpan total)
+    {
+        var processor = System.Diagnostics.Stopwatch.GetElapsedTime(0, _processorTicks);
+        if (processor > total) processor = total;
+        return (total - processor, processor);
+    }
+
+    /// <summary>Starts counting the files registered for the dataset being loaded (for build stats).</summary>
+    internal void BeginDataset()
+    {
+        _processorTicks = 0;
+        _datasetFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Number of files registered since <see cref="BeginDataset" />.</summary>
+    internal int EndDataset()
+    {
+        var n = _datasetFiles?.Count ?? 0;
+        _datasetFiles = null;
+        return n;
+    }
+
+    /// <summary>Items removed by processors, per processor name.</summary>
+    internal Dictionary<string, int> RemovedCounts(string dataset)
+    {
+        var result = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (_removed.TryGetValue(dataset, out var list))
+            foreach (var (_, processor) in list.OrderBy(static r => r.Processor, StringComparer.Ordinal))
+                result[processor] = result.GetValueOrDefault(processor) + 1;
+        return result;
+    }
+
+    internal List<BevelDatasetStats> DatasetStats { get; } = [];
+    internal List<BevelWarningStats> WarningStats { get; } = [];
 
     /// <summary>Writes a diagnostic message to the data build log.</summary>
     public void Log(string message)
@@ -116,6 +192,31 @@ public sealed class BevelLoadContext
 
         value = default;
         return false;
+    }
+
+    private readonly Dictionary<string, List<(object Item, string Processor)>> _removed =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    internal void RecordRemoved(string dataset, object item, string processor)
+    {
+        if (!_removed.TryGetValue(dataset, out var list)) _removed[dataset] = list = [];
+        list.Add((item, processor));
+    }
+
+    /// <summary>The processor that removed the item of <paramref name="dataset" /> whose <paramref name="keyMember" /> equals <paramref name="key" />.</summary>
+    internal string? RemovedBy(string dataset, string keyMember, string key)
+    {
+        if (!_removed.TryGetValue(dataset, out var list)) return null;
+        foreach (var (item, processor) in list)
+        {
+            var t = item.GetType();
+            const BindingFlags f = BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase;
+            var v = t.GetProperty(keyMember, f)?.GetValue(item) ?? t.GetField(keyMember, f)?.GetValue(item);
+            if (BevelReferences.KeyText(v) is { } text && string.Equals(text, key, StringComparison.OrdinalIgnoreCase))
+                return processor;
+        }
+
+        return null;
     }
 
     internal void Set(string datasetName, object? value)
@@ -172,23 +273,21 @@ public sealed class BevelLoadContext
     /// <summary>Reads a Markdown file with typed YAML front matter relative to the content root.</summary>
     public Task<BevelMarkdownDocument<TFrontMatter>> ReadMarkdownAsync<TFrontMatter>(
         string relativePath,
-        MarkdownPipeline? pipeline = null,
         CancellationToken cancellationToken = default)
     {
         var fullPath = ResolvePath(relativePath);
         RegisterInputFile(fullPath);
-        return BevelLoaders.Markdown.LoadAsync<TFrontMatter>(fullPath, pipeline, ContentRootPath, cancellationToken);
+        return BevelLoaders.Markdown.LoadAsync<TFrontMatter>(fullPath, ContentRootPath, cancellationToken);
     }
 
     /// <summary>Reads a Markdown file with untyped front matter relative to the content root.</summary>
     public Task<BevelMarkdownDocument> ReadMarkdownAsync(
         string relativePath,
-        MarkdownPipeline? pipeline = null,
         CancellationToken cancellationToken = default)
     {
         var fullPath = ResolvePath(relativePath);
         RegisterInputFile(fullPath);
-        return BevelLoaders.Markdown.LoadAsync(fullPath, pipeline, ContentRootPath, cancellationToken);
+        return BevelLoaders.Markdown.LoadAsync(fullPath, ContentRootPath, cancellationToken);
     }
 
     /// <summary>Reads every matching Markdown file in a directory with typed front matter.</summary>
@@ -196,12 +295,11 @@ public sealed class BevelLoadContext
         string relativeDirectory,
         string searchPattern = "*.md",
         SearchOption searchOption = SearchOption.AllDirectories,
-        MarkdownPipeline? pipeline = null,
         CancellationToken cancellationToken = default)
     {
         var fullDir = ResolvePath(relativeDirectory);
         TrackDirectory(fullDir, searchPattern, searchOption);
-        return BevelLoaders.Markdown.LoadDirectoryAsync<TFrontMatter>(fullDir, searchPattern, searchOption, pipeline,
+        return BevelLoaders.Markdown.LoadDirectoryAsync<TFrontMatter>(fullDir, searchPattern, searchOption,
             cancellationToken);
     }
 
@@ -210,12 +308,11 @@ public sealed class BevelLoadContext
         string relativeDirectory,
         string searchPattern = "*.md",
         SearchOption searchOption = SearchOption.AllDirectories,
-        MarkdownPipeline? pipeline = null,
         CancellationToken cancellationToken = default)
     {
         var fullDir = ResolvePath(relativeDirectory);
         TrackDirectory(fullDir, searchPattern, searchOption);
-        return BevelLoaders.Markdown.LoadDirectoryAsync(fullDir, searchPattern, searchOption, pipeline,
+        return BevelLoaders.Markdown.LoadDirectoryAsync(fullDir, searchPattern, searchOption,
             cancellationToken);
     }
 
@@ -247,10 +344,21 @@ public sealed class BevelLoadContext
         return BevelLoaders.Xml.LoadElementsAsync(fullPath, elementName, mapper, cancellationToken);
     }
 
+    /// <summary>Tracks a Markdown directory as an input and lists its files in the order the loaders read them.</summary>
+    internal IEnumerable<string> ListMarkdownFiles(string relativeDirectory, string searchPattern,
+        SearchOption searchOption)
+    {
+        var fullDir = ResolvePath(relativeDirectory);
+        TrackDirectory(fullDir, searchPattern, searchOption);
+        return BevelLoaders.MarkdownDataLoader.ListFiles(fullDir, searchPattern, searchOption);
+    }
+
     private void TrackDirectory(string directory, string searchPattern, SearchOption searchOption)
     {
         if (!Directory.Exists(directory)) return;
 
+        RegisterInputDirectory(directory);
+        if (searchOption == SearchOption.AllDirectories) _recursiveInputDirectories.Add(Path.GetFullPath(directory));
         foreach (var file in Directory.GetFiles(directory, searchPattern, searchOption)) RegisterInputFile(file);
     }
 

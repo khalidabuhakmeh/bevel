@@ -71,57 +71,74 @@ internal static class PrebuildSerialization
         return options;
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), MemberInfo?> Members = new();
+
     internal static object? ReadMember(object item, string name)
     {
-        var t = item.GetType();
-        const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase;
-        var prop = t.GetProperty(name, flags);
-        if (prop is not null) return prop.GetValue(item);
-        return t.GetField(name, flags)?.GetValue(item);
+        // Looked up once per (type, member name), not per item.
+        var member = Members.GetOrAdd((item.GetType(), name), static k =>
+        {
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase;
+            return (MemberInfo?)k.Item1.GetProperty(k.Item2, flags) ?? k.Item1.GetField(k.Item2, flags);
+        });
+        return member switch
+        {
+            PropertyInfo p => p.GetValue(item),
+            FieldInfo f => f.GetValue(item),
+            _ => null
+        };
     }
 
     /// <summary>
-    ///     serialize → deserialize → re-serialize and compare. Returns a diagnostic message (without id/location) or null when
-    ///     OK.
+    ///     serialize → deserialize → re-serialize and compare, all on UTF-8 bytes. Returns a diagnostic message (without
+    ///     id/location) or null when OK; on success <paramref name="snapshot" /> is the validated snapshot, which is also
+    ///     the resource content. Text and nodes are only materialized to describe a mismatch.
     /// </summary>
-    public static (string Id, string Message)? RoundTrip(LoadedDataSet ds, JsonSerializerOptions options)
+    public static (string Id, string Message)? RoundTrip(LoadedDataSet ds, JsonSerializerOptions options,
+        out byte[]? snapshot)
     {
+        snapshot = null;
         var typeName = PrebuildCodeGenerator.FormatCSharpType(ds.DataType).Replace("global::", "");
-        string first;
+        byte[] first;
         try
         {
-            first = JsonSerializer.Serialize(ds.Value, ds.DataType, options);
+            first = JsonSerializer.SerializeToUtf8Bytes(ds.Value, ds.DataType, options);
         }
         catch (Exception ex) when (IsCycle(ex))
         {
             return ("BEVEL051",
-                $"Dataset '{ds.PropertyName}' (CLR type '{typeName}') cannot be frozen: its object graph has a cycle or is nested deeper than the serializer allows ({Root(ex).Message}). " +
+                $"Dataset '{ds.PropertyName}' (CLR type '{typeName}') cannot be frozen: its object graph has a cycle or is nested deeper than the serializer allows ({ex.Message}). " +
                 "Break the cycle (e.g. keep only a key on the back-reference and mark it [JsonIgnore], or use [Reference] to link items by key), or flatten the data.");
         }
         catch (Exception ex)
         {
             return ("BEVEL050",
-                $"Dataset '{ds.PropertyName}' (CLR type '{typeName}') cannot be serialized to a snapshot: {Root(ex).Message} {Guidance}");
+                $"Dataset '{ds.PropertyName}' (CLR type '{typeName}') cannot be serialized to a snapshot: {ex.Message} {Guidance}");
         }
 
-        string second;
+        byte[] second;
         try
         {
-            var back = JsonSerializer.Deserialize(first, ds.DataType, options);
-            second = JsonSerializer.Serialize(back, ds.DataType, options);
+            // The restored graph is garbage as soon as it has been re-serialized.
+            var back = JsonSerializer.Deserialize(first.AsSpan(), ds.DataType, options);
+            second = JsonSerializer.SerializeToUtf8Bytes(back, ds.DataType, options);
         }
         catch (Exception ex) when (IsCycle(ex))
         {
             return ("BEVEL051",
-                $"Dataset '{ds.PropertyName}' (CLR type '{typeName}') exceeds the serializer's maximum depth or contains a cycle while being restored from its snapshot ({Root(ex).Message}). Break the cycle or flatten the data.");
+                $"Dataset '{ds.PropertyName}' (CLR type '{typeName}') exceeds the serializer's maximum depth or contains a cycle while being restored from its snapshot ({ex.Message}). Break the cycle or flatten the data.");
         }
         catch (Exception ex)
         {
             return ("BEVEL050",
-                $"Dataset '{ds.PropertyName}' (CLR type '{typeName}') cannot be restored from its snapshot: {Root(ex).Message} {Guidance}");
+                $"Dataset '{ds.PropertyName}' (CLR type '{typeName}') cannot be restored from its snapshot: {ex.Message} {Guidance}");
         }
 
-        if (string.Equals(first, second, StringComparison.Ordinal)) return null;
+        if (first.AsSpan().SequenceEqual(second))
+        {
+            snapshot = first;
+            return null;
+        }
 
         var a = JsonNode.Parse(first);
         var b = JsonNode.Parse(second);
@@ -130,24 +147,26 @@ internal static class PrebuildSerialization
             $"Dataset '{ds.PropertyName}' (CLR type '{typeName}') does not survive a JSON round-trip: at {diff.Path} the snapshot holds {diff.Before} but after deserialization it becomes {diff.After}. {Guidance}");
     }
 
-    private static bool IsCycle(Exception ex)
+    /// <summary>
+    ///     True for System.Text.Json's cycle and maximum-depth failures: the serializer's "possible object cycle" (and
+    ///     its writer/reader depth limits) are <see cref="JsonException" />/<see cref="InvalidOperationException" />
+    ///     with a message naming the cycle or the maximum depth. Other exceptions that merely mention "depth" are not
+    ///     cycles.
+    /// </summary>
+    internal static bool IsCycle(Exception ex)
     {
         for (var e = ex; e is not null; e = e.InnerException!)
         {
-            if (e is JsonException or InvalidOperationException or NotSupportedException
-                && (e.Message.Contains("cycle", StringComparison.OrdinalIgnoreCase)
-                    || e.Message.Contains("MaxDepth", StringComparison.OrdinalIgnoreCase)
-                    || e.Message.Contains("depth", StringComparison.OrdinalIgnoreCase)))
+            if (e is JsonException or InvalidOperationException &&
+                (e.Message.Contains("object cycle", StringComparison.OrdinalIgnoreCase)
+                 || e.Message.Contains("maximum configured depth", StringComparison.OrdinalIgnoreCase)
+                 || e.Message.Contains("maximum allowed depth", StringComparison.OrdinalIgnoreCase)
+                 || e.Message.Contains("MaxDepth", StringComparison.Ordinal)))
                 return true;
             if (e.InnerException is null) break;
         }
 
         return false;
-    }
-
-    private static Exception Root(Exception ex)
-    {
-        return ex;
     }
 
     private static (string Path, string Before, string After)? FirstDifference(JsonNode? a, JsonNode? b, string path)

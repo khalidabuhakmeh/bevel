@@ -51,8 +51,10 @@ internal sealed class BevelExportedFileServer(
     private readonly ConcurrentDictionary<BevelEndpointRegistration, byte> _warned = new();
     private long _cacheBytes;
 
-    private bool? _developmentMode;
-    private bool? _enabled;
+    // 0 = unresolved, 1 = false, 2 = true. A single int is read and written atomically; a bool? is two fields and a
+    // concurrent reader can see HasValue = true with the default Value = false (a torn read), which silently disabled serving.
+    private int _developmentMode;
+    private int _enabled;
     private Dictionary<string, Entry> _entries = new(StringComparer.Ordinal);
     private long _generation;
     private string? _manifestHash;
@@ -65,8 +67,8 @@ internal sealed class BevelExportedFileServer(
     ///     environment.
     ///     Resolved once, on first use (startup).
     /// </summary>
-    internal bool EffectiveIsDevelopment => _developmentMode ??= options.Value.IsDevelopment
-                                                                 ?? environment.IsDevelopment();
+    internal bool EffectiveIsDevelopment => Resolve(ref _developmentMode,
+        () => options.Value.IsDevelopment ?? environment.IsDevelopment());
 
     private string ModeReason => options.Value.IsDevelopment is { } explicitValue
         ? $"IsDevelopment = {(explicitValue ? "true" : "false")}"
@@ -74,7 +76,17 @@ internal sealed class BevelExportedFileServer(
 
     private string WebRoot => _webRoot ??= ResolveWebRoot();
 
-    private bool Enabled => _enabled ??= !EffectiveIsDevelopment && !export.Request.Enabled && OutputIsWebRoot();
+    private bool Enabled => Resolve(ref _enabled,
+        () => !EffectiveIsDevelopment && !export.Request.Enabled && OutputIsWebRoot());
+
+    private static bool Resolve(ref int state, Func<bool> compute)
+    {
+        var current = Volatile.Read(ref state);
+        if (current != 0) return current == 2;
+        var value = compute();
+        Volatile.Write(ref state, value ? 2 : 1);
+        return value;
+    }
 
     /// <summary>The line logged once at startup stating the effective mode and why.</summary>
     public string Describe()
@@ -127,7 +139,9 @@ internal sealed class BevelExportedFileServer(
         if (!entries.TryGetValue(relative, out var entry))
         {
             WarnOnce(registration, http,
-                _manifestStamp is null ? "there is no export manifest" : "no exported file for it");
+                File.Exists(Path.Combine(WebRoot, BevelOutputManifest.PendingFileName))
+                    ? "an export is in progress or was interrupted (pending journal present)"
+                    : _manifestStamp is null ? "there is no export manifest" : "no exported file for it");
             return null;
         }
 
@@ -237,6 +251,9 @@ internal sealed class BevelExportedFileServer(
     private async ValueTask<(Dictionary<string, Entry> Entries, long Generation)> RefreshAsync()
     {
         var path = Path.Combine(WebRoot, BevelOutputManifest.FileName);
+        // An interrupted or running export leaves a pending journal: the manifest is not final, nothing is verified.
+        if (File.Exists(Path.Combine(WebRoot, BevelOutputManifest.PendingFileName)))
+            return (new Dictionary<string, Entry>(StringComparer.Ordinal), -1);
         var info = new FileInfo(path);
         (long, DateTime)? stamp = info.Exists ? (info.Length, info.LastWriteTimeUtc) : null;
         lock (_gate)
@@ -298,7 +315,7 @@ internal sealed class BevelExportedFileServer(
 
     private void WarnOnce(BevelEndpointRegistration registration, HttpContext http, string reason)
     {
-        if (registration.IsExcludedFromExport || !_warned.TryAdd(registration, 0)) return;
+        if (_warned.ContainsKey(registration) || registration.IsExcludedFromExport || !_warned.TryAdd(registration, 0)) return;
         logger.LogWarning(
             "Serving {Path} live: {Reason}. Run `dotnet run -- --bevel-build` before publishing (or set BevelExportOnPublish), or enable IsDevelopment.",
             http.Request.Path.Value, reason);

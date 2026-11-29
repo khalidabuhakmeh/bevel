@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Bevel;
@@ -26,21 +28,68 @@ public interface ISiteLinks
 
     /// <summary>URL of a single static page mapped with <c>MapStatic&lt;TPage&gt;(route)</c>.</summary>
     string To<TPage>() where TPage : IComponent;
+
+    /// <summary>
+    ///     URL of a static asset. Root-relative paths (<c>/css/site.css</c>) get the site's path base
+    ///     (<see cref="BevelOptions.PathBase" />); absolute URLs (<c>https://…</c>, <c>//cdn…</c>) are returned unchanged.
+    ///     Default implementation returns <paramref name="path" /> unchanged, so existing implementers keep compiling.
+    /// </summary>
+    string Asset(string path)
+    {
+        return path;
+    }
 }
 
 internal sealed class SiteLinks(
     BevelEndpointRegistry registry,
     BevelExportState exportState,
-    IOptions<BevelOptions> options) : ISiteLinks
+    IOptions<BevelOptions> options,
+    IServiceProvider services) : ISiteLinks
 {
+    public string Asset(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        if (!path.StartsWith('/') || path.StartsWith("//", StringComparison.Ordinal)) return path;
+        return BevelPathBase.Apply(EffectivePathBase(), path);
+    }
+
+    /// <summary>
+    ///     The configured <see cref="BevelOptions.PathBase" /> wins; otherwise, outside an export, the current request's
+    ///     <c>PathBase</c>.
+    /// </summary>
+    private string EffectivePathBase()
+    {
+        var configured = options.Value.PathBase;
+        if (configured.Length > 0 || exportState.Active) return configured;
+        var http = services.GetService<IHttpContextAccessor>()?.HttpContext;
+        var requestBase = http?.Request.PathBase.Value;
+        return string.IsNullOrEmpty(requestBase) ? "" : BevelPathBase.Normalize(requestBase);
+    }
+
     public string To(object item)
     {
         ArgumentNullException.ThrowIfNull(item);
         var itemType = item.GetType();
-        var all = registry.Registrations.Where(static r => r.ItemType is not null && r.Template is not null).ToList();
+        var snapshot = registry.Snapshot;
 
-        var exact = all.Where(r => r.ItemType == itemType).ToList();
-        var candidates = exact.Count > 0 ? exact : all.Where(r => r.ItemType!.IsAssignableFrom(itemType)).ToList();
+        // Hot path: the unique mapping for this item type was resolved before (only successes are cached, so every
+        // error below still goes through the slow path and keeps its message).
+        if (snapshot.ItemTargets.TryGetValue(itemType, out var cached))
+            return Format(BindItem(Guard(cached), item));
+
+        var all = new List<BevelEndpointRegistration>();
+        foreach (var r in snapshot.Items)
+            if (r.ItemType is not null && r.Template is not null)
+                all.Add(r);
+
+        var candidates = new List<BevelEndpointRegistration>();
+        foreach (var r in all)
+            if (r.ItemType == itemType)
+                candidates.Add(r);
+        if (candidates.Count == 0)
+            foreach (var r in all)
+                if (r.ItemType!.IsAssignableFrom(itemType))
+                    candidates.Add(r);
 
         if (candidates.Count == 0)
             throw new InvalidOperationException(
@@ -53,22 +102,52 @@ internal sealed class SiteLinks(
                 $"Bevel found {candidates.Count} mappings that render '{itemType.Name}': {Describe(candidates)}. " +
                 "Use Links.To<TPage>(item) to choose one.");
 
-        return Format(BindItem(Guard(candidates[0]), item));
+        var url = Format(BindItem(Guard(candidates[0]), item));
+        snapshot.ItemTargets[itemType] = candidates[0];
+        return url;
     }
 
     public string To<TPage>(object itemOrRouteValues) where TPage : IComponent
     {
         ArgumentNullException.ThrowIfNull(itemOrRouteValues);
-        var pages = PagesFor<TPage>();
+        var pages = PagesFor<TPage>(out var snapshot);
         var valuesType = itemOrRouteValues.GetType();
 
-        var itemMatches = pages.Where(r =>
-            r.ItemType is not null && r.Template is not null && r.ItemType.IsAssignableFrom(valuesType)).ToList();
-        if (itemMatches.Count > 1) itemMatches = itemMatches.Where(r => r.ItemType == valuesType).ToList();
+        if (snapshot.PageItemTargets.TryGetValue((typeof(TPage), valuesType), out var cached))
+            return Format(BindItem(Guard(cached), itemOrRouteValues));
 
-        if (itemMatches.Count == 1) return Format(BindItem(Guard(itemMatches[0]), itemOrRouteValues));
+        BevelEndpointRegistration? only = null;
+        var itemMatchCount = 0;
+        foreach (var r in pages)
+            if (r.ItemType is not null && r.Template is not null && r.ItemType.IsAssignableFrom(valuesType))
+            {
+                only = r;
+                itemMatchCount++;
+            }
 
-        var templated = pages.Where(static r => r.Template is { HasTokens: true }).ToList();
+        if (itemMatchCount > 1)
+        {
+            itemMatchCount = 0;
+            foreach (var r in pages)
+                if (r.ItemType is not null && r.Template is not null && r.ItemType.IsAssignableFrom(valuesType) &&
+                    r.ItemType == valuesType)
+                {
+                    only = r;
+                    itemMatchCount++;
+                }
+        }
+
+        if (itemMatchCount == 1)
+        {
+            var url = Format(BindItem(Guard(only!), itemOrRouteValues));
+            snapshot.PageItemTargets[(typeof(TPage), valuesType)] = only!;
+            return url;
+        }
+
+        var templated = new List<BevelEndpointRegistration>();
+        foreach (var r in pages)
+            if (r.Template is { HasTokens: true })
+                templated.Add(r);
         if (templated.Count == 0)
             throw new InvalidOperationException(
                 $"Bevel: {typeof(TPage).Name} is mapped as {Describe(pages)} which has no route tokens; use Links.To<{typeof(TPage).Name}>().");
@@ -110,8 +189,11 @@ internal sealed class SiteLinks(
 
     public string To<TPage>() where TPage : IComponent
     {
-        var pages = PagesFor<TPage>();
-        var statics = pages.Where(static r => r.Template is null).ToList();
+        var pages = PagesFor<TPage>(out _);
+        var statics = new List<BevelEndpointRegistration>();
+        foreach (var r in pages)
+            if (r.Template is null)
+                statics.Add(r);
         if (statics.Count == 1) return Format(Guard(statics[0]).Pattern);
 
         if (statics.Count == 0)
@@ -123,29 +205,42 @@ internal sealed class SiteLinks(
     }
 
     /// <summary>Shapes a route as the URL of its exported file for the configured <see cref="BevelOptions.OutputStyle" />.</summary>
-    private string Format(string route)
+    internal string Format(string route)
     {
-        return BevelOutputPathResolver.ResolveLinkUrl(route, options.Value.OutputStyle);
+        return BevelPathBase.Apply(EffectivePathBase(),
+            BevelOutputPathResolver.ResolveLinkUrl(route, options.Value.OutputStyle));
     }
 
-    private List<BevelEndpointRegistration> PagesFor<TPage>()
+    private BevelEndpointRegistration[] PagesFor<TPage>(out BevelEndpointRegistry.RegistrationSnapshot snapshot)
     {
-        var pages = registry.Registrations.Where(static r => r.ComponentType == typeof(TPage)).ToList();
+        snapshot = registry.Snapshot;
+        if (snapshot.ByComponent.TryGetValue(typeof(TPage), out var cached)) return cached;
+
+        var pages = new List<BevelEndpointRegistration>();
+        foreach (var r in snapshot.Items)
+            if (r.ComponentType == typeof(TPage))
+                pages.Add(r);
         if (pages.Count == 0)
             throw new InvalidOperationException(
                 $"Bevel: no MapStatic mapping renders page '{typeof(TPage).Name}'. " +
                 $"Map it with app.MapStatic<{typeof(TPage).Name}>(\"/pattern/{{Token}}\", (IMyData d) => d.Items) or app.MapStatic<{typeof(TPage).Name}>(\"/route\"). " +
-                $"Mapped pages: {Describe(registry.Registrations)}.");
-        return pages;
+                $"Mapped pages: {Describe(snapshot.Items)}.");
+        var array = pages.ToArray();
+        snapshot.ByComponent[typeof(TPage)] = array;
+        return array;
     }
 
     private static string BindItem(BevelEndpointRegistration reg, object item)
     {
-        var missing = reg.Template!.GetMissingTokens(item);
-        if (missing.Count > 0)
+        var template = reg.Template!;
+        if (template.HasMissingTokens(item))
+        {
+            var missing = template.GetMissingTokens(item);
             throw new InvalidOperationException(
                 $"Bevel cannot link '{item.GetType().Name}' to {reg.DisplayName} ({reg.Pattern}): " +
                 $"route token(s) {string.Join(", ", missing.Select(m => $"'{{{m}}}'"))} not found on the item.");
+        }
+
         return reg.BindRoute(item);
     }
 
@@ -168,7 +263,7 @@ internal sealed class SiteLinks(
     private BevelEndpointRegistration Guard(BevelEndpointRegistration reg)
     {
         reg.EnsureResolved();
-        if (exportState.Active && reg.IsExcludedFromExport)
+        if (exportState.Active && exportState.IsExcluded(reg))
             throw new InvalidOperationException(
                 $"Bevel: this page links to {reg.DisplayName} ({reg.Pattern}), which is excluded from the static export with ExcludeFromStaticExport(); " +
                 "the exported site would contain a broken link. Remove the link or stop excluding the route.");
@@ -178,7 +273,8 @@ internal sealed class SiteLinks(
     private static string FormatKnown(HashSet<string>? known)
     {
         if (known is null) return "(unknown)";
-        var list = known.Take(8).ToList();
+        // Sorted first: the set is unordered, and diagnostics must read the same on every run.
+        var list = known.Order(StringComparer.Ordinal).Take(8).ToList();
         return string.Join(", ", list) + (known.Count > list.Count ? $", … ({known.Count} total)" : "");
     }
 

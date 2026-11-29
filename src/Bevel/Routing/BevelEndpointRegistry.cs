@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
@@ -8,7 +9,8 @@ namespace Bevel;
 /// </summary>
 internal sealed record BevelStaticRouteEntry(
     string Route,
-    Func<IServiceProvider, HttpContext, CancellationToken, Task<IResult>> ExecuteAsync);
+    Func<IServiceProvider, HttpContext, CancellationToken, Task<IResult>> ExecuteAsync,
+    object? Item = null);
 
 /// <summary>Marks a Bevel-created alias endpoint (<c>.html</c>, <c>/index.html</c>).</summary>
 internal sealed class BevelAliasMarker;
@@ -68,6 +70,9 @@ internal sealed class BevelEndpointRegistration
     /// </summary>
     internal bool IsGrouped { get; set; }
 
+    /// <summary>The registry that caches this registration's built endpoints (null for manually added registrations).</summary>
+    internal BevelEndpointRegistry? Registry { get; set; }
+
     /// <summary>Supplies the application's root route builder (null when not yet known).</summary>
     internal Func<IEndpointRouteBuilder?>? RootAccessor { get; set; }
 
@@ -117,6 +122,19 @@ internal sealed class BevelEndpointRegistration
         Resolve(true);
     }
 
+    private IReadOnlyList<Endpoint>? _uncachedEndpoints;
+
+    /// <summary>
+    ///     Only for registrations without a registry (created outside MapStatic; MapStatic always sets
+    ///     <see cref="Registry" />). Reading <c>DataSources.Endpoints</c> rebuilds every Minimal API endpoint, so the
+    ///     result is computed once and memoized.
+    /// </summary>
+    private IReadOnlyList<Endpoint> UncachedEndpoints(IEndpointRouteBuilder root)
+    {
+        return _uncachedEndpoints ??= root.DataSources.SelectMany(static d => d.Endpoints)
+            .Where(e => ReferenceEquals(e.Metadata.GetMetadata<BevelEndpointMarker>()?.Registration, this)).ToList();
+    }
+
     private Resolved Resolve(bool strict)
     {
         if (_resolved is not null) return _resolved;
@@ -137,8 +155,8 @@ internal sealed class BevelEndpointRegistration
             return declared;
         }
 
-        var built = root.DataSources.SelectMany(static d => d.Endpoints).OfType<RouteEndpoint>()
-            .Where(e => ReferenceEquals(e.Metadata.GetMetadata<BevelEndpointMarker>()?.Registration, this)).ToList();
+        var built = (Registry?.EndpointsOf(root, this) ?? UncachedEndpoints(root))
+            .OfType<RouteEndpoint>().ToList();
         var primary = built.FirstOrDefault(static e =>
             e.Metadata.GetMetadata<BevelAliasMarker>() is null &&
             e.Metadata.GetMetadata<BevelPagedRootMarker>() is null);
@@ -204,15 +222,43 @@ public sealed class BevelEndpointRegistry
     /// </summary>
     internal IEndpointRouteBuilder? RootRouteBuilder { get; set; }
 
-    internal IReadOnlyList<BevelEndpointRegistration> Registrations
+    /// <summary>
+    ///     The registrations as an immutable array, shared by every reader until the next <see cref="Add" />.
+    /// </summary>
+    internal IReadOnlyList<BevelEndpointRegistration> Registrations => Snapshot.Items;
+
+    /// <summary>
+    ///     The current registrations plus the link-resolution caches derived from exactly that set. A new snapshot (and so
+    ///     empty caches) replaces it on every <see cref="Add" />, so a cache entry can never outlive the registrations it
+    ///     was computed from. Safe for concurrent readers.
+    /// </summary>
+    internal RegistrationSnapshot Snapshot
     {
         get
         {
+            var snap = Volatile.Read(ref _snapshot);
+            if (snap is not null) return snap;
             lock (_gate)
             {
-                return _registrations.ToList();
+                return _snapshot ??= new RegistrationSnapshot(_registrations.ToArray());
             }
         }
+    }
+
+    private RegistrationSnapshot? _snapshot;
+
+    internal sealed class RegistrationSnapshot(BevelEndpointRegistration[] items)
+    {
+        public BevelEndpointRegistration[] Items { get; } = items;
+
+        /// <summary>Item runtime type to the single mapping <c>Links.To(item)</c> resolves to (only successes are cached).</summary>
+        public ConcurrentDictionary<Type, BevelEndpointRegistration> ItemTargets { get; } = new();
+
+        /// <summary>Page component type to its mappings (only non-empty results are cached).</summary>
+        public ConcurrentDictionary<Type, BevelEndpointRegistration[]> ByComponent { get; } = new();
+
+        /// <summary>(page, item/values type) to the single mapping that item binds to (only successes are cached).</summary>
+        public ConcurrentDictionary<(Type Page, Type Item), BevelEndpointRegistration> PageItemTargets { get; } = new();
     }
 
     internal void Add(BevelEndpointRegistration registration)
@@ -221,7 +267,64 @@ public sealed class BevelEndpointRegistry
         lock (_gate)
         {
             _registrations.Add(registration);
+            Volatile.Write(ref _snapshot, null);
+            _version++;
+            _endpointCache = null;
         }
+    }
+
+    private int _version;
+    private EndpointCache? _endpointCache;
+
+    private sealed record EndpointCache(
+        IEndpointRouteBuilder Root,
+        EndpointDataSource[] Sources,
+        int Version,
+        Dictionary<BevelEndpointRegistration, List<Endpoint>> ByRegistration);
+
+    /// <summary>
+    ///     Final endpoints of <paramref name="registration" />. <c>RouteEndpointDataSource.Endpoints</c> rebuilds every
+    ///     Minimal API endpoint (request delegate factory, expression compilation) on each read, so all Bevel endpoints
+    ///     are read once and cached. The cache is dropped when a Bevel mapping is added or the application's data source
+    ///     list changes.
+    /// </summary>
+    internal IReadOnlyList<Endpoint> EndpointsOf(IEndpointRouteBuilder root, BevelEndpointRegistration registration)
+    {
+        lock (_gate)
+        {
+            var sources = root.DataSources.ToArray();
+            var cache = _endpointCache;
+            if (cache is null || !ReferenceEquals(cache.Root, root) || cache.Version != _version ||
+                !cache.Sources.AsSpan().SequenceEqual(sources))
+            {
+                var map = new Dictionary<BevelEndpointRegistration, List<Endpoint>>();
+                foreach (var endpoint in sources.SelectMany(static d => d.Endpoints))
+                {
+                    if (endpoint.Metadata.GetMetadata<BevelEndpointMarker>()?.Registration is not { } owner) continue;
+                    if (!map.TryGetValue(owner, out var list)) map[owner] = list = [];
+                    list.Add(endpoint);
+                }
+
+                cache = _endpointCache = new EndpointCache(root, sources, _version, map);
+            }
+
+            return cache.ByRegistration.TryGetValue(registration, out var found) ? found : [];
+        }
+    }
+
+    /// <summary>Drops cached endpoints so the next lookup reads the real, current endpoints (called at export start).</summary>
+    internal void InvalidateEndpointCache()
+    {
+        lock (_gate)
+        {
+            _endpointCache = null;
+        }
+    }
+
+    /// <summary>Registrations excluded from export, evaluated once (one endpoint read for all of them).</summary>
+    internal HashSet<BevelEndpointRegistration> ExcludedRegistrations()
+    {
+        return Registrations.Where(static r => r.IsExcludedFromExport).ToHashSet();
     }
 
     /// <summary>
@@ -232,9 +335,10 @@ public sealed class BevelEndpointRegistry
         CancellationToken cancellationToken = default)
     {
         var results = new List<BevelStaticRouteEntry>();
+        var excluded = ExcludedRegistrations();
         foreach (var registration in Registrations)
         {
-            if (registration.IsExcludedFromExport) continue;
+            if (excluded.Contains(registration)) continue;
 
             var entries = await registration.ExpandAsync(services, cancellationToken);
             results.AddRange(entries);
@@ -244,7 +348,8 @@ public sealed class BevelEndpointRegistry
     }
 
     /// <summary>
-    ///     Returns all concrete route paths (useful for generating <c>sitemap.xml</c>).
+    ///     Returns all concrete exported route paths (useful for generating <c>sitemap.xml</c>). For per-route details,
+    ///     including excluded routes, use <see cref="GetRoutesAsync" />.
     /// </summary>
     public async Task<IReadOnlyList<string>> GetAllRoutesAsync(
         IServiceProvider services,
@@ -253,7 +358,64 @@ public sealed class BevelEndpointRegistry
         var entries = await ResolveEntriesAsync(services, cancellationToken);
         return entries.Select(static e => e.Route).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
+
+    /// <summary>
+    ///     Returns metadata for every concrete route, including routes excluded from export
+    ///     (<see cref="BevelRouteInfo.IsExported" /> is false). Alias endpoints are not listed. The 404 page is a normal
+    ///     page route; add-ons such as sitemaps should skip it themselves.
+    /// </summary>
+    public async Task<IReadOnlyList<BevelRouteInfo>> GetRoutesAsync(
+        IServiceProvider services,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        var results = new List<BevelRouteInfo>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var excluded = ExcludedRegistrations();
+        foreach (var registration in Registrations)
+        {
+            var exported = !excluded.Contains(registration);
+            var isPage = registration.ComponentType is not null;
+            var entries = await registration.ExpandAsync(services, cancellationToken);
+            foreach (var entry in entries)
+            {
+                if (exported && !seen.Add(entry.Route)) continue;
+                var contentType = isPage ? "text/html" : InferContentType(entry.Route);
+                var itemType = registration.ItemType;
+                results.Add(new BevelRouteInfo(entry.Route, isPage, contentType, exported,
+                    registration.ComponentType, itemType, entry.Item));
+            }
+        }
+
+        return results;
+    }
+
+    private static readonly Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider ContentTypes = new();
+
+    private static string? InferContentType(string route)
+    {
+        return ContentTypes.TryGetContentType(route, out var type) ? type : null;
+    }
 }
+
+/// <summary>
+///     Describes one concrete route known to a <see cref="BevelEndpointRegistry" />.
+/// </summary>
+/// <param name="Path">The route path, e.g. <c>/posts/hello/</c>.</param>
+/// <param name="IsPage">True for Razor page routes (<c>MapStatic&lt;TPage&gt;</c>, <c>MapStaticPaged</c>).</param>
+/// <param name="ContentType"><c>text/html</c> for pages; for handler routes inferred from the file extension, else null.</param>
+/// <param name="IsExported">False when the mapping is excluded with <c>ExcludeFromStaticExport()</c>.</param>
+/// <param name="PageType">The Razor component type, or null for handler routes.</param>
+/// <param name="ItemType">Item type of collection mappings (the paged result type for paged mappings), else null.</param>
+/// <param name="Item">The item (or page slice) this route renders, else null.</param>
+public sealed record BevelRouteInfo(
+    string Path,
+    bool IsPage,
+    string? ContentType,
+    bool IsExported,
+    Type? PageType,
+    Type? ItemType,
+    object? Item);
 
 /// <summary>
 ///     Represents a single page slice when using <c>MapStaticPaged</c>.

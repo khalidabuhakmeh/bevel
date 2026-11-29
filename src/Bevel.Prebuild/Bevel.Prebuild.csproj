@@ -5,10 +5,16 @@
     <AssemblyName>Bevel.Prebuild</AssemblyName>
     <RootNamespace>Bevel.Prebuild</RootNamespace>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <!-- Short-lived build tool: tiered PGO instrumentation is pure overhead (-33% wall at 10k posts). -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bevel.Tests" />
   </ItemGroup>
 
   <ItemGroup>

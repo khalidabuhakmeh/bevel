@@ -40,6 +40,7 @@ static PrebuildOptions? ParseArguments(string[] args)
     var sources = new List<string>();
     var references = new List<string>();
     var force = false;
+    string? inputsFile = null;
     string? environment = null;
     string? secretsId = null;
     var runtimeAssets = new List<string>();
@@ -109,6 +110,9 @@ static PrebuildOptions? ParseArguments(string[] args)
             case "--define-constants":
                 defineConstants = NextValue();
                 break;
+            case "--inputs-file":
+                inputsFile = NextValue();
+                break;
             case "--force":
                 force = true;
                 break;
@@ -132,6 +136,7 @@ static PrebuildOptions? ParseArguments(string[] args)
         SourceFiles = sources,
         ReferencePaths = references,
         Force = force,
+        InputsFile = string.IsNullOrWhiteSpace(inputsFile) ? null : inputsFile,
         EnvironmentName = environment,
         UserSecretsId = secretsId,
         RuntimeAssetPaths = runtimeAssets,

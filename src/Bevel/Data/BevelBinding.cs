@@ -179,8 +179,12 @@ internal sealed class BevelReferenceResolver
                 if (index.TryGetValue(v, out var item))
                     found.Add(JsonSerializer.SerializeToNode(item, item.GetType(), BevelBinding.Options));
                 else if (a.Required)
+                {
+                    var removedBy = _context.RemovedBy(a.Dataset, a.Key, v);
                     throw new BevelDataSourceException(
-                        $"Dataset '{_dataset}': {where}: reference '{r.Member}'{at} to dataset '{a.Dataset}' has no item with {a.Key} '{v}'.");
+                        $"Dataset '{_dataset}': {where}: reference '{r.Member}'{at} to dataset '{a.Dataset}' has no item with {a.Key} '{v}'" +
+                        (removedBy is null ? "." : $": key '{v}' was removed by processor '{removedBy}'."));
+                }
             }
 
             if (r.IsCollection)
@@ -226,19 +230,27 @@ internal sealed class BevelReferenceResolver
 
         var map = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
         var dups = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        var members = new Dictionary<Type, (PropertyInfo? Prop, FieldInfo? Field)>();
         foreach (var item in items)
         {
             if (item is null) continue;
             var t = item.GetType();
-            object? key;
-            var prop = t.GetProperty(a.Key, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
-            if (prop is not null)
+            // Member lookup once per item type, not per item.
+            if (!members.TryGetValue(t, out var m))
             {
-                key = prop.GetValue(item);
+                const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase;
+                var prop = t.GetProperty(a.Key, flags);
+                members[t] = m = (prop, prop is null ? t.GetField(a.Key, flags) : null);
+            }
+
+            object? key;
+            if (m.Prop is not null)
+            {
+                key = m.Prop.GetValue(item);
             }
             else
             {
-                var field = t.GetField(a.Key, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)
+                var field = m.Field
                             ?? throw new BevelDataSourceException(
                                 $"Dataset '{_dataset}': referenced dataset '{a.Dataset}' items ({t.Name}) have no key member '{a.Key}'.");
                 key = field.GetValue(item);
