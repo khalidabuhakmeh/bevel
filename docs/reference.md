@@ -261,6 +261,26 @@ Each dataset is stored as a UTF-8 JSON file embedded in the assembly as a resour
 
 `await app.GetBevelStatsAsync()` (an extension on `IHost`, so `WebApplication` works) returns a `BevelStats`:
 
+Sample output of `LogStats` (or `stats.WriteTo`):
+
+```text
+Bevel (built for Production, data step 808 ms, last data run)
+  Dataset           Kind      Items  Files    Time  Removed
+  Authors           json          2      1   16 ms
+  Navigation        xml           6      1    8 ms
+  Releases          loader       14      1   19 ms
+  Site              yaml          1      1   22 ms
+  Posts             markdown      4      5  105 ms  1 by DropDrafts
+  Posts.Archive     group         1           4 ms
+  Posts.Categories  group         3           3 ms
+  Posts.Tags        group         6           0 ms
+  Metrics           loader        1           1 ms
+  Routes: 19 pages, 3 files (22 exported, 0 excluded)
+  Export: 22 written, 0 unchanged, 0 deleted (123.5 KB)
+```
+
+`Time` is the time spent on each dataset (load plus processors). The header always describes the last time the data step actually ran: builds that find nothing changed skip the step and keep those numbers.
+
 | Member | Meaning |
 | --- | --- |
 | `Environment`, `DataStepDuration` | The environment the build-time code ran under and how long the whole data step took (including compiling `Data/**/*.cs`). |
@@ -318,6 +338,44 @@ builder.Services.AddBlogServices(builder.Configuration);
 Trade-offs: the build needs access to the database or service the loaders use, CI included. Secrets are read at build time and loader output is embedded in generated code. The data is as of the last build.
 
 Compare this with runtime delegates such as `app.MapStatic<TPage>(pattern, (ShopDb db) => ...)`. Those resolve from the app's real container when the page renders, so they see everything `Program.cs` configured.
+
+### Example: a CSV loader
+
+For example, a loader can read a CSV of .NET releases with [CsvHelper](https://joshclose.github.io/CsvHelper/). The loader registers the file because it reads it itself.
+
+```csharp
+using System.Globalization;
+using CsvHelper;
+
+public sealed record DotNetRelease(string Version, DateOnly Released, string SupportPhase)
+{
+    // From the recorded phase, not from DateTime.Now.
+    public bool IsSupported => SupportPhase == "active";
+}
+
+public sealed class DotNetReleasesLoader : IBevelDataLoader<IReadOnlyList<DotNetRelease>>
+{
+    public string Name => "Releases";
+
+    public Task<IReadOnlyList<DotNetRelease>> LoadAsync(BevelLoadContext context, CancellationToken cancellationToken = default)
+    {
+        var path = context.ResolvePath("Data/Releases/dotnet-releases.csv");
+        context.RegisterInputFile(path); // we read the file ourselves, so register it
+
+        using var reader = CsvReader.FromFile(path);
+        var released = reader.GetFieldIndex("Released");
+        var releases = new List<DotNetRelease>();
+        while (reader.Read())
+            releases.Add(new DotNetRelease(
+                reader.GetString("Version"),
+                reader.Parse<DateOnly>(released, CultureInfo.InvariantCulture),
+                reader.GetString("SupportPhase")));
+        return Task.FromResult<IReadOnlyList<DotNetRelease>>(releases);
+    }
+}
+```
+
+The output is `data.Releases` in any page. Types and packages the loader uses must be declared under `Data/` or be package references, because the data step compiles only `Data/**/*.cs`.
 
 ## Routing errors
 

@@ -55,6 +55,8 @@ Parallel rendering costs more CPU in total (about 1.7 times the user time at 10,
 
 ## Development and production
 
+Everything in this section applies when your ASP.NET Core app serves the site. On a pure static host (GitHub Pages, Netlify, S3, Azure Static Web Apps or any web server), Bevel does not run: the host serves the exported files as they are. Verified-file serving and the live fallback do not exist there, so configure 404 pages, fallbacks and redirects with your host.
+
 Bevel endpoints win over files in `wwwroot`. Bevel hides the files at the URLs it serves, so `UseStaticFiles()` never answers a Bevel URL directly. That would skip authorization, CORS and caching. `/index.html`, `<route>/index.html` and `<route>.html` are served by the endpoint, with your conventions.
 
 `BevelOptions.IsDevelopment` is resolved once at startup:
@@ -87,7 +89,7 @@ The generated data records the environment build-time code ran under. If you exp
 
 Export, then publish the web root with the files in it: `dotnet run -- --bevel-build` then `dotnet publish`, or set `<BevelExportOnPublish>true</BevelExportOnPublish>`. Run the published app as is. Routes that need authorization are not exported unless you call `AllowStaticExport()`, so they keep rendering live.
 
-For a pure static host, copy the exported directory.
+For a pure static host, upload the exported directory. The host serves the files, so set up 404 pages, fallbacks and redirects in its settings (for example a `404.html` page, or the host's redirect rules).
 
 ## Conventions
 
@@ -138,6 +140,17 @@ Group prefixes are part of the route: `app.MapGroup("/blog").MapStatic<PostPage>
 - **Collisions** fail the export before anything is written, naming both sides: an asset and a page route, two assets, or an asset and a `wwwroot` file. Paths that differ only by case follow the same rule as routes.
 - **Symbolic links** (and Windows reparse points), whether a file or any directory below the source, are never followed: they are not served (`404`), not exported, and the export logs each skipped link once. The source folder itself may be a link.
 - Assets are not data: the prebuild never reads them.
+
+### Rewriting relative image URLs
+
+A page at `/posts/my-post` has no trailing slash, so a browser resolves `![x](diagram.svg)` to `/posts/diagram.svg`. Hosts that redirect to `/posts/my-post/` (GitHub Pages) make it work. Bevel's own server does not. To be safe everywhere, and under `PathBase` or `FlatHtml`, rewrite relative image URLs in your Markdown component. A Markdown component is the natural place for this, for example:
+
+```csharp
+// html: the rendered post; slug: the post's slug; links: ISiteLinks
+static string RewriteImages(string html, string slug, ISiteLinks links) =>
+    System.Text.RegularExpressions.Regex.Replace(html, "(<img[^>]*?\\ssrc=\")(?![a-z]+:|/)([^\"]+)\"",
+        m => m.Groups[1].Value + links.Asset("/posts/" + slug + "/") + m.Groups[2].Value + "\"");
+```
 
 ## Path base
 

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 789 370" width="789" role="img" aria-labelledby="t d">
+<title id="t">Serving from an ASP.NET Core app</title>
+<desc id="d">In Development Bevel renders pages live. In other environments it checks the exported file: when it exists and matches the recorded SHA-256 hash, Bevel serves it; when it is missing or changed, Bevel renders the page live and logs a warning. On a fully static host the host serves the exported files, and fallbacks and 404 pages are configured there.</desc>
+<rect x="1.5" y="1.5" width="786" height="367" fill="#FBF6EE" stroke="#16161D" stroke-width="3"/>
+<g text-anchor="middle">
+<text x="24" y="36" text-anchor="start" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="1" fill="#16161D">03 — SERVING FROM AN ASP.NET CORE APP</text>
+<text x="24" y="90" text-anchor="start" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" letter-spacing="1" fill="#5B5B66">DEVELOPMENT</text>
+<polygon points="155,71 263,71 275,83 275,115 155,115" fill="#16161D"/>
+<polygon points="150,66 258,66 270,78 270,110 150,110" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="210.0" y="93.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Request</text>
+<path d="M270 88H302" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="310,88 300,82 300,94" fill="#16161D"/>
+<polygon points="315,71 523,71 535,83 535,115 315,115" fill="#16161D"/>
+<polygon points="310,66 518,66 530,78 530,110 310,110" fill="#FFC21A" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="420.0" y="93.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Render the page live</text>
+<text x="24" y="176" text-anchor="start" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" letter-spacing="1" fill="#5B5B66">PRODUCTION</text>
+<polygon points="155,153 263,153 275,165 275,205 155,205" fill="#16161D"/>
+<polygon points="150,148 258,148 270,160 270,200 150,200" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="210.0" y="179.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Request</text>
+<path d="M270 174H302" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="310,174 300,168 300,180" fill="#16161D"/>
+<polygon points="315,153 523,153 535,165 535,205 315,205" fill="#16161D"/>
+<polygon points="310,148 518,148 530,160 530,200 310,200" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="420.0" y="171.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Check the export</text>
+<text x="420.0" y="189.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">file present · hash matches?</text>
+<path d="M530 174H582" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="590,174 580,168 580,180" fill="#16161D"/>
+<text x="560" y="166" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" letter-spacing="1" fill="#5B5B66">yes</text>
+<polygon points="595,153 753,153 765,165 765,205 595,205" fill="#16161D"/>
+<polygon points="590,148 748,148 760,160 760,200 590,200" fill="#FFEAA6" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="675.0" y="179.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Serve the file</text>
+<path d="M420 200V236" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="420,246 414,236 426,236" fill="#16161D"/>
+<text x="436" y="228" text-anchor="start" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" letter-spacing="1" fill="#5B5B66">no</text>
+<polygon points="315,251 523,251 535,263 535,303 315,303" fill="#16161D"/>
+<polygon points="310,246 518,246 530,258 530,298 310,298" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="420.0" y="269.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Render live</text>
+<text x="420.0" y="287.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">and log a warning</text>
+<text x="24" y="330" text-anchor="start" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">On a static host (GitHub Pages, Netlify, S3), the host serves the files.</text>
+<text x="24" y="348" text-anchor="start" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">Fallbacks, redirects and 404 pages are configured there.</text>
+</g>
+</svg>

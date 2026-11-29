@@ -6,14 +6,59 @@ Bevel adds static pages to an ASP.NET Core app. Your pages are Razor components 
 
 While you develop, the app renders pages live. When you are ready, one command writes plain HTML files you can host anywhere.
 
-## Requirements
+## How it works
 
-- The .NET 10 SDK.
-- An ASP.NET Core project that uses the Web SDK (`Microsoft.NET.Sdk.Web`).
+![Diagram: files under Data/ go through a build-time data step into a typed ISiteData. Razor pages mapped with MapStatic read it and render live while developing or as static files on export.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/how-it-works.svg)
 
-**SDK 10 and 11 both work.** You do not need a `global.json`. One thing to know: SDK 11.0.100's Razor generator drops the folder from component namespaces (`Pages/Home.razor` becomes `MyApp.Home`) when the project directory is reached through a symlink. On macOS, `/var/...` is a symlink to `/private/var/...`, so a project under a temp folder can hit this. The build then fails with `CS0234: namespace 'Pages' does not exist`. Bevel is not the cause: a plain `dotnet new web` fails the same way. Build from the real path (`cd -P .`) or use SDK 10.
+- A dataset is one named collection of content, such as `Posts` or `Authors`. You declare it with a C# record and a `[DataSource]` attribute.
+- The data step runs during `dotnet build`. It reads every dataset, checks it, and generates `ISiteData`, an interface with one typed property per dataset. (The MSBuild target behind it is called `BevelPrebuild`, so you will also see "prebuild" in file and property names.)
+- Your pages read `ISiteData` and you route them with `MapStatic`.
+- An export renders every mapped page and writes the result to disk as static files.
 
-## Install
+## Contents
+
+- [Requirements and install](#requirements-and-install)
+- [Quickstart](#quickstart)
+- Your data: load files into typed C# at build time
+  - [Datasets and formats](#datasets-and-formats)
+  - [Markdown](#markdown)
+  - [Nested folders](#nested-folders)
+  - [Required values and `[Unique]`](#required-values-and-unique)
+  - [References](#references)
+  - [Groups](#groups)
+  - [Processors](#processors)
+  - [Removing items and drafts](#removing-items-and-drafts)
+  - [Build environment](#build-environment)
+  - [Loaders and build-time services](#loaders-and-build-time-services)
+- Your pages: route and render that data
+  - [One page per item](#one-page-per-item)
+  - [Paging](#paging)
+  - [Links between pages](#links-between-pages)
+  - [RSS, sitemaps and other files](#rss-sitemaps-and-other-files)
+  - [Route metadata](#route-metadata)
+  - [Images next to posts](#images-next-to-posts)
+- Building and publishing: export, serve and tune your site
+  - [Exporting](#exporting)
+  - [Development and production](#development-and-production)
+  - [Hosting under a sub-path](#hosting-under-a-sub-path)
+  - [Authorization and exported files](#authorization-and-exported-files)
+  - [Fast rebuilds and `dotnet watch`](#fast-rebuilds-and-dotnet-watch)
+  - [Export performance](#export-performance)
+  - [See what Bevel processed](#see-what-bevel-processed)
+- [Reference](#reference)
+  - [Options](#options)
+  - [MSBuild properties](#msbuild-properties)
+  - [Command line and environment](#command-line-and-environment)
+  - [Diagnostics](#diagnostics)
+- [Troubleshooting](#troubleshooting)
+- [The sample](#the-sample)
+- [Contributing](#contributing)
+- [Releasing](#releasing)
+- [License](#license)
+
+## Requirements and install
+
+You need the .NET 10 SDK or later and an ASP.NET Core project that uses the Web SDK (`Microsoft.NET.Sdk.Web`).
 
 ```sh
 dotnet add package Bevel --prerelease
@@ -21,11 +66,11 @@ dotnet add package Bevel --prerelease
 
 Drop `--prerelease` once 1.0 ships.
 
-## Your first static page
+## Quickstart
 
-This walkthrough starts from nothing and ends with `wwwroot/index.html`. Replace `MySite` with your own project name wherever it appears in a namespace.
+This walkthrough starts from nothing and ends with `wwwroot/index.html`. Replace `MySite` with your project name wherever it appears in a namespace.
 
-**1. Create an app.**
+1. Create an app.
 
 ```sh
 mkdir MySite && cd MySite
@@ -33,7 +78,7 @@ dotnet new web -n MySite -f net10.0 -o .
 dotnet add package Bevel --prerelease
 ```
 
-**2. Add some data.** Bevel loads anything under `Data/` at build time. Create `Data/Site/site.json`:
+2. Add data. Bevel loads anything under `Data/` at build time. Create `Data/Site/site.json`:
 
 ```json
 { "title": "My Site" }
@@ -50,14 +95,14 @@ public sealed record SiteInfo(string Title);
 
 When you build, Bevel generates an `ISiteData` interface with a `Site` property of type `SiteInfo`.
 
-**3. Add the page.** Create `_Imports.razor` in the project root:
+3. Add a page. Create `_Imports.razor` in the project root:
 
 ```razor
 @using Microsoft.AspNetCore.Components.Web
 @using Bevel
 ```
 
-Then `Pages/HomePage.razor`:
+Then create `Pages/HomePage.razor`:
 
 ```razor
 @inject ISiteData Data
@@ -67,7 +112,7 @@ Then `Pages/HomePage.razor`:
 </html>
 ```
 
-**4. Map it.** Replace `Program.cs`:
+4. Map the page. Replace `Program.cs`:
 
 ```csharp
 using MySite.Pages;
@@ -80,25 +125,345 @@ app.MapStatic<HomePage>("/");
 app.Run();
 ```
 
-**5. Run it.**
+5. Run it.
 
 ```sh
 dotnet run
 ```
 
-Open the URL it prints. In the Development environment the page renders live, so edit `HomePage.razor` or `site.json`, rebuild (or use `dotnet watch`), and refresh.
+Open the URL it prints. In the Development environment the page renders live. Edit `HomePage.razor` or `site.json`, rebuild (or use `dotnet watch`), and refresh.
 
-**6. Export it.**
+6. Export it.
 
 ```sh
 dotnet run -- --bevel-build
 ```
 
-This renders every mapped page and writes `wwwroot/index.html`. The app binds no port and exits when it is done. Copy `wwwroot` to any static host.
+This renders every mapped page and writes `wwwroot/index.html`. The app binds no port and exits when it is done. Copy `wwwroot` to any static host. Bevel also writes `wwwroot/.bevel-output.json`, a manifest of the files it wrote. You can leave it out of your upload.
 
-Bevel also writes `wwwroot/.bevel-output.json`, a manifest of what it wrote. You can ignore it or leave it out of your upload.
+## Your data
 
-## Next steps
+### Datasets and formats
+
+Put a `[DataSource]` attribute on a record to declare a dataset. The file extension picks the format: `.json`, `.yaml`/`.yml`, `.xml`, or `.md`/`.markdown`.
+
+```csharp
+[DataSource("Authors", "./authors.json")]
+public sealed record Author(string Id, string Name);
+```
+
+- A JSON or YAML array becomes `IReadOnlyList<T>`. An object becomes `T`.
+- Paths starting with `./` or `../` are relative to the `.cs` file that holds the attribute.
+- A folder holds Markdown documents.
+- Add `OrderBy = "Date desc, Title"` to sort any list dataset.
+
+More: [declaring datasets and paths](docs/reference.md#declaring-datasets), [the data graph](docs/reference.md#the-data-graph).
+
+### Markdown
+
+Put `.md` files in a folder and write a record that matches the front matter:
+
+```csharp
+[DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
+public sealed record BlogPost(
+    string Slug, string Title, DateOnly Date, string Summary, string RawMarkdown);
+```
+
+```markdown
+---
+title: Hello
+date: 2026-01-05
+summary: My first post.
+---
+Body text in **Markdown**.
+```
+
+Bevel reads the front matter and the raw body. It does not turn Markdown into HTML. How you render it is up to you.
+
+- Besides the front matter, Bevel fills `Slug` (the file name, or `slug:` in the front matter), `SourcePath` (the file's path) and `RawMarkdown` (the body without the front matter). Declare only the ones you need.
+- `RawMarkdown` and front matter are always LF, and slugs are NFC-normalized (not lowercased), so output is the same on every OS.
+- Front matter keys that match no member are ignored. To drop drafts, see [Removing items and drafts](#removing-items-and-drafts).
+- If a record declares `Html`, `Excerpt`, `WordCount`, `ReadingMinutes` or `Headings`, the build fails with `BEVEL080` unless the front matter supplies that key. To compute such a value at build time, use a [processor](#processors).
+
+To render `RawMarkdown`, add `Markdig` to your project and write `Components/Markdown.razor`:
+
+```razor
+@using Markdig
+
+@((MarkupString)Markdig.Markdown.ToHtml(Content, Pipeline))
+
+@code {
+    static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
+        .UseAdvancedExtensions()
+        .Build();
+
+    [Parameter, EditorRequired] public string Content { get; set; } = "";
+}
+```
+
+Use it on a page with `<Markdown Content="@Post.RawMarkdown" />`. Syntax highlighting, extensions and a table of contents are decisions for this component, not for Bevel.
+
+More: [Markdown binding](docs/reference.md#markdown-binding).
+
+### Nested folders
+
+Use `**` to read Markdown (or any list file type) from the folders below the one you name:
+
+```csharp
+[DataSource("Guides", "./**/*.md")]
+public sealed record Guide(string Slug, string Title, string SourcePath, string RawMarkdown);
+```
+
+- `./*.md` reads one folder only.
+- Files are sorted by their path, so the order is stable.
+- `SourcePath` is the path relative to the folder before the wildcard, with `/` separators, for example `intro/index.md`.
+- A file named `index.md` (or `index.markdown`) below the root gets the name of its folder as its slug. `intro/index.md` has the slug `intro`. A `slug:` in the front matter still wins. An `index.md` at the root keeps the slug `index`.
+
+`intro.md` next to `intro/index.md` gives two items with the slug `intro`. Bevel does not check this for you. Add `[Unique]` (next section) to catch it.
+
+### Required values and `[Unique]`
+
+Every format is strict. A value without a default and without `?` is required, and a missing one fails the build (`BEVEL092`). Give the parameter a default (`string Summary = ""`) or make it nullable (`string? Summary`) to make it optional.
+
+`[Unique]` requires a member's value to be unique across a list dataset:
+
+```csharp
+public sealed record Guide([Unique(IgnoreCase = true)] string Slug, string Title, string SourcePath, string RawMarkdown);
+```
+
+- A duplicate fails the build with `BEVEL079`.
+- `[Unique]` works on any member of any list dataset (Markdown, JSON, YAML, XML). It checks the final values, after processors. Null values are skipped.
+- Without `IgnoreCase`, `Intro` and `intro` are different values, but Bevel warns (`BEVEL089`), because file names and URLs built from them overwrite each other on Windows and macOS. Use `IgnoreCase = true` for slugs.
+
+More: [required and optional values](docs/reference.md#required-and-optional-values), [unique values](docs/reference.md#unique-values).
+
+### References
+
+`[Reference]` links a member to an item in another dataset by key:
+
+```csharp
+public sealed record BlogPost(
+    string Slug, string Title,
+    [Reference("Authors")] Author Author);
+```
+
+The key comes from `authorId` in the front matter (or `author`), and matches the target's `Id`. With `authorId: ada`, `post.Author` is the same `Author` instance that is in `Data.Authors`.
+
+- A missing or unknown key fails the build.
+- Bevel orders datasets by their dependencies for you.
+- A dataset cannot reference itself (`BEVEL094`). For related posts, store the keys and look them up when the page renders:
+
+```csharp
+public sealed record BlogPost(
+    [property: Unique] string Slug, string Title, string[]? RelatedSlugs = null);
+```
+
+```razor
+@foreach (var related in Data.Posts.Where(p => Post.RelatedSlugs?.Contains(p.Slug) == true)) { <a>@related.Title</a> }
+```
+
+More: [references](docs/reference.md#references).
+
+### Groups
+
+Put a grouping attribute on a property and Bevel builds a dataset of groups from it, such as tags, categories or an archive by month:
+
+```csharp
+[DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
+public sealed record BlogPost(
+    string Slug, string Title,
+    [GroupBy("Tags")] string[] Tags,
+    [GroupBy("Categories")] string Category,
+    [GroupByDate("Archive", GroupPeriod.Month)] DateOnly Date,
+    [GroupByFlag("Highlights", "Featured", "More posts")] bool Featured);
+```
+
+Groups hang off the dataset they come from. Map one page per group like any other items:
+
+```csharp
+app.MapStatic<TagPage>("/tags/{Slug}", (ISiteData data) => data.Posts.Tags);
+app.MapStatic<CategoryPage>("/categories/{Slug}", (ISiteData data) => data.Posts.Categories);
+```
+
+- Each group has `Text`, `Slug`, `Count`, `Keys` and `Items`. `Items` are the same instances as `data.Posts`.
+- Bevel generates the group types, nested in a static class named after the item type. A page takes `BlogPostGroups.Tag`:
+
+```razor
+@code {
+    [Parameter, EditorRequired] public BlogPostGroups.Tag Tag { get; set; } = default!;
+}
+```
+
+- `data.Posts` is still a list of posts. It is a generated `PostsCollection` that also has the group properties.
+- Pick the attribute that matches the property. `[GroupBy]` takes text (a `string` or a list of strings), `[GroupByDate]` takes dates, `[GroupByFlag]` takes a `bool`.
+- Link to a group with `Links.To(group)`, so slugs and date formats always match. Do not build the URL from the text yourself:
+
+```razor
+@foreach (var tag in Data.Posts.Tags.Where(t => Post.Tags.Contains(t.Text)))
+{
+    <a href="@Links.To(tag)">#@tag.Text</a>
+}
+```
+
+To go from a post to its category, find the group that holds it: `Links.To(Data.Posts.Categories.First(c => c.Items.Contains(Post)))`.
+
+For anything else, write a grouper. It returns zero or more keys for a value:
+
+```csharp
+public sealed class ReadingTimeGrouper : IGrouper<int, ReadingTime>
+{
+    public IEnumerable<GroupKey<ReadingTime>> GetGroups(int minutes)
+    {
+        var size = minutes <= 3 ? ReadingTime.Quick : ReadingTime.Long;
+        yield return new(size, size == ReadingTime.Quick ? "Quick reads" : "Long reads");
+    }
+}
+
+public sealed record BlogPost(..., [GroupBy<ReadingTimeGrouper>("ReadingTimes")] int ReadingMinutes);
+```
+
+Groupers are created from your [build-time services](#loaders-and-build-time-services), so they can take dependencies. Their types must live under `Data/`.
+
+More: [every group option, generated types, slugs and groupers](docs/reference.md#groups).
+
+### Processors
+
+A processor computes a value at build time from another member. Bevel ships none. You write them, so you choose the library.
+
+For one member, mark it with `[Process<T>(nameof(Source))]` and write an `IProcessor<TSource, TResult>`:
+
+```csharp
+public sealed class WordCounter : IProcessor<string, int>
+{
+    public int Process(string text) => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+}
+
+public sealed record BlogPost(
+    string Slug, string RawMarkdown,
+    [Process<WordCounter>(nameof(RawMarkdown))] int WordCount = 0);
+```
+
+To set several members in one pass, put `[Process<T>]` on the record and write an `IProcessor<TItem>`. It gets the item and returns a copy, or `ProcessResult.Remove` to drop it. For example, to get the word count and reading time from one parse:
+
+```csharp
+[DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
+[Process<PostStats>]
+public sealed record BlogPost(
+    string Slug, string Title, DateOnly Date, string RawMarkdown,
+    int WordCount = 0, int ReadingMinutes = 0);
+
+public sealed class PostStats(IBlogMarkdown markdown, IReadingTimeCalculator time) : IProcessor<BlogPost>
+{
+    public ProcessResult<BlogPost> Process(BlogPost post)
+    {
+        var words = markdown.CountWords(post.RawMarkdown);
+        return post with { WordCount = words, ReadingMinutes = time.Minutes(words) };
+    }
+}
+```
+
+![Diagram: the data step reads files, binds them to records, runs processors that can remove items, then applies OrderBy, [Unique], references and groups, and writes a snapshot.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/data-step.svg)
+
+- Order: bind the file, then member processors, then record processors (lowest `Order` first, then the order you wrote them), then `OrderBy`, `[Unique]`, references, groups and later datasets. All of them see the processed values.
+- A processed value replaces whatever the file or front matter says.
+- A processor can take constructor dependencies from your [build-time services](#loaders-and-build-time-services). Its type must live under `Data/`.
+- Processors are synchronous. A processor that throws, or a record processor that returns `null` (or a result holding `null`), fails the build.
+- A member processor cannot read another processed member, and a member cannot have both `[Reference]` and `[Process]`.
+- After all processors ran, a non-nullable reference member that is still `null` fails with `BEVEL092`.
+- A processor runs at build time and its output is embedded in the generated code, like any dataset. It cannot use `ISiteLinks`. If a value needs links, or you would rather not store it, compute it in your component.
+
+Processor diagnostics are `BEVEL081` to `BEVEL088` and `BEVEL093`, listed in [docs/diagnostics.md](docs/diagnostics.md). More: [processors](docs/reference.md#processors).
+
+### Removing items and drafts
+
+Return `ProcessResult.Remove` from a record processor to drop an item. Both `return post with { ... };` and `=> cond ? ProcessResult.Remove : post;` compile.
+
+Bevel has no built-in draft handling. Give the record a `Draft` member (`draft: true` in the front matter binds to it) and drop drafts yourself with a record processor. This one keeps drafts only in Development:
+
+```csharp
+[Process<DropDrafts>]
+public sealed record BlogPost(string Slug, string Title, bool Draft = false);
+
+public sealed class DropDrafts(IHostEnvironment env) : IProcessor<BlogPost>
+{
+    public ProcessResult<BlogPost> Process(BlogPost post)
+        => post.Draft && !env.IsDevelopment() ? ProcessResult.Remove : post;
+}
+```
+
+> **Warning:** a Debug build runs build-time code as `Development` (see [Build environment](#build-environment)). So `dotnet run -- --bevel-build`, or an export from a Debug build, includes drafts. Export from a Release build, or set `BevelEnvironment` (or `ASPNETCORE_ENVIRONMENT`) to `Production`. Using `!IsDevelopment()` rather than `IsProduction()` keeps drafts out of Staging and preview builds too. To never publish drafts, skip the environment check and always return `ProcessResult.Remove` for them.
+
+- A removed item is gone. Later record processors do not run for it, and it is absent from the data, groups and `[Unique]` checks.
+- A reference to a removed item fails the build and names the processor that removed it.
+- Removal is not allowed in a single-object dataset (`BEVEL093`), and member processors cannot remove.
+
+### Build environment
+
+Build-time code (processors, loaders, `appsettings.{Environment}.json`) runs under one environment name. Bevel picks the first of these that is set:
+
+1. `ASPNETCORE_ENVIRONMENT`
+2. `DOTNET_ENVIRONMENT`
+3. The `BevelEnvironment` MSBuild property (`Development` for Debug builds, else `Production`)
+
+Bevel resolves the name in MSBuild once, passes it to the data step, and treats it as an input. Changing it (for example `ASPNETCORE_ENVIRONMENT=Staging dotnet build`) reruns the step, and switching back reruns it again.
+
+The generated data records that environment. Exporting data built for `Development` logs a warning, because things meant only for Development (such as drafts) may be in it. Build with `-c Release` or set `ASPNETCORE_ENVIRONMENT=Production` to export production data.
+
+### Loaders and build-time services
+
+Write a loader when a dataset does not come from a file: you combine datasets, compute values, or call a database. A loader implements `IBevelDataLoader<T>`. Use `[DependsOn]` to run it after other datasets:
+
+```csharp
+[DependsOn("Posts")]
+public sealed class PostCountLoader : IBevelDataLoader<int>
+{
+    public string Name => "PostCount";
+
+    public Task<int> LoadAsync(BevelLoadContext context, CancellationToken cancellationToken = default)
+        => Task.FromResult(context.Get<IReadOnlyList<BlogPost>>("Posts").Count);
+}
+```
+
+The output is `data.PostCount` in any page.
+
+Loaders can take constructor dependencies. Write a `Data/DataStartup.cs` that implements `IBevelDataStartup`, register your services there, and call the same method from `Program.cs`:
+
+```csharp
+public sealed class DataStartup : IBevelDataStartup
+{
+    public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
+        => services.AddBlogServices(configuration);
+}
+```
+
+- Processors and groupers use the same services.
+- The build needs access to whatever the loaders use, such as a database. Loader output is embedded in generated code, so never put secrets into a dataset.
+- Types and packages a loader uses must be declared under `Data/` or be package references, because the data step compiles only `Data/**/*.cs`.
+
+The data step skips itself when no input changed, so tell Bevel which files a loader reads:
+
+- Files read through `context.Read*Async` helpers (`ReadJsonAsync`, `ReadYamlAsync`, `ReadMarkdownAsync`, `ReadXmlAsync` and their directory variants) are tracked automatically.
+- A file you read yourself needs `context.RegisterInputFile(path)`. Use `RegisterInputDirectory` for a folder whose listing you read, and `RegisterRecursiveInputDirectory` when you read it recursively, so added and removed files count too.
+- Databases and APIs cannot be tracked. Set `BevelPrebuildAlwaysRun` (see [Fast rebuilds](#fast-rebuilds-and-dotnet-watch)).
+- Do not decide anything from the clock, such as `DateTime.Now`. The data is built once and frozen, and an incremental build reuses it, so a "supported until" check goes stale. Store the answer in the data instead.
+
+```csharp
+public sealed class CountriesLoader : IBevelDataLoader<IReadOnlyList<string>>
+{
+    public string Name => "Countries";
+
+    public Task<IReadOnlyList<string>> LoadAsync(BevelLoadContext context, CancellationToken cancellationToken = default)
+    {
+        var path = context.ResolvePath("Data/Countries/countries.txt");
+        context.RegisterInputFile(path); // we read the file ourselves, so register it
+        return Task.FromResult<IReadOnlyList<string>>(File.ReadAllLines(path));
+    }
+}
+```
+
+For example, a loader can read a CSV with CsvHelper. See [a full CSV loader](docs/reference.md#example-a-csv-loader). More: [build-time services](docs/reference.md#build-time-services), [incremental builds](docs/reference.md#incremental-build).
+
+## Your pages
 
 ### One page per item
 
@@ -116,9 +481,15 @@ app.MapStatic<PostPage>("/posts/{Slug}", (ISiteData data) => data.Posts);
 }
 ```
 
-If a page has more than one parameter that could take the item, mark the right one with `[Model]`. Delegates can inject services and a `CancellationToken`, and can be async. Mistakes such as an unknown route token fail at the `MapStatic` call with a message that says what to fix.
+- If a page has more than one parameter that could take the item, mark the right one with `[Model]`.
+- Delegates can inject services and a `CancellationToken`, and can be async.
+- Mistakes such as an unknown route token fail at the `MapStatic` call with a message that says what to fix.
 
-For paging, use `MapStaticPaged`. With `mapFirstPageAtRoot: true`, page 1 lives at `/` and the rest at `/page/2`, `/page/3`:
+More: [routing errors](docs/reference.md#routing-errors), [conventions and route groups](docs/export-and-serving.md#conventions).
+
+### Paging
+
+Use `MapStaticPaged` to split a list over several pages. With `mapFirstPageAtRoot: true`, page 1 lives at `/` and the rest at `/page/2`, `/page/3`:
 
 ```csharp
 app.MapStaticPaged<HomePage>("/page/{PageNumber}", (ISiteData data) => data.Posts,
@@ -145,217 +516,7 @@ The page receives a `BevelPagedResult<T>`, with `Items`, `PageNumber`, `TotalPag
 }
 ```
 
-### Markdown posts
-
-Put `.md` files in a folder with a record that matches the front matter:
-
-```csharp
-[DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
-public sealed record BlogPost(
-    string Slug, string Title, DateOnly Date, string Summary, string RawMarkdown);
-```
-
-```markdown
----
-title: Hello
-date: 2026-01-05
-summary: My first post.
----
-Body text in **Markdown**.
-```
-
-Bevel reads the front matter and the raw body. That is all. It does not turn Markdown into HTML. How you render it is up to you.
-
-Besides the front matter, Bevel fills `Slug` (the file name, or `slug:` in the front matter), `SourcePath` and `RawMarkdown` (the body without the front matter). Front matter values without a default or `?` are required: a missing `title:` fails the build (`BEVEL092`). Give the parameter a default (`string Summary = ""`) or make it nullable (`string? Summary`) to make it optional. `RawMarkdown` and front matter are always LF, and slugs are NFC-normalized (not lowercased), so output is the same on every OS. `draft: true` is ordinary front matter: it binds only if your record has a `Draft` member. To drop drafts, use a [processor](#processors).
-
-Render `RawMarkdown` in your own component, with your own Markdig pipeline. Add `Markdig` to your project, then write `Components/Markdown.razor`:
-
-```razor
-@using Markdig
-
-@((MarkupString)Markdig.Markdown.ToHtml(Content, Pipeline))
-
-@code {
-    static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
-        .UseAdvancedExtensions()
-        .Build();
-
-    [Parameter, EditorRequired] public string Content { get; set; } = "";
-}
-```
-
-Then use it on a page: `<Markdown Content="@Post.RawMarkdown" />`. Syntax highlighting, extensions and table of contents are decisions for this component, not for Bevel.
-
-If a record declares `Html`, `Excerpt`, `WordCount`, `ReadingMinutes` or `Headings`, the build fails with `BEVEL080` unless the front matter supplies that key. To compute such a value at build time, use a [processor](#computed-members-processors).
-
-Use `./x.json`, `./x.yaml`, `./x.xml` the same way. A JSON or YAML array becomes `IReadOnlyList<T>`; an object becomes `T`. Paths starting with `./` or `../` are relative to the `.cs` file that holds the attribute.
-
-### Nested folders
-
-Use `**` to read Markdown (or any list file type) from folders below the one you name:
-
-```csharp
-[DataSource("Guides", "./**/*.md")]
-public sealed record Guide(string Slug, string Title, string SourcePath, string RawMarkdown);
-```
-
-- Files are sorted by their path, so the order is stable.
-- `SourcePath` is the path relative to the folder before the wildcard, with `/` separators, for example `intro/index.md`.
-- A file named `index.md` (or `index.markdown`) below the root gets the name of its folder as its slug. `intro/index.md` has the slug `intro`. A `slug:` in the front matter still wins. An `index.md` at the root keeps the slug `index`.
-- `intro.md` next to `intro/index.md` gives two items with the slug `intro`. Bevel does not check this for you. Add `[Unique]` to `Slug` and the build fails with `BEVEL079`:
-
-```csharp
-public sealed record Guide([Unique(IgnoreCase = true)] string Slug, string Title, string SourcePath, string RawMarkdown);
-```
-
-`[Unique]` works on any member of any list dataset (Markdown, JSON, YAML, XML). It checks the final values, after processors. Without `IgnoreCase`, `Intro` and `intro` are different values, but Bevel warns (`BEVEL089`) because file names and URLs built from them overwrite each other on Windows and macOS. Use `IgnoreCase = true` for slugs. Null values are skipped.
-
-`./*.md` still reads one folder only.
-
-### Computed members (processors)
-
-A processor computes a value at build time from another member. Bevel ships none. You write them, so you choose the library.
-
-For one member, mark it with `[Process<T>(nameof(Source))]` and write an `IProcessor<TSource, TResult>`:
-
-```csharp
-public sealed class WordCounter : IProcessor<string, int>
-{
-    public int Process(string text) => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
-}
-
-public sealed record BlogPost(
-    string Slug, string RawMarkdown,
-    [Process<WordCounter>(nameof(RawMarkdown))] int WordCount = 0);
-```
-
-To set several members in one pass, put `[Process<T>]` on the record and write an `IProcessor<TItem>`. It gets the item and returns a copy, or `ProcessResult.Remove` to drop it. The sample does this to get the word count and reading time from one parse:
-
-```csharp
-[DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
-[Process<PostStats>]
-public sealed record BlogPost(
-    string Slug, string Title, DateOnly Date, string RawMarkdown,
-    int WordCount = 0, int ReadingMinutes = 0);
-
-public sealed class PostStats(IBlogMarkdown markdown, IReadingTimeCalculator time) : IProcessor<BlogPost>
-{
-    public ProcessResult<BlogPost> Process(BlogPost post)
-    {
-        var words = markdown.CountWords(post.RawMarkdown);
-        return post with { WordCount = words, ReadingMinutes = time.Minutes(words) };
-    }
-}
-```
-
-#### Removing items and drafts
-
-Return `ProcessResult.Remove` to drop an item. `return post with { ... };` and `=> cond ? ProcessResult.Remove : post;` both compile. A removed item is gone: later record processors do not run for it, and it is absent from the data, groups and `[Unique]` checks. A reference to a removed item fails the build and names the processor that removed it. Removal is not allowed in a single-object dataset (`BEVEL093`), and member processors cannot remove.
-
-Bevel has no built-in draft handling. Give the record a `Draft` member and drop drafts yourself. The sample does this, and keeps drafts only in Development:
-
-```csharp
-public sealed class DropDrafts(IHostEnvironment env) : IProcessor<BlogPost>
-{
-    public ProcessResult<BlogPost> Process(BlogPost post)
-        => post.Draft && !env.IsDevelopment() ? ProcessResult.Remove : post;
-}
-```
-
-> **Warning:** a Debug build runs build-time code as `Development` (see `BevelEnvironment` below). So `dotnet run -- --bevel-build` or an export from a Debug build **includes drafts**. Export from a Release build, or set `BevelEnvironment` (or `ASPNETCORE_ENVIRONMENT`) to `Production`. `!IsDevelopment()` rather than `IsProduction()` keeps drafts out of Staging and preview builds too. To never publish drafts, skip the environment and always return `ProcessResult.Remove` for them.
-
-The rules:
-
-- Order: bind the file, then member processors, then record processors (lowest `Order` first, then the order you wrote them), then `OrderBy`, `[Unique]`, references, groups and later datasets. They all see the processed values.
-- A processor can take constructor dependencies from your [build-time services](#build-time-services). Its type must live under `Data/`.
-- A processed value replaces whatever the file or front matter says.
-- A member processor cannot read another processed member, and a member cannot have both `[Reference]` and `[Process]`.
-- Processors are synchronous. A processor that throws, or a record processor that returns `null` (or a result holding `null`), fails the build. After all processors ran, a non-nullable reference member that is still `null` fails with `BEVEL092`.
-- The trade-off: a processor runs at build time and its output is embedded in the generated code, like any dataset. It cannot use `ISiteLinks`. If a value needs links, or you would rather not store it, compute it in your component.
-
-The codes are `BEVEL081` to `BEVEL088`, and `BEVEL093`, in [docs/diagnostics.md](docs/diagnostics.md).
-
-### References between datasets
-
-`[Reference]` links a member to an item in another dataset by key:
-
-```csharp
-public sealed record BlogPost(
-    string Slug, string Title,
-    [Reference("Authors")] Author Author);
-```
-
-With `authorId: ada` in the front matter, `post.Author` is the same `Author` instance that is in `Data.Authors`. A missing or unknown key fails the build. Bevel orders datasets by their dependencies for you.
-
-A dataset cannot reference itself (`BEVEL094`). For related posts, store the keys and look them up when the page renders:
-
-```csharp
-public sealed record Article(
-    [property: Unique] string Slug, string Title, string[]? RelatedSlugs = null);
-```
-
-```razor
-@foreach (var related in Data.Posts.Where(p => Post.RelatedSlugs?.Contains(p.Slug) == true)) { <a>@related.Title</a> }
-```
-
-### Group items (tags, categories)
-
-Put a grouping attribute on a property and Bevel builds a dataset of groups from it:
-
-```csharp
-[DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
-public sealed record BlogPost(
-    string Slug, string Title,
-    [GroupBy("Tags")] string[] Tags,
-    [GroupBy("Categories")] string Category,
-    [GroupByDate("Archive", GroupPeriod.Month)] DateOnly Date,
-    [GroupByFlag("Highlights", "Featured", "More posts")] bool Featured);
-```
-
-Groups hang off the dataset they come from, so the call site says where the data comes from:
-
-```csharp
-app.MapStatic<TagPage>("/tags/{Slug}", (ISiteData data) => data.Posts.Tags);
-app.MapStatic<CategoryPage>("/categories/{Slug}", (ISiteData data) => data.Posts.Categories);
-```
-
-Each group has `Text`, `Slug`, `Count`, `Keys` and `Items`. `Items` are the same instances as `data.Posts`. Bevel generates the group types for you, nested in a static class named after the item type, so a page takes `BlogPostGroups.Tag`:
-
-```razor
-@code {
-    [Parameter, EditorRequired] public BlogPostGroups.Tag Tag { get; set; } = default!;
-}
-```
-
-Link to a group with `Links.To(group)`. Do not build the URL from the text yourself, so slugs and date formats always match:
-
-```razor
-@foreach (var tag in Data.Posts.Tags.Where(t => Post.Tags.Contains(t.Text)))
-{
-    <a href="@Links.To(tag)">#@tag.Text</a>
-}
-```
-
-To go from a post to its month or category, find the group that holds it: `Links.To(Data.Posts.Categories.First(c => c.Items.Contains(Post)))`.
-
-`data.Posts` is still a list of posts. It is a generated `PostsCollection` that also has the group properties.
-
-Pick the attribute that matches the property. `[GroupBy]` takes text (a `string` or a list of strings), `[GroupByDate]` takes dates, `[GroupByFlag]` takes a `bool`. For anything else, write a grouper:
-
-```csharp
-public sealed class ReadingTimeGrouper : IGrouper<int, ReadingTime>
-{
-    public IEnumerable<GroupKey<ReadingTime>> GetGroups(int minutes)
-    {
-        var size = minutes <= 3 ? ReadingTime.Quick : ReadingTime.Long;
-        yield return new(size, size == ReadingTime.Quick ? "Quick reads" : "Long reads");
-    }
-}
-
-public sealed record BlogPost(..., [GroupBy<ReadingTimeGrouper>("ReadingTimes")] int ReadingMinutes);
-```
-
-Groupers are created from your build-time services, so they can take dependencies. Their types must live under `Data/`. See the [reference](docs/reference.md#groups) for every option.
+More: [paged mappings](docs/export-and-serving.md#paged-mappings).
 
 ### Links between pages
 
@@ -380,13 +541,13 @@ app.MapStatic("/rss.xml", (ISiteData data, ISiteLinks links) =>
     BevelResults.Xml(BuildRss(data, links)));
 ```
 
-Handlers may also take `HttpContext`, `HttpRequest` and `HttpResponse`: the export runs each handler with its own request (a `GET` for the route's path), and anything written directly to the response body becomes the file; the status code and content type are taken from the response. Return nothing (or a `Task`) when you write directly.
+- `BevelResults` also has `Html`, `Json`, `Text` and `Razor`.
+- Handlers may also take `HttpContext`, `HttpRequest` and `HttpResponse`. The export runs each handler with its own request (a `GET` for the route's path). Anything written directly to the response body becomes the file, and the status code and content type are taken from the response. Return nothing (or a `Task`) when you write directly.
+- Bevel does not ship an RSS feed, sitemap or search index. Write them as handlers like this one.
 
-`BevelResults` also has `Html`, `Json`, `Text` and `Razor`. See the sample for a working RSS feed, sitemap and search index. Bevel does not ship these. They are sample code.
+### Route metadata
 
-### Route metadata for sitemaps and feeds
-
-To list pages, ask `BevelEndpointRegistry` for `GetRoutesAsync`. Each `BevelRouteInfo` has `Path`, `IsPage`, `ContentType`, `IsExported`, `PageType`, `ItemType` and `Item`. `Path` never includes the path base. The sample's sitemap keeps exported pages and skips the 404 page:
+To list pages, for example in a sitemap, call `GetRoutesAsync` on `BevelEndpointRegistry`. For example, a sitemap can keep exported pages and skip the 404 page:
 
 ```csharp
 app.MapStatic("/sitemap.xml", async (ISiteData data, BevelEndpointRegistry registry, IServiceProvider sp) =>
@@ -399,71 +560,12 @@ app.MapStatic("/sitemap.xml", async (ISiteData data, BevelEndpointRegistry regis
 });
 ```
 
-`IsPage` is true for `MapStatic<TPage>` and `MapStaticPaged`. For handler routes, `ContentType` is inferred from the extension (`/rss.xml`) and may be `null`. Routes with `ExcludeFromStaticExport()` are included with `IsExported = false`. `GetAllRoutesAsync` still returns exported route paths only.
+- Each `BevelRouteInfo` has `Path`, `IsPage`, `ContentType`, `IsExported`, `PageType`, `ItemType` and `Item`. `Path` never includes the path base.
+- `IsPage` is true for `MapStatic<TPage>` and `MapStaticPaged`.
+- For handler routes, `ContentType` is inferred from the extension (`/rss.xml`) and may be `null`.
+- Routes with `ExcludeFromStaticExport()` are included with `IsExported = false`. `GetAllRoutesAsync` still returns exported route paths only.
 
-### Build environment
-
-Build-time code (processors, loaders, `appsettings.{Environment}.json`) runs under one environment name: `ASPNETCORE_ENVIRONMENT`, then `DOTNET_ENVIRONMENT`, then the `BevelEnvironment` property (`Development` for Debug, else `Production`). Bevel resolves it in MSBuild once, passes it to the build step, and treats it as an input. Changing it (for example `ASPNETCORE_ENVIRONMENT=Staging dotnet build`) reruns the step, and switching back reruns it again.
-
-The generated data records that environment. An export of data built for `Development` logs a warning, because things meant only for Development (such as drafts) may be in it. Build with `-c Release` or set `ASPNETCORE_ENVIRONMENT=Production` to export production data.
-
-### See what Bevel processed
-
-Set `LogStats` and Bevel logs one summary after the app starts, and one after each export (`--bevel-build` or `ExportStaticSiteAsync()`):
-
-```
-Bevel (built for Production, data step 808 ms, last data run)
-  Dataset           Kind      Items  Files    Time  Removed
-  Authors           json          2      1   16 ms
-  Navigation        xml           6      1    8 ms
-  Releases          loader       14      1   19 ms
-  Site              yaml          1      1   22 ms
-  Posts             markdown      4      5  105 ms  1 by DropDrafts
-  Posts.Archive     group         1           4 ms
-  Posts.Categories  group         3           3 ms
-  Posts.Tags        group         6           0 ms
-  Metrics           loader        1           1 ms
-  Routes: 19 pages, 3 files (22 exported, 0 excluded)
-  Export: 22 written, 0 unchanged, 0 deleted (123.5 KB)
-```
-
-`Time` is the time spent on each dataset (load plus processors). The header (`Bevel (built for Production, data step 808 ms, last data run)`) always describes the last time the data step actually ran; builds that find nothing changed skip the step and keep those numbers.
-
-```csharp
-builder.AddBevel(options => options.LogStats = true);
-```
-
-To read the numbers yourself, call `GetBevelStatsAsync`. `BevelStats` has the datasets (kind, items, source files, items removed per processor), the build environment, the data step duration, warnings, route counts and, after an export in this process, what it wrote.
-
-```csharp
-var stats = await app.GetBevelStatsAsync();
-stats.WriteTo(Console.Out); // or stats.ToString()
-```
-
-The build step records its numbers in the generated code, so the data figures describe the last time the data step ran.
-
-### Fast rebuilds and `dotnet watch`
-
-The build-time data step skips itself when nothing changed, so a second `dotnet build` is quick. It runs again when any of these change:
-
-- A file under `Data/` (`.cs`, `.md`, `.json`, anything).
-- A file a data source read, including files outside `Data/`, and a file added to or removed from a wildcard folder.
-- `appsettings*.json` or `bevel.json`.
-- The resolved [build environment](#build-environment).
-
-Bevel cannot see databases or APIs. If a loader reads one, run the step every time:
-
-```xml
-<PropertyGroup>
-  <BevelPrebuildAlwaysRun>true</BevelPrebuildAlwaysRun>
-</PropertyGroup>
-```
-
-A rebuild (`dotnet build --no-incremental`) also forces a run.
-
-`dotnet watch` rebuilds when you edit content under `Data/`, not only code.
-
-### Images next to your posts
+### Images next to posts
 
 Put images in the post's folder and register the folder once:
 
@@ -474,25 +576,57 @@ builder.AddBevel(options =>
 });
 ```
 
-```
+```text
 Data/Posts/my-post/index.md      -> page at /posts/my-post     (the folder is the slug)
 Data/Posts/my-post/diagram.svg   -> file at /posts/my-post/diagram.svg
 ```
 
 - Only files matching the patterns are served and exported. At least one pattern is required, so `index.md` and `.cs` files are never published. Patterns match at any depth and ignore case.
 - Source is relative to the content root. `RequestPath` starts with `/`. Neither includes `PathBase`.
-- Live, Bevel serves the folder with static-file middleware in every environment, from the source folder. The export copies the same files to `<output>/posts/my-post/diagram.svg` and lists them in `.bevel-output.json`, so they are removed when you delete the source. An export fails if an asset's path collides with a page, another asset or a `wwwroot` file.
-- Asset folders are not data. The prebuild ignores them.
-- A page at `/posts/my-post` has no trailing slash, so the browser resolves `![x](diagram.svg)` to `/posts/diagram.svg`. Hosts that redirect to `/posts/my-post/` (GitHub Pages) make it work; Bevel's own server does not. To be safe in every case, and under `PathBase` or `FlatHtml`, rewrite relative image URLs in your Markdown component:
+- Live, Bevel serves the folder with static-file middleware in every environment, from the source folder. The export copies the same files to `<output>/posts/my-post/diagram.svg` and lists them in `.bevel-output.json`, so they are removed when you delete the source.
+- An export fails if an asset's path collides with a page, another asset or a `wwwroot` file.
+- Asset folders are not data. The data step ignores them.
+- A page at `/posts/my-post` has no trailing slash, so a browser resolves `![x](diagram.svg)` to `/posts/diagram.svg`. Hosts that redirect to `/posts/my-post/` (GitHub Pages) make it work. Bevel's own server does not. To be safe everywhere, and under `PathBase` or `FlatHtml`, rewrite relative image URLs in your Markdown component. See [the rewrite helper](docs/export-and-serving.md#rewriting-relative-image-urls).
 
-```csharp
-// html: the rendered post; slug: the post's slug; links: ISiteLinks
-static string RewriteImages(string html, string slug, ISiteLinks links) =>
-    System.Text.RegularExpressions.Regex.Replace(html, "(<img[^>]*?\\ssrc=\")(?![a-z]+:|/)([^\"]+)\"",
-        m => m.Groups[1].Value + links.Asset("/posts/" + slug + "/") + m.Groups[2].Value + "\"");
-```
+More: [asset folders](docs/export-and-serving.md#asset-folders).
 
-The sample blog does this in `Components/Markdown.razor`.
+## Building and publishing
+
+### Exporting
+
+An export renders every mapped page and writes plain files.
+
+- `dotnet run -- --bevel-build` writes into `wwwroot`. Pass a directory (`--bevel-build dist`) or set `BevelOptions.OutputPath` to write elsewhere. Your `wwwroot` assets are copied alongside.
+- `OutputStyle = BevelOutputStyle.DirectoryIndex` (default) writes `about/index.html`. `FlatHtml` writes `about.html`. Links follow the style.
+- To export during `dotnet publish`, set `<BevelExportOnPublish>true</BevelExportOnPublish>` in your project file. That export runs as a child process with `DOTNET_gcServer=0` (an explicit `DOTNET_gcServer` in your environment wins). The published site's GC settings are not touched.
+- Bevel only deletes files it wrote itself, and it refuses to overwrite a file it did not write. Custom output directories that look dangerous (your project folder, home directory, a git repo) are refused.
+- Slugs must be safe as file names. Anything with `..`, separators or reserved Windows names fails the export.
+
+More: [exporting and serving](docs/export-and-serving.md), [what Bevel will touch](docs/export-and-serving.md#what-bevel-will-touch), [deployment flow](docs/export-and-serving.md#deployment-flow).
+
+### Development and production
+
+You can publish a Bevel site two ways:
+
+- **Static hosting.** Upload the exported files to GitHub Pages, Netlify, S3, Azure Static Web Apps or any web server. Bevel does not run there. The host serves the files, so configure 404 pages, fallbacks and redirects in your host's settings.
+- **Your ASP.NET Core app.** Deploy the app with its exported `wwwroot`. Bevel answers its own routes, which is useful when the site lives next to live endpoints such as APIs or sign-in pages.
+
+The rest of this section is about the second way. When the app serves the site, `BevelOptions.IsDevelopment` decides how pages are answered:
+
+![Diagram: when an ASP.NET Core app serves the site, Development renders pages live. In other environments Bevel serves the exported file when it matches its recorded hash, and renders live with a warning when the file is missing or changed. On a static host, the host serves the files and handles fallbacks.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/serving.svg)
+
+| Setting | In Development | In other environments |
+| --- | --- | --- |
+| `null` (default) | Renders live | Serves the exported file from `wwwroot` |
+| `true` | Renders live | Renders live |
+| `false` | Serves exported files | Serves exported files |
+
+- Exported files are served by the Bevel endpoint itself, so authentication, CORS and output caching still run.
+- Only files that match the SHA-256 in `.bevel-output.json` are served. If a file is missing or changed, the page renders live and a warning is logged.
+- Routes made with `MapStatic(pattern, handler)` (RSS, sitemaps, JSON) follow the same rules. In Production the exported file is served with its recorded `Content-Type` and status, `ETag` and `304`, and your handler does not run. Your endpoint filters, authorization, CORS and output caching run first. In Development, or when the file is missing or modified, the handler runs live.
+- Routes marked `.ExcludeFromStaticExport()` always run live. Plain `app.MapGet` endpoints are not Bevel routes and are never served from the export.
+
+More: [development and production](docs/export-and-serving.md#development-and-production).
 
 ### Hosting under a sub-path
 
@@ -509,95 +643,68 @@ builder.AddBevel(options => options.PathBase = "/repo");
 - Bevel never calls `UsePathBase`. To serve live under a sub-path, call `app.UsePathBase("/repo")` yourself.
 - Hand-written `href="/about"` in your markup is not rewritten. Use `Links`, or put `<base href="@Links.Asset("/")" />` in your layout.
 
-### Development and production
-
-`BevelOptions.IsDevelopment` decides how pages are answered:
-
-| Setting | In Development | In other environments |
-| --- | --- | --- |
-| `null` (default) | Renders live | Serves the exported file from `wwwroot` |
-| `true` | Renders live | Renders live |
-| `false` | Serves exported files | Serves exported files |
-
-Exported files are served by the Bevel endpoint itself, so authentication, CORS and output caching still run. Only files that match the SHA-256 in `.bevel-output.json` are served. If a file is missing or changed, the page renders live and a warning is logged.
-
-Routes made with `MapStatic(pattern, handler)` (RSS, sitemaps, JSON) follow the same rules: in Production the exported file is served with its recorded `Content-Type` and status, `ETag` and `304`, and your handler does not run. Your endpoint filters, authorization, CORS and output caching run first. In Development, or when the file is missing or modified, the handler runs live. Routes marked `.ExcludeFromStaticExport()` always run live. Plain `app.MapGet` endpoints are not Bevel routes and are never served from the export.
-
-### Exporting and deploying
-
-- `dotnet run -- --bevel-build` writes into `wwwroot`. Pass a directory (`--bevel-build dist`) or set `BevelOptions.OutputPath` to write elsewhere. Your `wwwroot` assets are copied alongside.
-- `OutputStyle = BevelOutputStyle.DirectoryIndex` (default) writes `about/index.html`. `FlatHtml` writes `about.html`. Links follow the style.
-- To export during `dotnet publish`, set `<BevelExportOnPublish>true</BevelExportOnPublish>` in your project file. That export runs as a child process with `DOTNET_gcServer=0` (an explicit `DOTNET_gcServer` in your environment wins); the published site's GC settings are not touched.
-- Exports render pages in parallel (`BevelOptions.ExportParallelism`, default half your cores, at most 8). The files and `.bevel-output.json` are identical for every setting. Each page renders in its own scope, but singletons and static state are shared, so page components and the services they call must be thread-safe. If yours are not, set `ExportParallelism = 1`.
-- Exports are short-lived, so run them with workstation GC. The Web SDK defaults to server GC, which keeps gigabytes of garbage around: set `DOTNET_gcServer=0` (or `DOTNET_GCHeapHardLimit=0x40000000` for a 1 GB cap) for `dotnet run -- --bevel-build` and in CI. On a stress site with 10,000 posts that took peak memory from 3.4 GB to 1.4 GB with the same speed (see [Export performance](docs/export-and-serving.md#export-performance)).
-- Bevel only deletes files it wrote itself, and it refuses to overwrite a file it did not write. Custom output directories that look dangerous (your project folder, home directory, a git repo) are refused.
-- Slugs must be safe as file names. Anything with `..`, separators or reserved Windows names fails the export.
-
-The details are in [docs/export-and-serving.md](docs/export-and-serving.md).
-
-### Build-time services
-
-Loaders can take constructor dependencies. Write a `Data/DataStartup.cs` that implements `IBevelDataStartup`, register your services there, and call the same method from `Program.cs`:
-
-```csharp
-public sealed class DataStartup : IBevelDataStartup
-{
-    public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
-        => services.AddBlogServices(configuration);
-}
-```
-
-Write an `IBevelDataLoader<T>` when you need to combine datasets, compute values or call a database. Use `[DependsOn("Posts")]` to run after another dataset. The build needs access to whatever the loaders use, and loader output is embedded in generated code, so never put secrets into a dataset.
-
-### Custom loaders and incremental builds
-
-A loader can read any source. The data step skips itself when no input changed, so tell Bevel which files your loader reads:
-
-- Files read through `context.Read*Async` helpers (`ReadJsonAsync`, `ReadYamlAsync`, `ReadMarkdownAsync`, `ReadXmlAsync` and their directory variants) are tracked automatically.
-- A file you read yourself needs `context.RegisterInputFile(path)`. Use `RegisterInputDirectory` for a folder whose listing you read, and `RegisterRecursiveInputDirectory` when you read it recursively, so added and removed files count too.
-- Databases and APIs cannot be tracked. Set `BevelPrebuildAlwaysRun` (see [Fast rebuilds](#fast-rebuilds-and-dotnet-watch)).
-
-Do not decide anything from the clock, such as `DateTime.Now`. The data is built once and frozen, and an incremental build reuses it, so a "supported until" check goes stale. Store the answer in the data instead.
-
-The sample reads a CSV of .NET releases with [CsvHelper](https://joshclose.github.io/CsvHelper/):
-
-```csharp
-using System.Globalization;
-using CsvHelper;
-
-public sealed record DotNetRelease(string Version, DateOnly Released, string SupportPhase)
-{
-    // From the recorded phase, not from DateTime.Now.
-    public bool IsSupported => SupportPhase == "active";
-}
-
-public sealed class DotNetReleasesLoader : IBevelDataLoader<IReadOnlyList<DotNetRelease>>
-{
-    public string Name => "Releases";
-
-    public Task<IReadOnlyList<DotNetRelease>> LoadAsync(BevelLoadContext context, CancellationToken cancellationToken = default)
-    {
-        var path = context.ResolvePath("Data/Releases/dotnet-releases.csv");
-        context.RegisterInputFile(path); // we read the file ourselves, so register it
-
-        using var reader = CsvReader.FromFile(path);
-        var released = reader.GetFieldIndex("Released");
-        var releases = new List<DotNetRelease>();
-        while (reader.Read())
-            releases.Add(new DotNetRelease(
-                reader.GetString("Version"),
-                reader.Parse<DateOnly>(released, CultureInfo.InvariantCulture),
-                reader.GetString("SupportPhase")));
-        return Task.FromResult<IReadOnlyList<DotNetRelease>>(releases);
-    }
-}
-```
-
-The loader's output is then `data.Releases` in any page. Types and packages the loader uses must be declared under `Data/` or be package references, because prebuild compiles only `Data/**/*.cs`.
+More: [path base](docs/export-and-serving.md#path-base).
 
 ### Authorization and exported files
 
-Conventions such as `RequireAuthorization()` apply to the live app. They cannot travel with a static file. If a mapped route requires authorization, the export stops and lists the route. Fix it with `.ExcludeFromStaticExport()` (not exported, still served live), `.AllowStaticExport()` (exported anyway, so it becomes public) or `.AllowAnonymous()`.
+Conventions such as `RequireAuthorization()` apply to the live app. They cannot travel with a static file. If a mapped route requires authorization, the export stops and lists the route. Fix it with one of these:
+
+- `.ExcludeFromStaticExport()`: not exported, still served live.
+- `.AllowStaticExport()`: exported anyway, so it becomes public.
+- `.AllowAnonymous()`.
+
+More: [conventions](docs/export-and-serving.md#conventions).
+
+### Fast rebuilds and `dotnet watch`
+
+The data step skips itself when nothing changed, so a second `dotnet build` is quick. It runs again when any of these change:
+
+- A file under `Data/` (`.cs`, `.md`, `.json`, anything).
+- A file a data source read, including files outside `Data/`, and a file added to or removed from a wildcard folder.
+- `appsettings*.json` or `bevel.json`.
+- The resolved [build environment](#build-environment).
+
+Bevel cannot see databases or APIs. If a loader reads one, run the step every time:
+
+```xml
+<PropertyGroup>
+  <BevelPrebuildAlwaysRun>true</BevelPrebuildAlwaysRun>
+</PropertyGroup>
+```
+
+A rebuild (`dotnet build --no-incremental`) also forces a run. `dotnet watch` rebuilds when you edit content under `Data/`, not only code.
+
+### Export performance
+
+Exports render pages in parallel (`BevelOptions.ExportParallelism`, default half your cores, at most 8). The files and `.bevel-output.json` are identical for every setting.
+
+- Each page renders in its own scope, but singletons and static state are shared. Page components and the services they call must be thread-safe. If yours are not, set `ExportParallelism = 1`.
+- Exports are short-lived, so run them with workstation GC. The Web SDK defaults to server GC, which keeps gigabytes of garbage around. Set `DOTNET_gcServer=0` (or `DOTNET_GCHeapHardLimit=0x40000000` for a 1 GB cap) for `dotnet run -- --bevel-build` and in CI.
+
+```sh
+DOTNET_gcServer=0 dotnet run -c Release -- --bevel-build
+```
+
+More: [export performance](docs/export-and-serving.md#export-performance).
+
+### See what Bevel processed
+
+Set `LogStats` and Bevel logs one summary after the app starts, and one after each export (`--bevel-build` or `ExportStaticSiteAsync()`):
+
+```csharp
+builder.AddBevel(options => options.LogStats = true);
+```
+
+The summary lists each dataset with its kind, item count, source files, time and removed items, then route counts and what the export wrote. To read the numbers yourself, call `GetBevelStatsAsync`:
+
+```csharp
+var stats = await app.GetBevelStatsAsync();
+stats.WriteTo(Console.Out); // or stats.ToString()
+```
+
+The data figures describe the last time the data step ran. Builds that find nothing changed skip the step and keep those numbers.
+
+More: [stats, with sample output](docs/reference.md#stats).
 
 ## Reference
 
@@ -624,6 +731,8 @@ Set these in `builder.AddBevel(options => { ... })`.
 
 ### MSBuild properties
 
+Set these in your project file.
+
 | Property | Default | Meaning |
 | --- | --- | --- |
 | `BevelPrebuildEnabled` | `true` | Turn the build-time data step off. |
@@ -645,11 +754,34 @@ Set these in `builder.AddBevel(options => { ... })`.
 
 ### Diagnostics
 
-Build-time problems are reported as `file(line,col): error BEVEL0xx`. The full table is in [docs/diagnostics.md](docs/diagnostics.md). More detail on every option is in [docs/reference.md](docs/reference.md).
+Build-time problems are reported as `file(line,col): error BEVEL0xx`. The full table is in [docs/diagnostics.md](docs/diagnostics.md). More detail on every option is in [docs/reference.md](docs/reference.md) and [docs/export-and-serving.md](docs/export-and-serving.md).
+
+## Troubleshooting
+
+SDK 11.0.100's Razor generator has a bug: when you build through a symlinked project path, it drops the folder from component namespaces (`Pages/Home.razor` becomes `MyApp.Home`). The symptom is `CS0234: namespace 'Pages' does not exist`. Build from the real path (`cd -P .`) or use SDK 10.
 
 ## The sample
 
-`samples/Bevel.SampleBlog` is a small blog. It uses YAML for site settings, JSON for authors (unique ids and handles), XML for navigation (an enum for header and footer links) and Markdown posts. A `Markdown` component renders `RawMarkdown` with Markdig, and processors compute the excerpt (`FirstParagraph`, a member processor), word count and reading time (`PostStats`) at build time. Posts live in nested folders (`why-razor-components-shine/index.md`) and may list `contributors`, a list `[Reference]`. A C# loader reads a CSV of .NET releases with CsvHelper into a table page at `/releases`, and registers the file so incremental builds track it. The home page is paged, tags, categories and months link through `Links.To(group)`, and the sitemap is built from route metadata. It also has C# loaders for metrics, an RSS feed, a search index and a live `/api/search` endpoint. Its third-party icons and fonts are credited in `THIRD-PARTY-NOTICES.md`.
+`samples/Bevel.SampleBlog` is a small blog built with Bevel. It uses most of the features above:
+
+- YAML for site settings, JSON for authors (unique ids and handles), XML for navigation (an enum for header and footer links), and Markdown posts.
+- A `Markdown` component that renders `RawMarkdown` with Markdig.
+- Processors that compute the excerpt (`FirstParagraph`, a member processor), word count and reading time (`PostStats`) at build time.
+- Posts in nested folders (`why-razor-components-shine/index.md`) that may list `contributors`, a list `[Reference]`.
+- A C# loader that reads a CSV of .NET releases with CsvHelper into a table page at `/releases`, and registers the file so incremental builds track it.
+- A paged home page. Tags, categories and months link through `Links.To(group)`.
+- A sitemap built from route metadata.
+- C# loaders for metrics, an RSS feed, a search index and a live `/api/search` endpoint.
+
+![Screenshot: the sample blog's home page with a site header and navigation, a hero, and the first page of a paged list of post cards showing date, reading time, author, category and tags.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/sample-home.png)
+
+The home page: header navigation, a hero, and page 1 of 2 of the paged post list (date, reading time, author, category and tags on each card, with an "Older posts" link).
+
+![Screenshot: a sample blog post page with date, reading time, word count, category and byline, an On this page table of contents, and Markdown rendered by the site's own component, including a table.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/sample-post.png)
+
+A post page: date, reading time and word count computed at build time by a processor, category, byline, an "On this page" table of contents built from the Markdown headings, and the body rendered by the site's own Markdown component, including a table.
+
+Its third-party icons and fonts are credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ```sh
 dotnet run --project samples/Bevel.SampleBlog                        # live

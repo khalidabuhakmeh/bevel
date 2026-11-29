@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 831 206" width="831" role="img" aria-labelledby="t d">
+<title id="t">How Bevel works</title>
+<desc id="d">Files under Data/ (Markdown, JSON, YAML, XML) are read by the data step at build time into typed ISiteData. Razor pages mapped with MapStatic use it. While developing they render live; on export they are written as static files.</desc>
+<rect x="1.5" y="1.5" width="828" height="203" fill="#FBF6EE" stroke="#16161D" stroke-width="3"/>
+<g text-anchor="middle">
+<text x="24" y="36" text-anchor="start" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="1" fill="#16161D">01 — HOW IT WORKS</text>
+<polygon points="29,83 141,83 153,95 153,147 29,147" fill="#16161D"/>
+<polygon points="24,78 136,78 148,90 148,142 24,142" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="86.0" y="107.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Data/ files</text>
+<text x="86.0" y="125.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">md·json·yaml·xml</text>
+<path d="M148 110.0H174" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="182,110.0 172,104.0 172,116.0" fill="#16161D"/>
+<polygon points="187,83 299,83 311,95 311,147 187,147" fill="#16161D"/>
+<polygon points="182,78 294,78 306,90 306,142 182,142" fill="#FFC21A" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="244.0" y="107.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Data step</text>
+<text x="244.0" y="125.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">at build time</text>
+<path d="M306 110.0H332" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="340,110.0 330,104.0 330,116.0" fill="#16161D"/>
+<polygon points="345,83 457,83 469,95 469,147 345,147" fill="#16161D"/>
+<polygon points="340,78 452,78 464,90 464,142 340,142" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="402.0" y="107.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">ISiteData</text>
+<text x="402.0" y="125.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">typed C# data</text>
+<path d="M464 110.0H490" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="498,110.0 488,104.0 488,116.0" fill="#16161D"/>
+<polygon points="503,83 615,83 627,95 627,147 503,147" fill="#16161D"/>
+<polygon points="498,78 610,78 622,90 622,142 498,142" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="560.0" y="107.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Razor pages</text>
+<text x="560.0" y="125.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">MapStatic routes</text>
+<polygon points="671,61 795,61 807,73 807,113 671,113" fill="#16161D"/>
+<polygon points="666,56 790,56 802,68 802,108 666,108" fill="#FFEAA6" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="734.0" y="79.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Live pages</text>
+<text x="734.0" y="97.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">while developing</text>
+<polygon points="671,133 795,133 807,145 807,185 671,185" fill="#16161D"/>
+<polygon points="666,128 790,128 802,140 802,180 666,180" fill="#FFEAA6" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="734.0" y="151.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Static files</text>
+<text x="734.0" y="169.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">on export</text>
+<path d="M622 110.0H642" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<path d="M642 82V154" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<path d="M642 82H658" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="666,82 656,76 656,88" fill="#16161D"/>
+<path d="M642 154H658" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="666,154 656,148 656,160" fill="#16161D"/>
+</g>
+</svg>

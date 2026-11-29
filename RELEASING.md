@@ -38,3 +38,7 @@ git push origin v0.1.0
 ## SDK pin
 
 `global.json` pins SDK `10.0.100` with `rollForward: latestFeature`: builds use the newest installed 10.0.x SDK and never jump to a newer major, matching CI (`10.0.x`). The library targets `net10.0`.
+
+## README screenshots
+
+When the sample's design changes, re-capture `assets/readme/sample-home.png` and `assets/readme/sample-post.png` so the README matches.
