@@ -1,4 +1,4 @@
-// Site chrome: theme toggle, mobile drawer, "On this page" scroll-spy, back to top, search hook.
+// Site chrome: theme toggle, mobile drawer, "On this page" scroll-spy, search hook.
 // Everything here is progressive enhancement; the page reads fine without it.
 (function () {
     var root = document.documentElement;
@@ -142,19 +142,6 @@
         window.addEventListener("hashchange", spy);
         spy();
     }
-
-    // ---- Back to top ----
-    document.querySelectorAll("[data-back-to-top]").forEach(function (a) {
-        a.addEventListener("click", function (e) {
-            e.preventDefault();
-            window.scrollTo({
-                top: 0,
-                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
-            });
-            var m = document.getElementById("content");
-            if (m) m.focus({preventScroll: true});
-        });
-    });
 
     // ---- Search hook (wired in a later task): any [data-search] opens it, Cmd/Ctrl+K too ----
     function openSearch() {

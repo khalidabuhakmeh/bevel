@@ -1,51 +1,43 @@
 # Design
 
-The look of the Bevel docs site. It extends the Bevel brand system (`design.sketch`, and `samples/Bevel.SampleBlog/DESIGN.md`): paper and ink, one bright citrine, and a 45-degree bevel cut on the top-right corner of every panel. The docs site is calmer than the sample blog. Whimsy lives in the home hero (the gem) and the cards. Article pages stay plain: Inter, a 40rem measure, flat paper.
+The look of the Bevel docs site. It extends the Bevel brand system ([`design.sketch`](../../design.sketch) and the sample blog's [DESIGN.md](../../samples/Bevel.SampleBlog/DESIGN.md)): paper and ink, one bright citrine, and a 45-degree bevel cut on the top-right corner of every panel. The docs site is calmer than the sample blog. Whimsy lives in the home hero (the gem) and the cards. Article pages stay plain: Inter, a 40rem measure, flat paper.
 
-Mock-ups live on the **Docs** page of `design.sketch`. Screenshots are in `.weave/notes/design/`:
-
-| Artboard | Screenshot |
-|---|---|
-| Home, desktop, light / dark | `home-desktop-light.png`, `home-desktop-dark.png` |
-| Article, desktop, 3 columns, light / dark | `article-desktop-light.png`, `article-desktop-dark.png` |
-| Article, mobile, light / dark | `mobile-article-light.png`, `mobile-article-dark.png` |
-| Nav drawer, mobile, light / dark | `mobile-drawer-light.png`, `mobile-drawer-dark.png` |
-| Component sheet, light / dark | `component-sheet-light.png`, `component-sheet-dark.png` |
+Mock-ups live on the **Docs** page of [`design.sketch`](../../design.sketch) (open it in Sketch). Artboards: Home (desktop, light and dark), Article (desktop, three columns, light and dark), Article and nav drawer (mobile, light and dark), and a Component sheet (light and dark).
 
 Copy in every mock speaks to the reader in the second person ("You add a post…"). Citrine is never used as text colour on paper.
 
-## Colour tokens
+## Colors
 
 Every colour is a Sketch Color Variable (swatch). Mocks never use raw hex. Dark values are the sample blog's dark palette plus the extra surfaces the docs need (alert tints, warning/caution accents).
 
-| CSS custom property | Role | Light | Dark | Sketch swatch (light / dark) |
+| CSS custom property | Role | Light | Dark | Sketch swatch (light / dark; groups `Bevel` and `Bevel Dark`) |
 |---|---|---|---|---|
-| `--bg` | Page background | `#FBF6EE` | `#16161D` | `Bevel/Paper` / `Bevel Dark/Bg` |
-| `--text` | Body text, headings, icons | `#16161D` | `#FBF6EE` | `Bevel/Ink` / `Bevel Dark/Text` |
-| `--surface` | Code, cream cards, active nav row, tabs | `#F2EADC` | `#22222B` | `Bevel/Cream` / `Bevel Dark/Surface` |
-| `--surface-raised` | Search box, header buttons, WARNING body | `#FFFFFF` | `#22222B` | `Bevel/White` / `Bevel Dark/Surface` |
-| `--line` | Hairlines, tree guides, sidebar rule | `#E4DACA` | `#34343F` | `Bevel/Line` / `Bevel Dark/Line` |
-| `--muted` | Secondary text, line numbers, meta | `#5B5B66` | `#AAAAB6` | `Bevel/Graphite` / `Bevel Dark/Muted` |
-| `--edge` | Bevel border colour | `#16161D` | `#FBF6EE` | `Bevel/Ink` / `Bevel Dark/Text` |
-| `--shadow` | Hard bevel shadow | `#16161D` | `#4A4A58` | `Bevel/Ink` / `Bevel Dark/Shadow` |
-| `--accent` | Citrine: buttons, underlines, active bars, chips | `#FFC21A` | `#FFC21A` | `Bevel/Citrine` (both) |
-| `--accent-tint` | Highlighted lines, active rows, TL;DR panel, IMPORTANT body | `#FFEAA6` | `#3D3414` | `Bevel/Citrine Light` / `Bevel Dark/Citrine Tint` |
-| `--on-accent` | Text and icons on citrine, mint, warning, brick-dark | `#16161D` | `#16161D` | `Bevel/Ink` (both) |
-| `--snippet-bg` | TL;DR snippet, ink button, footer | `#16161D` | `#0D0D12` | `Bevel/Ink` / `Bevel Dark/Footer` |
-| `--snippet-text` | Text on `--snippet-bg` | `#FBF6EE` | `#FBF6EE` | `Bevel/Paper` (both) |
-| `--snippet-muted` | Comments on `--snippet-bg` | `#AAAAB6` | `#AAAAB6` | `Bevel Dark/Muted` (both) |
-| `--mint` | TIP rail, diff `+` bar, "New" badge | `#2FD18B` | `#2FD18B` | `Bevel/Mint` (both) |
-| `--mint-tint` | TIP body, diff `+` row | `#D6F5E7` | `#123A2B` | `Bevel/Mint Tint` / `Bevel Dark/Mint Tint` |
-| `--warning` | WARNING rail | `#C77A00` | `#E88F00` | `Bevel/Citrine Deep` / `Bevel Dark/Warning` |
-| `--brick` | CAUTION rail, diff `-` bar | `#B4412F` | `#FF8F7D` | `Bevel/Brick` / `Bevel Dark/Brick` |
-| `--brick-tint` | CAUTION body, diff `-` row, "Deprecated" badge | `#F6E0DA` | `#3F1E19` | `Bevel/Brick Tint` / `Bevel Dark/Brick Tint` |
-| `--scrim` | Behind the nav drawer | `#16161D` at 60% | `#16161D` at 70% | `Bevel/Ink` + layer opacity |
+| `--bg` | Page background | `#FBF6EE` | `#16161D` | Paper / dark Bg |
+| `--text` | Body text, headings, icons | `#16161D` | `#FBF6EE` | Ink / dark Text |
+| `--surface` | Code, cream cards, active nav row, tabs | `#F2EADC` | `#22222B` | Cream / dark Surface |
+| `--surface-raised` | Search box, header buttons, WARNING body | `#FFFFFF` | `#22222B` | White / dark Surface |
+| `--line` | Hairlines, tree guides, sidebar rule | `#E4DACA` | `#34343F` | Line / dark Line |
+| `--muted` | Secondary text, line numbers, meta | `#5B5B66` | `#AAAAB6` | Graphite / dark Muted |
+| `--edge` | Bevel border colour | `#16161D` | `#FBF6EE` | Ink / dark Text |
+| `--shadow` | Hard bevel shadow | `#16161D` | `#4A4A58` | Ink / dark Shadow |
+| `--accent` | Citrine: buttons, underlines, active bars, chips | `#FFC21A` | `#FFC21A` | Citrine (both) |
+| `--accent-tint` | Highlighted lines, active rows, TL;DR panel, IMPORTANT body | `#FFEAA6` | `#3D3414` | Citrine Light / dark Citrine Tint |
+| `--on-accent` | Text and icons on citrine, mint, warning, brick-dark | `#16161D` | `#16161D` | Ink (both) |
+| `--snippet-bg` | TL;DR snippet, ink button, footer | `#16161D` | `#0D0D12` | Ink / dark Footer |
+| `--snippet-text` | Text on `--snippet-bg` | `#FBF6EE` | `#FBF6EE` | Paper (both) |
+| `--snippet-muted` | Comments on `--snippet-bg` | `#AAAAB6` | `#AAAAB6` | dark Muted (both) |
+| `--mint` | TIP rail, diff `+` bar, "New" badge | `#2FD18B` | `#2FD18B` | Mint (both) |
+| `--mint-tint` | TIP body, diff `+` row | `#D6F5E7` | `#123A2B` | Mint Tint / dark Mint Tint |
+| `--warning` | WARNING rail | `#C77A00` | `#E88F00` | Citrine Deep / dark Warning |
+| `--brick` | CAUTION rail, diff `-` bar | `#B4412F` | `#FF8F7D` | Brick / dark Brick |
+| `--brick-tint` | CAUTION body, diff `-` row, "Deprecated" badge | `#F6E0DA` | `#3F1E19` | Brick Tint / dark Brick Tint |
+| `--scrim` | Behind the nav drawer | `#16161D` at 60% | `#16161D` at 70% | Ink + layer opacity |
 
-New swatches added in `design.sketch`: `Bevel Dark/Bg`, `Text`, `Surface`, `Line`, `Muted`, `Citrine Tint`, `Shadow`, `Footer`, `Mint Tint`, `Brick Tint`, `Brick`, `Warning`, plus light `Bevel/Mint Tint` and `Bevel/Brick Tint`.
+New swatches added in `design.sketch`: dark Bg, `Text`, `Surface`, `Line`, `Muted`, `Citrine Tint`, `Shadow`, `Footer`, `Mint Tint`, `Brick Tint`, `Brick`, `Warning`, plus light Mint Tint and Brick Tint.
 
 Notes:
 
-- `Bevel/Citrine Deep` (`#C77A00`) is a fill only (WARNING rail). Text on it is ink.
+- Citrine Deep (`#C77A00`) is a fill only (WARNING rail). Text on it is ink.
 - Dark brick is lighter (`#FF8F7D`) because `#B4412F` on `#16161D` is only about 2.6:1. The CAUTION rail icon is ink in dark and paper in light.
 - Light theme is the default. Dark follows `prefers-color-scheme`, and the header toggle writes `localStorage.theme` and sets `data-theme="light|dark"` on `<html>` before first paint (same mechanism as the sample blog). Put the dark values under `:root[data-theme="dark"]` and under `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { … } }`.
 
@@ -99,12 +91,11 @@ Forbidden pairings (they fail): citrine text on paper (1.5), citrine deep text o
 | `meta` | Inter | 14 / 20 | 400 | 0 | Search result excerpt |
 | `code` | Mono | 14 / 26 | 400 | 0 | Code blocks (TL;DR snippet 15 / 24) |
 | `code-inline` | Mono | 16 | 400 | 0 | Inline code, on `--surface`, no cut |
-| `eyebrow` | Mono | 13 | 700 | 0.05em | `02 — Content & data`, UPPERCASE |
 | `tag` | Mono | 13 | 700 | 0 | Badges, chips (12 for `DOCS` chip) |
 | `label` | Mono | 12 | 700 | 0.08em | Alert labels, prev/next labels, UPPERCASE |
 | `breadcrumb` | Mono | 13 | 400 | 0 | Breadcrumb, in `--muted` |
 
-Links are `--text` with a 3px `--accent` underline. Hover swaps in an `--accent-tint` highlight. Eyebrows are written `NN — Label`.
+Links are `--text` with a 3px `--accent` underline. Hover swaps in an `--accent-tint` highlight. There are no eyebrows or kickers above headings; the breadcrumb carries location.
 
 ## Spacing scale
 
@@ -189,12 +180,12 @@ Interaction (production, `prefers-reduced-motion: no-preference` only): hover li
 
 No blur shadows, no gradients, no rounded corners. The only radius in the system is none.
 
-## Component notes
+## Components
 
 - **Header**: gem + `Bevel` wordmark (Inter 900 24) + `DOCS` citrine chip, nav (`Guides`, `Recipes`, `Reference`, `GitHub`; active link has a 3px citrine underline), search input (260 wide, shows a `⌘ K` key hint), theme toggle button. 1px `--line` bottom rule. Dark mode: the gem's ink outline disappears on `--bg`, so the production site should use `Logo/Gem Line` or put the gem on a small paper chip.
 - **Sidebar**: 7 sections in this order: Get started, Content & data, Pages & routing, Build & deploy, Recipes, Reference, Help. Each has an icon and a chevron. The open section gets a `--surface` row, a 2px `--line` guide for its children, and the active child has a 4px `--accent` bar plus an `--accent-tint` row with weight 700.
-- **Article**: breadcrumb, eyebrow, h1, 72x6 citrine bar, lead, badges (Since / Experimental), **TL;DR panel** first (citrine chip, one sentence, ink snippet block), then content, then "Edit this page on GitHub" with last-updated date, then prev/next, then footer.
-- **"On this page" rail**: mono eyebrow with a `toc` icon, a 2px `--line` rule, the active item has a 4px `--accent` bar and weight 700, others are `--muted`. Below a divider: Edit on GitHub, Report a problem, Back to top.
+- **Article**: quiet mono breadcrumb, h1 (reading scale, no underline bar), lead, meta row only when meaningful (Since > 0.1, Experimental; diagnostics: severity · code · Since), **TL;DR panel** first, then content, then a single muted footer row ("Edit this page on GitHub", "Report a problem"), then prev/next, then footer.
+- **"On this page" rail**: title with a `toc` icon, a 2px `--line` rule, the active item has a 4px `--accent` bar and weight 700, others are `--muted`. Below it one muted "Edit this page" link (no divider). Mobile: a plain disclosure row with hairline borders, no bevel.
 - **Footer**: `--snippet-bg` band, gem, "Bevel docs", mono tagline "Razor in. Plain HTML out. Built with Bevel.", links with citrine underlines.
 - **Nav drawer** (mobile): 334 wide, `--bg`, 3px edge border and a 6px hard `--shadow` on the right, scrim over the rest, close button top right, search input, the same sidebar list, theme toggle pinned at the bottom.
 - **Code block**: 48px title bar (file icon, filename in Mono 700 14, language label in `--muted`, copy button), a 1px `--line` rule under it, then a line-number gutter (52 wide, `--muted`, right-aligned, 1px `--line` rule). Lines are 26px tall. Highlighted lines: `--accent-tint` fill plus a 4px `--accent` bar. Diff lines: `+` on `--mint-tint` with a `--mint` bar, `-` on `--brick-tint` with a `--brick` bar. The `+` and `-` signs are real characters (Mono 700), so diffs never rely on colour alone. Code text stays `--text`; only comments use `--muted`. The token palette for syntax highlighting is chosen in the highlighting task and must keep 4.5:1 on `--surface`.
@@ -210,17 +201,17 @@ Five alert kinds. Every alert has a coloured icon rail, an icon, and an uppercas
 
 | Kind | Icon (Material Symbols Rounded) | Rail, light | Rail icon, light | Body, light | Rail, dark | Rail icon, dark | Body, dark |
 |---|---|---|---|---|---|---|---|
-| `NOTE` | `info` | `Bevel/Ink` | paper | `Bevel/Cream` | `Bevel Dark/Text` | ink | `Bevel Dark/Surface` |
-| `TIP` | `lightbulb` | `Bevel/Mint` | ink | `Bevel/Mint Tint` | `Bevel/Mint` | ink | `Bevel Dark/Mint Tint` |
-| `IMPORTANT` | `priority_high` | `Bevel/Citrine` | ink | `Bevel/Citrine Light` | `Bevel/Citrine` | ink | `Bevel Dark/Citrine Tint` |
-| `WARNING` | `warning` | `Bevel/Citrine Deep` | ink | `Bevel/White` | `Bevel Dark/Warning` | ink | `Bevel Dark/Surface` |
-| `CAUTION` | `dangerous` | `Bevel/Brick` | paper | `Bevel/Brick Tint` | `Bevel Dark/Brick` | ink | `Bevel Dark/Brick Tint` |
+| `NOTE` | `info` | Ink | paper | Cream | dark Text | ink | dark Surface |
+| `TIP` | `lightbulb` | Mint | ink | Mint Tint | Mint | ink | dark Mint Tint |
+| `IMPORTANT` | `priority_high` | Citrine | ink | Citrine Light | Citrine | ink | dark Citrine Tint |
+| `WARNING` | `warning` | Citrine Deep | ink | White | dark Warning | ink | dark Surface |
+| `CAUTION` | `dangerous` | Brick | paper | Brick Tint | dark Brick | ink | dark Brick Tint |
 
 Markdown source maps to GitHub-style alerts: `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`. Geometry: 16 cut, 2px edge, 4px shadow, a 46px rail running the full height inside the border, label at 20px from the rail (Mono 700 12, 0.08em), body Inter 16 / 25.
 
 ## Icons
 
-Google Material Symbols **Rounded** (Apache 2.0), unfilled (`FILL` 0), weight 400, grade 0, rendered through the font ligature (`<Icon Name="search" />`). Optical size 24 by default; 20 for small inline icons; 18 inside tags and the copy button; 22 in the sidebar and code title; 36 for the hero sparkle. Decorative icons get `aria-hidden="true"`; icon-only buttons get an `aria-label`. Vendored as a subset woff2 (`wwwroot/fonts/material-symbols-rounded.woff2`), the same way as the sample blog. The names in the subset are listed in `wwwroot/fonts/material-symbols.icons.txt`; add a name there and run `eng/fetch-icons.sh` (see CONTRIBUTING-DOCS.md, "Adding an icon"). The build and `IconManifestTests` reject unknown names.
+Google Material Symbols **Rounded** (Apache 2.0), unfilled (`FILL` 0), weight 400, grade 0, rendered through the font ligature (`<Icon Name="search" />`). Optical size 24 by default; 20 for small inline icons; 18 inside tags and the copy button; 22 in the sidebar and code title; 36 for the hero sparkle. Decorative icons get `aria-hidden="true"`; icon-only buttons get an `aria-label`. Vendored as a subset woff2 (`wwwroot/fonts/material-symbols-rounded.woff2`), the same way as the sample blog. The names in the subset are listed in `wwwroot/fonts/material-symbols.icons.txt`; add a name there and run the [icon fetch script](../../eng/fetch-icons.sh) (see CONTRIBUTING-DOCS.md, "Adding an icon"). The build and `IconManifestTests` reject unknown names.
 
 | Area | Icons |
 |---|---|

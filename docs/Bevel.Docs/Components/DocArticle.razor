@@ -35,22 +35,19 @@
           <span aria-current="page">@Doc.Title</span>
         }
       </nav>
-      @if (SectionNav is not null && Diagnostic is null)
-      {
-        <p class="eyebrow" data-pagefind-ignore>@((SectionIndex + 1).ToString("00")) — @SectionNav.Title</p>
-      }
     }
     @if (Diagnostic is { } diag)
     {
       <link rel="stylesheet" href="@Links.Asset("/css/diagnostics.css")"/>
-      <p class="diag-code"><code>@diag.Code</code></p>
       <h1 class="doc-title">@diag.Title</h1>
       <p class="lede">@InlineCode.Render(Doc.Description)</p>
-      <ul class="badges" data-pagefind-ignore>
-        <li class="badge badge--@diag.Severity.ToLowerInvariant()"><span class="icon"
-                                                                         aria-hidden="true">@(diag.Severity.Equals("Warning", StringComparison.OrdinalIgnoreCase) ? "warning" : "error")</span> @diag.Severity
-        </li>
-        <li class="badge badge--since"><span class="icon" aria-hidden="true">history</span> Since @diag.Since</li>
+      <ul class="badges badges--meta" data-pagefind-ignore>
+        <li class="badge badge--@diag.Severity.ToLowerInvariant()"><span class="icon" aria-hidden="true">@(diag.Severity.Equals("Warning", StringComparison.OrdinalIgnoreCase) ? "warning" : "error")</span> @diag.Severity</li>
+        <li class="diag-code"><code>@diag.Code</code></li>
+        @if (ShowSince(diag.Since))
+        {
+          <li class="badge badge--since"><span class="icon" aria-hidden="true">history</span> Since @diag.Since</li>
+        }
       </ul>
     }
     else
@@ -61,7 +58,7 @@
         <p class="lede">@Doc.Description</p>
       }
 
-      @if (!string.IsNullOrEmpty(Doc.Since))
+      @if (ShowSince(Doc.Since))
       {
         <ul class="badges" data-pagefind-ignore>
           <li class="badge badge--since"><span class="icon" aria-hidden="true">history</span> Since @Doc.Since</li>
@@ -85,9 +82,10 @@
       <div class="doc-footer" data-pagefind-ignore>
         @if (Doc.EditUrl.Length > 0)
         {
-          <a href="@Doc.EditUrl" rel="noopener"><span class="icon" aria-hidden="true">edit</span> Edit this page on
-            GitHub</a>
+          <a href="@Doc.EditUrl" rel="noopener"><span class="icon" aria-hidden="true">edit</span> Edit this page on GitHub</a>
         }
+        <a href="https://github.com/khalidabuhakmeh/bevel/issues/new?title=@Uri.EscapeDataString("Docs: " + Doc.Title)&body=@Uri.EscapeDataString("Page: " + Doc.Url)"
+           rel="noopener"><span class="icon" aria-hidden="true">bug_report</span> Report a problem</a>
       </div>
       <div data-pagefind-ignore>
         <PrevNext Prev="Doc.Prev" Next="Doc.Next"/>
@@ -110,6 +108,9 @@
     ? Data.Diagnostics.FirstOrDefault(d => d.Slug == Doc.Slug)
     : null;
 
+  /// <summary>The one place the "Since" badge rule lives: show it only when the page arrived after the 0.1 baseline release.</summary>
+  private static bool ShowSince(string? since)
+    => Version.TryParse(since, out var v) && v > new Version(0, 1);
+
   private NavSection? SectionNav => Data.Nav.Sections.FirstOrDefault(s => s.Slug == Doc.Section);
-  private int SectionIndex => SectionNav is null ? 0 : Data.Nav.Sections.ToList().IndexOf(SectionNav);
 }

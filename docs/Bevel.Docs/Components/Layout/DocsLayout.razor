@@ -13,16 +13,12 @@
   </main>
   <div class="rail">
     <OnThisPage Toc="Doc.Toc"/>
-    <div class="rail__actions" data-rail-actions>
-      @if (Doc.EditUrl.Length > 0)
-      {
-        <a href="@Doc.EditUrl" rel="noopener"><span class="icon" aria-hidden="true">edit</span> Edit on GitHub</a>
-      }
-      <a
-        href="https://github.com/khalidabuhakmeh/bevel/issues/new?title=@Uri.EscapeDataString("Docs: " + Doc.Title)&body=@Uri.EscapeDataString("Page: " + Doc.Url)"
-        rel="noopener"><span class="icon" aria-hidden="true">bug_report</span> Report a problem</a>
-      <a href="#top" data-back-to-top><span class="icon" aria-hidden="true">arrow_upward</span> Back to top</a>
-    </div>
+    @if (Doc.EditUrl.Length > 0)
+    {
+      <div class="rail__actions">
+        <a href="@Doc.EditUrl" rel="noopener"><span class="icon" aria-hidden="true">edit</span> Edit this page</a>
+      </div>
+    }
   </div>
 </div>
 <Footer/>

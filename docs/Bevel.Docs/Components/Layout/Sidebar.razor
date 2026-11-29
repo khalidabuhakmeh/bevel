@@ -34,9 +34,11 @@
             <ul class="nav-sub">
               @foreach (var item in section.Items)
               {
-                <li class="@(item.Children.Count > 0 ? "nav-group" : "")">
+                @* Big folders (diagnostics) list their children only while the reader is inside them; small ones (tutorial steps) always show. *@
+                var showChildren = item.Children.Count > 0 && (item.Children.Count <= 12 || Url.StartsWith(item.Url, StringComparison.Ordinal));
+                <li class="@(showChildren ? "nav-group" : "")">
                   <a href="@Links.Asset(item.Url)" aria-current="@(item.Url == Url ? "page" : null)">@item.Title</a>
-                  @if (item.Children.Count > 0)
+                  @if (showChildren)
                   {
                     <ul class="nav-sub">
                       @foreach (var child in item.Children)

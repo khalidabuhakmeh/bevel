@@ -275,7 +275,7 @@ a:hover {
  * How it works: clip-path draws ONE silhouette that includes the shadow. Its diagonal is the cut line; because the
  * shadow offset runs along that same 45-degree line, the shadow, border and fill all share one bevelled outline, on
  * any background and in dark mode. No page-coloured patches. The diagonal border is a gradient tile in the corner. */
-:where(.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .otp-disclosure, .code-block) {
+:where(.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block) {
     --cut: 24px;
     --bw: 3px;
     --sh: 6px;
@@ -283,7 +283,7 @@ a:hover {
     --shade: var(--shadow);
 }
 
-.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .otp-disclosure, .code-block {
+.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block {
     position: relative;
     border: var(--bw) solid var(--edge);
     background-image: linear-gradient(to bottom left, transparent calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071 + var(--bw)), transparent calc(var(--cut) * 0.7071 + var(--bw))),
@@ -656,7 +656,7 @@ a:hover {
     gap: var(--s-2);
     font: 400 13px/20px var(--mono);
     color: var(--muted);
-    margin: 0 0 var(--s-4);
+    margin: 0 0 var(--s-3);
 }
 
 .breadcrumb a {
@@ -680,48 +680,45 @@ a:hover {
     color: var(--muted);
 }
 
-.eyebrow {
-    font: 700 13px/20px var(--mono);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 var(--s-2);
-    color: var(--text);
-}
-
 .doc-title {
-    font-weight: 900;
-    font-size: 52px;
-    line-height: 56px;
+    font-weight: 800;
+    font-size: clamp(2rem, 1.4rem + 1.9vw, 2.75rem);
+    line-height: 1.1;
     letter-spacing: -0.03em;
     margin: 0;
     text-wrap: balance;
     overflow-wrap: anywhere;
 }
 
-.doc-title::after {
-    content: "";
-    display: block;
-    width: 72px;
-    height: 6px;
-    background: var(--accent);
-    margin-top: var(--s-5);
+.lede {
+    font-size: 1.125rem;
+    line-height: 1.5;
+    font-weight: 400;
+    max-width: 60ch;
+    text-wrap: pretty;
+    color: color-mix(in srgb, var(--text) 78%, var(--bg));
+    margin: var(--s-3) 0 0;
 }
 
-.lede {
-    font-size: 22px;
-    line-height: 34px;
-    font-weight: 500;
-    color: var(--muted);
-    margin: var(--s-5) 0 0;
+@media (min-width: 640px) {
+    .lede {
+        font-size: 1.25rem;
+    }
 }
 
 .badges {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-3);
-    margin: var(--s-5) 0 0;
+    margin: var(--s-4) 0 0;
     padding: 0;
     list-style: none;
+}
+
+/* Diagnostic meta row: severity, code, since. */
+.badges--meta {
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
 }
 
 .badge {
@@ -911,9 +908,8 @@ a:hover {
     padding-top: var(--s-5);
     border-top: 1px solid var(--line);
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: var(--s-4);
+    gap: var(--s-2) var(--s-6);
     flex-wrap: wrap;
 }
 
@@ -921,8 +917,13 @@ a:hover {
     display: inline-flex;
     align-items: center;
     gap: var(--s-2);
-    font-weight: 600;
-    font-size: 16px;
+    font-weight: 500;
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.doc-footer a:hover {
+    color: var(--text);
 }
 
 .doc-footer .icon {
@@ -1036,58 +1037,56 @@ a:hover {
     padding-left: 30px;
 }
 
-.rail__actions {
+.otp + .rail__actions {
     margin-top: var(--s-6);
-    padding-top: var(--s-4);
-    border-top: 1px solid var(--line);
-    display: grid;
-    gap: 2px;
 }
 
 .rail__actions a {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: var(--s-3);
+    gap: var(--s-2);
     padding: 5px 0;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
+    color: var(--muted);
     text-decoration: none;
 }
 
 .rail__actions a:hover {
+    color: var(--text);
     text-decoration: underline;
     text-decoration-color: var(--accent);
     text-decoration-thickness: 3px;
 }
 
 .rail__actions .icon {
-    font-size: 20px;
+    font-size: 18px;
 }
 
 .otp-disclosure {
     display: none;
-    --cut: 14px;
-    --bw: 2px;
-    --sh: 4px;
-    --fill: var(--surface);
-    margin: var(--s-6) 4px var(--s-2) 0;
-    padding: 0;
+    margin: var(--s-6) 0 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
 }
 
 .otp-disclosure summary {
     display: flex;
     align-items: center;
     gap: var(--s-2);
-    padding: var(--s-3) var(--s-4);
+    padding: var(--s-3) 0;
     cursor: pointer;
     list-style: none;
-    font: 700 13px/20px var(--mono);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font: 500 14px/20px var(--mono);
+    color: var(--muted);
 }
 
 .otp-disclosure summary::-webkit-details-marker {
     display: none;
+}
+
+.otp-disclosure summary .icon {
+    font-size: 18px;
 }
 
 .otp-disclosure summary .chev {
@@ -1099,7 +1098,7 @@ a:hover {
 }
 
 .otp-disclosure .otp {
-    padding: 0 var(--s-4) var(--s-4);
+    padding: 0 0 var(--s-3);
 }
 
 /* ---------- Footer ---------- */
@@ -1363,16 +1362,6 @@ a:hover {
     body {
         font-size: 17px;
         line-height: 27px;
-    }
-
-    .doc-title {
-        font-size: 38px;
-        line-height: 42px;
-    }
-
-    .lede {
-        font-size: 20px;
-        line-height: 30px;
     }
 
     .prose h2 {
@@ -1734,7 +1723,7 @@ a:hover {
 
 /* ---------- Print ---------- */
 @media print {
-    .site-header, .sidebar, .rail, .otp-disclosure, .site-footer, .prev-next {
+    .site-header, .sidebar, .rail, .site-footer, .prev-next {
         display: none !important;
     }
 
@@ -1818,7 +1807,7 @@ a:hover {
     margin-top: var(--s-6);
 }
 
-.home-hero__copy > p:not(.eyebrow) {
+.home-hero__copy > p {
     font-size: 22px;
     line-height: 34px;
     font-weight: 500;
@@ -1943,7 +1932,7 @@ a:hover {
         line-height: 48px;
     }
 
-    .home-hero__copy > p:not(.eyebrow) {
+    .home-hero__copy > p {
         font-size: 20px;
         line-height: 30px;
     }
