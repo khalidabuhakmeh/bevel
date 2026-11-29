@@ -1,0 +1,35 @@
+@layout App
+@using Bevel.Docs.Data
+@using Bevel.Docs.Components.Layout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<DocArticle Doc="Doc">
+  @if (Section is { Items.Count: > 0 } && !HasAuthoredCards)
+  {
+    <ul class="cards">
+      @foreach (var item in Section.Items)
+      {
+        <li class="card">
+          <span class="card__icon"><span class="icon" aria-hidden="true">@SectionIcons.For(Doc.Section)</span></span>
+          <div class="card__content">
+            <p class="card__title"><a class="card__link" href="@Links.Asset(item.Url)">@item.Title</a></p>
+            <span class="card__more" aria-hidden="true">Read the guide →</span>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</DocArticle>
+
+@code {
+
+  /// <summary>A section or folder landing page (<c>_index.md</c>).</summary>
+  [Parameter, EditorRequired]
+  public DocPage Doc { get; set; } = default!;
+
+  // A landing that authors its own '::: cards' list (with chosen icons) must not get the generated list underneath.
+  private bool HasAuthoredCards => Doc.BodyHtml?.Contains("<ul class=\"cards\">", StringComparison.Ordinal) == true;
+
+  private NavSection? Section => Doc.Kind == DocKind.Section ? Data.Nav.Sections.FirstOrDefault(s => s.Slug == Doc.Section) : null;
+}

@@ -1,0 +1,33 @@
+@using Bevel.Docs.Data
+@inject ISiteLinks Links
+@inject ISiteData Data
+
+@* The page chrome shared by home, section landings and articles: skip link, header, sidebar, content column, rail, footer.
+   Pages (which use the `App` html layout) wrap their content in <DocsLayout Doc="..."> because a layout cannot receive the page record. *@
+<a class="skip-link" href="#content">Skip to content</a>
+<Header Section="@Doc.Section"/>
+<div class="docs-shell">
+  <Sidebar Section="@Doc.Section" Url="@Doc.Url"/>
+  <main class="docs-main" id="content" tabindex="-1">
+    @ChildContent
+  </main>
+  <div class="rail">
+    <OnThisPage Toc="Doc.Toc"/>
+    <div class="rail__actions" data-rail-actions>
+      @if (Doc.EditUrl.Length > 0)
+      {
+        <a href="@Doc.EditUrl" rel="noopener"><span class="icon" aria-hidden="true">edit</span> Edit on GitHub</a>
+      }
+      <a
+        href="https://github.com/khalidabuhakmeh/bevel/issues/new?title=@Uri.EscapeDataString("Docs: " + Doc.Title)&body=@Uri.EscapeDataString("Page: " + Doc.Url)"
+        rel="noopener"><span class="icon" aria-hidden="true">bug_report</span> Report a problem</a>
+      <a href="#top" data-back-to-top><span class="icon" aria-hidden="true">arrow_upward</span> Back to top</a>
+    </div>
+  </div>
+</div>
+<Footer/>
+
+@code {
+  [Parameter, EditorRequired] public DocPage Doc { get; set; } = default!;
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+}

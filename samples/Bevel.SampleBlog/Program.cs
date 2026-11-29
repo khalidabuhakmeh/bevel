@@ -29,6 +29,7 @@ app.UseStatusCodePagesWithReExecute("/404.html");
 // Routes for Bevel pages live here, like any Minimal API endpoint. Data has no routes;
 // links are derived from these mappings at runtime via ISiteLinks (Links.To<PostPage>(...)).
 
+#region routes
 // 1. Single static Razor pages
 // Home is a paged collection: page 1 is served at "/", the rest at /page/{PageNumber}.
 app.MapStaticPaged<HomePage>("/page/{PageNumber}", (ISiteData data) => data.Posts,
@@ -44,13 +45,17 @@ app.MapStatic<TagPage>("/tags/{Slug}", (ISiteData data) => data.Posts.Tags);
 app.MapStatic<CategoryPage>("/categories/{Slug}", (ISiteData data) => data.Posts.Categories);
 app.MapStatic<ArchivePage>("/archive/{Slug}", (ISiteData data) => data.Posts.Archive);
 
+#endregion routes
+
 // 3. Non-HTML static endpoints using Minimal API style input -> output handlers
 app.MapStatic("/rss.xml", (ISiteData data, ISiteLinks links) =>
     BevelResults.Xml(SyndicationBuilder.BuildRss(data.Site, data.Posts, links)));
 
-app.MapStatic("/sitemap.xml", async (ISiteData data, ISiteLinks links, BevelEndpointRegistry registry, IServiceProvider sp) =>
-    BevelResults.Xml(SyndicationBuilder.BuildSitemap(data.Site.BaseUrl, links, await registry.GetRoutesAsync(sp))));
+app.MapStatic("/sitemap.xml",
+    async (ISiteData data, ISiteLinks links, BevelEndpointRegistry registry, IServiceProvider sp) =>
+        BevelResults.Xml(SyndicationBuilder.BuildSitemap(data.Site.BaseUrl, links, await registry.GetRoutesAsync(sp))));
 
+#region search-index
 app.MapStatic("/search-index.json", (ISiteData data, ISiteLinks links) =>
     BevelResults.Json(data.Posts.Select(p => new
     {
@@ -64,6 +69,7 @@ app.MapStatic("/search-index.json", (ISiteData data, ISiteLinks links) =>
         Author = p.Author.Name,
         Url = links.To(p)
     })));
+#endregion search-index
 
 // 4. Hybrid dynamic ASP.NET Core endpoint co-existing seamlessly with static routes
 app.MapGet("/api/search", (string? q, ISiteData data, ISiteLinks links) =>

@@ -1,0 +1,50 @@
+@using Bevel.Docs.Data.Markdown
+@inject ISiteLinks Links
+
+@* Single integration point for a page body: HTML segments as-is, allow-listed components via DynamicComponent. *@
+<link rel="stylesheet" href="@Links.Asset("/css/docs-components.css")"/>
+@if (Page.Segments is { Count: > 0 } segments)
+{
+  @foreach (var segment in segments)
+  {
+    @if (segment.Component is { } name && ComponentRegistry.Find(name) is { } spec && Resolve(spec) is { } type)
+    {
+      <DynamicComponent Type="type" Parameters="@ParametersOf(spec, segment)"/>
+    }
+    else if (segment.Html is { } html)
+    {
+      @((MarkupString)html)
+    }
+  }
+}
+else
+{
+  @((MarkupString)Page.BodyHtml)
+}
+
+@code {
+
+  /// <summary>The page whose body to render.</summary>
+  [Parameter, EditorRequired]
+  public DocPage Page { get; set; } = default!;
+
+  private static Type? Resolve(ComponentSpec spec) => typeof(PageBody).Assembly.GetType(spec.TypeName);
+
+  private static Dictionary<string, object?> ParametersOf(ComponentSpec spec, PageSegment segment)
+  {
+    var values = new Dictionary<string, object?>();
+    foreach (var p in segment.Params ?? [])
+    {
+      var param = spec.Params.FirstOrDefault(x => x.Name == p.Name);
+      values[p.Name] = param?.Type switch
+      {
+        ComponentParamType.Int => int.Parse(p.Value, System.Globalization.CultureInfo.InvariantCulture),
+        ComponentParamType.Bool => bool.Parse(p.Value),
+        _ => p.Value
+      };
+    }
+
+    return values;
+  }
+
+}

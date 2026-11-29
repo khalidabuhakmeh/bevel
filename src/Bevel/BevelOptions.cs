@@ -67,6 +67,18 @@ public sealed class BevelOptions
     public string? StaticAssetsPath { get; set; }
 
     /// <summary>
+    ///     Glob patterns for static files to leave out of the export: files from <see cref="StaticAssetsPath" /> (default
+    ///     <c>wwwroot</c>) and from <see cref="AssetFolders" />. Patterns match the file's path in the output (relative to the
+    ///     output directory, with <c>/</c>; for an asset folder that includes its <c>RequestPath</c>), ignoring case.
+    ///     <c>*</c> matches within a segment and <c>**</c> across segments. A pattern without a <c>/</c> matches at any
+    ///     depth (<c>*.map</c>); a pattern ending in <c>/**</c> excludes a folder (<c>js/tests/**</c>). Excluded files are not
+    ///     copied and not listed in <c>.bevel-output.json</c>; a copy a previous export wrote is removed as stale. Pages
+    ///     are never affected (use <c>ExcludeFromStaticExport()</c>), and live serving is unchanged: the files are still
+    ///     served by the running app. Default: empty (nothing excluded).
+    /// </summary>
+    public IList<string> ExcludeAssets { get; } = new List<string>();
+
+    /// <summary>
     ///     Deletes files a previous export wrote (listed in the output's <c>.bevel-output.json</c> manifest) that the current
     ///     export no longer
     ///     produces. Only manifest-listed files are deleted; nothing else, and never recursively.
@@ -141,6 +153,63 @@ public sealed class BevelOptions
     /// </summary>
     public IList<BevelAssetFolder> AssetFolders { get; } = new List<BevelAssetFolder>();
 
+    private Uri? _siteUrl;
+
+    /// <summary>
+    ///     Public origin of the deployed site, for example <c>https://example.com</c>. Used where an absolute URL is
+    ///     required: <see cref="ISiteLinks.AbsoluteUrl(string)" />, <see cref="BevelSeoExtensions.MapSitemap" /> and
+    ///     <see cref="BevelSeoExtensions.MapRobots" />. Default: <c>null</c> (none).
+    ///     <para>
+    ///         Must be an absolute <c>http</c> or <c>https</c> URL. Only the scheme and host (and port) are used; a path in
+    ///         the value is ignored, because the sub-path of the site is <see cref="PathBase" />
+    ///         (<c>SiteUrl = "https://me.github.io"</c> with <c>PathBase = "/repo"</c>).
+    ///     </para>
+    /// </summary>
+    public string? SiteUrl
+    {
+        get => _siteUrl?.GetLeftPart(UriPartial.Authority);
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                _siteUrl = null;
+                return;
+            }
+
+            if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                throw new ArgumentException(
+                    $"BevelOptions.SiteUrl '{value}' must be an absolute http or https URL such as 'https://example.com'.",
+                    nameof(value));
+            _siteUrl = uri;
+        }
+    }
+
+    /// <summary>
+    ///     Steps that run after a successful export (for example a search indexer or a link checker), in order, before the
+    ///     steps registered with <see cref="BevelExtensions.AddBevelExportStep{TStep}" />. A step that throws fails the
+    ///     export (non-zero exit code with <c>--bevel-build</c>); the files are already written at that point. Steps run
+    ///     one at a time while the export holds the output directory lock.
+    /// </summary>
+    public IList<Func<BevelExportContext, CancellationToken, Task>> AfterExport { get; } =
+        new List<Func<BevelExportContext, CancellationToken, Task>>();
+
+    /// <summary>
+    ///     Prefixes root-relative <c>href</c>, <c>src</c>, <c>srcset</c>, <c>action</c> and <c>poster</c> values in the HTML
+    ///     that Bevel renders (pages and <see cref="BevelResults.Html" />) with <see cref="PathBase" />, live and on export.
+    ///     Default: <c>false</c> (opt-in). Use it when HTML comes from content, such as Markdown rendered to a
+    ///     <c>MarkupString</c>, that cannot call <see cref="ISiteLinks" />.
+    ///     <para>
+    ///         Only values that start with a single <c>/</c> change. Absolute URLs, <c>//host</c>, fragments (<c>#x</c>),
+    ///         <c>mailto:</c>, relative paths and values already starting with the path base are left alone, so it never
+    ///         double-prefixes. Attributes inside <c>script</c>, <c>style</c> and comments, and escaped text such as code
+    ///         samples, are not touched. A route that genuinely begins with the path base (<c>/repo/x</c> with
+    ///         <c>PathBase = "/repo"</c>) is indistinguishable from an already-prefixed link and is not prefixed.
+    ///     </para>
+    ///     <para>For one string only, call <see cref="ISiteLinks.RewriteHtmlLinks(string)" />.</para>
+    /// </summary>
+    public bool RewriteHtmlLinks { get; set; }
+
     private string _pathBase = "";
 
     /// <summary>
@@ -151,7 +220,7 @@ public sealed class BevelOptions
     ///         Only <em>links</em> get the prefix (<see cref="ISiteLinks.To(object)" />, <see cref="ISiteLinks.Asset" />);
     ///         exported files are laid out unprefixed (<c>posts/x/index.html</c>, not <c>repo/posts/x/index.html</c>), and
     ///         the export renders with <c>HttpRequest.PathBase</c> set to this value. Hand-written <c>href</c>s are not
-    ///         rewritten; use <c>&lt;base href="@Links.Asset("/")"&gt;</c> if you need that.
+    ///         rewritten; use <c>Links.To</c>, <c>Links.Route</c> or <c>Links.Asset</c>, or enable <c>RewriteHtmlLinks</c> for HTML you do not control.
     ///     </para>
     ///     <para>
     ///         When set, it wins over <c>HttpRequest.PathBase</c> (no double prefix). When empty, live requests use the

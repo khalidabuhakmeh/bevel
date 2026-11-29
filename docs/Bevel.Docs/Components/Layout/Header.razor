@@ -1,0 +1,40 @@
+@inject ISiteLinks Links
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <button type="button" class="icon-btn menu-btn" data-nav-open aria-label="Open navigation" aria-controls="docs-nav"
+            aria-expanded="false">
+      <span class="icon" aria-hidden="true">menu</span>
+    </button>
+    <a class="brand" href="@Links.Asset("/")" aria-label="Bevel docs home">
+      <img src="@Links.Asset("/img/bevel-gem.svg")" alt="" width="28" height="36"/>
+      <span>Bevel</span>
+      <span class="brand__chip">DOCS</span>
+    </a>
+    <nav class="top-nav" aria-label="Primary">
+      <a href="@Links.Asset("/get-started/")" aria-current="@(Active == "guides" ? "page" : null)">Guides</a>
+      <a href="@Links.Asset("/recipes/")" aria-current="@(Active == "recipes" ? "page" : null)">Recipes</a>
+      <a href="@Links.Asset("/reference/")" aria-current="@(Active == "reference" ? "page" : null)">Reference</a>
+      <a href="https://github.com/khalidabuhakmeh/bevel" rel="noopener">GitHub</a>
+    </nav>
+    <div class="site-header__end">
+      <button type="button" class="search-trigger" data-search aria-label="Search the docs"
+              aria-keyshortcuts="Meta+K Control+K">
+        <span class="icon" aria-hidden="true">search</span><span>Search the docs</span><kbd aria-hidden="true">⌘ K</kbd>
+      </button>
+      <button type="button" class="icon-btn site-header__mobile" data-search aria-label="Search the docs">
+        <span class="icon" aria-hidden="true">search</span>
+      </button>
+      <ThemeToggle/>
+    </div>
+  </div>
+</header>
+
+@code {
+
+  /// <summary>Slug of the current section, "" on the home page.</summary>
+  [Parameter]
+  public string Section { get; set; } = "";
+
+  private string Active => Section switch { "" => "", "recipes" => "recipes", "reference" => "reference", _ => "guides" };
+}

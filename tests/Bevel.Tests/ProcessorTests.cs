@@ -298,8 +298,9 @@ public sealed class ProcessorTests : IDisposable
     [Fact]
     public async Task TypeMismatch_Bevel084()
     {
-        var source = await FailAsync(Model(Counters + "\npublic sealed class Doubler : IProcessor<int, int> { public int Process(int i) => i; }")
-            .Replace("Process<WordCounter>", "Process<Doubler>"));
+        var source = await FailAsync(
+            Model(Counters + "\npublic sealed class Doubler : IProcessor<int, int> { public int Process(int i) => i; }")
+                .Replace("Process<WordCounter>", "Process<Doubler>"));
         AssertLocated(source, "BEVEL084");
         Assert.Contains("takes 'Int32'", source.Message.Replace("int", "Int32"));
         var result = await FailAsync(Model().Replace("string Loud", "int Loud")

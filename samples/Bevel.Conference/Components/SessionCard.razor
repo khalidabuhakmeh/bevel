@@ -1,0 +1,14 @@
+@inject ISiteLinks Links
+
+<article class="session">
+  <p class="when">@Session.Start.ToString("HH:mm") – @Session.End.ToString("HH:mm") · @Session.Room</p>
+  <h3><a href="@Links.To(Session)">@Session.Title</a></h3>
+  <p class="by">
+    <a href="@Links.To(Session.Speaker)">@Session.Speaker.Name</a>
+  </p>
+  <p>@Session.Summary</p>
+</article>
+
+@code {
+  [Parameter] [EditorRequired] public Session Session { get; set; } = default!;
+}

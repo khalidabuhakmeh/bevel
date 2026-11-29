@@ -1,0 +1,36 @@
+@using Bevel.Docs.Data
+
+@if (Toc is { Count: > 0 })
+{
+  @if (Disclosure)
+  {
+    <details class="otp-disclosure">
+      <summary><span class="icon" aria-hidden="true">toc</span> On this page <span class="icon chev" aria-hidden="true">expand_more</span>
+      </summary>
+      <nav class="otp" aria-label="On this page (collapsed)">@List</nav>
+    </details>
+  }
+  else
+  {
+    <nav class="otp" aria-labelledby="otp-title" data-toc>
+      <h2 class="otp__title" id="otp-title"><span class="icon" aria-hidden="true">toc</span> On this page</h2>
+      @List
+    </nav>
+  }
+}
+
+@code {
+  [Parameter, EditorRequired] public IReadOnlyList<DocHeading>? Toc { get; set; }
+
+  /// <summary>Render the collapsible mobile/tablet variant instead of the sticky rail.</summary>
+  [Parameter]
+  public bool Disclosure { get; set; }
+
+  private RenderFragment List => @<ul>
+                                   @foreach (var h in Toc!)
+                                   {
+                                     <li class="@(h.Level >= 3 ? "otp__l3" : "")"><a href="#@h.Id">@h.Text</a></li>
+                                   }
+                                 </ul>;
+
+}

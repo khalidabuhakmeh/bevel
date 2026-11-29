@@ -22,7 +22,8 @@ public sealed partial class ReadmeImagesTests
             Assert.True(Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps,
                 $"Image must be an absolute https URL: {url}");
             var allowed = uri.Host is "raw.githubusercontent.com" or "img.shields.io"
-                || (uri.Host == "github.com" && uri.AbsolutePath.EndsWith("badge.svg", StringComparison.Ordinal));
+                          || (uri.Host == "github.com" &&
+                              uri.AbsolutePath.EndsWith("badge.svg", StringComparison.Ordinal));
             Assert.True(allowed, $"Domain is not allowed on NuGet.org: {url}");
 
             if (url.StartsWith(RawPrefix, StringComparison.Ordinal))

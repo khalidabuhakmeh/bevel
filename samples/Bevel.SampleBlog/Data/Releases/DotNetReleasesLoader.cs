@@ -25,7 +25,8 @@ public sealed class DotNetReleasesLoader : IBevelDataLoader<IReadOnlyList<DotNet
 {
     public string Name => "Releases";
 
-    public Task<IReadOnlyList<DotNetRelease>> LoadAsync(BevelLoadContext context, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<DotNetRelease>> LoadAsync(BevelLoadContext context,
+        CancellationToken cancellationToken = default)
     {
         var path = context.ResolvePath("Data/Releases/dotnet-releases.csv");
         context.RegisterInputFile(path);

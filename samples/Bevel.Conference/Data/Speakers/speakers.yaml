@@ -1,0 +1,27 @@
+# #region speakers-yaml
+- id: ada
+  name: Ada Okafor
+  role: Principal Engineer, Northwind
+  bio: Ada has shipped Razor to production since the first preview. She believes every site should start as a folder of text files.
+  handle: adaships
+- id: mateo
+  name: Mateo Ribeiro
+  role: Developer Advocate
+  bio: Mateo teaches .NET on stage and on stream. His demos usually work on the first try, and he is very proud of that.
+  handle: mateocodes
+- id: priya
+  name: Priya Raman
+  role: Staff Engineer, Contoso
+  bio: Priya turns slow builds into fast ones. She once cut a deploy from forty minutes to forty seconds.
+  handle: priyaraman
+- id: jonas
+  name: Jonas Lindqvist
+  role: Indie Developer
+  bio: Jonas builds tiny tools for people who run events. His calendar feeds are used by thousands of attendees.
+  handle: jonasbuilds
+- id: sam
+  name: Sam Carter
+  role: Design Engineer
+  bio: Sam makes plain CSS look expensive. No framework, no build step, lots of tasteful borders.
+  handle: samcarter
+# #endregion speakers-yaml

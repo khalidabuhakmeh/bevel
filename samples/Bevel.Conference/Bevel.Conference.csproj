@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- ProjectReference does not import a package's buildTransitive files, so the in-repo sample imports them explicitly.
+       In your own site, replace the three Bevel lines with: <PackageReference Include="Bevel" Version="..." /> -->
+  <Import Project="..\..\src\Bevel\buildTransitive\Bevel.props" />
+
+  <PropertyGroup>
+    <RootNamespace>Bevel.Conference</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Markdig" Version="1.2.0" />
+    <ProjectReference Include="..\..\src\Bevel\Bevel.csproj" />
+    <!-- Build-order only: ensures the prebuild tool is rebuilt before this project's BevelPrebuild target runs it. -->
+    <ProjectReference Include="..\..\src\Bevel.Prebuild\Bevel.Prebuild.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <_ContentIncludedByDefault Remove="dist\search-index.json" />
+  </ItemGroup>
+
+  <Import Project="..\..\src\Bevel\buildTransitive\Bevel.targets" />
+
+</Project>

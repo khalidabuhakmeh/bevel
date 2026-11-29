@@ -1,0 +1,46 @@
+id: MSBuild
+title: MSBuild properties
+kind: MSBuild
+url: /reference/msbuild-properties/
+intro: Set these in your project file.
+entries:
+  - name: BevelPrebuildEnabled
+    type: bool
+    default: "true"
+    meaning: Turn the build-time data step off.
+    since: "0.1"
+  - name: BevelPrebuildAlwaysRun
+    type: bool
+    default: "false"
+    meaning: Run the data step on every build. Use it when a loader reads a database or an API.
+    since: "0.1"
+  - name: BevelDataInterfaceName
+    type: string
+    default: ISiteData
+    meaning: Name of the generated data interface.
+    since: "0.1"
+  - name: BevelDataClassName
+    type: string
+    default: SiteData
+    meaning: Name of the generated data class.
+    since: "0.1"
+  - name: BevelEnvironment
+    type: string
+    default: "`Development` for Debug, else `Production`"
+    meaning: Environment used by build-time loaders, after `ASPNETCORE_ENVIRONMENT` and `DOTNET_ENVIRONMENT`.
+    since: "0.1"
+  - name: BevelExportOnPublish
+    type: bool
+    default: "false"
+    meaning: Export during `dotnet publish`.
+    since: "0.1"
+  - name: BevelOutputPath
+    type: string
+    default: "`$(PublishDir)wwwroot`"
+    meaning: Where the publish export writes. Resolved at publish time; relative paths are project-relative.
+    since: "0.1"
+  - name: BevelImplicitUsings
+    type: bool
+    default: "true"
+    meaning: Add `using Bevel;` when `ImplicitUsings` is on.
+    since: "0.1"

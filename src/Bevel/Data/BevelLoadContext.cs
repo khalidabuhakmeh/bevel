@@ -18,6 +18,7 @@ public sealed class BevelLoadContext
     private readonly HashSet<string> _inputFiles = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _inputDirectories = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _recursiveInputDirectories = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _missingInputs = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Creates a context rooted at <paramref name="contentRootPath" />.</summary>
     public BevelLoadContext(string contentRootPath)
@@ -76,6 +77,11 @@ public sealed class BevelLoadContext
     /// </summary>
     public IReadOnlyCollection<string> RecursiveInputDirectories => _recursiveInputDirectories;
 
+    /// <summary>
+    ///     Topmost nonexistent ancestor folders of missing files that were read. When one appears, the incremental prebuild reruns.
+    /// </summary>
+    public IReadOnlyCollection<string> MissingInputs => _missingInputs;
+
     /// <summary>Records a directory read recursively, so additions and deletions anywhere beneath it are tracked.</summary>
     public void RegisterRecursiveInputDirectory(string path)
     {
@@ -96,23 +102,168 @@ public sealed class BevelLoadContext
     public IReadOnlyList<string> Diagnostics => _diagnostics;
 
     /// <summary>
-    ///     Resolves a path relative to <see cref="ContentRootPath" />.
+    ///     Resolves a path relative to <see cref="ContentRootPath" />. A path starting with <c>@/</c> is relative to
+    ///     <see cref="RepoRootPath" /> instead (for example <c>@/samples/App/Program.cs</c>).
     /// </summary>
     public string ResolvePath(string relativeOrAbsolutePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(relativeOrAbsolutePath);
+        if (IsRepoPath(relativeOrAbsolutePath)) return ResolveRepoPath(relativeOrAbsolutePath);
         return Path.IsPathRooted(relativeOrAbsolutePath)
             ? Path.GetFullPath(relativeOrAbsolutePath)
             : Path.GetFullPath(Path.Combine(ContentRootPath, relativeOrAbsolutePath));
     }
 
-    /// <summary>Records a file as an input of the data build so it is tracked for changes.</summary>
+    /// <summary>
+    ///     Records a file as an input of the data build so it is tracked for changes. A missing file is tracked
+    ///     through its directory, so creating it reruns the build too. Accepts <c>@/</c> repo paths.
+    /// </summary>
     public void RegisterInputFile(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return;
-        var full = Path.GetFullPath(path);
+        var full = IsRepoPath(path) ? ResolveRepoPath(path) : Path.GetFullPath(path);
+        if (!File.Exists(full) && Path.GetDirectoryName(full) is { Length: > 0 } parent)
+        {
+            if (Directory.Exists(parent))
+            {
+                RegisterInputDirectory(parent);
+            }
+            else
+            {
+                // Parent folder missing too: track the topmost missing ancestor, so creating it (and the file) reruns the build.
+                var missing = parent;
+                while (Path.GetDirectoryName(missing) is { Length: > 0 } up && !Directory.Exists(up)) missing = up;
+                _missingInputs.Add(missing);
+            }
+        }
+
         _inputFiles.Add(full);
         _datasetFiles?.Add(full);
+    }
+
+    private string? _repoRoot;
+
+    /// <summary>
+    ///     Root of the repository that contains the project: the nearest parent of <see cref="ContentRootPath" /> that
+    ///     holds a <c>.git</c> entry, else the nearest one with a <c>.sln</c>/<c>.slnx</c> file, else
+    ///     <see cref="ContentRootPath" />. The configuration key <c>Bevel:RepoRoot</c> (relative to the content root)
+    ///     overrides the discovery, and the property can be set explicitly.
+    /// </summary>
+    public string RepoRootPath
+    {
+        get => _repoRoot ??= DiscoverRepoRoot();
+        set
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(value);
+            _repoRoot = Path.GetFullPath(value, ContentRootPath);
+        }
+    }
+
+    private string DiscoverRepoRoot()
+    {
+        if (Configuration["Bevel:RepoRoot"] is { Length: > 0 } configured)
+            return Path.GetFullPath(configured, ContentRootPath);
+        for (var dir = new DirectoryInfo(ContentRootPath); dir is not null; dir = dir.Parent)
+            if (Directory.Exists(Path.Combine(dir.FullName, ".git")) || File.Exists(Path.Combine(dir.FullName, ".git")))
+                return dir.FullName;
+        for (var dir = new DirectoryInfo(ContentRootPath); dir is not null; dir = dir.Parent)
+            if (dir.EnumerateFiles("*.slnx").Any() || dir.EnumerateFiles("*.sln").Any())
+                return dir.FullName;
+        return ContentRootPath;
+    }
+
+    private static bool IsRepoPath(string path)
+    {
+        return path.StartsWith("@/", StringComparison.Ordinal) || path.StartsWith("@\\", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Resolves a path against <see cref="RepoRootPath" />. A leading <c>@/</c> is optional:
+    ///     <c>@/samples/App/Program.cs</c> and <c>samples/App/Program.cs</c> are the same file. Absolute paths pass through.
+    /// </summary>
+    public string ResolveRepoPath(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (IsRepoPath(path)) path = path[2..];
+        return Path.IsPathFullyQualified(path)
+            ? Path.GetFullPath(path)
+            : Path.GetFullPath(Path.Combine(RepoRootPath, path.TrimStart('/', '\\')));
+    }
+
+    /// <summary>
+    ///     Reads a text file (UTF-8) and registers it as a build input, so an incremental build reruns when it
+    ///     changes. <paramref name="path" /> is relative to the content root, or to the repo root with <c>@/</c>.
+    ///     A missing file throws <see cref="FileNotFoundException" />; creating it later reruns the build.
+    /// </summary>
+    public string ReadAllText(string path)
+    {
+        var full = ResolvePath(path);
+        RegisterInputFile(full);
+        return File.ReadAllText(full);
+    }
+
+    /// <summary>Async form of <see cref="ReadAllText" />.</summary>
+    public Task<string> ReadTextAsync(string path, CancellationToken cancellationToken = default)
+    {
+        var full = ResolvePath(path);
+        RegisterInputFile(full);
+        return File.ReadAllTextAsync(full, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Tells whether a file exists and registers it (or, when missing, its directory) as a build input, so
+    ///     creating or deleting it reruns the build.
+    /// </summary>
+    public bool FileExists(string path)
+    {
+        var full = ResolvePath(path);
+        RegisterInputFile(full);
+        return File.Exists(full);
+    }
+
+    private readonly List<BevelReportedDiagnostic> _reported = [];
+
+    /// <summary>
+    ///     Diagnostics reported through <see cref="Report" /> during the build, in the order reported.
+    /// </summary>
+    public IReadOnlyList<BevelReportedDiagnostic> ReportedDiagnostics => _reported;
+
+    /// <summary>
+    ///     Reports a diagnostic from a processor or loader. Prebuild prints it as
+    ///     <c>file(line,column): warning CODE: message</c>; warnings show up in <c>dotnet build</c>, and any error
+    ///     fails the build after all datasets have loaded, so one run lists every problem.
+    /// </summary>
+    /// <param name="severity">Warning or error.</param>
+    /// <param name="code">Your own code, for example <c>DOC001</c>. Letters, digits, <c>_</c> and <c>-</c> only.</param>
+    /// <param name="message">One-line message; line breaks are replaced by spaces.</param>
+    /// <param name="file">Source file the problem is in (relative paths resolve against the content root; <c>@/</c> works). Optional.</param>
+    /// <param name="line">1-based line in <paramref name="file" />; 0 when unknown.</param>
+    /// <param name="column">1-based column; 0 means 1 when a line is given.</param>
+    public void Report(BevelSeverity severity, string code, string message, string? file = null, int line = 0,
+        int column = 0)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+        if (!code.All(static c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-'))
+            throw new ArgumentException($"Diagnostic code '{code}' may contain only letters, digits, '_' and '-'.",
+                nameof(code));
+        var text = string.Join(' ',
+            message.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        var full = string.IsNullOrWhiteSpace(file) ? null : ResolvePath(file);
+        if (full is not null && line > 0 && column <= 0) column = 1;
+        _reported.Add(new BevelReportedDiagnostic(severity, code, text, full, Math.Max(line, 0), Math.Max(column, 0)));
+    }
+
+    /// <summary>Reports a warning. See <see cref="Report" />.</summary>
+    public void ReportWarning(string code, string message, string? file = null, int line = 0, int column = 0)
+    {
+        Report(BevelSeverity.Warning, code, message, file, line, column);
+    }
+
+    /// <summary>Reports an error that fails the build. See <see cref="Report" />.</summary>
+    public void ReportError(string code, string message, string? file = null, int line = 0, int column = 0)
+    {
+        Report(BevelSeverity.Error, code, message, file, line, column);
     }
 
     private HashSet<string>? _datasetFiles;
@@ -370,3 +521,28 @@ public sealed class BevelLoadContext
         }
     }
 }
+
+/// <summary>Severity of a <see cref="BevelReportedDiagnostic" />.</summary>
+public enum BevelSeverity
+{
+    /// <summary>Shown in the build output; the build continues.</summary>
+    Warning,
+
+    /// <summary>Shown in the build output; the build fails.</summary>
+    Error
+}
+
+/// <summary>A diagnostic reported through <see cref="BevelLoadContext.Report" />.</summary>
+/// <param name="Severity">Warning or error.</param>
+/// <param name="Code">The reporter's own code (for example <c>DOC001</c>).</param>
+/// <param name="Message">Single-line message.</param>
+/// <param name="File">Absolute path of the file the problem is in, or null.</param>
+/// <param name="Line">1-based line, or 0.</param>
+/// <param name="Column">1-based column, or 0.</param>
+public sealed record BevelReportedDiagnostic(
+    BevelSeverity Severity,
+    string Code,
+    string Message,
+    string? File,
+    int Line,
+    int Column);

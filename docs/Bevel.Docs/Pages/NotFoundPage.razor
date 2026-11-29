@@ -1,0 +1,18 @@
+@layout App
+@inject ISiteLinks Links
+
+@* Exported as /404.html (GitHub Pages serves it for unknown URLs under any path, so it uses absolute /bevel/ asset URLs via Links.Asset and no relative links). *@
+<SectionContent SectionName="head">
+  <title>Page not found — Bevel docs</title>
+  <meta name="robots" content="noindex"/>
+</SectionContent>
+
+<a class="skip-link" href="#content">Skip to content</a>
+<main class="not-found" id="content" tabindex="-1">
+  <img src="@Links.Asset("/img/bevel-gem.svg")" alt="" width="56" height="72"/>
+  <p class="eyebrow">404</p>
+  <h1 class="doc-title">That page is not here</h1>
+  <p class="lede">The link may be old, or the page moved. You can start from the docs home or search for what you
+    need.</p>
+  <p><a class="btn" href="@Links.Asset("/")">Go to the docs home</a></p>
+</main>

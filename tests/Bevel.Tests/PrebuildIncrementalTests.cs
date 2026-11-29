@@ -80,7 +80,8 @@ public sealed class PrebuildIncrementalTests : IDisposable
     {
         var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
                   ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
-        Assert.Equal(string.IsNullOrWhiteSpace(env) ? "Staging" : env, BevelBuildHost.ResolveEnvironmentName("Staging"));
+        Assert.Equal(string.IsNullOrWhiteSpace(env) ? "Staging" : env,
+            BevelBuildHost.ResolveEnvironmentName("Staging"));
         if (string.IsNullOrWhiteSpace(env))
             Assert.Equal("Production", BevelBuildHost.ResolveEnvironmentName(null));
     }
@@ -100,6 +101,26 @@ public sealed class PrebuildIncrementalTests : IDisposable
         Assert.Contains(root + "#recursive", lines);
         Assert.Contains(Path.Combine(_dir, "content", "deep") + Path.DirectorySeparatorChar, lines);
         Assert.Contains(Path.Combine(_dir, "content", "deep", "b.json"), lines);
+    }
+
+    [Fact]
+    public async Task MissingFileInMissingDirectory_RecordsTopmostMissingAncestor()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "exists"));
+        var ctx = new BevelLoadContext(_dir);
+        Assert.False(ctx.FileExists("exists/new/sub/file.cs"));
+
+        var missing = Path.Combine(_dir, "exists", "new");
+        Assert.Contains(missing, ctx.MissingInputs);
+
+        var manifest = Path.Combine(_dir, "obj", "inputs.txt");
+        await PrebuildEngine.WriteInputsFileAsync(manifest, ctx, Ct);
+        Assert.Contains(missing + "#missing", await File.ReadAllLinesAsync(manifest, Ct));
+
+        // Once the ancestor exists it is no longer recorded as missing.
+        Directory.CreateDirectory(missing);
+        await PrebuildEngine.WriteInputsFileAsync(manifest, ctx, Ct);
+        Assert.DoesNotContain(missing + "#missing", await File.ReadAllLinesAsync(manifest, Ct));
     }
 
     [Fact]

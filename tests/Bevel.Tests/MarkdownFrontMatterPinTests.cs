@@ -21,7 +21,12 @@ public sealed class MarkdownFrontMatterPinTests : IDisposable
         File.WriteAllText(p, text);
     }
 
-    public sealed record Doc(string Title, string Slug, string SourcePath, string RawMarkdown, List<string>? Tags = null,
+    public sealed record Doc(
+        string Title,
+        string Slug,
+        string SourcePath,
+        string RawMarkdown,
+        List<string>? Tags = null,
         JsonObject? Meta = null);
 
     public sealed record Loose(string? Title, string Slug, string RawMarkdown);
@@ -35,7 +40,9 @@ public sealed class MarkdownFrontMatterPinTests : IDisposable
     private async Task<string> ErrorOf<T>(string path)
     {
         var ex = await Assert.ThrowsAnyAsync<Exception>(() => LoadAsync<T>(path));
-        var inner = ex.InnerException is null ? "" : "|" + ex.InnerException.GetType().Name + "|" + ex.InnerException.Message;
+        var inner = ex.InnerException is null
+            ? ""
+            : "|" + ex.InnerException.GetType().Name + "|" + ex.InnerException.Message;
         return (ex.GetType().Name + "|" + ex.Message + inner).Replace(_dir, "<dir>");
     }
 
@@ -88,7 +95,8 @@ public sealed class MarkdownFrontMatterPinTests : IDisposable
     public async Task NonMappingRoot_Throws_YamlError(string path)
     {
         Write("Docs/a.md", "---\njust a scalar\n---\nBody\n");
-        Assert.Equal("Exception during deserialization|YamlException|Exception during deserialization", await Tail<Loose>(path));
+        Assert.Equal("Exception during deserialization|YamlException|Exception during deserialization",
+            await Tail<Loose>(path));
         Write("Docs/a.md", "---\n- a\n- b\n---\nBody\n");
         Assert.Equal(
             "Expected 'MappingStart', got 'SequenceStart' (at Line: 1, Col: 1, Idx: 0).|YamlException|Expected 'MappingStart', got 'SequenceStart' (at Line: 1, Col: 1, Idx: 0).",

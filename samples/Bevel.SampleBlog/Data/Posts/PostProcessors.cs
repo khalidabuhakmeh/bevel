@@ -22,11 +22,13 @@ public sealed class PostStats(IBlogMarkdown markdown, IReadingTimeCalculator tim
 ///     <c>!IsDevelopment()</c> (not <c>IsProduction()</c>) so Staging and preview builds never publish drafts.
 ///     Debug builds run build-time code as Development; Release builds run as Production.
 /// </summary>
+#region drop-drafts
 public sealed class DropDrafts(IHostEnvironment env) : IProcessor<BlogPost>
 {
     public ProcessResult<BlogPost> Process(BlogPost post)
         => post.Draft && !env.IsDevelopment() ? ProcessResult.Remove : post;
 }
+#endregion drop-drafts
 
 /// <summary>
 ///     Member-level processor: <c>Excerpt</c> is the first paragraph of the Markdown as plain text. Member processors

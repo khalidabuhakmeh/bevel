@@ -12,12 +12,25 @@ public sealed record BevelDiagnostic(
     int Line = 0,
     int Column = 0)
 {
+    /// <summary>True when <paramref name="message" /> already is an MSBuild canonical diagnostic line.</summary>
+    public static bool IsCanonical(string message)
+    {
+        return CanonicalPattern.IsMatch(message);
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex CanonicalPattern = new(
+        @"^(BevelPrebuild|.+?(\(\d+,\d+\))?): (warning|error) [^\s:]+: ",
+        System.Text.RegularExpressions.RegexOptions.Compiled |
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     public override string ToString()
     {
         var severity = IsError ? "error" : "warning";
-        return File is null
-            ? $"BevelPrebuild: {severity} {Id}: {Message}"
-            : $"{File}({Line},{Column}): {severity} {Id}: {Message}";
+        var message = DiagnosticLinks.Append(Message, Id);
+        if (File is null) return $"BevelPrebuild: {severity} {Id}: {message}";
+        return Line <= 0
+            ? $"{File}: {severity} {Id}: {message}"
+            : $"{File}({Line},{Math.Max(Column, 1)}): {severity} {Id}: {message}";
     }
 }
 
@@ -147,7 +160,8 @@ internal static class DataGraph
         // BEVEL094: [Reference] to the dataset that owns the item type. Reported here instead of BEVEL011.
         foreach (var node in nodes.Where(static n => !n.PreResolved)
                      .OrderBy(static n => n.Name, StringComparer.OrdinalIgnoreCase))
-        foreach (var r in node.References.Where(r => string.Equals(r.Attr.Dataset, node.Name, StringComparison.OrdinalIgnoreCase)))
+        foreach (var r in node.References.Where(r =>
+                     string.Equals(r.Attr.Dataset, node.Name, StringComparison.OrdinalIgnoreCase)))
         {
             var key = r.Attr.Key;
             var owner = node.ItemType?.Name ?? node.Name;
@@ -169,8 +183,12 @@ internal static class DataGraph
         var adj = real.ToDictionary(
             static n => n.Name,
             n => n.AllDependencies.Where(d => byName.TryGetValue(d, out var t) && !t.PreResolved
-                                         && !(string.Equals(d, n.Name, StringComparison.OrdinalIgnoreCase)
-                                              && !n.DependsOn.Contains(d, StringComparer.OrdinalIgnoreCase)))
+                                                                               && !(string.Equals(d, n.Name,
+                                                                                       StringComparison
+                                                                                           .OrdinalIgnoreCase)
+                                                                                   && !n.DependsOn.Contains(d,
+                                                                                       StringComparer
+                                                                                           .OrdinalIgnoreCase)))
                 .Select(d => byName[d].Name)
                 .OrderBy(static d => d, StringComparer.OrdinalIgnoreCase).ToList(),
             StringComparer.OrdinalIgnoreCase);

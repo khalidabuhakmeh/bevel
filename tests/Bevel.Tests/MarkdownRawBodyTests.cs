@@ -37,8 +37,8 @@ public sealed class MarkdownRawBodyTests : IDisposable
     {
         Write("Docs/hello.md", "---\ntitle: Hi\n---\nBody\n");
         var loader = new BevelDataSourceLoader(typeof(WithHtml), new DataSourceAttribute("Docs", "Docs"));
-        var ex = await Assert.ThrowsAsync<GroupException>(
-            () => loader.LoadAsync(new BevelLoadContext(_dir, null, null, null), Ct));
+        var ex = await Assert.ThrowsAsync<GroupException>(() =>
+            loader.LoadAsync(new BevelLoadContext(_dir, null, null, null), Ct));
         Assert.Equal("BEVEL080", ex.Id);
         Assert.Contains("'Html'", ex.Message);
         Assert.Contains("no longer renders Markdown", ex.Message);

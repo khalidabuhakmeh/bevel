@@ -25,10 +25,12 @@ public interface IBlogMarkdown
 
 internal sealed class BlogMarkdown : IBlogMarkdown
 {
+    #region pipeline
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
         .UseAdvancedExtensions()
         .UseAutoIdentifiers(AutoIdentifierOptions.GitHub)
         .Build();
+    #endregion pipeline
 
     // No cache: the Markdown component renders a body once and shares the result with its table of contents, and the build-time
     // processor only counts words. Caching by the whole Markdown text would keep every rendered post in memory.
@@ -52,7 +54,8 @@ internal sealed class BlogMarkdown : IBlogMarkdown
     {
         return document.Descendants<LeafBlock>()
             .Where(static b => b.Inline is not null)
-            .Sum(static b => Text(b.Inline).Split([' ', '\t', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries).Length);
+            .Sum(static b =>
+                Text(b.Inline).Split([' ', '\t', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries).Length);
     }
 
     private static string Text(ContainerInline? container)

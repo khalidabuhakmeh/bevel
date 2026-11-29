@@ -31,33 +31,33 @@ public sealed class StatsTests : IDisposable
     }
 
     private const string Models = """
-        namespace Snap;
+                                  namespace Snap;
 
-        [DataSource("Posts", "Content/posts.json", OrderBy = "Slug")]
-        [Process<DropDrafts>]
-        public sealed record Post([Unique] string Slug, [GroupBy("ByTitle")] string Title, bool Draft = false);
+                                  [DataSource("Posts", "Content/posts.json", OrderBy = "Slug")]
+                                  [Process<DropDrafts>]
+                                  public sealed record Post([Unique] string Slug, [GroupBy("ByTitle")] string Title, bool Draft = false);
 
-        [DataSource("Site", "Content/site.yaml")]
-        public sealed record SiteInfo(string Name);
+                                  [DataSource("Site", "Content/site.yaml")]
+                                  public sealed record SiteInfo(string Name);
 
-        public sealed class DropDrafts : IProcessor<Post>
-        {
-            public ProcessResult<Post> Process(Post post) => post.Draft ? ProcessResult.Remove : post;
-        }
+                                  public sealed class DropDrafts : IProcessor<Post>
+                                  {
+                                      public ProcessResult<Post> Process(Post post) => post.Draft ? ProcessResult.Remove : post;
+                                  }
 
-        [DataSet("Numbers")]
-        public sealed class NumbersLoader : IBevelDataLoader
-        {
-            public string Name => "Numbers";
-            public Type DataType => typeof(IReadOnlyList<int>);
-            public Task<object?> LoadAsync(BevelLoadContext context, CancellationToken cancellationToken = default)
-            {
-                var file = context.ResolvePath("Content/numbers.txt");
-                context.RegisterInputFile(file);
-                return Task.FromResult<object?>((IReadOnlyList<int>)new[] { 1, 2, 3 });
-            }
-        }
-        """;
+                                  [DataSet("Numbers")]
+                                  public sealed class NumbersLoader : IBevelDataLoader
+                                  {
+                                      public string Name => "Numbers";
+                                      public Type DataType => typeof(IReadOnlyList<int>);
+                                      public Task<object?> LoadAsync(BevelLoadContext context, CancellationToken cancellationToken = default)
+                                      {
+                                          var file = context.ResolvePath("Content/numbers.txt");
+                                          context.RegisterInputFile(file);
+                                          return Task.FromResult<object?>((IReadOnlyList<int>)new[] { 1, 2, 3 });
+                                      }
+                                  }
+                                  """;
 
     private async Task<(BevelStatsSnapshot Snapshot, string Environment)> BuildAsync()
     {
@@ -75,7 +75,9 @@ public sealed class StatsTests : IDisposable
         }, Ct);
         var code = await SnapshotCompileHarness.ReadGeneratedAsync(r.GeneratedFilePath, Ct);
         Assert.DoesNotContain("dataStepMs", code);
-        var statsCode = await File.ReadAllTextAsync(Path.Combine(Path.GetDirectoryName(r.GeneratedFilePath)!, "BevelStats.g.cs"), Ct);
+        var statsCode =
+            await File.ReadAllTextAsync(Path.Combine(Path.GetDirectoryName(r.GeneratedFilePath)!, "BevelStats.g.cs"),
+                Ct);
         var asm = SnapshotCompileHarness.CompileAndLoad(await File.ReadAllTextAsync(file, Ct), code, statsCode);
         var attr = asm.GetCustomAttributes<BevelDataRegistrationAttribute>().Single();
         var stats = asm.GetCustomAttribute<BevelDataStatsAttribute>();
@@ -120,11 +122,12 @@ public sealed class StatsTests : IDisposable
     {
         var file = Path.Combine(_dir, "Data", "Models.cs");
         await File.WriteAllTextAsync(file, """
-            namespace Snap;
-            [DataSource("Rows", "Content/rows.json")]
-            public sealed record Row(string Id, string Note, string dataStepMs);
-            """, Ct);
+                                           namespace Snap;
+                                           [DataSource("Rows", "Content/rows.json")]
+                                           public sealed record Row(string Id, string Note, string dataStepMs);
+                                           """, Ct);
         var rows = Path.Combine(_dir, "Content", "rows.json");
+
         PrebuildOptions Options() => new()
         {
             ProjectDirectory = _dir, OutputDirectory = Path.Combine(_dir, "obj"), RootNamespace = "Snap",
@@ -154,24 +157,26 @@ public sealed class StatsTests : IDisposable
         var stats = new BevelStats("Production", TimeSpan.FromMilliseconds(412),
             [
                 new BevelDatasetStats("Authors", "json", 2, 1, new Dictionary<string, int>(), Ms(40), Ms(0)),
-                new BevelDatasetStats("Posts", "markdown", 4, 5, new Dictionary<string, int> { ["DropDrafts"] = 1 }, Ms(60), Ms(58)),
+                new BevelDatasetStats("Posts", "markdown", 4, 5, new Dictionary<string, int> { ["DropDrafts"] = 1 },
+                    Ms(60), Ms(58)),
                 new BevelDatasetStats("Posts.Tags", "group", 9, 0, new Dictionary<string, int>(), Ms(3), Ms(0)),
-                new BevelDatasetStats("Metrics", "loader", 1, 0, new Dictionary<string, int>(), TimeSpan.FromSeconds(12.34), Ms(0))
+                new BevelDatasetStats("Metrics", "loader", 1, 0, new Dictionary<string, int>(),
+                    TimeSpan.FromSeconds(12.34), Ms(0))
             ],
             [new BevelWarningStats("BEVEL089", "x"), new BevelWarningStats("BEVEL089", "y")],
             new BevelRouteStats(31, 4, 35, 0), new BevelExportStats(35, 0, 0, 1_258_291));
 
         const string expected = """
-            Bevel (built for Production, data step 412 ms, last data run)
-              Dataset     Kind      Items  Files    Time  Removed
-              Authors     json          2      1   40 ms
-              Posts       markdown      4      5  118 ms  1 by DropDrafts
-              Posts.Tags  group         9           3 ms
-              Metrics     loader        1         12.3 s
-              Warnings: 2 (BEVEL089)
-              Routes: 31 pages, 4 files (35 exported, 0 excluded)
-              Export: 35 written, 0 unchanged, 0 deleted (1.2 MB)
-            """;
+                                Bevel (built for Production, data step 412 ms, last data run)
+                                  Dataset     Kind      Items  Files    Time  Removed
+                                  Authors     json          2      1   40 ms
+                                  Posts       markdown      4      5  118 ms  1 by DropDrafts
+                                  Posts.Tags  group         9           3 ms
+                                  Metrics     loader        1         12.3 s
+                                  Warnings: 2 (BEVEL089)
+                                  Routes: 31 pages, 4 files (35 exported, 0 excluded)
+                                  Export: 35 written, 0 unchanged, 0 deleted (1.2 MB)
+                                """;
         var previous = System.Globalization.CultureInfo.CurrentCulture;
         try
         {
@@ -372,8 +377,12 @@ public sealed class StatsTests : IDisposable
                 Task.Run(() => app.ExportStaticSiteAsync(dirB, Ct), Ct));
             var messages = StatsLogs(logs).Skip(before).ToList();
             Assert.Equal(2, messages.Count);
-            Assert.Single(messages, static m => m.Contains(" 0 unchanged,", StringComparison.Ordinal) && !m.Contains(" 0 written,", StringComparison.Ordinal));
-            Assert.Single(messages, static m => m.Contains(" 0 written,", StringComparison.Ordinal) && !m.Contains(" 0 unchanged,", StringComparison.Ordinal));
+            Assert.Single(messages,
+                static m => m.Contains(" 0 unchanged,", StringComparison.Ordinal) &&
+                            !m.Contains(" 0 written,", StringComparison.Ordinal));
+            Assert.Single(messages,
+                static m => m.Contains(" 0 written,", StringComparison.Ordinal) &&
+                            !m.Contains(" 0 unchanged,", StringComparison.Ordinal));
         }
     }
 }

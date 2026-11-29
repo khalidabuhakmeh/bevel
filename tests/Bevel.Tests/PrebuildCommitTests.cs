@@ -52,7 +52,10 @@ public sealed class PrebuildCommitTests : IDisposable
             RootNamespace = "Snap",
             SourceFiles = [Path.Combine(_dir, "Data", "Models.cs")],
             InputsFile = inputs,
-            FailurePoint = step => { if (step == "inputs-written") throw new InvalidOperationException("killed"); }
+            FailurePoint = step =>
+            {
+                if (step == "inputs-written") throw new InvalidOperationException("killed");
+            }
         }, Ct));
         Assert.True(File.Exists(inputs));
         Assert.False(File.Exists(Gen)); // inputs recorded before any output was published
@@ -67,7 +70,10 @@ public sealed class PrebuildCommitTests : IDisposable
 
         await File.WriteAllTextAsync(Path.Combine(_dir, "Content", "posts.json"), Posts("new"), Ct);
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            RunAsync(step => { if (step == "resources-promoted") throw new InvalidOperationException("killed"); }));
+            RunAsync(step =>
+            {
+                if (step == "resources-promoted") throw new InvalidOperationException("killed");
+            }));
 
         // Snapshots are new, the generated code is gone: MSBuild Outputs are out of date, so the prebuild reruns.
         Assert.False(File.Exists(Gen));
@@ -97,7 +103,8 @@ public sealed class PrebuildCommitTests : IDisposable
     [Fact]
     public void CollidingResourceNames_ReportBevel095()
     {
-        var d = Assert.Single(PrebuildCodeGenerator.CheckResourceNames([("A", "Bevel.Data.X.json"), ("B", "bevel.data.x.JSON")]));
+        var d = Assert.Single(
+            PrebuildCodeGenerator.CheckResourceNames([("A", "Bevel.Data.X.json"), ("B", "bevel.data.x.JSON")]));
         Assert.Equal("BEVEL095", d.Id);
         Assert.Contains("'A'", d.Message);
         Assert.Contains("'B'", d.Message);

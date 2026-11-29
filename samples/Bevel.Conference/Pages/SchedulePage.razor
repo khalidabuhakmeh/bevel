@@ -1,0 +1,22 @@
+@layout MainLayout
+@inject ISiteData Data
+
+<SectionContent SectionName="head">
+  <title>Schedule — @Data.Site.Title</title>
+</SectionContent>
+
+<h1>Schedule</h1>
+
+@* #region schedule-days *@
+@* Days is a group Bevel built from Session.Start. Each group has Text, Count, and the Items in it. *@
+@foreach (var day in Data.Sessions.Days.OrderBy(d => d.Value))
+{
+  <section class="day">
+    <h2>@day.Text</h2>
+    @foreach (var session in day.Items)
+    {
+      <SessionCard Session="session"/>
+    }
+  </section>
+}
+@* #endregion schedule-days *@

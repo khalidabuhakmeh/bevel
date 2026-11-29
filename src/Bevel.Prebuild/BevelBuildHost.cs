@@ -145,9 +145,26 @@ internal sealed class BevelBuildHost : IAsyncDisposable
             }
         }
 
+        // Format readers declared in Data/ register themselves; ones a startup already registered keep their options.
+        foreach (var readerType in BevelFormatExtensions.DiscoverReaders(assembly))
+            services.AddDiscoveredReader(readerType);
+
         try
         {
             var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            try
+            {
+                // Resolve once so a bad or clashing reader fails the build here, with a location, not in a dataset.
+                provider.GetService<BevelFormatRegistry>();
+            }
+            catch (Exception ex)
+            {
+                var inner = ex is TargetInvocationException { InnerException: { } i } ? i : ex;
+                var id = inner is GroupException g ? g.Id : "BEVEL100";
+                errors.Add(Diag(id, inner.Message, null));
+                return null;
+            }
+
             return new BevelBuildHost(provider, configuration, environmentName);
         }
         catch (Exception ex)

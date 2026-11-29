@@ -4,7 +4,10 @@
 @if (TableOfContents && _rendered.Headings.Any(h => h.Level <= 3))
 {
   <nav class="toc" aria-label="On this page">
-    <h2><Icon Name="toc"/>On this page</h2>
+    <h2>
+      <Icon Name="toc"/>
+      On this page
+    </h2>
     <ol>
       @foreach (var h in _rendered.Headings.Where(x => x.Level <= 3))
       {
@@ -21,18 +24,22 @@
 </div>
 
 @code {
+
   /// <summary>The Markdown to render.</summary>
-  [Parameter] public string Content { get; set; } = string.Empty;
+  [Parameter]
+  public string Content { get; set; } = string.Empty;
 
   /// <summary>Renders an "On this page" list of the body's headings (levels 1–3) above it.</summary>
-  [Parameter] public bool TableOfContents { get; set; }
+  [Parameter]
+  public bool TableOfContents { get; set; }
 
   /// <summary>
   ///   URL (with a trailing slash) that relative image links resolve against, usually the post's folder such as
   ///   <c>Links.Asset("/posts/my-post/")</c>. Bevel pages have no trailing slash (<c>/posts/my-post</c>), so a bare
   ///   <c>how-it-works.svg</c> would otherwise resolve to <c>/posts/how-it-works.svg</c>; this also adds the PathBase.
   /// </summary>
-  [Parameter] public string? AssetBase { get; set; }
+  [Parameter]
+  public string? AssetBase { get; set; }
 
   // Parsed once per parameter set; the table of contents and the body share it, so their ids always match.
   private RenderedMarkdown _rendered = default!;
@@ -43,5 +50,6 @@
     AssetBase is null
       ? html
       : Regex.Replace(html, "(<img[^>]*?\\ssrc=\")(?![a-z][a-z0-9+.-]*:|/|#)([^\"]+)\"",
-          m => $"{m.Groups[1].Value}{AssetBase}{m.Groups[2].Value}\"", RegexOptions.IgnoreCase);
+        m => $"{m.Groups[1].Value}{AssetBase}{m.Groups[2].Value}\"", RegexOptions.IgnoreCase);
+
 }

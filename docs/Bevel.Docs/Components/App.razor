@@ -1,0 +1,34 @@
+@inherits LayoutComponentBase
+@inject ISiteLinks Links
+
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="color-scheme" content="light dark"/>
+  @* Blocking, before first paint: apply the saved theme so dark mode never flashes light. No saved choice = follow the OS (CSS media query). *@
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch (e) {
+      }
+    })();
+  </script>
+  <link rel="preload" href="@Links.Asset("/fonts/InterVariable.woff2")" as="font" type="font/woff2" crossorigin/>
+  <link rel="preload" href="@Links.Asset("/fonts/material-symbols-rounded.woff2")" as="font" type="font/woff2"
+        crossorigin/>
+  <link rel="icon" type="image/svg+xml" href="@Links.Asset("/img/favicon.svg")"/>
+  <link rel="stylesheet" href="@Links.Asset("/css/site.css")"/>
+  <link rel="stylesheet" href="@Links.Asset("/css/code-theme.css")"/>
+  <SectionOutlet SectionName="head"/>
+</head>
+<body>
+@Body
+<script src="@Links.Asset("/js/site.js")" defer></script>
+<script src="@Links.Asset("/js/code-blocks.js")" type="module"></script>
+<script src="@Links.Asset("/js/tabs.js")" defer></script>
+<script src="@Links.Asset("/js/search.js")" defer></script>
+</body>
+</html>

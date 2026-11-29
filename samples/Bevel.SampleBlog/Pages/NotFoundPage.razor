@@ -13,8 +13,11 @@
   <p class="eyebrow">404 — Not found</p>
   <h1 class="page-title">Oops, nothing here.</h1>
   <div class="title-bar" aria-hidden="true"></div>
-  <p class="lead">Nothing was rendered at this address. Pages exist only for routes mapped in <code>Program.cs</code>.</p>
+  <p class="lead">Nothing was rendered at this address. Pages exist only for routes mapped in <code>Program.cs</code>.
+  </p>
   <p>
-    <a class="button" href="@(Links.To<HomePage>(new { PageNumber = 1 }))"><Icon Name="arrow_back"/>Back to the journal</a>
+    <a class="button" href="@(Links.To<HomePage>(new { PageNumber = 1 }))">
+      <Icon Name="arrow_back"/>
+      Back to the journal</a>
   </p>
 </section>

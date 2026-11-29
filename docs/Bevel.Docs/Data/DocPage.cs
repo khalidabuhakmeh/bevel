@@ -1,0 +1,56 @@
+namespace Bevel.Docs.Data;
+
+/// <summary>One h2/h3 for the "On this page" rail. <see cref="Id" /> is the same id the rendered heading carries.</summary>
+public sealed record DocHeading(int Level, string Text, string Id);
+
+/// <summary>A link to another page (previous / next).</summary>
+public sealed record DocLink(string Title, string Url);
+
+/// <summary>Values for <see cref="DocPage.Kind" />.</summary>
+public static class DocKind
+{
+    /// <summary><c>Data/Docs/index.md</c>, served at <c>/</c>.</summary>
+    public const string Home = "home";
+
+    /// <summary><c>{section}/_index.md</c>, served at <c>/{section}/</c>.</summary>
+    public const string Section = "section";
+
+    /// <summary><c>{section}/{folder}/_index.md</c>, served at <c>/{section}/{folder}/</c>.</summary>
+    public const string Folder = "folder";
+
+    /// <summary>Any other page, served at <c>/{section}/[{folder}/]{slug}/</c>.</summary>
+    public const string Page = "page";
+}
+
+/// <summary>
+///     One Markdown file under <c>Data/Docs/**</c>. The first block of members comes from the front matter and Bevel;
+///     everything after <c>Order</c> is derived at build time by <see cref="DocsBuild" />. URLs are root-relative
+///     with a trailing slash and no PathBase (PathBase is applied when links are rendered).
+/// </summary>
+[DataSource("Docs", "Data/Docs/**/*.md")]
+[DependsOn("Diagnostics")]
+[DependsOn("Options")]
+[PostProcess<DocsBuild>]
+public sealed record DocPage(
+    string Title,
+    string Description,
+    string Slug,
+    string SourcePath,
+    string RawMarkdown,
+    int Order = 0,
+    string? Since = null,
+    string? OgImage = null,
+    string? Uid = null,
+    // ---- derived (DocsBuild) ----
+    string Kind = DocKind.Page,
+    string Section = "",
+    string SectionTitle = "",
+    string Folder = "",
+    string Url = "",
+    string EditUrl = "",
+    string BodyHtml = "",
+    IReadOnlyList<DocHeading>? Toc = null,
+    DocLink? Prev = null,
+    DocLink? Next = null,
+    IReadOnlyList<PageSegment>? Segments = null,
+    IReadOnlyList<DocHeading>? Anchors = null);

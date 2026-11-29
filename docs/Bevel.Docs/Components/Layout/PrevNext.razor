@@ -1,0 +1,27 @@
+@using Bevel.Docs.Data
+@inject ISiteLinks Links
+
+@if (Prev is not null || Next is not null)
+{
+  <nav class="prev-next" aria-label="Previous and next">
+    @if (Prev is not null)
+    {
+      <a class="prev-next__link" rel="prev" href="@Links.Asset(Prev.Url)">
+        <span class="prev-next__label"><span class="icon" aria-hidden="true">arrow_back</span> Previous</span>
+        <span class="prev-next__title">@Prev.Title</span>
+      </a>
+    }
+    @if (Next is not null)
+    {
+      <a class="prev-next__link prev-next__link--next" rel="next" href="@Links.Asset(Next.Url)">
+        <span class="prev-next__label">Next <span class="icon" aria-hidden="true">arrow_forward</span></span>
+        <span class="prev-next__title">@Next.Title</span>
+      </a>
+    }
+  </nav>
+}
+
+@code {
+  [Parameter] public DocLink? Prev { get; set; }
+  [Parameter] public DocLink? Next { get; set; }
+}

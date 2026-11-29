@@ -439,3 +439,6 @@ artifacts/
 bin/
 obj/
 .weave/
+
+# Docs tooling (pinned Pagefind/lychee binaries) and export
+.tools/

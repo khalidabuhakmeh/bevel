@@ -18,35 +18,46 @@
   <table class="releases">
     <caption>@Data.Releases.Count .NET release lines, newest first</caption>
     <thead>
-      <tr>
-        <th scope="col">Version</th>
-        <th scope="col">Type</th>
-        <th scope="col">Status</th>
-        <th scope="col">Released</th>
-        <th scope="col">End of support</th>
-        <th scope="col">Latest patch</th>
-        <th scope="col">Latest SDK</th>
-        <th scope="col" class="num">Patch releases</th>
-      </tr>
+    <tr>
+      <th scope="col">Version</th>
+      <th scope="col">Type</th>
+      <th scope="col">Status</th>
+      <th scope="col">Released</th>
+      <th scope="col">End of support</th>
+      <th scope="col">Latest patch</th>
+      <th scope="col">Latest SDK</th>
+      <th scope="col" class="num">Patch releases</th>
+    </tr>
     </thead>
     <tbody>
-      @foreach (var release in Data.Releases)
-      {
-        <tr>
-          <th scope="row">@release.Product @release.Version</th>
-          <td><span class="badge @(release.ReleaseType == ReleaseType.Lts ? "badge--lts" : "badge--sts")">@release.ReleaseType.ToString().ToUpperInvariant()</span></td>
-          <td><span class="badge @(release.IsSupported ? "badge--supported" : "badge--eol")">@(release.IsSupported ? "Supported" : "End of life")</span></td>
-          <td><time datetime="@release.Released.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@release.Released.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</time></td>
-          <td><time datetime="@release.EndOfSupport.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@release.EndOfSupport.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</time></td>
-          <td>@release.LatestPatch</td>
-          <td>@release.LatestSdk</td>
-          <td class="num">@release.PatchReleases</td>
-        </tr>
-      }
+    @foreach (var release in Data.Releases)
+    {
+      <tr>
+        <th scope="row">@release.Product @release.Version</th>
+        <td><span
+            class="badge @(release.ReleaseType == ReleaseType.Lts ? "badge--lts" : "badge--sts")">@release.ReleaseType.ToString().ToUpperInvariant()</span>
+        </td>
+        <td><span
+            class="badge @(release.IsSupported ? "badge--supported" : "badge--eol")">@(release.IsSupported ? "Supported" : "End of life")</span>
+        </td>
+        <td>
+          <time
+            datetime="@release.Released.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@release.Released.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</time>
+        </td>
+        <td>
+          <time
+            datetime="@release.EndOfSupport.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@release.EndOfSupport.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)</time>
+        </td>
+        <td>@release.LatestPatch</td>
+        <td>@release.LatestSdk</td>
+        <td class="num">@release.PatchReleases</td>
+      </tr>
+    }
     </tbody>
   </table>
 </div>
 
 <p class="source-credit">
-  Source: <a href="https://github.com/dotnet/core/blob/main/release-notes/releases-index.json">dotnet/core release metadata</a> (MIT).
+  Source: <a href="https://github.com/dotnet/core/blob/main/release-notes/releases-index.json">dotnet/core release
+    metadata</a> (MIT).
 </p>

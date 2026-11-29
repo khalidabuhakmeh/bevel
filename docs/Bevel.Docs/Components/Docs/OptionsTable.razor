@@ -1,0 +1,40 @@
+@using Bevel.Docs.Data
+@inject ISiteData Data
+
+@if (Set is { } set)
+{
+  <div class="docs-table-wrap">
+    <table class="docs-table options-table">
+      <thead>
+      <tr>
+        <th scope="col">@(set.Kind == "MSBuild" ? "Property" : "Option")</th>
+        <th scope="col">Type</th>
+        <th scope="col">Default</th>
+        <th scope="col">Meaning</th>
+        <th scope="col">Since</th>
+      </tr>
+      </thead>
+      <tbody>
+      @foreach (var o in set.Entries)
+      {
+        <tr id="@OptionSet.AnchorFor(set.Id, o.Name)">
+          <th scope="row"><code>@o.Name</code></th>
+          <td><code>@o.Type</code></td>
+          <td>@InlineCode.Render(o.Default == "" ? "" : (o.Default.Contains('`') ? o.Default : $"`{o.Default}`"))</td>
+          <td>@InlineCode.Render(o.Meaning)</td>
+          <td><span class="badge badge--since"><span class="icon" aria-hidden="true">history</span>@o.Since</span></td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </div>
+}
+
+@code {
+
+  /// <summary><c>BevelOptions</c> or <c>MSBuild</c>.</summary>
+  [Parameter, EditorRequired]
+  public string For { get; set; } = "";
+
+  private OptionSet? Set => Data.Options.FirstOrDefault(s => string.Equals(s.Id, For, StringComparison.OrdinalIgnoreCase));
+}

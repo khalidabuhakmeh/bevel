@@ -1,0 +1,27 @@
+@using Bevel.Docs.Data
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<link rel="stylesheet" href="@Links.Asset("/css/diagnostics.css")"/>
+<div class="docs-table-wrap">
+  <table class="diag-index">
+    <thead>
+    <tr>
+      <th scope="col">Code</th>
+      <th scope="col">Severity</th>
+      <th scope="col">What happened</th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var d in Data.Diagnostics)
+    {
+      <tr id="@d.Slug">
+        <th scope="row"><a href="@Links.Asset(d.Url)"><code>@d.Code</code></a></th>
+        <td><span class="diag-index__sev diag-index__sev--@d.Severity.ToLowerInvariant()">@d.Severity</span></td>
+        <td><a class="diag-index__title" href="@Links.Asset(d.Url)">@d.Title</a><span
+            class="diag-index__summary">@InlineCode.Render(d.Summary)</span></td>
+      </tr>
+    }
+    </tbody>
+  </table>
+</div>

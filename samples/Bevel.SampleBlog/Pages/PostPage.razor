@@ -10,21 +10,32 @@
 
 <article>
   <p class="crumb">
-    <a href="@(Links.To<HomePage>(new { PageNumber = 1 }))"><Icon Name="arrow_back"/>All posts</a>
+    <a href="@(Links.To<HomePage>(new { PageNumber = 1 }))">
+      <Icon Name="arrow_back"/>
+      All posts</a>
   </p>
   <header class="post-head">
     <p class="meta">
       <a class="with-icon" href="@(Links.To(Taxonomy.ArchiveOf(Post)))">
-        <Icon Name="calendar_month"/><time datetime="@Post.Date.ToString("yyyy-MM-dd")">@Post.Date.ToString("MMMM d, yyyy")</time>
+        <Icon Name="calendar_month"/>
+        <time datetime="@Post.Date.ToString("yyyy-MM-dd")">@Post.Date.ToString("MMMM d, yyyy")</time>
       </a>
       <span class="with-icon"><Icon Name="schedule"/><span>@Post.ReadingMinutes min read · @Post.WordCount words</span></span>
       <a class="with-icon" href="@(Links.To(Taxonomy.CategoryOf(Post)))">
-        <Icon Name="folder"/><span>@Post.Category</span>
+        <Icon Name="folder"/>
+        <span>@Post.Category</span>
       </a>
     </p>
     <h1 class="page-title">@Post.Title</h1>
     <p class="lead">@Post.Summary</p>
-    <p class="byline"><Icon Name="person"/>By <strong>@Post.Author.Name</strong>, @Post.Author.Role@if (Post.Contributors is { Count: > 0 }) {<text>, with @string.Join(", ", Post.Contributors.Select(c => c.Name))</text>}</p>
+    <p class="byline">
+      <Icon Name="person"/>
+      By <strong>@Post.Author.Name</strong>, @Post.Author.Role
+      @if (Post.Contributors is { Count: > 0 })
+      {
+        <text>, with @string.Join(", ", Post.Contributors.Select(c => c.Name))</text>
+      }
+    </p>
   </header>
 
   <Markdown Content="@Post.RawMarkdown" AssetBase="@AssetBase" TableOfContents="true"/>

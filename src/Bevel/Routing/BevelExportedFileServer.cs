@@ -141,7 +141,9 @@ internal sealed class BevelExportedFileServer(
             WarnOnce(registration, http,
                 File.Exists(Path.Combine(WebRoot, BevelOutputManifest.PendingFileName))
                     ? "an export is in progress or was interrupted (pending journal present)"
-                    : _manifestStamp is null ? "there is no export manifest" : "no exported file for it");
+                    : _manifestStamp is null
+                        ? "there is no export manifest"
+                        : "no exported file for it");
             return null;
         }
 
@@ -315,7 +317,8 @@ internal sealed class BevelExportedFileServer(
 
     private void WarnOnce(BevelEndpointRegistration registration, HttpContext http, string reason)
     {
-        if (_warned.ContainsKey(registration) || registration.IsExcludedFromExport || !_warned.TryAdd(registration, 0)) return;
+        if (_warned.ContainsKey(registration) || registration.IsExcludedFromExport ||
+            !_warned.TryAdd(registration, 0)) return;
         logger.LogWarning(
             "Serving {Path} live: {Reason}. Run `dotnet run -- --bevel-build` before publishing (or set BevelExportOnPublish), or enable IsDevelopment.",
             http.Request.Path.Value, reason);

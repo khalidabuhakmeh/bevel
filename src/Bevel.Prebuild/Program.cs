@@ -10,8 +10,8 @@ try
         Console.WriteLine(
             $"Bevel.Prebuild: {(result.Regenerated ? "generated" : "up-to-date")} [{string.Join(", ", result.DatasetNames)}] -> {result.GeneratedFilePath}");
     foreach (var msg in result.Diagnostics)
-        // Graph warnings are already in MSBuild canonical form; print them verbatim.
-        Console.WriteLine(msg.Contains(" warning BEVEL", StringComparison.Ordinal) ? msg : $"Bevel.Prebuild: {msg}");
+        // Graph warnings and processor-reported diagnostics are already in MSBuild canonical form; print them verbatim.
+        Console.WriteLine(BevelDiagnostic.IsCanonical(msg) ? msg : $"Bevel.Prebuild: {msg}");
     return 0;
 }
 catch (BevelDataGraphException ex)

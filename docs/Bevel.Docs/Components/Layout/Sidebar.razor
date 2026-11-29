@@ -1,0 +1,78 @@
+@using Bevel.Docs.Data
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<aside class="sidebar" id="docs-nav" aria-label="Documentation" data-drawer>
+  <div class="drawer-head">
+    <a class="brand" href="@Links.Asset("/")" aria-label="Bevel docs home">
+      <img src="@Links.Asset("/img/bevel-gem.svg")" alt="" width="28" height="36"/>
+      <span>Bevel</span>
+      <span class="brand__chip">DOCS</span>
+    </a>
+    <button type="button" class="icon-btn" data-nav-close aria-label="Close navigation"><span class="icon"
+                                                                                              aria-hidden="true">close</span>
+    </button>
+  </div>
+  <div class="drawer-search">
+    <button type="button" class="search-trigger" data-search aria-label="Search the docs">
+      <span class="icon" aria-hidden="true">search</span><span>Search the docs</span>
+    </button>
+  </div>
+  <nav class="nav-body" aria-label="Sections">
+    <ul>
+      @foreach (var section in Data.Nav.Sections)
+      {
+        var open = section.Slug == Section;
+        <li class="nav-section @(open ? "nav-section--open" : "")">
+          <a href="@Links.Asset(section.Url)" aria-current="@(open && Url == section.Url ? "page" : null)">
+            <span class="icon" aria-hidden="true">@SectionIcons.For(section.Slug)</span>
+            <span>@section.Title</span>
+            <span class="icon chev" aria-hidden="true">@(open ? "expand_more" : "chevron_right")</span>
+          </a>
+          @if (open && section.Items.Count > 0)
+          {
+            <ul class="nav-sub">
+              @foreach (var item in section.Items)
+              {
+                <li class="@(item.Children.Count > 0 ? "nav-group" : "")">
+                  <a href="@Links.Asset(item.Url)" aria-current="@(item.Url == Url ? "page" : null)">@item.Title</a>
+                  @if (item.Children.Count > 0)
+                  {
+                    <ul class="nav-sub">
+                      @foreach (var child in item.Children)
+                      {
+                        <li><a href="@Links.Asset(child.Url)"
+                               aria-current="@(child.Url == Url ? "page" : null)">@child.Title</a></li>
+                      }
+                    </ul>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </li>
+      }
+    </ul>
+  </nav>
+  <div class="drawer-foot drawer-theme">
+    <span>Theme</span>
+    <button type="button" class="btn btn--plain" data-theme-toggle aria-pressed="false" aria-label="Dark mode" hidden>
+      <span class="icon when-light" aria-hidden="true">dark_mode</span><span class="icon when-dark" aria-hidden="true">light_mode</span>
+      <span class="when-light" style="font:700 13px var(--mono)">Dark</span><span class="when-dark"
+                                                                                  style="font:700 13px var(--mono)">Light</span>
+    </button>
+  </div>
+</aside>
+<div class="scrim" data-scrim></div>
+
+@code {
+
+  /// <summary>Slug of the current section, "" on the home page.</summary>
+  [Parameter]
+  public string Section { get; set; } = "";
+
+  /// <summary>Root-relative URL of the current page (matches NavItem.Url).</summary>
+  [Parameter]
+  public string Url { get; set; } = "";
+
+}

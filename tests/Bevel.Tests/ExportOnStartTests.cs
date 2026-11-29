@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Bevel.Tests.Components;
 using Xunit;
 
@@ -71,6 +73,15 @@ public sealed class ExportOnStartTests : IDisposable
 
         Assert.True(File.Exists(Path.Combine(dist, "index.html")));
         Assert.True(File.Exists(Path.Combine(dist, "site.css")));
+    }
+
+    [Fact]
+    public async Task ExportMode_SuppressesConsoleLifetimeStatusMessages()
+    {
+        await using var on = Build(o => o.ExportOnStart = true);
+        Assert.True(on.Services.GetRequiredService<IOptions<ConsoleLifetimeOptions>>().Value.SuppressStatusMessages);
+        await using var off = Build(o => o.ExportOnStart = false);
+        Assert.False(off.Services.GetRequiredService<IOptions<ConsoleLifetimeOptions>>().Value.SuppressStatusMessages);
     }
 
     [Fact]

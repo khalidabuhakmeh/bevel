@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>MicroLighter grammar fixtures</title>
+<link rel="stylesheet" href="/vendor/microlighter/themes/github.css">
+<style>body{font:14px system-ui;max-width:900px;margin:1rem auto;padding:0 1rem}h2{font-size:12px;margin:1rem 0 .2rem;color:#555}pre{margin:0;padding:.6rem;border:1px solid #ddd;overflow:auto}</style>
+</head><body data-syntax-theme="github">
+<h1>Grammar fixtures (manual)</h1>
+<p>Serve <code>wwwroot</code> (<code>python3 -m http.server</code>) and open <code>/js/grammar-tests.html</code>. Needs a browser with the CSS Custom Highlight API.</p>
+<div id="fixtures"></div>
+<script type="module">
+import { highlightAll } from "/vendor/microlighter/index.js";
+const samples = [
+ [
+  "csharp",
+  "csharp: records, attributes, strings",
+  "using Bevel;\n\n[DataSource(\"Authors\", \"./authors.json\", OrderBy = \"Name\")]\npublic sealed record Author(string Id, string Name);\n\n/// <summary>Home page.<\/summary>\npublic class Demo\n{\n    // line comment\n    public async Task<int> RunAsync(string name = \"x\")\n    {\n        var s = $\"Hello {name}!\";\n        var n = 0x1F + 42;\n        return await Task.FromResult(n);\n    }\n}"
+ ],
+ [
+  "razor",
+  "razor: @* comment *@",
+  "@* a razor comment *@\n<p>visible<\/p>"
+ ],
+ [
+  "razor",
+  "razor: directives",
+  "@page \"/blog/{Slug}\"\n@using Bevel.Content\n@inject ISiteData Data\n@layout MainLayout\n@attribute [Authorize]\n@implements IDisposable\n@inherits LayoutComponentBase\n@rendermode InteractiveServer\n@namespace MySite.Pages\n@typeparam TItem where TItem : class"
+ ],
+ [
+  "razor",
+  "razor: @code / @functions",
+  "@code {\n    [Parameter] public string? Slug { get; set; }\n    private int count = 0;\n    void Inc() { if (count < 3) { count++; } }\n    string Q() => \"a } b\";\n}\n\n@functions {\n    string Hi() => \"hi\";\n}"
+ ],
+ [
+  "razor",
+  "razor: explicit and implicit expressions",
+  "<p>Total: @(items.Count * 2) and @Model.Title.Length and @post.Date<\/p>\n<a href=\"/p/@post.Slug\">@(post.Title)<\/a>"
+ ],
+ [
+  "razor",
+  "razor: control blocks",
+  "@if (Data.Posts.Count > 0)\n{\n    <ul>\n    @foreach (var post in Data.Posts)\n    {\n        <li>@post.Title<\/li>\n    }\n    <\/ul>\n}\nelse\n{\n    <p>No posts.<\/p>\n}\n@for (var i = 0; i < 3; i++) { <b>@i<\/b> }\n@while (x) { x = false; }\n@switch (kind) { case 1: <i>one<\/i> break; }\n@using (var scope = Open()) { <p>in scope<\/p> }\n@{ var title = \"Hi\"; <h1>@title<\/h1> }"
+ ],
+ [
+  "razor",
+  "razor: components, @bind, @onclick",
+  "<PageTitle>Counter<\/PageTitle>\n<Card Title=\"Hello @Name\" Elevated>\n    <InputText @bind-Value=\"model.Name\" />\n    <button class=\"btn\" @onclick=\"Inc\" disabled>Go<\/button>\n    <Counter OnChanged=\"@(() => count++)\" />\n<\/Card>"
+ ],
+ [
+  "razor",
+  "razor: @@ escape and email must NOT transition",
+  "<p>Tweet @@bevel or write to khalid@example.com and a@b.io<\/p>\n<a href=\"mailto:me@example.com\">mail<\/a>"
+ ],
+ [
+  "razor",
+  "razor: realistic Bevel page (README HomePage.razor)",
+  "@inject ISiteData Data\n<html>\n<head><title>@Data.Site.Title<\/title><\/head>\n<body>\n  <h1>@Data.Site.Title<\/h1>\n  @foreach (var post in Data.Posts)\n  {\n    <article><h2><a href=\"/posts/@post.Slug/\">@post.Title<\/a><\/h2><\/article>\n  }\n  <script>console.log(\"x\")<\/script>\n<\/body>\n<\/html>"
+ ],
+ [
+  "xml",
+  "xml: Bevel.SampleBlog.csproj (alias csproj)",
+  "<Project Sdk=\"Microsoft.NET.Sdk.Web\">\n\n  <!-- ProjectReference does not import a package's buildTransitive files, so the in-repo sample imports them explicitly. -->\n  <Import Project=\"..\\..\\src\\Bevel\\buildTransitive\\Bevel.props\" />\n\n  <PropertyGroup>\n    <RootNamespace>Bevel.SampleBlog<\/RootNamespace>\n  <\/PropertyGroup>\n\n  <ItemGroup>\n    <PackageReference Include=\"Markdig\" Version=\"1.2.0\" />\n    <PackageReference Include=\"CsvHelper\" Version=\"34.1.0\" />\n    <ProjectReference Include=\"..\\..\\src\\Bevel\\Bevel.csproj\" />\n    <!-- Build-order only: ensures the prebuild tool is rebuilt before this project's BevelPrebuild target runs it. -->\n    <ProjectReference Include=\"..\\..\\src\\Bevel.Prebuild\\Bevel.Prebuild.csproj\" ReferenceOutputAssembly=\"false\" Private=\"false\" />\n  <\/ItemGroup>\n\n  <ItemGroup>\n    <_ContentIncludedByDefault Remove=\"dist\\search-index.json\" />\n  <\/ItemGroup>\n\n  <Import Project=\"..\\..\\src\\Bevel\\buildTransitive\\Bevel.targets\" />\n\n<\/Project>\n"
+ ],
+ [
+  "csproj",
+  "xml: csproj alias + CDATA + comment + PI + entity",
+  "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- a comment -->\n<Project xmlns:x=\"urn:x\">\n  <Target Name=\"T\" Condition=\"'$(A)' == 'b' And 1 &lt; 2\">\n    <Message Text=\"a &amp; b\" />\n    <Script><![CDATA[ if (a < b && c) { run(); } ]]><\/Script>\n  <\/Target>\n<\/Project>"
+ ],
+ [
+  "json",
+  "json",
+  "{ \"title\": \"My Site\", \"tags\": [\"a\", \"b\"], \"n\": 3.5, \"ok\": true, \"none\": null }"
+ ],
+ [
+  "yaml",
+  "yaml",
+  "# authors\n- id: khalid\n  name: \"Khalid\"\n  tags: [a, b]\n  active: true"
+ ],
+ [
+  "shell",
+  "shell (alias of bash)",
+  "dotnet new bevel -n MySite\ncd MySite\ndotnet run -- --bevel-build # export"
+ ]
+];
+const host = document.getElementById("fixtures");
+for (const [lang, title, code] of samples) {
+  const h = document.createElement("h2"); h.textContent = title;
+  const pre = document.createElement("pre"); const c = document.createElement("code");
+  c.className = "language-" + lang; c.textContent = code; pre.append(c); host.append(h, pre);
+}
+// Aliases the real site should pass (the vendored loader also defaults to these).
+await highlightAll({ languageAliases: { cs: "csharp", razor: "razor", cshtml: "razor", xml: "xml", csproj: "xml", msbuild: "xml", props: "xml", targets: "xml", slnx: "xml", yml: "yaml", sh: "bash", shell: "bash" } });
+document.body.dataset.done = "1";
+</script></body></html>

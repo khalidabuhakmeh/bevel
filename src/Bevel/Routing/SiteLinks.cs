@@ -38,6 +38,41 @@ public interface ISiteLinks
     {
         return path;
     }
+
+    /// <summary>
+    ///     URL of a route mapped without a page, such as <c>MapStatic("/calendar.ics", handler)</c>, or of any single-route
+    ///     mapping, shaped like <see cref="To{TPage}()" /> (path base and output style applied). Throws when no such route
+    ///     is mapped, which fails the export, so a broken link cannot ship. Mappings with route tokens are not matched;
+    ///     link to those with <see cref="To(object)" />. Default implementation returns <paramref name="route" />
+    ///     unchanged.
+    /// </summary>
+    string Route(string route)
+    {
+        return route;
+    }
+
+    /// <summary>
+    ///     Absolute URL for <paramref name="url" />, a root-relative URL such as the result of <see cref="To(object)" />,
+    ///     <see cref="Route" /> or <see cref="Asset" /> (it already carries the path base). Prepends
+    ///     <see cref="BevelOptions.SiteUrl" />: <c>Links.AbsoluteUrl(Links.To(post))</c> is
+    ///     <c>https://example.com/repo/posts/hello</c>. Absolute URLs are returned unchanged. Throws when
+    ///     <c>SiteUrl</c> is not set. Default implementation returns <paramref name="url" /> unchanged.
+    /// </summary>
+    string AbsoluteUrl(string url)
+    {
+        return url;
+    }
+
+    /// <summary>
+    ///     Applies the path base to root-relative <c>href</c>, <c>src</c> and <c>srcset</c> values in an HTML string, for
+    ///     example Markdown rendered to a <c>MarkupString</c>. Same rules as
+    ///     <see cref="BevelOptions.RewriteHtmlLinks" />; safe to call on already-rewritten HTML. Default implementation
+    ///     returns <paramref name="html" /> unchanged.
+    /// </summary>
+    string RewriteHtmlLinks(string html)
+    {
+        return html;
+    }
 }
 
 internal sealed class SiteLinks(
@@ -57,13 +92,52 @@ internal sealed class SiteLinks(
     ///     The configured <see cref="BevelOptions.PathBase" /> wins; otherwise, outside an export, the current request's
     ///     <c>PathBase</c>.
     /// </summary>
-    private string EffectivePathBase()
+    internal string EffectivePathBase()
     {
         var configured = options.Value.PathBase;
         if (configured.Length > 0 || exportState.Active) return configured;
         var http = services.GetService<IHttpContextAccessor>()?.HttpContext;
         var requestBase = http?.Request.PathBase.Value;
         return string.IsNullOrEmpty(requestBase) ? "" : BevelPathBase.Normalize(requestBase);
+    }
+
+    public string RewriteHtmlLinks(string html)
+    {
+        ArgumentNullException.ThrowIfNull(html);
+        return BevelHtmlLinkRewriter.Rewrite(html, EffectivePathBase());
+    }
+
+    public string AbsoluteUrl(string url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        if (Uri.TryCreate(url, UriKind.Absolute, out var abs) && abs.Scheme is "http" or "https") return url;
+        var site = options.Value.SiteUrl ?? throw new InvalidOperationException(
+            "Bevel: Links.AbsoluteUrl needs BevelOptions.SiteUrl (for example options.SiteUrl = \"https://example.com\").");
+        if (url.StartsWith("//", StringComparison.Ordinal)) return new Uri(site).Scheme + ":" + url;
+        if (!url.StartsWith('/'))
+            throw new ArgumentException(
+                $"Links.AbsoluteUrl expects a root-relative URL such as the result of Links.To(...) (got '{url}').",
+                nameof(url));
+        return site + url;
+    }
+
+    public string Route(string route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        var normalized = BevelRouteTemplate.NormalizeRoute(route);
+        var snapshot = registry.Snapshot;
+        foreach (var r in snapshot.Items)
+        {
+            if (r.Template is { HasTokens: true }) continue;
+            if (!string.Equals(r.Pattern, normalized, StringComparison.OrdinalIgnoreCase)) continue;
+            return Format(Guard(r).Pattern);
+        }
+
+        var known = snapshot.Items.Where(static r => r.Template is not { HasTokens: true })
+            .Select(static r => r.Pattern).Order(StringComparer.Ordinal).ToList();
+        throw new InvalidOperationException(
+            $"Bevel: no MapStatic route '{normalized}'. Links.Route links to single-route mappings such as MapStatic(\"/calendar.ics\", handler) or MapStatic<TPage>(\"/about\"); " +
+            $"known routes: {(known.Count == 0 ? "(none)" : string.Join(", ", known))}.");
     }
 
     public string To(object item)

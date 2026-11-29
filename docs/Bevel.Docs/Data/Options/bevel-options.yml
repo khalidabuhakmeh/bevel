@@ -1,0 +1,96 @@
+id: BevelOptions
+title: BevelOptions
+kind: Options
+url: /reference/options/
+intro: Set these in `builder.AddBevel(options => { ... })`.
+entries:
+  - name: IsDevelopment
+    type: bool?
+    default: "null"
+    meaning: Render live (`true`), serve exported files (`false`), or follow the environment (`null`).
+    since: "0.1"
+  - name: OutputPath
+    type: string?
+    default: "null"
+    meaning: Export directory. `null` means `wwwroot`.
+    since: "0.1"
+  - name: OutputStyle
+    type: BevelOutputStyle
+    default: DirectoryIndex
+    meaning: "`DirectoryIndex` or `FlatHtml`."
+    since: "0.1"
+  - name: DefaultLayout
+    type: Type?
+    default: "null"
+    meaning: Layout component for pages without `@layout`.
+    since: "0.1"
+  - name: PrependDoctype
+    type: bool
+    default: "true"
+    meaning: Add `<!DOCTYPE html>` when the page starts with `<html`.
+    since: "0.1"
+  - name: CopyStaticAssets
+    type: bool
+    default: "true"
+    meaning: Copy `wwwroot` assets when exporting to another directory.
+    since: "0.1"
+  - name: StaticAssetsPath
+    type: string?
+    default: "null"
+    meaning: Assets directory to copy. Defaults to `wwwroot`.
+    since: "0.1"
+  - name: ExcludeAssets
+    type: IList<string>
+    default: empty
+    meaning: Globs (`*.map`, `dev/**`) for static files to leave out of the export. Live serving is unchanged.
+    since: "0.2"
+  - name: CleanOutputDirectory
+    type: bool
+    default: "true"
+    meaning: Delete files a previous export wrote and this one no longer does.
+    since: "0.1"
+  - name: ExportParallelism
+    type: int?
+    default: "null"
+    meaning: "Pages rendered at the same time during an export. `null` means `Math.Clamp(Environment.ProcessorCount / 2, 1, 8)`; `1` renders one at a time. Must be at least 1. Page code and services must be thread-safe."
+    since: "0.1"
+  - name: ExportOnStart
+    type: bool?
+    default: "null"
+    meaning: Force export mode on or off.
+    since: "0.1"
+  - name: ExportOutputPath
+    type: string?
+    default: "null"
+    meaning: Export directory for export mode. Overrides the command line.
+    since: "0.1"
+  - name: AssetFolders
+    type: IList<BevelAssetFolder>
+    default: empty
+    meaning: "Folders of images and other files served and exported as they are: `new(\"Data/Posts\", \"/posts\", \"*.png\")`. Patterns are required."
+    since: "0.1"
+  - name: LogStats
+    type: bool
+    default: "false"
+    meaning: Log what Bevel processed (datasets, routes, export) once at startup and once after an export.
+    since: "0.1"
+  - name: PathBase
+    type: string
+    default: empty
+    meaning: Prefix for links when the site is hosted under a sub-path, such as `/repo`. Files are not moved.
+    since: "0.1"
+  - name: SiteUrl
+    type: string?
+    default: "null"
+    meaning: "Public origin of the deployed site, such as `https://example.com`. Used for absolute URLs, `MapSitemap()` and `MapRobots()`. Only the scheme and host count: set the sub-path with `PathBase`. A value that is not an absolute http or https URL throws."
+    since: "0.2"
+  - name: AfterExport
+    type: IList<Func<BevelExportContext, CancellationToken, Task>>
+    default: empty
+    meaning: "Steps that run after a successful export, in order, before steps registered with `AddBevelExportStep`. A step that throws fails the export."
+    since: "0.2"
+  - name: RewriteHtmlLinks
+    type: bool
+    default: "false"
+    meaning: "Prefix root-relative `href`, `src`, `srcset`, `action` and `poster` values in rendered HTML with `PathBase`, live and on export. Use it for HTML that comes from Markdown. It never double-prefixes."
+    since: "0.2"

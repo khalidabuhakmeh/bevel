@@ -1,0 +1,156 @@
+/* Embedded docs components: Since, DiagnosticTable, OptionsTable, Screenshot, TemplatePicker.
+   Loaded by PageBody.razor. Uses the tokens from site.css. */
+
+.docs-table-wrap {
+    overflow-x: auto;
+    margin: 1.5rem 0;
+}
+
+.docs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+}
+
+.docs-table th, .docs-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.docs-table thead th {
+    border-bottom: 2px solid var(--edge);
+    font: 700 13px/1.4 var(--mono);
+}
+
+.docs-table tbody th {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.docs-table tr:target {
+    background: var(--accent-tint);
+}
+
+.sev {
+    font: 700 12px/1.4 var(--mono);
+    padding: 1px 6px;
+    border: 2px solid var(--edge);
+}
+
+.sev-error {
+    background: var(--brick-tint);
+}
+
+.sev-warning {
+    background: var(--accent-tint);
+}
+
+.shot {
+    margin: 1.5rem 0;
+}
+
+.shot img {
+    max-width: 100%;
+    height: auto;
+    border: 2px solid var(--edge);
+    display: block;
+}
+
+.shot figcaption {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.shot__dark {
+    display: none;
+}
+
+:root[data-theme="dark"] .shot--themed .shot__light {
+    display: none;
+}
+
+:root[data-theme="dark"] .shot--themed .shot__dark {
+    display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .shot--themed .shot__light {
+        display: none;
+    }
+
+    :root:not([data-theme="light"]) .shot--themed .shot__dark {
+        display: block;
+    }
+}
+
+.template-picker {
+    margin: 1.5rem 0;
+    padding: 16px;
+    border: 2px solid var(--edge);
+    background: var(--surface);
+}
+
+.template-picker__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: 12px;
+}
+
+.template-picker label {
+    display: grid;
+    gap: 4px;
+    font: 700 13px/1.4 var(--mono);
+}
+
+.template-picker label {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.template-picker select, .template-picker input:not([type=checkbox]) {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 2px solid var(--edge);
+    background: var(--surface-raised);
+    color: var(--text);
+    font: 15px var(--mono);
+}
+
+.template-picker__check {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+}
+
+.template-picker__out {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    margin-top: 12px;
+}
+
+.template-picker__out pre {
+    flex: 1;
+    margin: 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    background: var(--snippet-bg);
+    color: var(--snippet-text);
+}
+
+.template-picker__copy {
+    padding: 0 14px;
+    border: 2px solid var(--edge);
+    background: var(--accent);
+    color: var(--on-accent);
+    font: 700 13px var(--mono);
+    cursor: pointer;
+}
+
+.template-picker [hidden] {
+    display: none !important;
+}

@@ -1,0 +1,1048 @@
+# One entry per BEVELnnn code. Edit here; the diagnostics pages and table are generated from it.
+# summary: one plain line (index table, lede). meaning/fix: Markdown through the docs pipeline (xrefs, code, alerts).
+# example: the message as `dotnet build` prints it. fix may include ```csharp diff snippets. related: uids (pages or BEVELnnn).
+# Help: URL is appended to `example` here to match real output.
+
+- code: BEVEL001
+  severity: Error
+  since: "0.1"
+  title: "The prebuild step failed"
+  summary: "The prebuild step crashed before it could check your data."
+  meaning: |-
+    Bevel runs a prebuild step during `dotnet build`. It crashed with an error that has no code of its own, so Bevel reports it as BEVEL001 and shows the original message.
+  example: |-
+    BevelPrebuild: error BEVEL001: The type or namespace name 'Posts' does not exist in the namespace 'MySite.Data' (are you missing an assembly reference?)
+  fix: |-
+    1. Read the message after the code. It is the real error.
+    2. Check that `Data/**/*.cs` compiles on its own. The prebuild compiles only those files and your package references.
+    3. Run `dotnet build -v n` for the full log if the message is not enough.
+
+    See <xref:content/build-environment> for what the prebuild can see.
+  related:
+    - content/build-environment
+    - help/troubleshooting
+
+- code: BEVEL010
+  severity: Error
+  since: "0.1"
+  title: "A dataset depends on one that does not exist"
+  summary: "A dataset names a dependency that no loader declares."
+  meaning: |-
+    A `[DependsOn]` (or a `DependsOn` list on a loader) names a dataset that does not exist. Group datasets are named `Posts.Tags`. Bevel suggests the closest name it knows.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL010: Dataset 'Authors' (declared by AuthorLoader) depends on unknown dataset 'Post'. Did you mean 'Posts'? Declare a dataset with that name, fix the name, or remove the dependency. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel010/
+  fix: |-
+    Fix the name, declare the dataset, or remove the dependency.
+
+    ```csharp diff
+    - [DependsOn("Post")]
+    + [DependsOn("Posts")]
+      public sealed class AuthorLoader : IBevelDataLoader<Author> { /* ... */ }
+    ```
+  related:
+    - content/loaders
+    - content/datasets
+    - BEVEL011
+    - BEVEL012
+
+- code: BEVEL011
+  severity: Error
+  since: "0.1"
+  title: "Datasets depend on each other in a loop"
+  summary: "Two or more datasets wait for each other, so Bevel cannot pick a load order."
+  meaning: |-
+    Dataset A depends on B and B depends on A, directly or through others. Bevel loads datasets in dependency order, so a loop has no first step. The error lists each cycle, like `Posts -> Tags -> Posts`.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL011: Circular dataset dependency among: Posts, Tags. Cycles: Posts -> Tags -> Posts. Break the cycle by: extracting the shared data into a new dataset both can depend on; inverting the dependency so only one side reads the other; merging the loaders into one; or computing the derived value in the Razor component instead. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel011/
+  fix: |-
+    Break the loop with one of these:
+
+    1. Move the shared data into a third dataset both can depend on.
+    2. Flip one dependency so only one side reads the other.
+    3. Merge the two loaders into one.
+    4. Compute the value in your Razor component instead.
+  related:
+    - content/loaders
+    - BEVEL010
+    - BEVEL094
+
+- code: BEVEL012
+  severity: Error
+  since: "0.1"
+  title: "Two datasets have the same name"
+  summary: "Two datasets share one name, so Bevel cannot tell them apart."
+  meaning: |-
+    Dataset names are unique across your project. The message lists every declaration that uses the name.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL012: Duplicate dataset name 'Posts' declared by: BlogPost, NewsPost. Rename one dataset (the [DataSource] name, or [DataSet("Name")] on a loader). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel012/
+  fix: |-
+    Rename one of them. You pick a name in `[DataSource]` or with `[DataSet]` on a loader.
+
+    ```csharp diff
+    - [DataSource("Data/News", "Posts")]
+    + [DataSource("Data/News", "News")]
+      public sealed record NewsPost(string Title);
+    ```
+  related:
+    - content/datasets
+    - content/loaders
+    - BEVEL053
+
+- code: BEVEL013
+  severity: Error
+  since: "0.1"
+  title: "A [Reference] cannot find its target"
+  summary: "A `[Reference]` points at a dataset that is not a list, or uses a `Key` the target type does not have."
+  meaning: |-
+    `[Reference]` links an item to items in another dataset by key. Bevel needs the target dataset to be a list, and the `Key` member to exist on the item type.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL013: Dataset 'Posts' (declared by BlogPost): [Reference] on 'Author' uses Key 'Handle', which does not exist on 'Author' (items of dataset 'Authors'). Fix the Key, or add that member to the referenced type. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel013/
+  fix: |-
+    1. Point `[Reference]` at a dataset that loads a list.
+    2. Make `Key` name a public member of the target item type, or add that member.
+
+    ```csharp diff
+    - [Reference("Authors", Key = "Handle")]
+    + [Reference("Authors", Key = "Slug")]
+      public Author Author { get; init; }
+    ```
+  related:
+    - content/references
+    - reference/attributes
+    - BEVEL052
+    - BEVEL094
+
+- code: BEVEL020
+  severity: Warning
+  since: "0.1"
+  title: "Order is lower than a dependency"
+  summary: "An `Order` hint was ignored because the dataset depends on one with a higher `Order`."
+  meaning: |-
+    `Order` is only a hint. Dependencies always win. This warning tells you the hint had no effect, so the build still succeeds.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): warning BEVEL020: Dataset 'Posts' (Order 1) depends on 'Authors' (Order 5); the Order hint was overridden by the dependency graph, so 'Authors' runs first. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel020/
+  fix: |-
+    Remove the `Order` hint, or raise it above the dependency's. Dependencies decide the load order either way.
+  related:
+    - content/loaders
+    - BEVEL010
+
+- code: BEVEL030
+  severity: Error
+  since: "0.1"
+  title: "bevel.json declares routes"
+  summary: "`bevel.json` has `routePattern` or `routeKey`, which Bevel no longer reads."
+  meaning: |-
+    Routes now live only at `MapStatic` in `Program.cs`. A dataset entry in `bevel.json` cannot carry them.
+  example: |-
+    BevelPrebuild: error BEVEL030: BEVEL030: Dataset 'Posts' in bevel.json declares 'routePattern'/'routeKey', which are no longer supported. Routes now live only at the mapping site: app.MapStatic<TPage>("/pattern/{Token}", (ISiteData d) => d.Items) in Program.cs. Remove these properties from bevel.json and use ISiteLinks (Links.To<TPage>(...)) to build links. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel030/
+  fix: |-
+    Delete `routePattern` and `routeKey` from `bevel.json`. Declare the route in `Program.cs` instead.
+
+    ```csharp title="Program.cs"
+    app.MapStatic<PostPage>("/posts/{Slug}", (ISiteData d) => d.Posts);
+    ```
+  related:
+    - pages/map-static
+    - pages/links
+
+- code: BEVEL040
+  severity: Error
+  since: "0.1"
+  title: "More than one startup class"
+  summary: "Your project has two or more `IBevelDataStartup` classes. Bevel allows one."
+  meaning: |-
+    `IBevelDataStartup` registers services that your loaders and processors need at build time. Bevel runs one startup, so it refuses to guess between several.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL040: Multiple IBevelDataStartup implementations found: MySite.Data.BlogStartup, MySite.Data.SearchStartup. A project may declare only one; compose registrations in a single startup. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel040/
+  fix: |-
+    Keep one `IBevelDataStartup` class and move the registrations of the others into it. Delete the extra classes.
+  related:
+    - content/build-environment
+    - BEVEL041
+    - BEVEL042
+    - BEVEL043
+
+- code: BEVEL041
+  severity: Error
+  since: "0.1"
+  title: "Startup class needs a public parameterless constructor"
+  summary: "Bevel creates your startup class itself, so it needs a public constructor with no parameters."
+  meaning: |-
+    The prebuild creates the `IBevelDataStartup` class before any services exist. It cannot pass constructor arguments.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL041: IBevelDataStartup 'MySite.Data.BlogStartup' must have a public parameterless constructor. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel041/
+  fix: |-
+    Give the class a public constructor with no parameters, or remove the constructor you added.
+
+    ```csharp diff
+      public sealed class BlogStartup : IBevelDataStartup
+      {
+    -     public BlogStartup(IConfiguration config) { }
+    +     public BlogStartup() { }
+      }
+    ```
+  related:
+    - content/build-environment
+    - BEVEL040
+
+- code: BEVEL042
+  severity: Error
+  since: "0.1"
+  title: "Startup threw an exception"
+  summary: "Your `IBevelDataStartup` threw while Bevel registered build-time services."
+  meaning: |-
+    Bevel calls `ConfigureServices` on your startup during the build. Whatever it threw is shown after the code.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL042: IBevelDataStartup 'MySite.Data.BlogStartup' threw InvalidOperationException in ConfigureServices: Missing setting 'Blog:ApiKey'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel042/
+  fix: |-
+    Fix the exception in `ConfigureServices`. The startup runs at build time, so settings it reads must exist in the build environment, not only on the server.
+  related:
+    - content/build-environment
+    - BEVEL040
+    - BEVEL043
+
+- code: BEVEL043
+  severity: Error
+  since: "0.1"
+  title: "A loader needs a service nobody registered"
+  summary: "A loader's constructor asks for a service that is not registered at build time."
+  meaning: |-
+    Services registered only in `Program.cs` are not available during the build. Loaders run during the build, so they cannot see them.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL043: Loader 'MySite.Data.PostLoader' requires a service of type 'MySite.Data.IClock' (constructor parameter 'clock') that is not registered at build time. Register it in your IBevelDataStartup.ConfigureServices (e.g. from the shared AddXxx method your Program.cs also calls); services configured only in Program.cs are not available at build time. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel043/
+  fix: |-
+    Register the service in your startup. Share one `AddXxx` method between `Program.cs` and the startup so they never drift apart.
+
+    ```csharp title="Data/Startup.cs"
+    public sealed class Startup : IBevelDataStartup
+    {
+        public void ConfigureServices(IServiceCollection services, IConfiguration config)
+            => services.AddSingleton<IClock, SystemClock>();
+    }
+    ```
+  related:
+    - content/build-environment
+    - content/loaders
+    - BEVEL044
+    - BEVEL086
+
+- code: BEVEL044
+  severity: Error
+  since: "0.1"
+  title: "A loader could not be created"
+  summary: "Bevel found the loader's services but creating it still failed."
+  meaning: |-
+    The loader's constructor threw, or its dependencies could not be built. The inner message is shown after the type name.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL044: Failed to create loader 'MySite.Data.PostLoader': Value cannot be null. (Parameter 'path') Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel044/
+  fix: |-
+    Read the inner message. Check the loader's constructor and the services it receives.
+  related:
+    - content/loaders
+    - BEVEL043
+
+- code: BEVEL050
+  severity: Error
+  since: "0.1"
+  title: "Data does not survive a round trip"
+  summary: "Bevel saves each dataset to JSON and reads it back. Yours changed on the way."
+  meaning: |-
+    Bevel freezes your data into a snapshot at build time. It checks that the snapshot reads back to the same values. Private setters, interface-typed members and values missing from a constructor are the usual causes.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL050: Dataset 'Posts' (CLR type 'IReadOnlyList<BlogPost>') does not survive a JSON round-trip: at $[0].Tags the snapshot holds ["a","b"] but after deserialization it becomes []. Make the member a public property with get and set/init, add a matching constructor parameter, avoid interface-typed or polymorphic members (or add [JsonDerivedType]), use concrete collection types, and break reference cycles. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel050/
+  fix: |-
+    Make the type easy for JSON to rebuild:
+
+    1. Give every member a public `get` and `init` (or `set`).
+    2. Put every value in a constructor parameter of the same name.
+    3. Use concrete types, or add `[JsonDerivedType]` for interfaces.
+
+    ```csharp diff
+    - public IReadOnlyList<string> Tags { get; private set; }
+    + public List<string> Tags { get; init; } = [];
+    ```
+  related:
+    - content/datasets
+    - BEVEL051
+    - BEVEL052
+
+- code: BEVEL051
+  severity: Error
+  since: "0.1"
+  title: "Your data contains a loop"
+  summary: "An item contains itself, directly or through other items, so it cannot be saved."
+  meaning: |-
+    JSON cannot store a loop, such as a post that holds an author who holds the same post.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL051: Dataset 'Posts' (CLR type 'IReadOnlyList<BlogPost>') cannot be frozen: its object graph has a cycle or is nested deeper than the serializer allows (A possible object cycle was detected). Break the cycle (e.g. keep only a key on the back-reference and mark it [JsonIgnore], or use [Reference] to link items by key), or flatten the data. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel051/
+  fix: |-
+    Break the loop. Keep only a key on the back-reference, or link items with `[Reference]`.
+
+    ```csharp diff
+      public sealed record Author(string Slug)
+      {
+    -     public List<BlogPost> Posts { get; init; }
+    +     [JsonIgnore]
+    +     public List<BlogPost> Posts { get; init; }
+      }
+    ```
+  related:
+    - content/references
+    - BEVEL050
+    - BEVEL094
+
+- code: BEVEL052
+  severity: Error
+  since: "0.1"
+  title: "A [Reference] cannot be stored"
+  summary: "The member under `[Reference]` has a type Bevel cannot store as a key."
+  meaning: |-
+    A reference must point at a class or record, or at an array or list of them. Value types, strings and dictionaries do not work.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL052: Dataset 'Posts': [Reference] on 'BlogPost.Author' must reference a class or record type (the referenced item is shared by instance), not 'String'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel052/
+  fix: |-
+    Change the member to the item type of the target dataset, or to a list of it.
+
+    ```csharp diff
+      [Reference("Authors")]
+    - public string Author { get; init; }
+    + public Author Author { get; init; }
+    ```
+  related:
+    - content/references
+    - BEVEL013
+    - BEVEL050
+
+- code: BEVEL053
+  severity: Error
+  since: "0.1"
+  title: "Two datasets collide on a property name"
+  summary: "Two datasets produce the same C# property name, or one clashes with a built-in member."
+  meaning: |-
+    Each dataset becomes a property on the generated data class. Names are cleaned up into C# identifiers, and two different datasets can end up with the same one. Names like `ToString` also clash with `object`.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL053: Dataset 'blog-posts' and dataset 'BlogPosts' both map to the C# property 'BlogPosts'. Rename one dataset, e.g. [DataSource("MyData2", ...)] or Name => "MyData2" on a loader. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel053/
+  fix: |-
+    Rename one dataset so its C# name is different. Avoid names that match members of `object`, like `Equals` or `GetType`.
+  related:
+    - content/datasets
+    - BEVEL012
+    - BEVEL054
+
+- code: BEVEL054
+  severity: Error
+  since: "0.1"
+  title: "A generated name clashes with your type"
+  summary: "A type Bevel generates has the same name as one of your types."
+  meaning: |-
+    Bevel generates an interface, a data class, and `<Item>Groups` and `<Dataset>Collection` types for datasets with groups. They share a namespace with your code.
+  example: |-
+    BevelPrebuild: error BEVEL054: The collection type 'PostCollection' generated for dataset 'Post' (it has [Group] members) clashes with the type 'PostCollection' that already exists in namespace 'MySite'. Rename the dataset or the other type. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel054/
+  fix: |-
+    Rename the dataset, the item type, or the other type. You can also change `<BevelDataInterfaceName>` or `<BevelDataClassName>` in your project file.
+  related:
+    - content/groups
+    - reference/msbuild-properties
+    - BEVEL053
+    - BEVEL065
+
+- code: BEVEL060
+  severity: Error
+  since: "0.1"
+  title: "A grouping attribute does not fit the member"
+  summary: "The grouping attribute does not match the member's type, or Bevel cannot read the member."
+  meaning: |-
+    Each grouping attribute works on certain types. The error names the one to use.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL060: [GroupBy("Tags")] on 'BlogPost.Tags': [GroupBy] requires text, but 'PublishedOn' is 'DateTime'. Use [GroupByDate]. Supported: text, bool, dates, or any type through [GroupBy<TGrouper>]. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel060/
+  fix: |-
+    Pick the attribute for the member's type.
+
+    | Type | Attribute |
+    | --- | --- |
+    | Text | `[GroupBy]` |
+    | Dates | `[GroupByDate]` |
+    | `bool` | `[GroupByFlag]` |
+    | Anything else | `[GroupBy<TGrouper>]` |
+  related:
+    - content/groups
+    - reference/attributes
+    - BEVEL068
+
+- code: BEVEL061
+  severity: Error
+  since: "0.1"
+  title: "A group name is empty or repeated"
+  summary: "Two groups on one dataset share a name, or a group has no name."
+  meaning: |-
+    Group names become members on the generated collection, so each one must be unique and not empty.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL061: [GroupBy("Tags")] on 'BlogPost.Tags': a group named 'Tags' already exists on dataset 'Posts'. Choose another group name. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel061/
+  fix: |-
+    Give every group its own non-empty name in the attribute, like `[GroupBy("Tags")]`.
+  related:
+    - content/groups
+    - BEVEL075
+
+- code: BEVEL062
+  severity: Error
+  since: "0.1"
+  title: "Bevel cannot tell which dataset a group belongs to"
+  summary: "The group's parent dataset is unclear, missing, or not a list."
+  meaning: |-
+    A group needs one parent list dataset. This fails when the item type is used by several datasets, when `Source` names a dataset that does not hold that item type, or when the parent holds a single object.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL062: [GroupBy("Tags")] on 'BlogPost.Tags': BlogPost is the item type of several datasets ('Posts', 'Drafts'). Set Source = "..." to choose the parent. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel062/
+  fix: |-
+    Name the parent with `Source`, or make the parent a list.
+
+    ```csharp diff
+    - [GroupBy("Tags")]
+    + [GroupBy("Tags", Source = "Posts")]
+      public string[] Tags { get; init; }
+    ```
+  related:
+    - content/groups
+    - BEVEL063
+
+- code: BEVEL063
+  severity: Error
+  since: "0.1"
+  title: "The group has no key to identify items"
+  summary: "Bevel needs a `Key` (or a `Slug` or `Id`) to link group entries back to items."
+  meaning: |-
+    A group stores the keys of the items in it. Without a `Slug` or `Id` member, or a `Key` on the attribute, it cannot.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL063: [GroupBy("Tags")] on 'BlogPost.Tags': BlogPost has no 'Slug' or 'Id' property to identify items. Add one, or set Key = "Member". Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel063/
+  fix: |-
+    Add a `Slug` or `Id` member to the item type, or set `Key = "Member"` on the attribute. The member must be a public property.
+  related:
+    - content/groups
+    - BEVEL064
+
+- code: BEVEL064
+  severity: Error
+  since: "0.1"
+  title: "Group keys are empty or duplicated"
+  summary: "Two items share a key, or an item has an empty key."
+  meaning: |-
+    A group uses each item's key to find it again. Keys must be unique (ignoring case) and not empty across the parent dataset.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL064: Group dataset 'Posts.Tags': dataset 'Posts' has duplicate values for key member 'Slug': 'intro'. Keys must be unique (case-insensitive). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel064/
+  fix: |-
+    Give every item in the parent dataset a unique, non-empty key. For Markdown files, set `slug:` in the front matter.
+  related:
+    - content/groups
+    - content/required-and-unique
+    - BEVEL079
+
+- code: BEVEL065
+  severity: Error
+  since: "0.1"
+  title: "The group's type name is not usable"
+  summary: "The `TypeName` is not a valid C# name, or it repeats a name Bevel already generates."
+  meaning: |-
+    Each group generates a small type. Its name must be a valid identifier, differ from its container, and be unique inside it.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL065: [GroupBy("Tags")] on 'BlogPost.Tags': 'PostGroups' is the name of the containing class PostGroups; a nested type cannot have the name of its container. Set TypeName = "..." to something else. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel065/
+  fix: |-
+    Set a different name with `TypeName = "..."` on the attribute.
+  related:
+    - content/groups
+    - BEVEL054
+
+- code: BEVEL066
+  severity: Error
+  since: "0.1"
+  title: "The group's OrderBy names a member that does not exist"
+  summary: "`OrderBy` on a group accepts only `Text`, `Slug`, `Value` or `Count`."
+  meaning: |-
+    Groups sort by one of their own members, not by a member of your item type.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL066: [GroupBy("Tags")] on 'BlogPost.Tags': invalid OrderBy 'Name': Member 'Name' not found. Group members are Text, Slug, Value and Count. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel066/
+  fix: |-
+    Use `Text`, `Slug`, `Value` or `Count` in `OrderBy`.
+  related:
+    - content/groups
+
+- code: BEVEL067
+  severity: Error
+  since: "0.1"
+  title: "A group option is invalid"
+  summary: "A date `Format` is not valid, or two `[GroupByFlag]` texts produce the same slug."
+  meaning: |-
+    This covers two small mistakes. `[GroupByDate]` needs a real .NET date format. `[GroupByFlag]` needs different texts for true and false.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL067: [GroupBy("Tags")] on 'BlogPost.Tags': trueText 'Draft' and falseText 'draft' produce the same slug. Use different texts. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel067/
+  fix: |-
+    Change `Format` to a valid .NET date format, or give `trueText` and `falseText` different texts.
+  related:
+    - content/groups
+    - reference/attributes
+
+- code: BEVEL068
+  severity: Error
+  since: "0.1"
+  title: "The grouper type is not usable"
+  summary: "The type in `[GroupBy<TGrouper>]` is abstract, generic, or missing `IGrouper`."
+  meaning: |-
+    A grouper is a class Bevel creates itself and calls for each value. It must be a plain class that implements `IGrouper<TValue, TGroupValue>`.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL068: [GroupBy("Tags")] on 'BlogPost.Tags': grouper 'MySite.Data.YearGrouper' does not implement IGrouper<TValue, TGroupValue>. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel068/
+  fix: |-
+    Use a concrete, non-generic class that implements `IGrouper<TValue, TGroupValue>`.
+  related:
+    - content/groups
+    - BEVEL069
+    - BEVEL074
+
+- code: BEVEL069
+  severity: Error
+  since: "0.1"
+  title: "The grouper does not match the member's type"
+  summary: "The grouper's `TValue` is not the member's type or its element type."
+  meaning: |-
+    A grouper reads values from your member. Its input type must match what the member holds.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL069: [GroupBy("Tags")] on 'BlogPost.Tags': grouper 'YearGrouper' categorizes 'DateTime', which does not fit the member type 'String' (or its element type). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel069/
+  fix: |-
+    Change the grouper's `TValue` to the member's type. For a list or array member, use the element type.
+  related:
+    - content/groups
+    - BEVEL068
+
+- code: BEVEL070
+  severity: Error
+  since: "0.1"
+  title: "A grouper returned empty text"
+  summary: "Your grouper returned an empty `Text` for a value."
+  meaning: |-
+    Every group needs a name to show. An empty `Text` gives it nothing.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL070: Group dataset 'Posts.Years': grouper 'YearGrouper' returned an empty Text for value '0001-01-01' (item 'intro'). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel070/
+  fix: |-
+    Return non-empty text from your grouper for every value, or skip the value.
+  related:
+    - content/groups
+    - BEVEL071
+    - BEVEL072
+
+- code: BEVEL071
+  severity: Error
+  since: "0.1"
+  title: "Two group values have the same slug"
+  summary: "Your grouper gave two different values one slug."
+  meaning: |-
+    Slugs are compared ignoring case, like routes. `Foo` and `foo` are the same slug.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL071: Group dataset 'Posts.Years': grouper 'YearGrouper' returned the values 'C#' and 'C++' with the same slug 'c' (slugs are compared case-insensitively, like routes). Different values need different slugs. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel071/
+  fix: |-
+    Return different slugs for the two values.
+  related:
+    - content/groups
+    - BEVEL070
+    - BEVEL077
+
+- code: BEVEL072
+  severity: Error
+  since: "0.1"
+  title: "A grouper failed"
+  summary: "Bevel could not create your grouper, or it threw."
+  meaning: |-
+    Either a service the grouper needs was not registered, or the grouper threw for a value. The inner message is shown.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL072: Group dataset 'Posts.Years': grouper 'YearGrouper' threw for value 'n/a': The input string 'n/a' was not in a correct format. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel072/
+  fix: |-
+    Register missing services in your `IBevelDataStartup`, or fix the exception in the grouper.
+  related:
+    - content/groups
+    - content/build-environment
+    - BEVEL043
+
+- code: BEVEL074
+  severity: Error
+  since: "0.1"
+  title: "Bevel cannot find a type in your Data code"
+  summary: "A grouper or processor is declared outside the `Data/` folder."
+  meaning: |-
+    The prebuild compiles only `Data/**/*.cs` and your package references. A type it cannot see fails to resolve.
+  example: |-
+    BevelPrebuild: error BEVEL074: A type used in your Data/ code could not be resolved. Prebuild compiles only Data/**/*.cs and the project's package references, so types such as a grouper used in [GroupBy<TGrouper>("...")] or a processor used in [Process<TProcessor>("...")] must be declared under Data/ (not in other project folders). Move the type there. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel074/
+  fix: |-
+    Move the type into the `Data/` folder.
+  related:
+    - content/build-environment
+    - content/processors
+    - content/groups
+
+- code: BEVEL075
+  severity: Error
+  since: "0.1"
+  title: "The group name is reserved"
+  summary: "The group name collides with a member of the generated collection."
+  meaning: |-
+    Group names become members on the collection. `Count`, `Item`, `GetEnumerator` and the members of `object` are taken.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL075: [GroupBy("Tags")] on 'BlogPost.Tags': 'Count' would be a member of 'PostCollection' and collides with a member of IReadOnlyList<T> or object (Count, Item, GetEnumerator, Equals, GetHashCode, GetType, ToString...). Choose another group name. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel075/
+  fix: |-
+    Pick a different group name.
+  related:
+    - content/groups
+    - BEVEL061
+
+- code: BEVEL076
+  severity: Error
+  since: "0.1"
+  title: "A grouping attribute is declared twice"
+  summary: "The same member has conflicting grouping declarations."
+  meaning: |-
+    You can declare an attribute on a property or on a constructor parameter, but not both with different meanings. The message names the declarations that conflict. `[Process]` follows the same rule.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL076: [GroupBy("Tags")] on 'BlogPost.Tags': member 'Tags' declares [GroupBy("Tags")] on the property and [GroupBy("Labels")] on a constructor parameter. Declare it once, or make the declarations identical. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel076/
+  fix: |-
+    Declare the attribute once, or make the repeated declarations identical.
+  related:
+    - content/groups
+    - BEVEL078
+
+- code: BEVEL077
+  severity: Warning
+  since: "0.1"
+  title: "Group spellings were merged"
+  summary: "Values with different spellings share a slug, so Bevel merged them into one group."
+  meaning: |-
+    `Node.js` and `Node js` both become `node-js`. Bevel keeps one group named after the first spelling. The build still succeeds.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): warning BEVEL077: Group 'Tags': the values 'Node.js', 'Node js' have the same slug 'node-js' and were merged into one group named 'Node.js'. Use one spelling, or [GroupBy<TGrouper>] with your own slugs. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel077/
+  fix: |-
+    Use one spelling in your content, or write a grouper that gives each spelling its own slug.
+  related:
+    - content/groups
+    - BEVEL071
+
+- code: BEVEL078
+  severity: Error
+  since: "0.1"
+  title: "A [Reference] is declared twice"
+  summary: "The same member has conflicting `[Reference]` (or `[Process]`) declarations."
+  meaning: |-
+    This is the `[Reference]` version of BEVEL076. You declared it on a property and a constructor parameter, or differently on several constructors.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL078: Dataset 'Posts': [Unique] on 'BlogPost.Slug': declared on both the property and a constructor parameter with different options. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel078/
+  fix: |-
+    Declare it once, or make the repeated declarations identical.
+  related:
+    - content/references
+    - BEVEL076
+
+- code: BEVEL079
+  severity: Error
+  since: "0.1"
+  title: "Two items share a [Unique] value"
+  summary: "Two items of a list have the same value in a `[Unique]` member."
+  meaning: |-
+    `[Unique]` checks the final values, after processors run. The message names both items. With `IgnoreCase = true`, values that differ only by case also count as duplicates.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL079: Dataset 'Posts': 'Slug' value 'intro' is used by 'a.md' and 'guides/intro/index.md'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel079/
+  fix: |-
+    Rename one, or set `slug:` in the front matter of one file.
+
+    ```markdown title="guides/intro/index.md"
+    ---
+    title: Intro to guides
+    slug: guides-intro
+    ---
+    ```
+  related:
+    - content/required-and-unique
+    - BEVEL089
+
+- code: BEVEL080
+  severity: Error
+  since: "0.1"
+  title: "A Markdown member name is reserved"
+  summary: "Your Markdown record declares a member that Bevel used to fill in, like `Html`."
+  meaning: |-
+    Bevel no longer renders Markdown for you. `Html`, `Excerpt`, `WordCount`, `ReadingMinutes` and `Headings` are not filled in, so if the front matter does not supply them, they stay empty.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL080: Dataset 'Posts': 'hello.md': 'Html' is not provided for Markdown datasets. Bevel no longer renders Markdown at build time. Remove it from the record and render 'RawMarkdown' (the body without front matter) in a Razor component, or compute the value at build time with [Process<TProcessor>(nameof(RawMarkdown))] and an IProcessor<TSource, TResult>. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel080/
+  fix: |-
+    Remove the member, then either render `RawMarkdown` in a component, or compute the value with a processor.
+
+    ```csharp diff
+      public sealed record BlogPost(string Title)
+      {
+    -     public string Html { get; init; }
+    +     [Process<MarkdownToHtml>(nameof(RawMarkdown))]
+    +     public string Html { get; init; } = "";
+      }
+    ```
+  related:
+    - content/markdown
+    - content/processors
+    - BEVEL081
+
+- code: BEVEL081
+  severity: Error
+  since: "0.1"
+  title: "A processor's source member is invalid"
+  summary: "The member named in `[Process]` does not exist, or is not a public property."
+  meaning: |-
+    A member processor reads a source member and writes its result to the member it sits on. Both must be public properties.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL081: [Process<MarkdownToHtml>("RawMarkdown")] on 'BlogPost.Html': source member 'Body' does not exist on 'BlogPost' (it must be a public readable property). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel081/
+  fix: |-
+    Correct the name inside `nameof(...)`. The member must be a public property.
+  related:
+    - content/processors
+    - BEVEL082
+    - BEVEL087
+
+- code: BEVEL082
+  severity: Error
+  since: "0.1"
+  title: "Processors are chained"
+  summary: "A processor's source is itself processed, or is the member itself."
+  meaning: |-
+    Bevel runs member processors independently, so one cannot read the result of another.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL082: [Process<ExcerptProcessor>("Html")] on 'BlogPost.Excerpt': source member 'Html' is itself processed. Processors cannot be chained; process 'Excerpt' from a member that is not processed. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel082/
+  fix: |-
+    Read the source from a member that no processor writes to, such as `RawMarkdown`. Or use one record-level processor that sets both members.
+  related:
+    - content/processors
+    - BEVEL081
+
+- code: BEVEL083
+  severity: Error
+  since: "0.1"
+  title: "The processor type is not usable"
+  summary: "The processor is abstract or generic, or does not implement the processor interface exactly once."
+  meaning: |-
+    Bevel creates the processor itself, so it must be a plain class. Member processors use `IProcessor<TSource, TResult>`. Record processors use `IProcessor<TItem>`.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL083: [Process<MarkdownToHtml>("RawMarkdown")] on 'BlogPost.Html': processor 'MySite.Data.MarkdownToHtml' does not implement IProcessor<TSource, TResult>. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel083/
+  fix: |-
+    Use a concrete, non-generic class that implements the processor interface once.
+  related:
+    - content/processors
+    - BEVEL084
+
+- code: BEVEL084
+  severity: Error
+  since: "0.1"
+  title: "The processor's types do not match"
+  summary: "The processor takes or returns a type that does not fit the member."
+  meaning: |-
+    The source member must be assignable to `TSource`, and the result must be assignable to the member. A record processor's `TItem` must be the item type.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL084: [Process<MarkdownToHtml>("RawMarkdown")] on 'BlogPost.Html': processor 'MarkdownToHtml' takes 'String', but source member 'WordCount' is 'Int32'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel084/
+  fix: |-
+    Change a type so the source, result and member types line up.
+  related:
+    - content/processors
+    - BEVEL083
+
+- code: BEVEL085
+  severity: Error
+  since: "0.1"
+  title: "A processor threw"
+  summary: "A processor threw an exception, or a record processor returned `null`."
+  meaning: |-
+    The message names the dataset, the item (by `Slug` or `Id`), the processor and the inner message.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL085: Dataset 'Posts': hello.md (item 'hello'): processor 'DropDrafts' failed: it returned null. Return the item. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel085/
+  fix: |-
+    Fix the exception in your processor. A record processor returns the item, or `ProcessResult.Remove` to drop it. It never returns `null`.
+  related:
+    - content/processors
+    - content/drafts
+    - BEVEL086
+
+- code: BEVEL086
+  severity: Error
+  since: "0.1"
+  title: "A processor could not be created"
+  summary: "Bevel could not build the processor, usually because a service is not registered."
+  meaning: |-
+    Processors run during the build. Services registered only in `Program.cs` are not available.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL086: Processor 'MySite.Data.MarkdownToHtml' requires a service of type 'MySite.Data.IMarkdownPipeline' (constructor parameter 'pipeline') that is not registered at build time. Register it in your IBevelDataStartup.ConfigureServices. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel086/
+  fix: |-
+    Register the service in your `IBevelDataStartup` class.
+  related:
+    - content/processors
+    - content/build-environment
+    - BEVEL043
+
+- code: BEVEL087
+  severity: Error
+  since: "0.1"
+  title: "[Process] has the wrong source setting"
+  summary: "A member-level `[Process]` has no source, or a record-level one has one."
+  meaning: |-
+    A member processor needs a source member. A record processor works on the whole item, so a source makes no sense.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL087: [Process<MarkdownToHtml>] on 'BlogPost': a type-level processor takes no source member (got 'RawMarkdown'). Use [Process<T>] without arguments on the item type. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel087/
+  fix: |-
+    Match the attribute to where you put it.
+
+    ```csharp
+    public sealed record BlogPost(string Title)
+    {
+        // On a member: name the source.
+        [Process<MarkdownToHtml>(nameof(RawMarkdown))]
+        public string Html { get; init; } = "";
+    }
+
+    // On the item type: no source.
+    [Process<DropDrafts>]
+    public sealed record Page(string Title);
+    ```
+  related:
+    - content/processors
+    - BEVEL081
+
+- code: BEVEL088
+  severity: Error
+  since: "0.1"
+  title: "A member has both [Reference] and [Process]"
+  summary: "One member cannot have a `[Reference]` and a `[Process]`."
+  meaning: |-
+    Bevel resolves the reference first. A processor on the same member would overwrite the item it resolved.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL088: [Process<MarkdownToHtml>("RawMarkdown")] on 'BlogPost.Html': a member cannot have both [Reference] and [Process]: the reference is resolved to the target item before processors run, so the processor would overwrite it. Use [Reference] on one member and [Process] on another. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel088/
+  fix: |-
+    Put `[Reference]` on one member and `[Process]` on another.
+  related:
+    - content/references
+    - content/processors
+
+- code: BEVEL089
+  severity: Warning
+  since: "0.1"
+  title: "Values differ only by case"
+  summary: "Two `[Unique]` values differ only by case. This can overwrite files on some systems."
+  meaning: |-
+    They are unique, so the build passes. But Windows and macOS treat file names case-insensitively by default, so `Intro` and `intro` can overwrite each other when used in a file name or URL.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): warning BEVEL089: Dataset 'Posts': 'Slug' values 'Intro' ('a.md') and 'intro' ('b.md') differ only by case. They are unique, but if they are used in file names or URLs they can overwrite each other on case-insensitive file systems (Windows, macOS by default). Use [Unique(IgnoreCase = true)] to make this an error. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel089/
+  fix: |-
+    Make the values differ by more than case, or use `[Unique(IgnoreCase = true)]` to make it an error.
+  related:
+    - content/required-and-unique
+    - BEVEL079
+
+- code: BEVEL090
+  severity: Error
+  since: "0.1"
+  title: "[Unique] cannot go here"
+  summary: "`[Unique]` is on a dataset with a single object, or on a member that is not a public property."
+  meaning: |-
+    `[Unique]` compares items against each other, so it needs a list dataset.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL090: Dataset 'Home': [Unique] on 'Page.Slug' applies only to list datasets. 'home.md' loads a single Page. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel090/
+  fix: |-
+    Put `[Unique]` on a public property of a dataset that loads a list.
+  related:
+    - content/required-and-unique
+    - BEVEL091
+
+- code: BEVEL091
+  severity: Error
+  since: "0.1"
+  title: "IgnoreCase needs a string"
+  summary: "`[Unique(IgnoreCase = true)]` is on a member that is not text."
+  meaning: |-
+    Ignoring case only makes sense for strings.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL091: Dataset 'Posts': [Unique(IgnoreCase = true)] on 'BlogPost.Order' needs a string member, but it is Int32. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel091/
+  fix: |-
+    Remove `IgnoreCase = true`, or move `[Unique]` to a string member.
+  related:
+    - content/required-and-unique
+    - BEVEL090
+
+- code: BEVEL092
+  severity: Error
+  since: "0.1"
+  title: "A required member is missing"
+  summary: "An item has no value for a member that is not optional."
+  meaning: |-
+    Bevel checks every item. A member is required when it is not nullable and has no default. The message lists every missing member of the item. When the type has a record processor, Bevel checks after processors run, for non-nullable reference members.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL092: Dataset 'Posts': 'hello.md': 'Title' is required but missing. Add 'title:' to the data, give the parameter a default value, or make it nullable (string?). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel092/
+  fix: |-
+    Pick one:
+
+    1. Add the value to the item's data, like `title:` in front matter.
+    2. Give the member a default value.
+    3. Make it nullable, like `string?`.
+    4. Set it in your processor, if one fills it in.
+
+    ```csharp diff
+    - public sealed record BlogPost(string Title, string Summary);
+    + public sealed record BlogPost(string Title, string? Summary = null);
+    ```
+  related:
+    - content/required-and-unique
+    - content/datasets
+    - content/processors
+    - BEVEL085
+
+- code: BEVEL093
+  severity: Error
+  since: "0.1"
+  title: "A processor removed a single object"
+  summary: "A processor removed the item of a dataset that loads one object."
+  meaning: |-
+    Only list datasets can lose items. A dataset like `Home` has one item, so there is nothing left to show.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL093: Dataset 'Home': 'home.md': processor 'DropDrafts' removed the item, but 'home.md' loads a single Page. A single-object dataset cannot lose its item; only list datasets can have items removed. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel093/
+  fix: |-
+    Do not remove the item. Change the processor so it keeps it, or make the dataset a list.
+  related:
+    - content/drafts
+    - content/processors
+    - BEVEL085
+
+- code: BEVEL094
+  severity: Error
+  since: "0.1"
+  title: "A reference points at its own dataset"
+  summary: "A `[Reference]` points back at the dataset the item lives in. Bevel cannot resolve that."
+  meaning: |-
+    References link items in one dataset to items in another. An item cannot point at items in its own dataset, because those items do not exist yet when it is built.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL094: Dataset 'Posts': [Reference("Posts")] on 'BlogPost.Related' points at its own dataset. Bevel does not resolve references within one dataset, because items would have to exist before they are built. Store the keys instead (for example 'string[] RelatedSlugs') and look the items up when the page renders, for example: Data.Posts.Where(p => blogPost.RelatedSlugs.Contains(p.Slug)). Mark the key with [Unique] so each lookup finds one item. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel094/
+  fix: |-
+    Store the keys, then look the items up in your Razor component.
+
+    ```csharp diff
+      public sealed record BlogPost(string Title)
+      {
+    -     [Reference("Posts")]
+    -     public List<BlogPost> Related { get; init; }
+    +     public string[] RelatedSlugs { get; init; } = [];
+    +
+    +     [Unique]
+    +     public string Slug { get; init; } = "";
+      }
+    ```
+
+    ```razor
+    @foreach (var post in Data.Posts.Where(p => Post.RelatedSlugs.Contains(p.Slug)))
+    {
+        <a href="@(Links.To<PostPage>(post))">@post.Title</a>
+    }
+    ```
+
+    See <xref:content/references> for how references between two datasets work.
+  related:
+    - content/references
+    - content/required-and-unique
+    - BEVEL011
+    - BEVEL013
+
+- code: BEVEL095
+  severity: Error
+  since: "0.1"
+  title: "Two datasets share a resource name"
+  summary: "Two datasets would be stored under the same embedded resource name."
+  meaning: |-
+    Datasets are embedded as `Bevel.Data.<Namespace>.<Dataset>.<hash>.json`. A clash needs a hash collision, so this is very rare.
+  example: |-
+    BevelPrebuild: error BEVEL095: Datasets 'Posts' and 'Posts2' would both be stored as the resource 'Bevel.Data.MySite.Posts.a1b2c3d4.json'. Rename one of them. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel095/
+  fix: |-
+    Rename one of the two datasets.
+  related:
+    - content/datasets
+    - BEVEL012
+
+- code: BEVEL096
+  severity: Error
+  since: "0.2"
+  title: "The post-processor type is not usable"
+  summary: "The type in `[PostProcess<T>]` is abstract, generic, or does not match the item type."
+  meaning: |-
+    A post-processor sees the whole list after loading. It must be a plain class that implements `IDatasetProcessor<TItem>` once, for the item type that carries the attribute.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL096: [PostProcess<SortPosts>] on 'BlogPost': post-processor 'MySite.Data.SortPosts' does not implement IDatasetProcessor<BlogPost>. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel096/
+  fix: |-
+    Use a concrete class that implements `IDatasetProcessor<TItem>` once, for the item type that carries the attribute.
+  related:
+    - content/processors
+    - BEVEL097
+
+- code: BEVEL097
+  severity: Error
+  since: "0.2"
+  title: "A post-processor failed"
+  summary: "A post-processor threw, returned `null`, or sits on a dataset with a single object."
+  meaning: |-
+    Post-processors take a list and return a list. A `null` list, or a list that holds `null`, is not allowed.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL097: Dataset 'Posts': post-processor 'SortPosts' returned null. Return the items. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel097/
+  fix: |-
+    Fix the exception, return a list with no `null` items, and use `[PostProcess]` on list datasets only. To drop an item, leave it out of the list you return.
+  related:
+    - content/processors
+    - BEVEL096
+    - BEVEL085
+
+- code: BEVEL098
+  severity: Error
+  since: "0.2"
+  title: "Bevel cannot read this file format"
+  summary: "A `[DataSource]` path ends in an extension no format reader handles."
+  meaning: |-
+    Bevel reads JSON, YAML, XML and Markdown. For anything else you teach it a format. The message lists every extension Bevel can load.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL098: Dataset 'Plans': unsupported file extension '.toml' for path 'plans.toml'. Bevel can load: .json, .markdown, .md, .xml, .yaml, .yml, or a directory of Markdown files. To load another format, register an IBevelFormatReader (see AddBevelFormat). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel098/
+  fix: |-
+    Fix the extension, or teach Bevel the format: write an `IBevelFormatReader` and register it with `AddBevelFormat`.
+
+    See <xref:content/custom-formats> for a full example.
+  related:
+    - content/custom-formats
+    - content/json-yaml-xml
+    - BEVEL099
+    - BEVEL100
+
+- code: BEVEL099
+  severity: Error
+  since: "0.2"
+  title: "A format reader failed"
+  summary: "A format reader threw while reading one of your files."
+  meaning: |-
+    The message names the reader, the file and, when the reader supplied it, the line and column.
+  example: |-
+    Data/Posts/BlogPost.cs(6,15): error BEVEL099: Dataset 'Plans': format reader 'TomlFormatReader' could not read 'plans.toml' (line 4, column 9): Expected '=' after the key. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel099/
+  fix: |-
+    Fix the file at the reported line. If the file is valid, fix the reader. A reader signals a bad file by throwing `BevelFormatException`.
+  related:
+    - content/custom-formats
+    - BEVEL098
+    - BEVEL100
+
+- code: BEVEL100
+  severity: Error
+  since: "0.2"
+  title: "A format reader cannot be registered"
+  summary: "Bevel rejected the reader you passed to `AddBevelFormat`."
+  meaning: |-
+    Common causes: two readers claim the same extension, a reader claims `.json`, `.yaml` or `.yml` without `replaceBuiltIn: true`, a reader claims `.md`, `.markdown` or `.xml` (Bevel reads those itself), a reader lists no extensions, or an extension is not written like `.toml`.
+  example: |-
+    BevelPrebuild: error BEVEL100: Format reader 'MySite.Data.TomlFormatReader' handles '.yaml', which Bevel already reads. To replace the built-in reader, register it with AddBevelFormat<TomlFormatReader>(replaceBuiltIn: true). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel100/
+  fix: |-
+    Register one reader per extension and write each with a leading dot. To replace a built-in JSON or YAML reader, pass `replaceBuiltIn: true`.
+
+    ```csharp
+    services.AddBevelFormat<TomlFormatReader>();
+    services.AddBevelFormat<StrictYamlReader>(replaceBuiltIn: true);
+    ```
+  related:
+    - content/custom-formats
+    - BEVEL098
+    - BEVEL099

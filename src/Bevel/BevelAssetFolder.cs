@@ -83,7 +83,8 @@ internal static class BevelAssetFolders
         {
             var folder = options.AssetFolders[i]
                          ?? throw new InvalidOperationException($"BevelOptions.AssetFolders[{i}] is null.");
-            var label = $"BevelOptions.AssetFolders[{i}] (Source '{folder.Source}', RequestPath '{folder.RequestPath}')";
+            var label =
+                $"BevelOptions.AssetFolders[{i}] (Source '{folder.Source}', RequestPath '{folder.RequestPath}')";
 
             if (string.IsNullOrWhiteSpace(folder.Source))
                 throw new InvalidOperationException($"{label}: Source is required.");
@@ -167,9 +168,11 @@ internal sealed class BevelAssetStartupFilter(IOptions<BevelOptions> options, IW
             o.EffectiveExportParallelism(); // validate at startup
             // Validate at startup, even when nothing is configured later.
             var folders = BevelAssetFolders.Resolve(o, Path.GetFullPath(environment.ContentRootPath),
-                [environment.WebRootPath, o.StaticAssetsPath is { Length: > 0 } s
+            [
+                environment.WebRootPath, o.StaticAssetsPath is { Length: > 0 } s
                     ? Path.GetFullPath(Path.Combine(environment.ContentRootPath, s))
-                    : null]);
+                    : null
+            ]);
             next(app);
             foreach (var folder in folders)
                 app.UseStaticFiles(new StaticFileOptions

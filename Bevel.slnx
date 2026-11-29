@@ -6,8 +6,13 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Bevel.Tests/Bevel.Tests.csproj" />
+    <Project Path="tests/Bevel.Docs.Tests/Bevel.Docs.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Bevel.SampleBlog/Bevel.SampleBlog.csproj" />
+    <Project Path="samples/Bevel.Conference/Bevel.Conference.csproj" />
+  </Folder>
+  <Folder Name="/docs/">
+    <Project Path="docs/Bevel.Docs/Bevel.Docs.csproj" />
   </Folder>
 </Solution>

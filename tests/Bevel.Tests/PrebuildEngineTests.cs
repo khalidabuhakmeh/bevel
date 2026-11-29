@@ -101,7 +101,8 @@ public sealed class PrebuildEngineTests : IDisposable
         Assert.True(File.Exists(result.GeneratedFilePath));
 
         var generatedCode =
-            await SnapshotCompileHarness.ReadGeneratedAsync(result.GeneratedFilePath, TestContext.Current.CancellationToken);
+            await SnapshotCompileHarness.ReadGeneratedAsync(result.GeneratedFilePath,
+                TestContext.Current.CancellationToken);
         Assert.Contains("public partial interface ISiteData", generatedCode);
         Assert.Contains("public sealed partial class SiteData : ISiteData", generatedCode);
         Assert.DoesNotContain("BevelRoutes", generatedCode);
@@ -166,7 +167,8 @@ public sealed class PrebuildEngineTests : IDisposable
 
         Assert.True(result.Regenerated);
         Assert.Equal(["NavLinks"], result.DatasetNames);
-        var code = await SnapshotCompileHarness.ReadGeneratedAsync(result.GeneratedFilePath, TestContext.Current.CancellationToken);
+        var code = await SnapshotCompileHarness.ReadGeneratedAsync(result.GeneratedFilePath,
+            TestContext.Current.CancellationToken);
         var asm = CompileTogether(string.Empty, code);
         var dataType = asm.GetType("DeclarativeSite.SiteData")!;
         var instance = Activator.CreateInstance(dataType)!;

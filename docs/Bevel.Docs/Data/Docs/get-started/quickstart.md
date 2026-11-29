@@ -1,0 +1,160 @@
+---
+title: Quickstart
+description: Create a Bevel site from a template, run it live, and export static HTML in five minutes.
+order: 2
+since: "0.1"
+---
+
+```bash
+dotnet new install Bevel.Templates
+dotnet new bevel -n MySite
+cd MySite
+dotnet watch                              # live pages while you edit
+dotnet run -c Release -- --bevel-build    # static export into wwwroot/
+```
+
+That is the whole loop. You need the .NET 10 SDK first (see <xref:get-started/install>).
+
+## Create the site
+
+::: steps
+### Install the templates
+You install them once.
+
+```bash
+dotnet new install Bevel.Templates
+```
+
+### Create a site
+Use `bevel` for a minimal site, or `bevel-blog` for a blog with sample posts.
+
+```bash
+dotnet new bevel -n MySite     # or: dotnet new bevel-blog -n MyBlog
+cd MySite
+```
+
+### Run it live
+`dotnet watch` renders pages on demand and reloads when you edit.
+
+```bash
+dotnet watch
+```
+
+Open the URL it prints. You see your home page.
+
+### Export it
+```bash
+dotnet run -c Release -- --bevel-build
+```
+
+The app binds no port and exits when it is done. You find `index.html` in `wwwroot/`.
+:::
+
+> [!WARNING]
+> Export with `-c Release`. A Debug build runs build-time code as `Development`, which keeps drafts. `dotnet watch` runs Debug, so drafts stay visible while you write. See <xref:content/drafts>.
+
+## Template options
+
+| Option | Templates | Meaning |
+| :--- | :--- | :--- |
+| `--site-title "My Site"` | `bevel`, `bevel-blog` | Site title. Keep it JSON/YAML-safe: no double quotes or backslashes. |
+| `--base-path /repo` | `bevel`, `bevel-blog` | Sets `BevelOptions.PathBase` for hosting under a sub-path such as GitHub project pages. |
+| `--no-sample-content` | `bevel-blog` | Only one `welcome.md` starter post instead of the sample posts. |
+
+Each template references the `Bevel` package version it shipped with. A GitHub Pages workflow option is planned. Until then, copy the workflow from <xref:get-started/tutorial/ship>.
+
+You can also pick options with the command builder:
+
+<TemplatePicker />
+
+## Set it up by hand
+
+This walkthrough starts from nothing and ends with `wwwroot/index.html`. It is what the `bevel` template sets up for you. Replace `MySite` with your project name wherever it appears in a namespace.
+
+::: steps
+### Create an app
+```bash
+mkdir MySite && cd MySite
+dotnet new web -n MySite -f net10.0 -o .
+dotnet add package Bevel
+```
+
+### Add data
+Bevel loads anything under `Data/` at build time. Create `Data/Site/site.json`:
+
+```json title="Data/Site/site.json"
+{ "title": "My Site" }
+```
+
+Next to it, create `Data/Site/SiteInfo.cs`. The attribute names the dataset (`Site`) and points at the file, relative to this `.cs` file:
+
+```csharp title="Data/Site/SiteInfo.cs"
+namespace MySite.Data.Site;
+
+[DataSource("Site", "./site.json")]
+public sealed record SiteInfo(string Title);
+```
+
+When you build, Bevel generates an `ISiteData` interface with a `Site` property of type `SiteInfo`.
+
+### Add a page
+Create `_Imports.razor` in the project root:
+
+```razor title="_Imports.razor"
+@using Microsoft.AspNetCore.Components.Web
+@using Bevel
+```
+
+Then create `Pages/HomePage.razor`:
+
+```razor title="Pages/HomePage.razor"
+@inject ISiteData Data
+<html>
+<head><title>@Data.Site.Title</title></head>
+<body><h1>@Data.Site.Title</h1></body>
+</html>
+```
+
+### Map the page
+Replace `Program.cs`:
+
+```csharp title="Program.cs"
+using MySite.Pages;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddBevel();
+
+var app = builder.Build();
+app.MapStatic<HomePage>("/");
+app.Run();
+```
+
+### Run it
+```bash
+dotnet run
+```
+
+Open the URL it prints. In the Development environment the page renders live. Edit `HomePage.razor` or `site.json`, rebuild (or use `dotnet watch`), and refresh.
+
+### Export it
+```bash
+dotnet run -- --bevel-build
+```
+
+Bevel renders every mapped page and writes `wwwroot/index.html`. The app binds no port and exits when it is done. Copy `wwwroot` to any static host. Bevel also writes `wwwroot/.bevel-output.json`, a manifest of the files it wrote. You can leave it out of your upload.
+:::
+
+## Host it under a sub-path
+
+GitHub project sites live at `https://you.github.io/repo/`. Set `PathBase` and every link and asset follows. This is a real snippet from the conference sample:
+
+<<< @/samples/Bevel.Conference/Program.cs#pathbase {2-3} showLineNumbers
+
+See <xref:BevelOptions.PathBase> for the rules.
+
+> [!NOTE]
+> **Why it works this way.** The template gives you a page, a dataset and a route. Those are the three things every Bevel site has. Everything else is more of the same.
+
+## Next
+
+Build something bigger in <xref:get-started/tutorial>, or learn how the pieces fit in <xref:get-started/how-bevel-works>. When you are ready to publish, read <xref:get-started/tutorial/ship>.

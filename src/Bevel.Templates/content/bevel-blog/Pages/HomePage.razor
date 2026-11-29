@@ -11,23 +11,23 @@
 
 @foreach (var post in Page.Items)
 {
-  <PostCard Post="post"/>
+<PostCard Post="post"/>
 }
 @if (Page.TotalPages > 1)
 {
-  <nav class="pager" aria-label="Pagination">
-    @if (Page.PreviousPage is { } previous)
-    {
-      <a rel="prev" href="@(Links.To<HomePage>(new { PageNumber = previous }))">Newer posts</a>
-    }
-    <span>Page @Page.PageNumber of @Page.TotalPages</span>
-    @if (Page.NextPage is { } next)
-    {
-      <a rel="next" href="@(Links.To<HomePage>(new { PageNumber = next }))">Older posts</a>
-    }
-  </nav>
+<nav class="pager" aria-label="Pagination">
+  @if (Page.PreviousPage is { } previous)
+  {
+  <a rel="prev" href="@(Links.To<HomePage>(new { PageNumber = previous }))">Newer posts</a>
+  }
+  <span>Page @Page.PageNumber of @Page.TotalPages</span>
+  @if (Page.NextPage is { } next)
+  {
+  <a rel="next" href="@(Links.To<HomePage>(new { PageNumber = next }))">Older posts</a>
+  }
+</nav>
 }
 
 @code {
-  [Parameter] [EditorRequired] public BevelPagedResult<BlogPost> Page { get; set; } = default!;
+[Parameter] [EditorRequired] public BevelPagedResult<BlogPost> Page { get; set; } = default!;
 }

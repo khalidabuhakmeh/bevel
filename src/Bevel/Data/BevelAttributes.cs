@@ -157,7 +157,6 @@ public sealed class DataSourceAttribute : Attribute
     ///     Applies to list datasets after loading.
     /// </summary>
     public string? OrderBy { get; set; }
-
 }
 
 /// <summary>

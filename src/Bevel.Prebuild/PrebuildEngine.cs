@@ -66,16 +66,33 @@ public static class PrebuildEngine
                 : Task.CompletedTask;
         }
 
-        if (sourceFiles.Count > 0)
+        try
         {
-            var manifestNames = hasManifest ? await ReadManifestNamesAsync(manifestPath, cancellationToken) : [];
-            // The graph is validated before the manifest is loaded or any loader runs.
-            await CompileAndRunLoadersAsync(sourceFiles, options, projectDir, configuration, environmentName,
-                loadContext, datasets, manifestNames, LoadManifestAsync, cancellationToken);
+            if (sourceFiles.Count > 0)
+            {
+                var manifestNames = hasManifest ? await ReadManifestNamesAsync(manifestPath, cancellationToken) : [];
+                // The graph is validated before the manifest is loaded or any loader runs.
+                await CompileAndRunLoadersAsync(sourceFiles, options, projectDir, configuration, environmentName,
+                    loadContext, datasets, manifestNames, LoadManifestAsync, cancellationToken);
+            }
+            else
+            {
+                await LoadManifestAsync();
+            }
         }
-        else
+        catch (BevelDataGraphException ex) when (loadContext.ReportedDiagnostics.Count > 0)
         {
-            await LoadManifestAsync();
+            // Keep what processors reported before the failure: the user fixes everything in one pass.
+            throw new BevelDataGraphException([.. ReportedAsDiagnostics(loadContext), .. ex.Diagnostics]);
+        }
+
+        // Diagnostics reported by processors and loaders: warnings go to the build output, any error fails the build.
+        var reported = ReportedAsDiagnostics(loadContext);
+        if (reported.Any(static d => d.IsError)) throw new BevelDataGraphException(reported);
+        foreach (var w in reported)
+        {
+            loadContext.Log(w.ToString());
+            loadContext.WarningStats.Add(new BevelWarningStats(w.Id, w.Message));
         }
 
         if (datasets.Count == 0)
@@ -192,6 +209,15 @@ public static class PrebuildEngine
             loadContext.Diagnostics);
     }
 
+    private static List<BevelDiagnostic> ReportedAsDiagnostics(BevelLoadContext context)
+    {
+        return context.ReportedDiagnostics
+            .Select(static r => new BevelDiagnostic(r.Code, r.Severity == BevelSeverity.Error, r.Message, r.File,
+                r.Line,
+                r.Column))
+            .ToList();
+    }
+
     /// <summary>No datasets: remove every generated output (code, stats, snapshots) so nothing stale is compiled or embedded.</summary>
     private static void CleanOutputs(string outputDir)
     {
@@ -236,6 +262,7 @@ public static class PrebuildEngine
     }
 
     internal const string RecursiveMarker = "#recursive";
+    internal const string MissingMarker = "#missing";
 
     private static string AsDirectory(string path)
     {
@@ -267,6 +294,11 @@ public static class PrebuildEngine
         // Recursive roots: "<root>/#recursive" (not a wildcard char: MSBuild escapes them when reading lines) lets Bevel.targets list every file beneath, so a new nested folder (or a deletion) changes the listing.
         foreach (var r in context.RecursiveInputDirectories)
             entries.Add(AsDirectory(r) + RecursiveMarker);
+
+        // Missing ancestors of missing files: "<path>#missing". Bevel.targets lists the path once it exists, so creating it reruns the build.
+        foreach (var m in context.MissingInputs)
+            if (!Directory.Exists(m) && !File.Exists(m))
+                entries.Add(Path.TrimEndingDirectorySeparator(m) + MissingMarker);
 
         var full = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
@@ -323,8 +355,10 @@ public static class PrebuildEngine
     private static async Task<bool> SameContentAsync(string a, string b, CancellationToken cancellationToken)
     {
         if (new FileInfo(a).Length != new FileInfo(b).Length) return false;
-        await using var sa = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.Read, 1, FileOptions.SequentialScan);
-        await using var sb = new FileStream(b, FileMode.Open, FileAccess.Read, FileShare.Read, 1, FileOptions.SequentialScan);
+        await using var sa = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.Read, 1,
+            FileOptions.SequentialScan);
+        await using var sb = new FileStream(b, FileMode.Open, FileAccess.Read, FileShare.Read, 1,
+            FileOptions.SequentialScan);
         var bufA = new byte[81920];
         var bufB = new byte[81920];
         while (true)
@@ -377,7 +411,8 @@ public static class PrebuildEngine
                 throw new InvalidOperationException(
                     $"BEVEL030: Dataset '{name}' in bevel.json declares 'routePattern'/'routeKey', which are no longer supported. " +
                     "Routes now live only at the mapping site: app.MapStatic<TPage>(\"/pattern/{Token}\", (ISiteData d) => d.Items) in Program.cs. " +
-                    "Remove these properties from bevel.json and use ISiteLinks (Links.To<TPage>(...)) to build links.");
+                    "Remove these properties from bevel.json and use ISiteLinks (Links.To<TPage>(...)) to build links. Help: " +
+                    DiagnosticLinks.For("BEVEL030"));
 
             if (string.IsNullOrWhiteSpace(format) || string.IsNullOrWhiteSpace(path))
                 throw new InvalidOperationException(
@@ -564,7 +599,8 @@ public static class PrebuildEngine
                     d.Id is "CS0246" or "CS0234" && d.Severity == DiagnosticSeverity.Error))
                 errors.Add(
                     "BevelPrebuild: error BEVEL074: A type used in your Data/ code could not be resolved. Prebuild compiles only Data/**/*.cs and the project's package references, so " +
-                    "types such as a grouper used in [GroupBy<TGrouper>(\"...\")] or a processor used in [Process<TProcessor>(\"...\")] must be declared under Data/ (not in other project folders). Move the type there.");
+                    "types such as a grouper used in [GroupBy<TGrouper>(\"...\")] or a processor used in [Process<TProcessor>(\"...\")] must be declared under Data/ (not in other project folders). Move the type there. Help: " +
+                    DiagnosticLinks.For("BEVEL074"));
             throw new PrebuildCompilationException(errors);
         }
 
@@ -598,6 +634,7 @@ public static class PrebuildEngine
                 context.Log(w.ToString());
                 context.WarningStats.Add(new BevelWarningStats(w.Id, w.Message));
             }
+
             context.Log(DataGraph.Describe(plan, manifestNames));
 
             // Reference members must be storable as keys; check before loaders run (binding would fail first otherwise).
@@ -739,8 +776,10 @@ public static class PrebuildEngine
         }
 
         foreach (var attr in Candidates())
-            if (IsBevelAttribute(attr.AttributeClass) && attr.AttributeClass!.Name.StartsWith("GroupBy", StringComparison.Ordinal)
-                && attr.ApplicationSyntaxReference?.GetSyntax().GetLocation() is { IsInSource: true } loc)
+            if (IsBevelAttribute(attr.AttributeClass) && attr.AttributeClass!.Name.StartsWith("GroupBy",
+                                                          StringComparison.Ordinal)
+                                                      && attr.ApplicationSyntaxReference?.GetSyntax().GetLocation() is
+                                                          { IsInSource: true } loc)
             {
                 var span = loc.GetLineSpan();
                 return (span.Path, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1);
@@ -750,16 +789,19 @@ public static class PrebuildEngine
     }
 
     /// <summary>Source location of the [Unique] attribute on an item type member (falls back to the type).</summary>
-    private static (string File, int Line, int Col)? LocateUniqueAttribute(CSharpCompilation compilation, Type? itemType,
+    private static (string File, int Line, int Col)? LocateUniqueAttribute(CSharpCompilation compilation,
+        Type? itemType,
         string member)
     {
         if (itemType?.FullName is null) return null;
         var symbol = compilation.GetTypeByMetadataName(itemType.FullName);
         var attrs = (symbol?.GetMembers() ?? []).SelectMany(m => m switch
         {
-            IPropertySymbol p when string.Equals(p.Name, member, StringComparison.OrdinalIgnoreCase) => p.GetAttributes(),
+            IPropertySymbol p when string.Equals(p.Name, member, StringComparison.OrdinalIgnoreCase) =>
+                p.GetAttributes(),
             IMethodSymbol { MethodKind: MethodKind.Constructor } c => c.Parameters
-                .Where(p => string.Equals(p.Name, member, StringComparison.OrdinalIgnoreCase)).SelectMany(p => p.GetAttributes()),
+                .Where(p => string.Equals(p.Name, member, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(p => p.GetAttributes()),
             _ => []
         });
         foreach (var attr in attrs)
@@ -1143,8 +1185,9 @@ public static class PrebuildEngine
         foreach (var attr in symbol.GetAttributes())
         {
             if (!IsBevelAttribute(attr.AttributeClass) || attr.AttributeClass!.Name != "DataSourceAttribute"
-                || attr.ConstructorArguments.Length == 0
-                || !string.Equals(attr.ConstructorArguments[0].Value as string, src.Name, StringComparison.Ordinal))
+                                                       || attr.ConstructorArguments.Length == 0
+                                                       || !string.Equals(attr.ConstructorArguments[0].Value as string,
+                                                           src.Name, StringComparison.Ordinal))
                 continue;
             var path = attr.ApplicationSyntaxReference?.SyntaxTree.FilePath;
             if (!string.IsNullOrEmpty(path)) return Path.GetDirectoryName(Path.GetFullPath(path));
@@ -1160,14 +1203,17 @@ public static class PrebuildEngine
     /// </summary>
     private static List<ProcessorBinding> PlanProcessors(
         Type type, CSharpCompilation compilation, BevelBuildHost host, List<BevelDiagnostic> errors,
-        out List<TypeProcessorBinding> typeProcessors, out LoaderLease? lease)
+        out List<TypeProcessorBinding> typeProcessors, out List<PostProcessorBinding> postProcessors,
+        out LoaderLease? lease)
     {
         lease = null;
         typeProcessors = [];
+        postProcessors = [];
         var result = new List<ProcessorBinding>();
         var members = AttributeDeclarations.Discover<ProcessAttributeBase>(type);
         var typeAttrs = OrderedTypeProcessors(type, compilation);
-        if (members.Count == 0 && typeAttrs.Count == 0) return result;
+        var postAttrs = OrderedPostProcessors(type, compilation);
+        if (members.Count == 0 && typeAttrs.Count == 0 && postAttrs.Count == 0) return result;
 
         const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase;
         var referenced = BevelBinding.GetReferences(type).Select(static r => r.Member)
@@ -1216,7 +1262,8 @@ public static class PrebuildEngine
             var sourceProp = type.GetProperty(attr.Source, flags);
             if (sourceProp is null || !sourceProp.CanRead)
             {
-                Fail("BEVEL081", $"source member '{attr.Source}' does not exist on '{type.Name}' (it must be a public readable property).");
+                Fail("BEVEL081",
+                    $"source member '{attr.Source}' does not exist on '{type.Name}' (it must be a public readable property).");
                 continue;
             }
 
@@ -1262,7 +1309,8 @@ public static class PrebuildEngine
                 continue;
             }
 
-            var created = host.CreateLoader(processorType, compilation, errors, "Processor", "BEVEL086", "BEVEL086", type);
+            var created = host.CreateLoader(processorType, compilation, errors, "Processor", "BEVEL086", "BEVEL086",
+                type);
             if (created is null)
             {
                 failed = true;
@@ -1287,7 +1335,8 @@ public static class PrebuildEngine
 
             if (attr.Source is not null)
             {
-                Fail("BEVEL087", $"a type-level processor takes no source member (got '{attr.Source}'). Use [Process<T>] without arguments on the item type.");
+                Fail("BEVEL087",
+                    $"a type-level processor takes no source member (got '{attr.Source}'). Use [Process<T>] without arguments on the item type.");
                 continue;
             }
 
@@ -1317,7 +1366,8 @@ public static class PrebuildEngine
                 continue;
             }
 
-            var created = host.CreateLoader(processorType, compilation, errors, "Processor", "BEVEL086", "BEVEL086", type);
+            var created = host.CreateLoader(processorType, compilation, errors, "Processor", "BEVEL086", "BEVEL086",
+                type);
             if (created is null)
             {
                 failed = true;
@@ -1329,9 +1379,64 @@ public static class PrebuildEngine
                 interfaces[0].GetMethod(nameof(IProcessor<object>.Process))!));
         }
 
+        var postBound = new List<PostProcessorBinding>();
+        foreach (var attr in postAttrs)
+        {
+            var where = $"[PostProcess<{attr.ProcessorType.Name}>] on '{type.Name}'";
+
+            void Fail(string message)
+            {
+                failed = true;
+                errors.Add(Diagnostic(compilation, "BEVEL096", $"{where}: {message}", type));
+            }
+
+            var processorType = attr.ProcessorType;
+            if (processorType.IsAbstract || processorType.IsInterface || processorType.IsGenericTypeDefinition ||
+                !processorType.IsClass)
+            {
+                Fail($"post-processor '{processorType.FullName}' must be a non-abstract, non-generic class.");
+                continue;
+            }
+
+            var interfaces = processorType.GetInterfaces()
+                .Where(static i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDatasetProcessor<>))
+                .ToList();
+            if (interfaces.Count != 1)
+            {
+                Fail(interfaces.Count == 0
+                    ? $"post-processor '{processorType.FullName}' does not implement IDatasetProcessor<{type.Name}>."
+                    : $"post-processor '{processorType.FullName}' implements IDatasetProcessor<TItem> {interfaces.Count} times; it must implement it exactly once.");
+                continue;
+            }
+
+            if (interfaces[0].GetGenericArguments()[0] != type)
+            {
+                Fail(
+                    $"post-processor '{processorType.Name}' processes '{interfaces[0].GetGenericArguments()[0].Name}', but the item type is '{type.Name}'.");
+                continue;
+            }
+
+            var created = host.CreateLoader(processorType, compilation, errors, "Post-processor", "BEVEL086",
+                "BEVEL086", type);
+            if (created is null)
+            {
+                failed = true;
+                continue;
+            }
+
+            owned.Add(new LoaderLease(created.Value.Scope, created.Value.Instance));
+            postBound.Add(new PostProcessorBinding(processorType, type, created.Value.Instance,
+                interfaces[0].GetMethod(nameof(IDatasetProcessor<object>.Process))!));
+        }
+
         if (owned.Count > 0) lease = new LoaderLease(host.Services.CreateAsyncScope(), new LeaseSet(owned));
         if (failed) result.Clear();
-        else typeProcessors = typeBound;
+        else
+        {
+            typeProcessors = typeBound;
+            postProcessors = postBound;
+        }
+
         return result;
     }
 
@@ -1344,10 +1449,32 @@ public static class PrebuildEngine
         var attrs = type.GetCustomAttributes<ProcessAttributeBase>(false).ToList();
         if (attrs.Count < 2) return attrs;
         var written = compilation.GetTypeByMetadataName(type.FullName ?? "")?.GetAttributes()
-            .Where(static a => a.AttributeClass is { Name: "ProcessAttribute", TypeArguments.Length: 1 } c && IsBevelAttribute(c))
+            .Where(static a => a.AttributeClass is { Name: "ProcessAttribute", TypeArguments.Length: 1 } c &&
+                               IsBevelAttribute(c))
             .Select(static a => a.AttributeClass!.TypeArguments[0].ToDisplayString())
             .ToList() ?? [];
+
         int Position(ProcessAttributeBase a)
+        {
+            var i = written.IndexOf((a.ProcessorType.FullName ?? "").Replace('+', '.'));
+            return i < 0 ? int.MaxValue : i;
+        }
+
+        return attrs.OrderBy(static a => a.Order).ThenBy(Position).ToList();
+    }
+
+    /// <summary>Type-level [PostProcess] attributes in run order (<c>Order</c>, then source order).</summary>
+    private static List<PostProcessAttributeBase> OrderedPostProcessors(Type type, CSharpCompilation compilation)
+    {
+        var attrs = type.GetCustomAttributes<PostProcessAttributeBase>(false).ToList();
+        if (attrs.Count < 2) return attrs;
+        var written = compilation.GetTypeByMetadataName(type.FullName ?? "")?.GetAttributes()
+            .Where(static a => a.AttributeClass is { Name: "PostProcessAttribute", TypeArguments.Length: 1 } c &&
+                               IsBevelAttribute(c))
+            .Select(static a => a.AttributeClass!.TypeArguments[0].ToDisplayString())
+            .ToList() ?? [];
+
+        int Position(PostProcessAttributeBase a)
         {
             var i = written.IndexOf((a.ProcessorType.FullName ?? "").Replace('+', '.'));
             return i < 0 ? int.MaxValue : i;
@@ -1374,16 +1501,24 @@ public static class PrebuildEngine
                     if (!errors.Any(e => e.Message == conflict))
                         errors.Add(Diagnostic(compilation, "BEVEL078", conflict, type));
 
-                var processors = PlanProcessors(type, compilation, host, errors, out var typeProcessors, out var processorLease);
+                var processors = PlanProcessors(type, compilation, host, errors, out var typeProcessors,
+                    out var postProcessors, out var processorLease);
                 var sourceLoader = new BevelDataSourceLoader(type, src)
-                    { SourceDirectory = DeclaringDirectory(compilation, type, src), Processors = processors, TypeProcessors = typeProcessors };
+                {
+                    SourceDirectory = DeclaringDirectory(compilation, type, src), Processors = processors,
+                    TypeProcessors = typeProcessors, PostProcessors = postProcessors
+                };
                 if (processorLease is not null) scopes[sourceLoader] = processorLease;
                 list.Add(new GraphNode(
                     src.Name,
                     sourceLoader,
                     src.LoadOrder,
                     src.HasLoadOrder,
-                    [],
+                    type.GetCustomAttributes<DependsOnAttribute>()
+                        .SelectMany(static a => a.DatasetNames)
+                        .Where(static n => !string.IsNullOrWhiteSpace(n))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToArray(),
                     refs,
                     type,
                     type,

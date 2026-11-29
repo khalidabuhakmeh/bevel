@@ -1,0 +1,89 @@
+using System.Reflection;
+using Markdig;
+using Markdig.Extensions.AutoIdentifiers;
+using Markdig.Extensions.DefinitionLists;
+using Markdig.Extensions.Diagrams;
+using Markdig.Extensions.Mathematics;
+using Markdig.Extensions.Citations;
+using Markdig.Syntax;
+
+namespace Bevel.Docs.Data.Markdown;
+
+/// <summary>What a page's Markdown renders to: the HTML and the h2/h3 list for the TOC rail.</summary>
+public sealed record DocsRendered(
+    string Html,
+    IReadOnlyList<DocHeading> Headings,
+    IReadOnlyList<PageSegment>? Segments = null,
+    IReadOnlyList<DocHeading>? Anchors = null);
+
+/// <summary>
+///     Markdown to HTML for docs pages, at build time. One shared <see cref="MarkdownPipeline" /> (built once) plus
+///     auto-discovered <see cref="IDocsMarkdownExtension" /> classes. See <c>Extensions/README.md</c>.
+/// </summary>
+public static class DocsMarkdown
+{
+    private static readonly Lazy<(MarkdownPipeline Pipeline, IReadOnlyList<IDocsMarkdownExtension> Extensions)> Built =
+        new(Create);
+
+    public static IReadOnlyList<IDocsMarkdownExtension> Extensions => Built.Value.Extensions;
+
+    /// <summary>Discovers extensions in this assembly: public or internal, non-abstract, with a parameterless constructor.</summary>
+    public static IReadOnlyList<IDocsMarkdownExtension> DiscoverExtensions() =>
+        typeof(DocsMarkdown).Assembly.GetTypes()
+            .Where(static t =>
+                t is { IsAbstract: false, IsInterface: false } && typeof(IDocsMarkdownExtension).IsAssignableFrom(t)
+                                                               && t.GetConstructor(
+                                                                   BindingFlags.Public | BindingFlags.NonPublic |
+                                                                   BindingFlags.Instance, Type.EmptyTypes) is not null)
+            .Select(static t => (IDocsMarkdownExtension)Activator.CreateInstance(t, nonPublic: true)!)
+            .OrderBy(static e => e.Order).ThenBy(static e => e.GetType().FullName, StringComparer.Ordinal)
+            .ToList();
+
+    /// <summary>Builds a pipeline from the base set plus the given extensions (in the given order).</summary>
+    public static MarkdownPipeline CreatePipeline(IEnumerable<IDocsMarkdownExtension> extensions)
+    {
+        var builder = new MarkdownPipelineBuilder()
+            .UseAdvancedExtensions()
+            .UseYamlFrontMatter()
+            .UseAlertBlocks()
+            .UseCustomContainers();
+        // Advanced extensions we do not want: `$` math eats dollar signs in prose, ```mermaid blocks, `""` citations.
+        // Auto identifiers are replaced by HeadingIds (unique `-2` suffixes, shared with the TOC).
+        builder.Extensions.RemoveAll(static e =>
+            e is MathExtension or DiagramExtension or CitationExtension or AutoIdentifierExtension);
+        foreach (var extension in extensions)
+            builder.Extensions.Add(extension);
+        return builder.Build();
+    }
+
+    /// <summary>Renders with the shared pipeline and the discovered extensions.</summary>
+    public static DocsRendered Render(string markdown, DocsRenderContext context)
+        => Render(markdown, context, Built.Value.Pipeline, Built.Value.Extensions);
+
+    /// <summary>Renders with a specific pipeline and extension list (tests use this for isolated extensions).</summary>
+    public static DocsRendered Render(string markdown, DocsRenderContext context, MarkdownPipeline pipeline,
+        IEnumerable<IDocsMarkdownExtension> extensions)
+    {
+        var document = Markdig.Markdown.Parse(markdown ?? string.Empty, pipeline);
+        document.SetData(DocsRenderContext.Key, context);
+        foreach (var extension in extensions)
+            extension.Process(document, context);
+
+        // Last, so ids also cover headings that extensions added.
+        var headings = HeadingIds.Assign(document);
+        // Every heading with its final id (xref targets), not just the h2/h3 TOC entries.
+        var anchors = document.Descendants<HeadingBlock>()
+            .Select(static h => new DocHeading(h.Level, HeadingIds.PlainText(h.Inline),
+                Markdig.Renderers.Html.HtmlAttributesExtensions.GetAttributes(h).Id ?? string.Empty))
+            .Where(static h => h.Id.Length > 0).ToList();
+        var html = document.ToHtml(pipeline);
+        return new DocsRendered(ComponentSegments.StripMarkers(html), headings, ComponentSegments.Split(html, document),
+            anchors);
+    }
+
+    private static (MarkdownPipeline, IReadOnlyList<IDocsMarkdownExtension>) Create()
+    {
+        var extensions = DiscoverExtensions();
+        return (CreatePipeline(extensions), extensions);
+    }
+}

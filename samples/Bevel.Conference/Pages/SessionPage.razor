@@ -1,0 +1,27 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <title>@Session.Title — @Data.Site.Title</title>
+  <meta name="description" content="@Session.Summary"/>
+</SectionContent>
+
+@* #region session-page *@
+<p class="crumb"><a href="@(Links.To<SchedulePage>())">← Schedule</a></p>
+<p class="when">
+  @Session.Start.ToString("dddd, MMMM d") ·
+  @Session.Start.ToString("HH:mm") – @Session.End.ToString("HH:mm") ·
+  @Session.Room
+</p>
+<h1>@Session.Title</h1>
+<p class="by">
+  with <a href="@Links.To(Session.Speaker)">@Session.Speaker.Name</a>, @Session.Speaker.Role
+</p>
+
+<Markdown Source="@Session.RawMarkdown"/>
+@* #endregion session-page *@
+
+@code {
+  [Parameter] [EditorRequired] public Session Session { get; set; } = default!;
+}

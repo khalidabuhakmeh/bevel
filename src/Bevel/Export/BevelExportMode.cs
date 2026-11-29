@@ -74,6 +74,12 @@ internal static class BevelExportMode
     public static void Register(IServiceCollection services)
     {
         services.TryAddSingleton<BevelExportRequestProvider>();
+        // In export mode the host stops right after the export. Console lifetime messages ("Application started",
+        // "Application is shutting down...") would only confuse, and they print in the wrong order.
+        services.AddOptions<ConsoleLifetimeOptions>().Configure<BevelExportRequestProvider>((o, provider) =>
+        {
+            if (provider.Request.Enabled) o.SuppressStatusMessages = true;
+        });
         if (!services.Any(d =>
                 d.ServiceType == typeof(IHostedService) &&
                 d.ImplementationFactory?.Target is BevelExportHostedServiceFactory))

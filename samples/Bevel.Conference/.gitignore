@@ -1,0 +1,7 @@
+# Static export output from `dotnet run -- --bevel-build`, which exports into wwwroot by default.
+# Ignore everything in wwwroot except the hand-written assets, so new routes (tags, categories,
+# archive pages, ...) never need a new entry here.
+wwwroot/*
+!wwwroot/css/
+!wwwroot/fonts/
+!wwwroot/img/

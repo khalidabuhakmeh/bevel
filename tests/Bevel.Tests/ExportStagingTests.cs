@@ -193,7 +193,7 @@ public sealed class ExportStagingTests : IDisposable
     private static string DeadOwner()
     {
         // A PID that is not running: find one by probing.
-        for (var pid = 4_000_000; ; pid--)
+        for (var pid = 4_000_000;; pid--)
         {
             try
             {

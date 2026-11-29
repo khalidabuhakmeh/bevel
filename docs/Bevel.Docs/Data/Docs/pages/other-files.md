@@ -1,0 +1,87 @@
+---
+title: RSS, sitemaps and other files
+description: Export RSS, JSON, sitemaps, robots.txt and calendar files as routes with BevelResults, and set their content types.
+order: 7
+since: "0.1"
+---
+
+```csharp title="Program.cs"
+app.MapStatic("/rss.xml", (ISiteData data, ISiteLinks links) =>
+    BevelResults.Xml(BuildRss(data, links)));
+
+app.MapSitemap();   // /sitemap.xml
+app.MapRobots();    // /robots.txt
+```
+
+`MapStatic(pattern, handler)` takes a Minimal API handler that returns an `IResult`. Bevel exports the response as a file. Use it for XML, JSON, text, or any text format.
+
+## Return the right result
+
+`BevelResults` has these helpers:
+
+| Helper | Content type |
+| --- | --- |
+| `Xml(string)` | `application/xml; charset=utf-8` |
+| `Json<T>(value)` | JSON |
+| `Text(string, contentType)` | `text/plain; charset=utf-8` unless you pass another |
+| `Html(string)` | `text/html; charset=utf-8` |
+| `Razor<TComponent>(...)` | A rendered component |
+
+Handlers may also take `HttpContext`, `HttpRequest` and `HttpResponse`. The export runs each handler with its own `GET` request for the route's path. Anything written directly to the response body becomes the file. The status code and content type come from the response. Return nothing (or a `Task`) when you write directly.
+
+## Add a sitemap and robots.txt
+
+:since[0.2] Set your public origin, then map both files:
+
+```csharp title="Program.cs"
+builder.AddBevel(o =>
+{
+    o.SiteUrl = "https://you.github.io";   // origin only
+    o.PathBase = "/repo";                  // the sub-path, if any
+});
+
+var app = builder.Build();
+
+app.MapSitemap(lastModified: item => (item as DocPage)?.Updated);
+app.MapRobots(disallow: ["/private"]);
+app.MapStatic<PrivatePage>("/private").ExcludeFromSitemap();
+```
+
+- `MapSitemap(route = "/sitemap.xml", lastModified = null)` lists HTML routes only: extensionless and `.html` routes, shaped like `Links` (output style and path base applied) and made absolute with `SiteUrl`. `lastModified` receives the route's item (`null` for single pages) and returns a `DateTimeOffset?` for `<lastmod>`.
+- The sitemap skips routes with other extensions (`/rss.xml`, `/calendar.ics`), `/404.html`, routes with `ExcludeFromStaticExport()`, and routes with `ExcludeFromSitemap()`. An excluded route is still exported and served.
+- `MapRobots(route = "/robots.txt", sitemapRoute = "/sitemap.xml", disallow = null)` writes `User-agent: *`, one `Disallow:` line per path (the path base is added), and a `Sitemap:` line when `SiteUrl` is set. Pass `sitemapRoute: null` to omit it. No `disallow` entries means everything is allowed.
+- `MapSitemap` throws if `SiteUrl` is not set.
+
+> [!NOTE]
+> Sitemap URLs have no trailing slash unless your route has one. They match what `Links.To` returns.
+
+If you need a different format, write your own handler. See <xref:pages/route-metadata> for a sitemap built by hand.
+
+## Export a calendar or other non-HTML file
+
+The file name in the route decides the exported file:
+
+<<< @/samples/Bevel.Conference/Program.cs#ics-route
+
+Bevel exports the response bytes unchanged to `calendar.ics`. Text is UTF-8 without a byte order mark. The content type goes into `.bevel-output.json` and into `BevelExportedFile.ContentType` :since[0.2]. In Production, Bevel serves the exported file with that content type.
+
+Link to it with `Links.Route`, which adds the path base and fails the export if the route is missing:
+
+<<< @/samples/Bevel.Conference/Components/MainLayout.razor#nav
+
+The sample builds the calendar text itself. See `CalendarFeed.Build` in the Conference sample:
+
+<<< @/samples/Bevel.Conference/CalendarFeed.cs#ics-build
+
+> [!TIP]
+> Static hosts guess content types from the file extension. Use common extensions (`.xml`, `.json`, `.ics`, `.txt`) so every host sends the right type.
+
+## Search indexes
+
+Bevel does not ship a search index. Write one as a handler (a JSON file) or run an indexer after export. See <xref:deploy/exporting#run-steps-after-the-export>.
+
+## Related
+
+- <xref:pages/route-metadata>
+- <xref:pages/links>
+- <xref:deploy/exporting>

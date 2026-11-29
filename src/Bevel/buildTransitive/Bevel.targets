@@ -112,6 +112,10 @@
       <_BevelRecordedRecursiveMarked Include="@(_BevelRecordedInputRaw)" Condition="$([System.String]::new('%(Identity)').EndsWith('#recursive'))" />
       <_BevelRecordedRecursive Include="@(_BevelRecordedRecursiveMarked->Replace('#recursive', ''))" />
       <_BevelRecordedListing Include="%(_BevelRecordedRecursive.Identity)**/*" Condition="'@(_BevelRecordedRecursive)' != ''" />
+      <_BevelRecordedMissingMarked Include="@(_BevelRecordedInputRaw)" Condition="$([System.String]::new('%(Identity)').EndsWith('#missing'))" />
+      <_BevelRecordedMissing Include="@(_BevelRecordedMissingMarked->Replace('#missing', ''))" />
+      <!-- A previously missing path that now exists changes the listing, so the prebuild reruns. -->
+      <_BevelRecordedListing Include="@(_BevelRecordedMissing)" Condition="'%(Identity)' != '' and Exists('%(Identity)')" />
     </ItemGroup>
 
     <!-- Changes when a file or folder that was read is added or removed, so its timestamp does. -->

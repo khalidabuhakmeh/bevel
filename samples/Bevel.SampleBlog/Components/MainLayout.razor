@@ -13,11 +13,13 @@
       try {
         var t = localStorage.getItem("theme");
         if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-      } catch (e) { }
+      } catch (e) {
+      }
     })();
   </script>
   <link rel="preload" href="@Links.Asset("/fonts/InterVariable.woff2")" as="font" type="font/woff2" crossorigin/>
-  <link rel="preload" href="@Links.Asset("/fonts/material-symbols-rounded.woff2?v=8")" as="font" type="font/woff2" crossorigin/>
+  <link rel="preload" href="@Links.Asset("/fonts/material-symbols-rounded.woff2?v=8")" as="font" type="font/woff2"
+        crossorigin/>
   <link rel="icon" type="image/svg+xml" href="@Links.Asset("/img/favicon.svg")"/>
   <link rel="alternate" type="application/rss+xml" title="@Data.Site.Title" href="@Links.Asset("/rss.xml")"/>
   <link rel="stylesheet" href="@Links.Asset("/css/site.css")"/>
@@ -78,16 +80,24 @@
     if (!button) return;
     var root = document.documentElement;
     var media = matchMedia("(prefers-color-scheme: dark)");
-    function current() { return root.dataset.theme || (media.matches ? "dark" : "light"); }
+
+    function current() {
+      return root.dataset.theme || (media.matches ? "dark" : "light");
+    }
+
     function sync() {
       var label = current() === "dark" ? "Switch to light theme" : "Switch to dark theme";
       button.setAttribute("aria-label", label);
       button.title = label;
     }
+
     button.addEventListener("click", function () {
       var next = current() === "dark" ? "light" : "dark";
       root.dataset.theme = next;
-      try { localStorage.setItem("theme", next); } catch (e) { }
+      try {
+        localStorage.setItem("theme", next);
+      } catch (e) {
+      }
       sync();
     });
     media.addEventListener("change", sync);

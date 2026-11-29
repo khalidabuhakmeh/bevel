@@ -107,7 +107,7 @@ public sealed class DataEdgeCaseTests : IDisposable
         Assert.Equal("BEVEL092", ex.Id);
         Assert.Equal(
             "Dataset 'Docs': 'a.json': 'Title', 'Count' are required but missing. Add 'title:' to the data, give the parameter a default value, or make it nullable (string?).",
-            ex.Message);
+            ex.Message.Split(" Help: ")[0]);
     }
 
     [Fact]
@@ -152,7 +152,8 @@ public sealed class DataEdgeCaseTests : IDisposable
     private async Task<List<XNav>> LoadXml(string xml)
     {
         Write("Docs/nav.xml", xml);
-        var loader = new BevelDataSourceLoader(typeof(XNav), new DataSourceAttribute("Docs", "Docs/nav.xml") { Element = "Item" });
+        var loader = new BevelDataSourceLoader(typeof(XNav),
+            new DataSourceAttribute("Docs", "Docs/nav.xml") { Element = "Item" });
         var ctx = new BevelLoadContext(_dir, null, null, null);
         return (List<XNav>)(await loader.LoadAsync(ctx, Ct))!;
     }

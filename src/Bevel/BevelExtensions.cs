@@ -37,6 +37,8 @@ public static class BevelExtensions
         services.TryAddScoped<BevelExportState>();
         services.TryAddSingleton<BevelExportedFileServer>();
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, BevelStartupFilter>());
+        services.TryAddEnumerable(ServiceDescriptor
+            .Singleton<Microsoft.AspNetCore.Routing.MatcherPolicy, BevelWebRootFileMatcherPolicy>());
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, BevelAssetStartupFilter>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, BevelRouteTableLogger>());
         services.TryAddSingleton<BevelStatsProvider>();
@@ -73,6 +75,40 @@ public static class BevelExtensions
         builder.Services.AddBevel(configure, assemblies);
         builder.Host.ConfigureContainer<IServiceCollection>((_, services) => BevelExportMode.DecorateServer(services));
         return builder;
+    }
+
+    /// <summary>
+    ///     Registers a step that runs after every successful export, after <see cref="BevelOptions.AfterExport" />
+    ///     callbacks and in registration order. The step is resolved from a new scope per export, so it can take
+    ///     dependencies. A step that throws fails the export.
+    /// </summary>
+    public static IServiceCollection AddBevelExportStep<TStep>(this IServiceCollection services)
+        where TStep : class, IBevelExportStep
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddScoped<IBevelExportStep, TStep>();
+        return services;
+    }
+
+    /// <summary>
+    ///     Registers an inline step that runs after every successful export; see
+    ///     <see cref="AddBevelExportStep{TStep}" />.
+    /// </summary>
+    public static IServiceCollection AddBevelExportStep(this IServiceCollection services,
+        Func<BevelExportContext, CancellationToken, Task> step)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(step);
+        services.AddScoped<IBevelExportStep>(_ => new DelegateExportStep(step));
+        return services;
+    }
+
+    private sealed class DelegateExportStep(Func<BevelExportContext, CancellationToken, Task> step) : IBevelExportStep
+    {
+        public Task RunAsync(BevelExportContext context, CancellationToken cancellationToken)
+        {
+            return step(context, cancellationToken);
+        }
     }
 
     /// <summary>

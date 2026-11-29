@@ -61,7 +61,7 @@ public sealed class PrebuildOptimizationTests : IDisposable
             Assert.Equal("BEVEL092", ex.Id);
             Assert.Equal(
                 "Dataset 'D': 'x': 'Req' is required but missing. Add 'req:' to the data, give the parameter a default value, or make it nullable (string?).",
-                ex.Message);
+                ex.Message.Split(" Help: ")[0]);
         }
     }
 
@@ -80,7 +80,7 @@ public sealed class PrebuildOptimizationTests : IDisposable
             var ex = Fail(typeof(Members), new JsonObject());
             Assert.Equal(
                 "Dataset 'D': 'x': 'MustHave' is required but missing. Add 'mustHave:' to the data, give the member a default value, or make it nullable (string?).",
-                ex.Message);
+                ex.Message.Split(" Help: ")[0]);
             Pass(typeof(Members), new JsonObject { ["MUSTHAVE"] = "v" }); // names are case-insensitive
         }
     }
@@ -136,7 +136,7 @@ public sealed class PrebuildOptimizationTests : IDisposable
             Assert.Equal("BEVEL092", ex.Id);
             Assert.Equal(
                 "Dataset 'D': 'x': 'NotNull' is still null after processors run. Set it in the processor, give it a default value, or make it nullable (for example string?).",
-                ex.Message);
+                ex.Message.Split(" Help: ")[0]);
             BevelRequired.CheckProcessed(typeof(Processed), new Processed { NotNull = "v" }, "D", "'x'");
         }
     }
@@ -165,7 +165,8 @@ public sealed class PrebuildOptimizationTests : IDisposable
     private static (string Yaml, string Body) OldSplit(string raw)
     {
         static bool IsDelimiter(string line) =>
-            line.Length >= 3 && line.StartsWith("---", StringComparison.Ordinal) && line.AsSpan(3).IndexOfAnyExcept(" \t") < 0;
+            line.Length >= 3 && line.StartsWith("---", StringComparison.Ordinal) &&
+            line.AsSpan(3).IndexOfAnyExcept(" \t") < 0;
 
         var normalized = raw.Replace("\r\n", "\n").Replace('\r', '\n');
         var lines = normalized.Split('\n');
@@ -220,7 +221,8 @@ public sealed class PrebuildOptimizationTests : IDisposable
     [Fact]
     public async Task SharedYamlDeserializer_IsSafeForConcurrentUse()
     {
-        var docs = Enumerable.Range(0, 16).Select(i => $"title: T{i}\ntags:\n  - a{i}\n  - b{i}\nmeta:\n  n: {i}\n").ToArray();
+        var docs = Enumerable.Range(0, 16).Select(i => $"title: T{i}\ntags:\n  - a{i}\n  - b{i}\nmeta:\n  n: {i}\n")
+            .ToArray();
         var bad = new ConcurrentBag<string>();
         await Task.WhenAll(Enumerable.Range(0, 8).Select(t => Task.Run(() =>
         {
@@ -265,7 +267,8 @@ public sealed class PrebuildOptimizationTests : IDisposable
         Assert.False(PrebuildSerialization.IsCycle(new InvalidOperationException("the depth of the well is unknown")));
         Assert.False(PrebuildSerialization.IsCycle(new JsonException("bicycle")));
         Assert.False(PrebuildSerialization.IsCycle(new NotSupportedException("cycle")));
-        Assert.False(PrebuildSerialization.IsCycle(new InvalidOperationException("outer", new FormatException("depth"))));
+        Assert.False(
+            PrebuildSerialization.IsCycle(new InvalidOperationException("outer", new FormatException("depth"))));
     }
 
     public sealed class Node
@@ -348,7 +351,8 @@ public sealed class PrebuildOptimizationTests : IDisposable
         var authors = Path.Combine(_dir, "Content", "authors.json");
         await File.WriteAllTextAsync(authors, """[{"id":"a","name":"A"}]""", Ct);
         var first = await RunAsync(Models);
-        var resource = Directory.GetFiles(Path.Combine(Path.GetDirectoryName(first.GeneratedFilePath)!, "data"), "*.json").Single();
+        var resource = Directory
+            .GetFiles(Path.Combine(Path.GetDirectoryName(first.GeneratedFilePath)!, "data"), "*.json").Single();
         File.SetLastWriteTimeUtc(resource, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         await RunAsync(Models);

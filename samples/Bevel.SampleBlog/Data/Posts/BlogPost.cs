@@ -1,5 +1,6 @@
 namespace Bevel.SampleBlog.Data;
 
+#region post-record
 [DataSource("Posts", "./**/*.md", OrderBy = "Date desc, Title")]
 [Process<DropDrafts>(Order = -1)]
 [Process<PostStats>]
@@ -14,9 +15,12 @@ public sealed record BlogPost(
     bool Featured,
     [Reference("Authors")] Author Author,
     string RawMarkdown,
-    [Process<FirstParagraph>(nameof(RawMarkdown))] string Excerpt = "",
+    [Process<FirstParagraph>(nameof(RawMarkdown))]
+    string Excerpt = "",
     // Optional list reference: front matter `contributors: [ada]`; absent means null (see PostPage).
-    [Reference("Authors", Required = false)] IReadOnlyList<Author>? Contributors = null,
+    [Reference("Authors", Required = false)]
+    IReadOnlyList<Author>? Contributors = null,
     int WordCount = 0,
     int ReadingMinutes = 0,
     bool Draft = false);
+#endregion post-record

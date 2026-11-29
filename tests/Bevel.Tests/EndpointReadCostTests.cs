@@ -89,7 +89,8 @@ public sealed class EndpointReadCostTests : IDisposable
         Assert.Contains(regs, r => r.IsExcludedFromExport);
         var late = app.MapStatic<TestHomePage>("/late").ExcludeFromStaticExport();
         Assert.NotNull(late);
-        Assert.Equal(regs.Count(r => r.IsExcludedFromExport) + 1, registry.Registrations.Count(r => r.IsExcludedFromExport));
+        Assert.Equal(regs.Count(r => r.IsExcludedFromExport) + 1,
+            registry.Registrations.Count(r => r.IsExcludedFromExport));
 
         var routes = await registry.GetRoutesAsync(app.Services, TestContext.Current.CancellationToken);
         Assert.Contains(routes, r => r.Path == "/late" && !r.IsExported);

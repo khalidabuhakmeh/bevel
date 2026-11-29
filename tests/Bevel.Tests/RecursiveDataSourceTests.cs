@@ -82,7 +82,8 @@ public sealed class RecursiveDataSourceTests : IDisposable
         Write("Docs/a.md");
         var ex = await Assert.ThrowsAsync<GroupException>(() => LoadAsync<UDoc>("Docs/**/*.md"));
         Assert.Equal("BEVEL079", ex.Id);
-        Assert.Equal("Dataset 'Docs': 'Slug' value 'a' is used by 'a.md' and 'a/index.md'.", ex.Message);
+        Assert.Equal("Dataset 'Docs': 'Slug' value 'a' is used by 'a.md' and 'a/index.md'.",
+            ex.Message.Split(" Help: ")[0]);
     }
 
     [Fact]
@@ -94,7 +95,9 @@ public sealed class RecursiveDataSourceTests : IDisposable
         Assert.Equal(2, items.Count);
         var w = Assert.Single(loader.UniqueWarnings);
         Assert.Equal("Slug", w.Member);
-        Assert.StartsWith("Dataset 'Docs': 'Slug' values 'Intro' ('a.md') and 'intro' ('b.md') differ only by case. They are unique, but", w.Message);
+        Assert.StartsWith(
+            "Dataset 'Docs': 'Slug' values 'Intro' ('a.md') and 'intro' ('b.md') differ only by case. They are unique, but",
+            w.Message);
         Assert.EndsWith("Use [Unique(IgnoreCase = true)] to make this an error.", w.Message);
     }
 
@@ -105,7 +108,8 @@ public sealed class RecursiveDataSourceTests : IDisposable
         Write("Docs/b.md", "---\nslug: intro\n---\n");
         var ex = await Assert.ThrowsAsync<GroupException>(() => LoadAsync<UDocCI>("Docs/*.md"));
         Assert.Equal("BEVEL079", ex.Id);
-        Assert.Equal("Dataset 'Docs': 'Slug' value 'intro' is used by 'a.md' and 'b.md'.", ex.Message);
+        Assert.Equal("Dataset 'Docs': 'Slug' value 'intro' is used by 'a.md' and 'b.md'.",
+            ex.Message.Split(" Help: ")[0]);
     }
 
     [Fact]
@@ -116,7 +120,8 @@ public sealed class RecursiveDataSourceTests : IDisposable
         Assert.Equal(2, items.Count);
         Write("d.json", "[{\"id\":1},{\"id\":1}]");
         var ex = await Assert.ThrowsAsync<GroupException>(() => LoadAsync<Num>("d.json"));
-        Assert.Equal("Dataset 'Docs': 'Id' value '1' is used by 'item #1' and 'item #2'.", ex.Message);
+        Assert.Equal("Dataset 'Docs': 'Id' value '1' is used by 'item #1' and 'item #2'.",
+            ex.Message.Split(" Help: ")[0]);
     }
 
     [Fact]

@@ -145,7 +145,16 @@ internal static class BevelOutputSafety
         }
         finally
         {
-            try { File.Delete(lower); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try
+            {
+                File.Delete(lower);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
         }
     }
 }

@@ -18,7 +18,9 @@ internal sealed class BevelExportStaging : IDisposable
     public const string MarkerFileName = ".bevel-staging";
 
     private static readonly ConcurrentDictionary<string, byte> Live =
-        new(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        new(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? StringComparer.OrdinalIgnoreCase
+            : StringComparer.Ordinal);
 
     private readonly FileStream _marker;
     private int _counter;
@@ -68,7 +70,7 @@ internal sealed class BevelExportStaging : IDisposable
         // Next to the output directory; when that does not exist yet, at its nearest existing ancestor (so a failed
         // export creates nothing).
         var candidate = System.IO.Path.GetDirectoryName(targetRoot.TrimEnd(System.IO.Path.DirectorySeparatorChar,
-                            System.IO.Path.AltDirectorySeparatorChar)) ?? targetRoot;
+            System.IO.Path.AltDirectorySeparatorChar)) ?? targetRoot;
         while (!Directory.Exists(candidate) && System.IO.Path.GetDirectoryName(candidate) is { } up) candidate = up;
         // Never somewhere that is served (web root) or copied as assets: walk up out of those.
         while (avoid.Any(a => BevelOutputSafety.IsSameOrUnder(a, candidate)) &&
@@ -121,7 +123,8 @@ internal sealed class BevelExportStaging : IDisposable
         string[] lines;
         try
         {
-            using var fs = new FileStream(markerPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var fs = new FileStream(markerPath, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
             using var reader = new StreamReader(fs, Encoding.UTF8);
             lines = reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries);
         }

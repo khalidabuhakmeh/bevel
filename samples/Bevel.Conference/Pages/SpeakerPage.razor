@@ -1,0 +1,25 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <title>@Speaker.Name — @Data.Site.Title</title>
+  <meta name="description" content="@Speaker.Bio"/>
+</SectionContent>
+
+@* #region speaker-page *@
+<p class="crumb"><a href="@(Links.To<HomePage>())">← Home</a></p>
+<h1>@Speaker.Name</h1>
+<p class="by">@Speaker.Role · @@@Speaker.Handle</p>
+<p class="lead">@Speaker.Bio</p>
+
+<h2>Sessions</h2>
+@foreach (var session in Data.Sessions.Where(s => s.Speaker.Id == Speaker.Id))
+{
+  <SessionCard Session="session"/>
+}
+@* #endregion speaker-page *@
+
+@code {
+  [Parameter] [EditorRequired] public Speaker Speaker { get; set; } = default!;
+}

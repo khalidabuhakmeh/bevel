@@ -46,7 +46,8 @@ public static class PrebuildCodeGenerator
         sb.AppendLine("//");
         sb.AppendLine(
             "// Prebuild ran your data loaders before compilation and froze their results as UTF-8 JSON");
-        sb.AppendLine("// snapshots embedded in this assembly as resources (Bevel.Data.*.json). Each dataset is deserialized once, on first access, through a");
+        sb.AppendLine(
+            "// snapshots embedded in this assembly as resources (Bevel.Data.*.json). Each dataset is deserialized once, on first access, through a");
         sb.AppendLine(
             "// source-generated JsonSerializerContext (no reflection). [Reference] members are stored as");
         sb.AppendLine(
@@ -242,7 +243,9 @@ public static class PrebuildCodeGenerator
         sb.AppendLine(
             $"        using var stream = typeof(global::{safeNs}.{safeClass}).Assembly.GetManifestResourceStream(resource)");
         sb.AppendLine(
-            "            ?? throw new global::System.InvalidOperationException($\"Bevel dataset '{dataset}' could not be loaded: embedded resource '{resource}' is missing from assembly '{typeof(" + $"global::{safeNs}.{safeClass}" + ").Assembly.GetName().Name}'. Rebuild the project so the Bevel prebuild regenerates its data snapshot.\");");
+            "            ?? throw new global::System.InvalidOperationException($\"Bevel dataset '{dataset}' could not be loaded: embedded resource '{resource}' is missing from assembly '{typeof(" +
+            $"global::{safeNs}.{safeClass}" +
+            ").Assembly.GetName().Name}'. Rebuild the project so the Bevel prebuild regenerates its data snapshot.\");");
         sb.AppendLine(
             "        return global::System.Text.Json.JsonSerializer.Deserialize(stream, typeInfo)");
         sb.AppendLine(
@@ -719,7 +722,8 @@ public static class PrebuildCodeGenerator
     /// </summary>
     internal static string ResourceName(string safeNamespace, LoadedDataSet ds)
     {
-        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(ds.PropertyName)),
+        var hash = Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(ds.PropertyName)),
             0, 4).ToLowerInvariant();
         return $"Bevel.Data.{safeNamespace}.{SanitizeIdentifier(ds.PropertyName).TrimStart('@')}.{hash}.json";
     }

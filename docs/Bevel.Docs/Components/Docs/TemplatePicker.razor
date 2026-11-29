@@ -1,0 +1,33 @@
+@inject ISiteLinks Links
+
+@* Works without JS as a plain list of commands; template-picker.js turns it into a live command builder. *@
+<div class="template-picker" data-template-picker>
+  <div class="template-picker__fields">
+    <label>Template
+      <select data-tp="template">
+        <option value="bevel">bevel: minimal site</option>
+        <option value="bevel-blog">bevel-blog: blog with posts, RSS and sitemap</option>
+      </select>
+    </label>
+    <label>Project name
+      <input data-tp="name" value="MySite" autocomplete="off" spellcheck="false"/>
+    </label>
+    <label>Site title
+      <input data-tp="siteTitle" placeholder="My Bevel Site" autocomplete="off"/>
+    </label>
+    <label>Base path
+      <input data-tp="basePath" placeholder="/repo" autocomplete="off" spellcheck="false"/>
+    </label>
+    <label class="template-picker__check" data-tp-only="bevel-blog">
+      <input type="checkbox" data-tp="noSample"/> No sample content
+    </label>
+  </div>
+  <div class="template-picker__out">
+    <pre><code data-tp="command">dotnet new bevel -n MySite</code></pre>
+    <button type="button" class="template-picker__copy" data-tp="copy" hidden>Copy</button>
+  </div>
+  <noscript><p>Run <code>dotnet new bevel -n MySite</code> or <code>dotnet new bevel-blog -n MyBlog</code>. Options:
+      <code>--site-title</code>, <code>--base-path</code>, <code>--no-sample-content</code> (bevel-blog only).</p>
+  </noscript>
+  <script src="@Links.Asset("/js/template-picker.js")" defer></script>
+</div>

@@ -14,3 +14,6 @@ indent_size = 2
 [*.cs]
 csharp_style_namespace_declarations = file_scoped:suggestion
 dotnet_sort_system_directives_first = true
+# Region markers in samples are snippet boundaries for the docs site: don't pad them with blank lines.
+resharper_blank_lines_around_region = 0
+resharper_blank_lines_inside_region = 0

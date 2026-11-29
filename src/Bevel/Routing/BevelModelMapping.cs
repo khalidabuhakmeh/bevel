@@ -220,7 +220,7 @@ internal static class BevelDelegateInvoker
         var voidLike = declared == typeof(Task) || declared == typeof(ValueTask);
         if (raw is ValueTask plain) raw = plain.AsTask(); // void-like: awaited below, empty result
         else if (raw is not null && raw.GetType() is { IsGenericType: true } t &&
-            t.GetGenericTypeDefinition() == typeof(ValueTask<>)) raw = t.GetMethod("AsTask")!.Invoke(raw, null);
+                 t.GetGenericTypeDefinition() == typeof(ValueTask<>)) raw = t.GetMethod("AsTask")!.Invoke(raw, null);
 
         if (raw is Task task)
         {

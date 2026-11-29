@@ -138,6 +138,7 @@ internal sealed class BevelRazorResult : IResult
         var renderer = httpContext.RequestServices.GetRequiredService<BevelRazorRenderer>();
         var paramDict = Parameters is null ? null : new Dictionary<string, object?>(Parameters);
         var html = await renderer.RenderAsync(ComponentType, paramDict, httpContext.RequestServices);
+        html = BevelHtmlLinks.Apply(html, httpContext);
 
         var body = new UTF8Encoding(false).GetBytes(html);
         BevelReexecution.ApplyStatus(httpContext, StatusCode);
@@ -145,6 +146,19 @@ internal sealed class BevelRazorResult : IResult
         httpContext.Response.ContentLength = body.Length;
         if (!HttpMethods.IsHead(httpContext.Request.Method))
             await httpContext.Response.Body.WriteAsync(body, httpContext.RequestAborted);
+    }
+}
+
+/// <summary>Applies <see cref="BevelOptions.RewriteHtmlLinks" /> to a rendered HTML response.</summary>
+internal static class BevelHtmlLinks
+{
+    public static string Apply(string html, HttpContext httpContext)
+    {
+        var services = httpContext.RequestServices;
+        if (services.GetService<IOptions<BevelOptions>>()?.Value.RewriteHtmlLinks != true) return html;
+        return services.GetService<ISiteLinks>() is SiteLinks links
+            ? BevelHtmlLinkRewriter.Rewrite(html, links.EffectivePathBase())
+            : html;
     }
 }
 
@@ -229,7 +243,10 @@ internal sealed class BevelContentResult : IResult
         else
         {
             (var encoding, contentType) = ResolveEncoding(_contentType);
-            body = encoding.GetBytes(_content ?? string.Empty);
+            var text = _content ?? string.Empty;
+            if (contentType.StartsWith("text/html", StringComparison.OrdinalIgnoreCase))
+                text = BevelHtmlLinks.Apply(text, httpContext);
+            body = encoding.GetBytes(text);
         }
 
         BevelReexecution.ApplyStatus(httpContext, _statusCode);

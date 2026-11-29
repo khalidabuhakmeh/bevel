@@ -79,7 +79,8 @@ public sealed class AssetFolderTests : IDisposable
     public async Task Validation_FailsAtStartup()
     {
         await using var app = Build(o => o.AssetFolders.Add(new("Nope", "/x", "*.png")));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync(TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            app.StartAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -109,8 +110,11 @@ public sealed class AssetFolderTests : IDisposable
         Assert.Equal(System.Net.HttpStatusCode.OK, svg.StatusCode);
         Assert.Equal("image/svg+xml", svg.Content.Headers.ContentType?.MediaType);
 
-        foreach (var url in new[] { "/posts/hello/index.md", "/posts/Program.cs", "/posts/.hidden.png", "/posts/hello/",
-                     "/posts/hello/missing.png", "/posts/hello/%2e%2e/Program.cs" })
+        foreach (var url in new[]
+                 {
+                     "/posts/hello/index.md", "/posts/Program.cs", "/posts/.hidden.png", "/posts/hello/",
+                     "/posts/hello/missing.png", "/posts/hello/%2e%2e/Program.cs"
+                 })
             Assert.Equal(System.Net.HttpStatusCode.NotFound, (await client.GetAsync(url, ct)).StatusCode);
     }
 
@@ -122,7 +126,8 @@ public sealed class AssetFolderTests : IDisposable
         await app.StartAsync(ct);
         using var client = app.GetTestClient();
         Assert.Equal(System.Net.HttpStatusCode.OK, (await client.GetAsync("/repo/posts/hello/pic.png", ct)).StatusCode);
-        Assert.Equal(System.Net.HttpStatusCode.NotFound, (await client.GetAsync("/repo/posts/hello/index.md", ct)).StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound,
+            (await client.GetAsync("/repo/posts/hello/index.md", ct)).StatusCode);
     }
 
     // ---- symbolic links ---------------------------------------------------------------------
@@ -216,7 +221,8 @@ public sealed class AssetFolderTests : IDisposable
             o => o.AssetFolders.Add(new("Data/Posts", "/", "*.png")),
             output: Path.Combine(_root, "out"), testServer: false,
             map: a => a.MapStatic<TestHomePage>("/posts/hello/pic.png"));
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => app.ExportStaticSiteAsync(cancellationToken: ct));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            app.ExportStaticSiteAsync(cancellationToken: ct));
         Assert.Contains("posts/hello/pic.png", ex.Message);
         Assert.Contains("route '/posts/hello/pic.png'", ex.Message);
         Assert.Contains("asset '", ex.Message);
@@ -230,7 +236,8 @@ public sealed class AssetFolderTests : IDisposable
         Write("More/hello/pic.png", "other");
         await using var app = Build(o => o.AssetFolders.Add(new("More", "/posts", "*.png")),
             output: Path.Combine(_root, "out"), testServer: false);
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => app.ExportStaticSiteAsync(cancellationToken: ct));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            app.ExportStaticSiteAsync(cancellationToken: ct));
         Assert.Contains("posts/hello/pic.png", ex.Message);
         Assert.Contains("both asset", ex.Message);
     }
@@ -239,7 +246,8 @@ public sealed class AssetFolderTests : IDisposable
     public async Task Export_CaseOnlyCollision_FollowsFileSystemSensitivity()
     {
         var ct = TestContext.Current.CancellationToken;
-        Write("More/Hello/pic.png", "other"); // /posts/Hello/pic.png vs /posts/hello/pic.png (only on case-sensitive disks)
+        Write("More/Hello/pic.png",
+            "other"); // /posts/Hello/pic.png vs /posts/hello/pic.png (only on case-sensitive disks)
         if (Directory.GetDirectories(Path.Combine(_root, "More")).Length == 0) return;
         var output = Path.Combine(_root, "out");
         await using var app = Build(o => o.AssetFolders.Add(new("More", "/posts", "*.png")), output: output,
@@ -262,7 +270,8 @@ public sealed class AssetFolderTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
         Write("wwwroot/posts/hello/pic.png", "mine");
         await using var app = Build(output: Path.Combine(_root, "out"), testServer: false);
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => app.ExportStaticSiteAsync(cancellationToken: ct));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            app.ExportStaticSiteAsync(cancellationToken: ct));
         Assert.Contains("posts/hello/pic.png", ex.Message);
     }
 

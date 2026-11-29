@@ -1,0 +1,76 @@
+@using System.Text.Json
+@using Bevel.Docs.Data
+@inject ISiteLinks Links
+@inject ISiteData Data
+
+@* Per-page <head>: title, description, canonical, Open Graph/Twitter, JSON-LD. Rendered into the layout's "head" section by DocArticle. *@
+<title>@Title</title>
+<meta name="description" content="@Description"/>
+<link rel="canonical" href="@Canonical"/>
+<meta property="og:site_name" content="Bevel docs"/>
+<meta property="og:type" content="@(Doc.Kind == DocKind.Home ? "website" : "article")"/>
+<meta property="og:title" content="@Title"/>
+<meta property="og:description" content="@Description"/>
+<meta property="og:url" content="@Canonical"/>
+<meta property="og:image" content="@Image"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="@Title"/>
+<meta name="twitter:description" content="@Description"/>
+<meta name="twitter:image" content="@Image"/>
+<script type="application/ld+json">@((MarkupString)JsonLd)</script>
+
+@code {
+  [Parameter, EditorRequired] public DocPage Doc { get; set; } = default!;
+
+  /// <summary>Front matter description as plain text: Markdown code ticks and emphasis markers removed for meta tags.</summary>
+  private string Description => Doc.Description.Replace("`", "").Replace("**", "");
+
+  private string Title => Doc.Kind == DocKind.Home ? Doc.Title : $"{Doc.Title} — Bevel docs";
+  private string Canonical => Links.AbsoluteUrl(Links.Asset(Doc.Url));
+
+  /// <summary>Front matter `ogImage` (site-relative asset path or absolute URL) or the brand social card.</summary>
+  private string Image => string.IsNullOrWhiteSpace(Doc.OgImage) ? Links.AbsoluteUrl(Links.Asset("/img/github-social-card.png"))
+    : Doc.OgImage.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? Doc.OgImage
+    : Links.AbsoluteUrl(Links.Asset(Doc.OgImage.StartsWith('/') ? Doc.OgImage : "/" + Doc.OgImage));
+
+  // Serialized with System.Text.Json's default encoder: < > & ' and non-ASCII become \uXXXX, so "</script>" cannot appear.
+  private string JsonLd
+  {
+    get
+    {
+      var graph = new List<object>();
+      if (Doc.Kind != DocKind.Home)
+      {
+        graph.Add(new Dictionary<string, object>
+        {
+          ["@type"] = "TechArticle",
+          ["headline"] = Doc.Title,
+          ["description"] = Description,
+          ["url"] = Canonical,
+          ["image"] = Image,
+          ["inLanguage"] = "en",
+          ["isPartOf"] = new Dictionary<string, object> { ["@type"] = "WebSite", ["name"] = "Bevel docs", ["url"] = Links.AbsoluteUrl(Links.Asset("/")) },
+        });
+        var crumbs = new List<object>();
+
+        void Add(string name, string url) => crumbs.Add(new Dictionary<string, object>
+        {
+          ["@type"] = "ListItem", ["position"] = crumbs.Count + 1, ["name"] = name, ["item"] = Links.AbsoluteUrl(Links.Asset(url)),
+        });
+
+        Add("Docs", "/");
+        var section = Data.Nav.Sections.FirstOrDefault(s => s.Slug == Doc.Section);
+        if (section is not null && Doc.Kind != DocKind.Section) Add(section.Title, section.Url);
+        Add(Doc.Title, Doc.Url);
+        graph.Add(new Dictionary<string, object> { ["@type"] = "BreadcrumbList", ["itemListElement"] = crumbs });
+      }
+      else
+      {
+        graph.Add(new Dictionary<string, object> { ["@type"] = "WebSite", ["name"] = "Bevel docs", ["url"] = Canonical, ["description"] = Description });
+      }
+
+      return JsonSerializer.Serialize(new Dictionary<string, object> { ["@context"] = "https://schema.org", ["@graph"] = graph });
+    }
+  }
+
+}

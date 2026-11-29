@@ -195,7 +195,8 @@ internal sealed record TypeProcessorBinding(Type ProcessorType, object Instance,
     {
         var prop = KeyProperties.GetOrAdd(item.GetType(), static t => t.GetProperty("Slug") ?? t.GetProperty("Id"));
         var key = prop?.GetValue(item)?.ToString();
-        return $"Dataset '{dataset}': {where}{(string.IsNullOrEmpty(key) ? "" : $" (item '{key}')")}: processor '{b.ProcessorType.Name}'";
+        return
+            $"Dataset '{dataset}': {where}{(string.IsNullOrEmpty(key) ? "" : $" (item '{key}')")}: processor '{b.ProcessorType.Name}'";
     }
 
     /// <summary>Runs the processors in order. Returns null (and the remover's name) when an item was removed.</summary>
@@ -223,7 +224,8 @@ internal sealed record TypeProcessorBinding(Type ProcessorType, object Instance,
                 return null;
             }
 
-            item = box.BoxedItem ?? throw new GroupException("BEVEL085", $"{Where(item, dataset, where, b)} failed: it returned null. Return the item.");
+            item = box.BoxedItem ?? throw new GroupException("BEVEL085",
+                $"{Where(item, dataset, where, b)} failed: it returned null. Return the item.");
         }
 
         return item;
@@ -267,5 +269,85 @@ internal sealed record ProcessorBinding(
 
             BevelBinding.Set(obj, b.Member, JsonSerializer.SerializeToNode(result, b.ResultType, BevelBinding.Options));
         }
+    }
+}
+
+/// <summary>Base of <see cref="PostProcessAttribute{TProcessor}" />. Not used directly.</summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, AllowMultiple = true, Inherited = false)]
+public abstract class PostProcessAttributeBase : Attribute
+{
+    private protected PostProcessAttributeBase()
+    {
+    }
+
+    /// <summary>Lower values run first. Equal values run in the order the attributes appear in the source file.</summary>
+    public int Order { get; set; }
+
+    internal abstract Type ProcessorType { get; }
+}
+
+/// <summary>
+///     Runs <typeparamref name="TProcessor" /> (an <see cref="IDatasetProcessor{TItem}" />) once, after every item of
+///     the dataset has been loaded, bound and processed (<see cref="ProcessAttribute{TProcessor}" />), and before
+///     <c>OrderBy</c>, <c>[Unique]</c> and groups. Use it for work that needs the whole dataset: resolving
+///     cross-references, previous/next links, navigation and link validation. Datasets listed in
+///     <see cref="DependsOnAttribute" /> are loaded first, and the processor can read them through
+///     <see cref="BevelLoadContext.Get{T}" /> (take the <see cref="BevelLoadContext" /> as a constructor
+///     parameter). Only list datasets; the processor type must be declared under <c>Data/</c> and is created from
+///     the build-time service provider.
+/// </summary>
+/// <typeparam name="TProcessor">A class implementing <c>IDatasetProcessor&lt;TItem&gt;</c> exactly once (checked at prebuild).</typeparam>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, AllowMultiple = true, Inherited = false)]
+public sealed class PostProcessAttribute<TProcessor> : PostProcessAttributeBase where TProcessor : class
+{
+    internal override Type ProcessorType => typeof(TProcessor);
+}
+
+/// <summary>
+///     Processes a whole dataset at build time. Use it with <see cref="PostProcessAttribute{TProcessor}" /> on the item type.
+///     Report problems with <see cref="BevelLoadContext.ReportWarning" /> and <see cref="BevelLoadContext.ReportError" />.
+/// </summary>
+/// <typeparam name="TItem">The dataset's item type.</typeparam>
+public interface IDatasetProcessor<TItem>
+{
+    /// <summary>
+    ///     Returns the items of the dataset: the same list, a reordered or filtered one, or one with replaced items
+    ///     (for example <c>items.Select(i =&gt; i with { ... })</c>). Returning <c>null</c> or a list containing <c>null</c>
+    ///     is a build error.
+    /// </summary>
+    IReadOnlyList<TItem> Process(IReadOnlyList<TItem> items);
+}
+
+/// <summary>A dataset post-processor, planned by Bevel.Prebuild and run by the dataset loader.</summary>
+internal sealed record PostProcessorBinding(Type ProcessorType, Type ItemType, object Instance, MethodInfo Method)
+{
+    /// <summary>Runs the processors in order over the dataset's item list (a <c>List&lt;TItem&gt;</c>).</summary>
+    public static object Apply(IReadOnlyList<PostProcessorBinding> bindings, object list, string dataset)
+    {
+        foreach (var b in bindings)
+        {
+            object? result;
+            try
+            {
+                result = b.Method.Invoke(b.Instance, [list]);
+            }
+            catch (Exception ex)
+            {
+                var inner = ex is TargetInvocationException { InnerException: { } i } ? i : ex;
+                throw new GroupException("BEVEL097",
+                    $"Dataset '{dataset}': post-processor '{b.ProcessorType.Name}' failed: {inner.Message}");
+            }
+
+            if (result is not System.Collections.IEnumerable typed)
+                throw new GroupException("BEVEL097",
+                    $"Dataset '{dataset}': post-processor '{b.ProcessorType.Name}' returned null. Return the items.");
+            var copy = (System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(b.ItemType))!;
+            foreach (var item in typed)
+                copy.Add(item ?? throw new GroupException("BEVEL097",
+                    $"Dataset '{dataset}': post-processor '{b.ProcessorType.Name}' returned a list that contains null. Remove the item instead."));
+            list = copy;
+        }
+
+        return list;
     }
 }

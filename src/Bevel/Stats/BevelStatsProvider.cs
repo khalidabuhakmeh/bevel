@@ -29,7 +29,8 @@ internal sealed class BevelStatsProvider(
     IOptions<BevelOptions> options,
     ILoggerFactory loggerFactory)
 {
-    public async Task<BevelStats> GetAsync(CancellationToken cancellationToken = default, BevelExportStats? export = null)
+    public async Task<BevelStats> GetAsync(CancellationToken cancellationToken = default,
+        BevelExportStats? export = null)
     {
         var datasets = new List<BevelDatasetStats>();
         var warnings = new List<BevelWarningStats>();
@@ -42,7 +43,8 @@ internal sealed class BevelStatsProvider(
             if (snapshot is null) continue;
             any = true;
             ms += snapshot.DataStepMs;
-            datasets.AddRange(snapshot.Datasets.Select(static d => d with { Removed = d.Removed ?? new Dictionary<string, int>() }));
+            datasets.AddRange(snapshot.Datasets.Select(static d =>
+                d with { Removed = d.Removed ?? new Dictionary<string, int>() }));
             warnings.AddRange(snapshot.Warnings);
         }
 

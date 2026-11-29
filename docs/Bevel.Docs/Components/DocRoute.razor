@@ -1,0 +1,17 @@
+@layout App
+@using Bevel.Docs.Data
+
+@* Two-segment routes (/section/page and /section/folder) share one template, so they share one routed component:
+   two separate MapStatic templates with the same shape make every two-segment request ambiguous under `dotnet watch`. *@
+@if (Doc.Kind == DocKind.Folder)
+{
+  <SectionLanding Doc="Doc"/>
+}
+else
+{
+  <DocArticle Doc="Doc"/>
+}
+
+@code {
+  [Parameter, EditorRequired] public DocPage Doc { get; set; } = default!;
+}

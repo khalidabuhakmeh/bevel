@@ -43,7 +43,8 @@ internal static class AttributeDeclarations
 
             string? conflict = null;
             var attrs = new List<T>();
-            const string Rule = "a member can have only one grouping, reference or processor attribute, declared in one place";
+            const string Rule =
+                "a member can have only one grouping, reference or processor attribute, declared in one place";
             if (propAttrs.Count > 0 && decls.Count > 0)
             {
                 conflict =

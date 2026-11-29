@@ -3,12 +3,14 @@
 <article class="slip-body">
   <p class="meta">
     <a class="with-icon" href="@(Links.To(Taxonomy.ArchiveOf(Post)))">
-      <Icon Name="calendar_month"/><time datetime="@Post.Date.ToString("yyyy-MM-dd")">@Post.Date.ToString("MMM d, yyyy")</time>
+      <Icon Name="calendar_month"/>
+      <time datetime="@Post.Date.ToString("yyyy-MM-dd")">@Post.Date.ToString("MMM d, yyyy")</time>
     </a>
     <span class="with-icon"><Icon Name="schedule"/><span>@Post.ReadingMinutes min read</span></span>
     <span class="with-icon"><Icon Name="person"/><span>@Post.Author.Name</span></span>
     <a class="with-icon" href="@(Links.To(Taxonomy.CategoryOf(Post)))">
-      <Icon Name="folder"/><span>@Post.Category</span>
+      <Icon Name="folder"/>
+      <span>@Post.Category</span>
     </a>
   </p>
   <h2>

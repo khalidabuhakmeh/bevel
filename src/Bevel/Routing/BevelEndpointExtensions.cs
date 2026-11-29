@@ -451,6 +451,9 @@ public static class BevelEndpointExtensions
                 aliases.Add(LowerOrder(endpoints.MapMethods(pattern + "/index.html", GetAndHead, handler)));
         }
 
+        BevelGuards.TrackFilters(primary);
+        foreach (var alias in aliases) BevelGuards.TrackFilters(alias);
+
         // RouteHandlerBuilder's composite constructor applies each convention to all inner builders.
         // Aliases drop endpoint names (they must be unique), so .WithName("x") names the primary route only.
         foreach (var alias in aliases) alias.WithMetadata(new BevelAliasMarker());

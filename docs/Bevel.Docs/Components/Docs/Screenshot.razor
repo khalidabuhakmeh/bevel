@@ -1,0 +1,32 @@
+@inject ISiteLinks Links
+
+@* Light and dark variants are two <picture> elements; CSS (docs-components.css) shows the one that matches
+   :root[data-theme] or, without a choice, prefers-color-scheme. No JS needed. *@
+<figure class="shot@(HasDark ? " shot--themed" : "")">
+  <picture class="shot__light">
+    <img src="@Links.Asset(Src)" alt="@Alt" loading="lazy" decoding="async"/>
+  </picture>
+  @if (HasDark)
+  {
+    <picture class="shot__dark">
+      <source media="(prefers-color-scheme: dark)" srcset="@Links.Asset(Dark!)"/>
+      <img src="@Links.Asset(Dark!)" alt="@Alt" loading="lazy" decoding="async"/>
+    </picture>
+  }
+  @if (!string.IsNullOrWhiteSpace(Caption))
+  {
+    <figcaption>@Caption</figcaption>
+  }
+</figure>
+
+@code {
+  [Parameter, EditorRequired] public string Src { get; set; } = "";
+  [Parameter, EditorRequired] public string Alt { get; set; } = "";
+  [Parameter] public string? Caption { get; set; }
+
+  /// <summary>Optional image for dark mode.</summary>
+  [Parameter]
+  public string? Dark { get; set; }
+
+  private bool HasDark => !string.IsNullOrWhiteSpace(Dark);
+}

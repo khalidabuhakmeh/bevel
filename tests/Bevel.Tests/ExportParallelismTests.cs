@@ -82,7 +82,8 @@ public sealed class ExportParallelismTests : IDisposable
         var seq = Snapshot(Path.Combine(_root, "seq"));
         var par = Snapshot(Path.Combine(_root, "par"));
         Assert.Contains(".bevel-output.json", seq.Keys);
-        Assert.Equal(seq.Keys.OrderBy(k => k, StringComparer.Ordinal), par.Keys.OrderBy(k => k, StringComparer.Ordinal));
+        Assert.Equal(seq.Keys.OrderBy(k => k, StringComparer.Ordinal),
+            par.Keys.OrderBy(k => k, StringComparer.Ordinal));
         foreach (var (key, bytes) in seq) Assert.True(bytes.AsSpan().SequenceEqual(par[key]), key);
         // The result lists pages in the same (entry) order.
         Assert.Equal(a.Files.Select(f => f.RelativePath), b.Files.Select(f => f.RelativePath));
@@ -173,7 +174,8 @@ public sealed class ExportParallelismTests : IDisposable
                 });
             }
         }, 4);
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => app.ExportStaticSiteAsync(cancellationToken: cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            app.ExportStaticSiteAsync(cancellationToken: cts.Token));
         Assert.False(Directory.Exists(Path.Combine(_root, "out")));
         Assert.Empty(Directory.GetDirectories(_root, ".bevel-staging-*"));
     }

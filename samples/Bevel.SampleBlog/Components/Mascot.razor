@@ -2,10 +2,11 @@
 @* Bevel's mascot: the emerald-cut gem logo (wwwroot/img/bevel-gem.svg). Decorative.
    Oops = the gem knocked over, for the 404. Compact = just the gem, for the masthead brand mark. *@
 <span class="mascot-frame @(Oops ? "mascot-frame--oops" : "") @(Compact ? "mascot-frame--compact" : "")">
-  <img class="mascot mascot-body" src="@Links.Asset("/img/bevel-gem.svg")" alt="" aria-hidden="true" width="256" height="256" />
+  <img class="mascot mascot-body" src="@Links.Asset("/img/bevel-gem.svg")" alt="" aria-hidden="true" width="256"
+       height="256"/>
   @if (!Compact && !Oops)
   {
-    <Icon Name="auto_awesome" Class="mascot-spark" />
+    <Icon Name="auto_awesome" Class="mascot-spark"/>
   }
 </span>
 

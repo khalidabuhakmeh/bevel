@@ -1,0 +1,56 @@
+---
+title: 3. Sessions in Markdown
+description: Write one Markdown file per session and link each to its speaker with a reference.
+order: 3
+since: "0.1"
+---
+
+<<< @/samples/Bevel.Conference/Data/Sessions/forty-seconds.md
+
+A talk is a document, so it gets a Markdown file. The block above is one real session. The `speakerId` line connects it to a speaker from step 2.
+
+::: steps
+### Describe a session
+Create `Data/Sessions/Session.cs`:
+
+<<< @/samples/Bevel.Conference/Data/Sessions/Session.cs
+
+Here is what Bevel does with it:
+
+- `"./**/*.md"` reads every Markdown file in this folder and below.
+- Front matter keys fill the matching members. `start`, `minutes`, `room` and `summary` are plain values.
+- `Slug` comes from the file name. `RawMarkdown` is the text below the front matter. Bevel fills both for you.
+- `[Reference("Speakers")] Speaker Speaker` links to the Speakers dataset. The key is `speakerId` in the front matter, and it matches the speaker's `Id`.
+- `End` is a plain C# property. Use ordinary C# for anything you can compute.
+
+The `[GroupByDate]` line on `Start` builds the `Days` group you use in step 4. Include it now.
+
+### Write your sessions
+Create one `.md` file per session in `Data/Sessions/`. The sample has eight. Copy them from [`samples/Bevel.Conference/Data/Sessions`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference/Data/Sessions), or write your own. Make them funny. Make them yours.
+
+### Prove it works
+Add this to the bottom of `Pages/HomePage.razor`. You will replace it in the next step:
+
+```razor
+<h2>Sessions</h2>
+<ul>
+  @foreach (var session in Data.Sessions)
+  {
+    <li>@session.Start.ToString("ddd HH:mm") — <strong>@session.Title</strong> by @session.Speaker.Name</li>
+  }
+</ul>
+```
+:::
+
+## Run it
+
+Save and refresh. You should see a list of sessions in time order. Each line shows the speaker's name, and you never wrote a lookup.
+
+<Screenshot Src="/img/tutorial/sessions.png" Alt="The home page with a Sessions list under the speakers. Each line shows a day and time, the session title in bold, and the speaker's name." Caption="Step 3: sessions from Markdown, each with its speaker." />
+
+Try it: change `speakerId: priya` to `speakerId: nobody` and save. The build fails and names the file and the missing key. A broken link in your data cannot reach your readers.
+
+> [!NOTE]
+> **Why it works this way.** Bevel reads the Markdown front matter and the raw body. It does not turn Markdown into HTML, because how you render it is your call. You do that in step 5.
+
+Next: <xref:get-started/tutorial/schedule>.

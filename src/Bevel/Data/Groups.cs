@@ -549,7 +549,7 @@ internal sealed record GroupMember(
 }
 
 /// <summary>Raised by group building with a diagnostic code.</summary>
-internal sealed class GroupException(string id, string message) : Exception(message)
+internal sealed class GroupException(string id, string message) : Exception(DiagnosticLinks.Append(message, id))
 {
     public string Id { get; } = id;
 }

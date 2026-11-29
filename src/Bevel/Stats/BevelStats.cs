@@ -29,7 +29,12 @@ public sealed record BevelStats(
 
         var details = new List<string>();
         if (!string.IsNullOrWhiteSpace(Environment)) details.Add($"built for {Environment}");
-        if (DataStepDuration is { } d) { details.Add($"data step {d.TotalMilliseconds.ToString("0", ci)} ms"); details.Add("last data run"); }
+        if (DataStepDuration is { } d)
+        {
+            details.Add($"data step {d.TotalMilliseconds.ToString("0", ci)} ms");
+            details.Add("last data run");
+        }
+
         writer.WriteLine(details.Count == 0 ? "Bevel" : $"Bevel ({string.Join(", ", details)})");
 
         if (Datasets.Count > 0)
@@ -48,8 +53,9 @@ public sealed record BevelStats(
 
             string Line(string[] c)
             {
-                return $"  {c[0].PadRight(w[0])}  {c[1].PadRight(w[1])}  {c[2].PadLeft(w[2])}  {c[3].PadLeft(w[3])}  {c[4].PadLeft(w[4])}  {c[5]}"
-                    .TrimEnd();
+                return
+                    $"  {c[0].PadRight(w[0])}  {c[1].PadRight(w[1])}  {c[2].PadLeft(w[2])}  {c[3].PadLeft(w[3])}  {c[4].PadLeft(w[4])}  {c[5]}"
+                        .TrimEnd();
             }
 
             writer.WriteLine(Line(header));

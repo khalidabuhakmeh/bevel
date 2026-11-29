@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileSystemGlobbing;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -25,11 +26,16 @@ public sealed record BevelExportResult(
 /// <param name="RelativePath">Path relative to the output directory.</param>
 /// <param name="FullPath">Absolute path on disk.</param>
 /// <param name="ByteCount">Size in bytes.</param>
+/// <param name="ContentType">
+///     The content type the route responded with (<c>text/html; charset=utf-8</c>, <c>text/calendar; charset=utf-8</c>, …);
+///     also recorded in <c>.bevel-output.json</c>.
+/// </param>
 public sealed record BevelExportedFile(
     string Route,
     string RelativePath,
     string FullPath,
-    long ByteCount);
+    long ByteCount,
+    string? ContentType = null);
 
 /// <summary>
 ///     Materializes all registered Bevel static endpoints into HTML/XML/JSON files on disk
@@ -103,7 +109,12 @@ internal sealed class BevelStaticExporter
         // every path validated BEFORE any page renders and before the output directory is touched, so a failed export
         // leaves existing output intact.
         using var staging = BevelExportStaging.Create(locations.TargetRoot,
-            [locations.WebRoot, locations.AssetsSource, .. BevelAssetFolders.Resolve(_options, locations.ContentRoot, [locations.WebRoot, locations.AssetsSource]).Select(static f => f.Source)],
+            [
+                locations.WebRoot, locations.AssetsSource,
+                .. BevelAssetFolders
+                    .Resolve(_options, locations.ContentRoot, [locations.WebRoot, locations.AssetsSource])
+                    .Select(static f => f.Source)
+            ],
             _logger);
 
         // 3. Expand every mapping into concrete routes (one scope).
@@ -160,7 +171,51 @@ internal sealed class BevelStaticExporter
         if (_services.GetService<BevelStatsProvider>() is { } statsProvider)
             await statsProvider.LogIfEnabledAsync(cancellationToken, exportStats);
 
-        return new BevelExportResult(locations.TargetRoot, commit.Files, commit.AssetsCopied, sw.Elapsed);
+        var result = new BevelExportResult(locations.TargetRoot, commit.Files, commit.AssetsCopied, sw.Elapsed);
+        await RunAfterExportStepsAsync(result, cancellationToken);
+        return result;
+    }
+
+    /// <summary>
+    ///     Runs <see cref="BevelOptions.AfterExport" /> callbacks, then every registered <see cref="IBevelExportStep" />, in
+    ///     order. The first failure stops the rest and fails the export; cancellation propagates unchanged.
+    /// </summary>
+    private async Task RunAfterExportStepsAsync(BevelExportResult result, CancellationToken cancellationToken)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var steps = scope.ServiceProvider.GetServices<IBevelExportStep>().ToList();
+        if (_options.AfterExport.Count == 0 && steps.Count == 0) return;
+
+        var context = new BevelExportContext(result.OutputDirectory, _options.PathBase, _options.SiteUrl,
+            result.Files.Select(static f => f.Route).ToList(), result, _services);
+
+        async Task Run(string name, Func<Task> run)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                await run();
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException(
+                    $"Export step {name} failed: {ex.Message} The site was exported to '{result.OutputDirectory}' before the step ran.",
+                    ex);
+            }
+        }
+
+        for (var i = 0; i < _options.AfterExport.Count; i++)
+        {
+            var callback = _options.AfterExport[i];
+            await Run($"BevelOptions.AfterExport[{i}]", () => callback(context, cancellationToken));
+        }
+
+        foreach (var step in steps)
+            await Run(step.GetType().Name, () => step.RunAsync(context, cancellationToken));
     }
 
     /// <summary>Test hook: <c>("file-committed", index)</c> after each commit step and <c>("before-manifest", 0)</c>; throwing simulates an interruption.</summary>
@@ -261,15 +316,20 @@ internal sealed class BevelStaticExporter
         Dictionary<string, string> assetOwners, List<PlannedFile> extras)
     {
         var targetRoot = locations.TargetRoot;
+        var excluded = BuildExcludeMatcher();
         foreach (var folder in BevelAssetFolders.Resolve(_options, locations.ContentRoot,
                      [locations.WebRoot, locations.AssetsSource]))
         {
             if (BevelOutputSafety.IsSameOrUnder(folder.Source, targetRoot))
                 throw new InvalidOperationException(
                     $"Asset folder '{folder.Source}' contains the output directory '{targetRoot}'; choose a different OutputPath.");
-            foreach (var (full, relative) in folder.Files(link => _logger.LogWarning("Asset folder '{Source}': skipped the symbolic link '{Link}' (links are never followed or exported).", folder.Source, link)))
+            foreach (var (full, relative) in folder.Files(link =>
+                         _logger.LogWarning(
+                             "Asset folder '{Source}': skipped the symbolic link '{Link}' (links are never followed or exported).",
+                             folder.Source, link)))
             {
                 var rel = folder.OutputPath(relative);
+                if (excluded?.Match(rel).HasMatches == true) continue;
                 var owner = $"asset '{full}'";
                 if (foldedPaths.TryGetValue(rel, out var existing) && writtenRelativePaths.Contains(rel))
                     throw new InvalidOperationException(
@@ -312,11 +372,13 @@ internal sealed class BevelStaticExporter
             previousOutput = [];
         }
 
+        var excluded = BuildExcludeMatcher();
         foreach (var file in Directory.GetFiles(assetsSource, "*", SearchOption.AllDirectories))
         {
             var rel = Path.GetRelativePath(assetsSource, file).Replace('\\', '/');
             if (writtenRelativePaths.Contains(rel) || previousOutput.Contains(rel) ||
                 rel == BevelOutputManifest.FileName) continue;
+            if (excluded?.Match(rel).HasMatches == true) continue;
             if (assetOwners.TryGetValue(rel, out var assetOwner))
                 throw new InvalidOperationException(
                     $"Output path '{rel}' is produced by both the static assets directory file '{file}' and {assetOwner}. Rename one of them.");
@@ -324,6 +386,24 @@ internal sealed class BevelStaticExporter
             BevelOutputSafety.EnsureContained(targetRoot, dest, rel);
             extras.Add(new PlannedFile(rel, rel, dest, null, file, null, null, 0));
         }
+    }
+
+    /// <summary>The matcher for <see cref="BevelOptions.ExcludeAssets" />, or null when none are configured.</summary>
+    private Matcher? BuildExcludeMatcher()
+    {
+        if (_options.ExcludeAssets.Count == 0) return null;
+        var matcher = new Matcher(StringComparison.OrdinalIgnoreCase);
+        for (var i = 0; i < _options.ExcludeAssets.Count; i++)
+        {
+            var raw = _options.ExcludeAssets[i];
+            var p = raw?.Trim().Replace('\\', '/');
+            if (string.IsNullOrEmpty(p) || p.StartsWith('/') || p.Split('/').Any(static s => s == ".."))
+                throw new InvalidOperationException(
+                    $"BevelOptions.ExcludeAssets[{i}] ('{raw}') must be a non-empty glob relative to the output, without a leading '/' or '..'.");
+            matcher.AddInclude(p.Contains('/') ? p : "**/" + p);
+        }
+
+        return matcher;
     }
 
     /// <summary>
@@ -391,7 +471,8 @@ internal sealed class BevelStaticExporter
     ///     Renders one page in its own scope and request. The response is written to the page's staging file; its SHA-256
     ///     is computed while writing. Only thread-safe, read-only state is shared between pages.
     /// </summary>
-    private async Task<PlannedFile> RenderPageAsync(PageJob job, Expansion expansion, CancellationToken cancellationToken)
+    private async Task<PlannedFile> RenderPageAsync(PageJob job, Expansion expansion,
+        CancellationToken cancellationToken)
     {
         string hash;
         long size;
@@ -447,7 +528,8 @@ internal sealed class BevelStaticExporter
         if (!sensitive)
             throw new InvalidOperationException(
                 $"Static output paths differ only by case, and '{targetRoot}' is on a case-insensitive file system, so one file would overwrite the other: " +
-                string.Join("; ", lines) + ". Rename a route or make the values unique (for example [Unique(IgnoreCase = true)]).");
+                string.Join("; ", lines) +
+                ". Rename a route or make the values unique (for example [Unique(IgnoreCase = true)]).");
         foreach (var line in lines)
             _logger.LogWarning(
                 "Static output paths differ only by case: {Collision}. Both files are written here, but they will collide on case-insensitive hosts (Windows, macOS by default).",
@@ -463,7 +545,9 @@ internal sealed class BevelStaticExporter
         Dictionary<string, string> previous, Dictionary<string, HashSet<string>> pending, ExistingFileHashes hashes)
     {
         bool Ours(string rel, string hash) =>
-            (previous.TryGetValue(rel, out var rec) && rec == hash) || (pending.TryGetValue(rel, out var set) && set.Contains(hash));
+            (previous.TryGetValue(rel, out var rec) && rec == hash) ||
+            (pending.TryGetValue(rel, out var set) && set.Contains(hash));
+
         var conflicts = new List<string>();
         var modified = new List<string>();
         var plannedPaths = new HashSet<string>(planned.Select(static f => f.Relative), StringComparer.Ordinal);
@@ -578,7 +662,8 @@ internal sealed class BevelStaticExporter
             if (!same) File.Move(file.StagedPath!, file.FullPath, true);
             manifest[file.Relative] = desiredHashes[file.Relative];
             if (file.Meta is not null) manifestMeta[file.Relative] = file.Meta;
-            exportedFiles.Add(new BevelExportedFile(file.Route, file.Relative, file.FullPath, file.Size));
+            exportedFiles.Add(new BevelExportedFile(file.Route, file.Relative, file.FullPath, file.Size,
+                file.Meta?.ContentType));
             failurePoint?.Invoke("file-committed", index++);
         }
 

@@ -18,8 +18,8 @@
 </article>
 
 @code {
-  [Parameter] [EditorRequired] public BlogPost Post { get; set; } = default!;
+[Parameter] [EditorRequired] public BlogPost Post { get; set; } = default!;
 
-  // Images live next to the post (Data/Posts/<slug>/...) and are served at /posts/<slug>/...
-  private string AssetBase => Links.Asset($"/posts/{Post.Slug}/");
+// Images live next to the post (Data/Posts/<slug>/...) and are served at /posts/<slug>/...
+private string AssetBase => Links.Asset($"/posts/{Post.Slug}/");
 }

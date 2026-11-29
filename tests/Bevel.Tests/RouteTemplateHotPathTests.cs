@@ -112,7 +112,8 @@ public sealed class RouteTemplateHotPathTests : IDisposable
 
         var orphan = Assert.Throws<InvalidOperationException>(() => links.To(new OrphanItem("x")));
         Assert.Contains("no MapStatic mapping renders that type", orphan.Message);
-        Assert.Throws<InvalidOperationException>(() => links.To(new OrphanItem("x"))); // still an error on the second call
+        Assert.Throws<InvalidOperationException>(() =>
+            links.To(new OrphanItem("x"))); // still an error on the second call
     }
 
     [Fact]
@@ -125,7 +126,8 @@ public sealed class RouteTemplateHotPathTests : IDisposable
         foreach (var i in new[] { 17, 3, 9, 25, 1, 22, 8, 14, 30, 5, 11 }) known.Add($"/posts/p{i:D2}");
         var registry = app.Services.GetRequiredService<BevelEndpointRegistry>();
         scope.ServiceProvider.GetRequiredService<BevelExportState>()
-            .Activate(new Dictionary<BevelEndpointRegistration, HashSet<string>> { [registry.Registrations[0]] = known });
+            .Activate(new Dictionary<BevelEndpointRegistration, HashSet<string>>
+                { [registry.Registrations[0]] = known });
         var links = scope.ServiceProvider.GetRequiredService<ISiteLinks>();
         var ex = Assert.Throws<InvalidOperationException>(() => links.To<TestPostPage>(new { Slug = "nope" }));
         Assert.Contains(

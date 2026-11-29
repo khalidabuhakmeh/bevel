@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 773 280" width="773" role="img" aria-labelledby="t d">
+<title id="t">The data step</title>
+<desc id="d">During dotnet build, once per dataset and in dependency order, Bevel reads files, binds them to records, runs processors that compute values and may remove items, sorts with OrderBy, checks Unique values, resolves references, builds groups, and writes a snapshot that becomes ISiteData.</desc>
+<rect x="1.5" y="1.5" width="770" height="277" fill="#FBF6EE" stroke="#16161D" stroke-width="3"/>
+<g text-anchor="middle">
+<text x="24" y="36" text-anchor="start" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="1" fill="#16161D">02 — THE DATA STEP</text>
+<text x="24" y="58" text-anchor="start" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" letter-spacing="1" fill="#5B5B66">runs during dotnet build · once per dataset · in dependency order</text>
+<polygon points="29,89 167,89 179,101 179,149 29,149" fill="#16161D"/>
+<polygon points="24,84 162,84 174,96 174,144 24,144" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="99.0" y="111.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Read</text>
+<text x="99.0" y="129.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">files</text>
+<path d="M174 114.0H206" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="214,114.0 204,108.0 204,120.0" fill="#16161D"/>
+<polygon points="219,89 357,89 369,101 369,149 219,149" fill="#16161D"/>
+<polygon points="214,84 352,84 364,96 364,144 214,144" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="289.0" y="111.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Bind</text>
+<text x="289.0" y="129.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">to records</text>
+<path d="M364 114.0H396" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="404,114.0 394,108.0 394,120.0" fill="#16161D"/>
+<polygon points="409,89 547,89 559,101 559,149 409,149" fill="#16161D"/>
+<polygon points="404,84 542,84 554,96 554,144 404,144" fill="#FFC21A" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="479.0" y="111.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Processors</text>
+<text x="479.0" y="129.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">compute · remove</text>
+<path d="M554 114.0H586" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="594,114.0 584,108.0 584,120.0" fill="#16161D"/>
+<polygon points="599,89 737,89 749,101 749,149 599,149" fill="#16161D"/>
+<polygon points="594,84 732,84 744,96 744,144 594,144" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="669.0" y="111.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">OrderBy</text>
+<text x="669.0" y="129.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">sort lists</text>
+<polygon points="29,197 167,197 179,209 179,257 29,257" fill="#16161D"/>
+<polygon points="24,192 162,192 174,204 174,252 24,252" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="99.0" y="219.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">[Unique]</text>
+<text x="99.0" y="237.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">check values</text>
+<path d="M174 222.0H206" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="214,222.0 204,216.0 204,228.0" fill="#16161D"/>
+<polygon points="219,197 357,197 369,209 369,257 219,257" fill="#16161D"/>
+<polygon points="214,192 352,192 364,204 364,252 214,252" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="289.0" y="219.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">References</text>
+<text x="289.0" y="237.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">link datasets</text>
+<path d="M364 222.0H396" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="404,222.0 394,216.0 394,228.0" fill="#16161D"/>
+<polygon points="409,197 547,197 559,209 559,257 409,257" fill="#16161D"/>
+<polygon points="404,192 542,192 554,204 554,252 404,252" fill="#FFFFFF" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="479.0" y="219.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Groups</text>
+<text x="479.0" y="237.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">tags · archives</text>
+<path d="M554 222.0H586" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="594,222.0 584,216.0 584,228.0" fill="#16161D"/>
+<polygon points="599,197 737,197 749,209 749,257 599,257" fill="#16161D"/>
+<polygon points="594,192 732,192 744,204 744,252 594,252" fill="#FFEAA6" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
+<text x="669.0" y="219.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Snapshot</text>
+<text x="669.0" y="237.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">→ ISiteData</text>
+<path d="M669.0 144V165H99.0V182" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+<polygon points="99.0,192 93.0,182 105.0,182" fill="#16161D"/>
+</g>
+</svg>

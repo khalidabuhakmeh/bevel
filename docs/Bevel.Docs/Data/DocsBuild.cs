@@ -1,0 +1,271 @@
+using Bevel.Docs.Data.Markdown;
+
+namespace Bevel.Docs.Data;
+
+/// <summary>Where build diagnostics go. <see cref="DocsBuild" /> adapts <see cref="BevelLoadContext" />; tests collect them.</summary>
+public interface IDocsDiagnostics
+{
+    void Report(bool isError, string code, string message, string? file, int line, int column);
+}
+
+/// <summary>
+///     The one whole-dataset pass over <see cref="DocPage" />: derives section/folder/URL/edit URL, validates, renders
+///     Markdown (<see cref="DocsMarkdown" />), and computes previous/next. Diagnostic codes:
+///     DOCS001 description &gt; 160 (warning), DOCS002 empty title/description, DOCS003 nested too deep,
+///     DOCS004 page outside a section, DOCS005 duplicate URL, DOCS006 section or folder without <c>_index.md</c>.
+/// </summary>
+public sealed class DocsBuild : IDatasetProcessor<DocPage>
+{
+    public const string ContentRoot = "Data/Docs/";
+    public const string RepoContentPath = "docs/Bevel.Docs/Data/Docs/";
+    public const string DefaultRepoEditBase = "https://github.com/khalidabuhakmeh/bevel/edit/main/";
+    public const int MaxDescriptionLength = 160;
+
+    private readonly BevelLoadContext _ctx;
+
+    public DocsBuild(BevelLoadContext ctx) => _ctx = ctx;
+
+    public IReadOnlyList<DocPage> Process(IReadOnlyList<DocPage> items)
+    {
+        var editBase = _ctx.Configuration["Docs:RepoEditBase"];
+        var reference = new DocsReference(_ctx.Get<IReadOnlyList<DiagnosticEntry>>("Diagnostics"),
+            _ctx.Get<IReadOnlyList<OptionSet>>("Options"));
+        return Build(items, editBase, new ContextDiagnostics(_ctx), path => _ctx.ReadAllText(path), reference);
+    }
+
+    /// <summary>Testable core. <paramref name="readFile" /> reads a content-root or <c>@/</c> path (used for line numbers and snippets).</summary>
+    public static IReadOnlyList<DocPage> Build(IReadOnlyList<DocPage> items, string? repoEditBase,
+        IDocsDiagnostics diagnostics, Func<string, string>? readFile = null, DocsReference? reference = null)
+    {
+        reference ??= DocsReference.Empty;
+        // One generated page per diagnostic code (no .md files): /reference/diagnostics/bevelNNN/.
+        items = items.Concat(reference.DiagnosticPages()).ToList();
+        var editBase = string.IsNullOrWhiteSpace(repoEditBase) ? DefaultRepoEditBase : repoEditBase.TrimEnd('/') + "/";
+        var derived = new List<DocPage>(items.Count);
+        foreach (var item in items)
+            if (Derive(item, editBase, diagnostics) is { } page)
+                derived.Add(page);
+
+        derived = LinkDiagnosticLines(derived, readFile);
+        CheckUrls(derived, diagnostics);
+        CheckLandings(derived, diagnostics);
+
+        // Section titles for breadcrumbs.
+        var sectionTitles = derived.Where(static p => p.Kind == DocKind.Section).ToDictionary(static p => p.Section,
+            static p => p.Title, StringComparer.OrdinalIgnoreCase);
+        derived = derived.Select(p => sectionTitles.TryGetValue(p.Section, out var t) ? p with { SectionTitle = t } : p)
+            .ToList();
+
+        // Render with the full (derived) page list available to extensions (xrefs).
+        // Two passes: headings can come from extensions (rendered includes, steps, tabs), so xrefs need the real rendered Toc of every page.
+        // Pass 1 renders silently to collect each page's headings; pass 2 renders for real with xrefs resolved against them.
+        var silent = new NullDiagnostics();
+        var withHeadings = derived
+            .Select(p => p with { Anchors = Render(p, derived, silent, readFile, reference).Anchors }).ToList();
+        var rendered = withHeadings.Select(p => Render(p, withHeadings, diagnostics, readFile, reference)).ToList();
+
+        // Previous / next along the reading order.
+        var sequence = DocsNavigation.Sequence(rendered);
+        var links = new Dictionary<string, DocPage>(StringComparer.Ordinal);
+        for (var i = 0; i < sequence.Count; i++)
+        {
+            var prev = i > 0 ? new DocLink(sequence[i - 1].Title, sequence[i - 1].Url) : null;
+            var next = i + 1 < sequence.Count ? new DocLink(sequence[i + 1].Title, sequence[i + 1].Url) : null;
+            links[sequence[i].SourcePath] = sequence[i] with { Prev = prev, Next = next };
+        }
+
+        var ordered = new List<DocPage>(rendered.Count);
+        ordered.AddRange(rendered.Where(static p => p.Kind == DocKind.Home));
+        foreach (var (landing, sectionPages) in DocsNavigation.Sections(rendered))
+        {
+            ordered.Add(landing);
+            foreach (var (entry, children) in DocsNavigation.Entries(sectionPages))
+            {
+                ordered.Add(links.GetValueOrDefault(entry.SourcePath, entry));
+                ordered.AddRange(children.Select(c => links.GetValueOrDefault(c.SourcePath, c)));
+            }
+        }
+
+        // Anything not reachable from a landing (only possible after an error was reported) keeps a stable place at the end.
+        ordered.AddRange(rendered.Where(p => ordered.All(o => o.SourcePath != p.SourcePath)));
+        return ordered;
+    }
+
+    /// <summary>Derives kind, section, folder, slug, URL and edit URL from the source path. Returns null (after reporting) for unusable files.</summary>
+    public static DocPage? Derive(DocPage page, string editBase, IDocsDiagnostics diagnostics)
+    {
+        var file = ContentRoot + page.SourcePath;
+        if (string.IsNullOrWhiteSpace(page.Title))
+        {
+            diagnostics.Report(true, "DOCS002", "'title' is empty.", file, 1, 1);
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(page.Description))
+        {
+            diagnostics.Report(true, "DOCS002", "'description' is empty.", file, 1, 1);
+            return null;
+        }
+
+        var segments = page.SourcePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var name = Path.GetFileNameWithoutExtension(segments[^1]);
+        var isIndex = name.Equals("_index", StringComparison.OrdinalIgnoreCase);
+        var editUrl = editBase + RepoContentPath + page.SourcePath;
+
+        DocPage Make(string kind, string section, string folder, string slug, string url)
+            => page with { Kind = kind, Section = section, Folder = folder, Slug = slug, Url = url, EditUrl = editUrl };
+
+        if (page.SourcePath.StartsWith(DocsReference.DiagnosticsDirectory, StringComparison.Ordinal) &&
+            page.RawMarkdown.StartsWith("## What it means", StringComparison.Ordinal))
+            editUrl = editBase + "docs/Bevel.Docs/Data/Diagnostics/diagnostics.yml";
+
+        switch (segments.Length)
+        {
+            case 1 when name.Equals("index", StringComparison.OrdinalIgnoreCase):
+                return Make(DocKind.Home, "", "", "index", "/");
+            case 1:
+                diagnostics.Report(true, "DOCS004",
+                    "Pages live in a section folder (get-started, content, ...). Only 'index.md' may sit in the Docs root.",
+                    file, 1, 1);
+                return null;
+            case 2:
+                return isIndex
+                    ? Make(DocKind.Section, segments[0], "", "index", $"/{segments[0]}/")
+                    : Make(DocKind.Page, segments[0], "", name, $"/{segments[0]}/{name}/");
+            case 3:
+                return isIndex
+                    ? Make(DocKind.Folder, segments[0], segments[1], segments[1], $"/{segments[0]}/{segments[1]}/")
+                    : Make(DocKind.Page, segments[0], segments[1], name, $"/{segments[0]}/{segments[1]}/{name}/");
+            default:
+                diagnostics.Report(true, "DOCS003",
+                    "Pages can be at most two folders deep: {section}/{folder}/{page}.md.", file, 1, 1);
+                return null;
+        }
+    }
+
+    /// <summary>Points each generated diagnostic page's edit link at its entry in diagnostics.yml (<c>#L12</c>), when the file can be read.</summary>
+    private static List<DocPage> LinkDiagnosticLines(List<DocPage> pages, Func<string, string>? readFile)
+    {
+        if (readFile is null || !pages.Any(static p =>
+                p.EditUrl.EndsWith("Diagnostics/diagnostics.yml", StringComparison.Ordinal))) return pages;
+        string[] lines;
+        try
+        {
+            lines = readFile("Data/Diagnostics/diagnostics.yml").Replace("\r\n", "\n").Split('\n');
+        }
+        catch (IOException)
+        {
+            return pages;
+        }
+
+        return pages.Select(p =>
+        {
+            if (!p.EditUrl.EndsWith("Diagnostics/diagnostics.yml", StringComparison.Ordinal)) return p;
+            var at = Array.FindIndex(lines,
+                l => l.Trim().Equals($"- code: {p.Title}", StringComparison.OrdinalIgnoreCase));
+            return at < 0 ? p : p with { EditUrl = $"{p.EditUrl}#L{at + 1}" };
+        }).ToList();
+    }
+
+    private static void CheckUrls(List<DocPage> pages, IDocsDiagnostics diagnostics)
+    {
+        var seen = new Dictionary<string, DocPage>(StringComparer.OrdinalIgnoreCase);
+        foreach (var page in pages)
+            if (!seen.TryAdd(page.Url, page))
+                diagnostics.Report(true, "DOCS005",
+                    $"Duplicate page URL '{page.Url}': also used by '{ContentRoot}{seen[page.Url].SourcePath}'.",
+                    ContentRoot + page.SourcePath, 1, 1);
+    }
+
+    private static void CheckLandings(List<DocPage> pages, IDocsDiagnostics diagnostics)
+    {
+        foreach (var section in pages.Where(static p => p.Section.Length > 0).Select(static p => p.Section)
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
+            if (!pages.Any(p =>
+                    p.Kind == DocKind.Section && p.Section.Equals(section, StringComparison.OrdinalIgnoreCase)))
+                diagnostics.Report(true, "DOCS006", $"Section '{section}' has no _index.md.",
+                    $"{ContentRoot}{section}/_index.md", 1, 1);
+
+        foreach (var folder in pages.Where(static p => p.Folder.Length > 0).Select(static p => (p.Section, p.Folder))
+                     .Distinct())
+            if (!pages.Any(p => p.Kind == DocKind.Folder && p.Section == folder.Section && p.Folder == folder.Folder))
+                diagnostics.Report(true, "DOCS006", $"Folder '{folder.Section}/{folder.Folder}' has no _index.md.",
+                    $"{ContentRoot}{folder.Section}/{folder.Folder}/_index.md", 1, 1);
+    }
+
+    private static DocPage Render(DocPage page, IReadOnlyList<DocPage> all, IDocsDiagnostics diagnostics,
+        Func<string, string>? readFile, DocsReference reference)
+    {
+        var file = ContentRoot + page.SourcePath;
+        if (page.SourcePath.StartsWith(DocsReference.DiagnosticsDirectory, StringComparison.Ordinal) &&
+            reference.Diagnostics.Any(d => d.Slug == page.Slug))
+            readFile = null; // generated from diagnostics.yml, no file on disk
+        var lineOffset = 0;
+        if (readFile is not null)
+            try
+            {
+                var text = readFile(file).Replace("\r\n", "\n");
+                var at = text.LastIndexOf(page.RawMarkdown, StringComparison.Ordinal);
+                if (at > 0) lineOffset = text.AsSpan(0, at).Count('\n');
+                if (page.Description.Length > MaxDescriptionLength)
+                {
+                    var lines = text.Split('\n');
+                    var line = Array.FindIndex(lines,
+                        static l => l.StartsWith("description:", StringComparison.OrdinalIgnoreCase)) + 1;
+                    diagnostics.Report(false, "DOCS001",
+                        $"Description is {page.Description.Length} characters; keep it at {MaxDescriptionLength} or fewer.",
+                        file, Math.Max(line, 1), 1);
+                }
+            }
+            catch (IOException)
+            {
+            }
+        else if (page.Description.Length > MaxDescriptionLength)
+            diagnostics.Report(false, "DOCS001",
+                $"Description is {page.Description.Length} characters; keep it at {MaxDescriptionLength} or fewer.",
+                file, 1, 1);
+
+        var context = new DocsRenderContext(page, all, diagnostics, readFile)
+            { LineOffset = lineOffset, Reference = reference };
+        var result = DocsMarkdown.Render(page.RawMarkdown, context);
+        CheckUnprocessed(result.Html, file, diagnostics);
+        return page with
+        {
+            BodyHtml = result.Html, Toc = result.Headings, Segments = result.Segments, Anchors = result.Anchors
+        };
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex LiteralCode = new(@"<(pre|code)\b.*?</\1>",
+        System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static readonly System.Text.RegularExpressions.Regex Unprocessed =
+        new(@"\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]|&lt;&lt;&lt;\s|^<<<\s|:since\[|:badge\[|<!--docs:component",
+            System.Text.RegularExpressions.RegexOptions.Multiline |
+            System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>
+    ///     Safety net: extension syntax that survived rendering (an alert, include, badge or component marker the pipeline did not
+    ///     handle) is a build error, so it never ships as literal text. Code spans and blocks are ignored (they document the syntax).
+    /// </summary>
+    private static void CheckUnprocessed(string html, string file, IDocsDiagnostics diagnostics)
+    {
+        var match = Unprocessed.Match(LiteralCode.Replace(html, string.Empty));
+        if (match.Success)
+            diagnostics.Report(true, "DOCS007",
+                $"Unprocessed Markdown syntax '{match.Value.Trim()}' remains in the rendered page. An extension did not handle it (is it nested somewhere unsupported?).",
+                file, 1, 1);
+    }
+
+    private sealed class NullDiagnostics : IDocsDiagnostics
+    {
+        public void Report(bool isError, string code, string message, string? file, int line, int column)
+        {
+        }
+    }
+
+    private sealed class ContextDiagnostics(BevelLoadContext ctx) : IDocsDiagnostics
+    {
+        public void Report(bool isError, string code, string message, string? file, int line, int column)
+            => ctx.Report(isError ? BevelSeverity.Error : BevelSeverity.Warning, code, message, file, line, column);
+    }
+}

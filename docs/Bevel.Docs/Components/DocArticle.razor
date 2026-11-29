@@ -1,0 +1,115 @@
+@using Bevel.Docs.Data
+@using Bevel.Docs.Components.Docs
+@using Bevel.Docs.Data.Markdown
+@layout App
+@inject ISiteLinks Links
+@inject ISiteData Data
+
+<SectionContent SectionName="head">
+  <Bevel.Docs.Components.Seo.SeoHead Doc="Doc"/>
+</SectionContent>
+
+<DocsLayout Doc="Doc">
+  <article id="top" data-pagefind-body>
+    <span hidden data-pagefind-filter="section[data-v]" data-v="@(SectionNav?.Title ?? "Home")"></span>
+    <span hidden data-pagefind-meta="section[data-v]" data-v="@(SectionNav?.Title ?? "Home")"></span>
+    @if (Doc.Kind != DocKind.Home)
+    {
+      <nav class="breadcrumb" aria-label="Breadcrumb" data-pagefind-ignore>
+        <a href="@Links.Asset("/")"><span class="icon" aria-hidden="true">home</span><span class="visually-hidden">Docs home</span></a>
+        @if (SectionNav is not null)
+        {
+          <span aria-hidden="true">/</span>
+          @if (Doc.Kind == DocKind.Section)
+          {
+            <span aria-current="page">@SectionNav.Title</span>
+          }
+          else
+          {
+            <a href="@Links.Asset(SectionNav.Url)">@SectionNav.Title</a>
+          }
+        }
+        @if (Doc.Kind != DocKind.Section)
+        {
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">@Doc.Title</span>
+        }
+      </nav>
+      @if (SectionNav is not null && Diagnostic is null)
+      {
+        <p class="eyebrow" data-pagefind-ignore>@((SectionIndex + 1).ToString("00")) — @SectionNav.Title</p>
+      }
+    }
+    @if (Diagnostic is { } diag)
+    {
+      <link rel="stylesheet" href="@Links.Asset("/css/diagnostics.css")"/>
+      <p class="diag-code"><code>@diag.Code</code></p>
+      <h1 class="doc-title">@diag.Title</h1>
+      <p class="lede">@InlineCode.Render(Doc.Description)</p>
+      <ul class="badges" data-pagefind-ignore>
+        <li class="badge badge--@diag.Severity.ToLowerInvariant()"><span class="icon"
+                                                                         aria-hidden="true">@(diag.Severity.Equals("Warning", StringComparison.OrdinalIgnoreCase) ? "warning" : "error")</span> @diag.Severity
+        </li>
+        <li class="badge badge--since"><span class="icon" aria-hidden="true">history</span> Since @diag.Since</li>
+      </ul>
+    }
+    else
+    {
+      <h1 class="doc-title">@Doc.Title</h1>
+      @if (Doc.Description.Length > 0)
+      {
+        <p class="lede">@Doc.Description</p>
+      }
+
+      @if (!string.IsNullOrEmpty(Doc.Since))
+      {
+        <ul class="badges" data-pagefind-ignore>
+          <li class="badge badge--since"><span class="icon" aria-hidden="true">history</span> Since @Doc.Since</li>
+        </ul>
+      }
+
+      <div data-pagefind-ignore>
+        <OnThisPage Toc="Doc.Toc" Disclosure="true"/>
+      </div>
+    }
+
+    @* Body integration point: the rendered Markdown. Keep it in exactly one place. *@
+    <div class="prose">
+      <Bevel.Docs.Components.Docs.PageBody Page="Doc"/>
+    </div>
+
+    @ChildContent
+
+    @if (Doc.Kind != DocKind.Home)
+    {
+      <div class="doc-footer" data-pagefind-ignore>
+        @if (Doc.EditUrl.Length > 0)
+        {
+          <a href="@Doc.EditUrl" rel="noopener"><span class="icon" aria-hidden="true">edit</span> Edit this page on
+            GitHub</a>
+        }
+      </div>
+      <div data-pagefind-ignore>
+        <PrevNext Prev="Doc.Prev" Next="Doc.Next"/>
+      </div>
+    }
+  </article>
+</DocsLayout>
+
+@code {
+
+  /// <summary>The page to render.</summary>
+  [Parameter, EditorRequired]
+  public DocPage Doc { get; set; } = default!;
+
+  /// <summary>Extra content after the Markdown body (section landings put their card grid here).</summary>
+  [Parameter]
+  public RenderFragment? ChildContent { get; set; }
+
+  private DiagnosticEntry? Diagnostic => Doc.SourcePath.StartsWith(DocsReference.DiagnosticsDirectory, StringComparison.Ordinal)
+    ? Data.Diagnostics.FirstOrDefault(d => d.Slug == Doc.Slug)
+    : null;
+
+  private NavSection? SectionNav => Data.Nav.Sections.FirstOrDefault(s => s.Slug == Doc.Section);
+  private int SectionIndex => SectionNav is null ? 0 : Data.Nav.Sections.ToList().IndexOf(SectionNav);
+}

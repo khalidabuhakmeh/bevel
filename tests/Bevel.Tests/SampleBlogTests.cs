@@ -108,7 +108,9 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Sample
         archive.EnsureSuccessStatusCode();
         var archiveHtml = await archive.Content.ReadAsStringAsync(ct);
         Assert.Contains("November 2026", archiveHtml);
-        Assert.Contains(BuiltAsDevelopment() ? "5 posts published in November 2026." : "4 posts published in November 2026.", archiveHtml);
+        Assert.Contains(
+            BuiltAsDevelopment() ? "5 posts published in November 2026." : "4 posts published in November 2026.",
+            archiveHtml);
         Assert.Contains("Getting Started with Bevel and ASP.NET Core", archiveHtml);
         Assert.Equal(BuiltAsDevelopment(), archiveHtml.Contains("Unpublished Roadmap Notes"));
 
@@ -188,7 +190,8 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Sample
         var search = await client.GetStringAsync("/search-index.json", ct);
         Assert.Contains("\"excerpt\":\"", search);
         Assert.DoesNotContain("\"excerpt\":\"\"", search);
-        Assert.DoesNotContain("`", System.Text.Json.JsonDocument.Parse(search).RootElement[0].GetProperty("excerpt").GetString());
+        Assert.DoesNotContain("`",
+            System.Text.Json.JsonDocument.Parse(search).RootElement[0].GetProperty("excerpt").GetString());
     }
 
     [Fact]
@@ -212,7 +215,8 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Sample
         var missingBody = await missing.Content.ReadAsStringAsync(ct);
         Assert.Contains("Oops, nothing here.", missingBody); // the exported 404 page, with the 404 status preserved
         Assert.Null(missing.Headers.ETag);
-        foreach (var (url, type) in new[] { ("/rss.xml", "xml"), ("/sitemap.xml", "xml"), ("/search-index.json", "json") })
+        foreach (var (url, type) in new[]
+                     { ("/rss.xml", "xml"), ("/sitemap.xml", "xml"), ("/search-index.json", "json") })
         {
             var generated = await client.GetAsync(url, ct);
             generated.EnsureSuccessStatusCode();

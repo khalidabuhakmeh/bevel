@@ -76,7 +76,8 @@ public sealed class ExportSafetyTests : IDisposable
         await Export(app);
 
         var matches = logs.Entries.Where(e => e.Level == LogLevel.Warning
-                                              && e.Message.Contains("Exporting data built for the 'Development' environment"))
+                                              && e.Message.Contains(
+                                                  "Exporting data built for the 'Development' environment"))
             .ToList();
         Assert.Equal(warns ? 1 : 0, matches.Count);
         if (warns) Assert.Contains("ASPNETCORE_ENVIRONMENT=Production", matches[0].Message);
@@ -551,7 +552,8 @@ public sealed class ExportSafetyTests : IDisposable
         await using var app = Build(output, map: MapCaseRoutes);
         app.Services.GetRequiredService<BevelStaticExporter>().IsCaseSensitiveDirectory = _ => true;
         var result = await Export(app);
-        Assert.Equal(2, result.Files.Count(static f => f.RelativePath.EndsWith("index.html", StringComparison.Ordinal)));
+        Assert.Equal(2,
+            result.Files.Count(static f => f.RelativePath.EndsWith("index.html", StringComparison.Ordinal)));
         Assert.Contains(result.Files, static f => f.RelativePath == "Foo/index.html");
         Assert.Contains(result.Files, static f => f.RelativePath == "foo/index.html");
     }

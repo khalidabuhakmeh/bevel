@@ -1,0 +1,18 @@
+---
+title: Recipes
+description: Copy working setups for a blog, a docs site, tags and archives, search, syntax highlighting and Markdown extensions.
+order: 5
+---
+
+Recipes are complete setups you can copy. Each one links to real code in the repository, so what you read is what builds.
+
+::: cards
+- [Build a blog](/recipes/blog/){icon=edit_note} — Walk through `samples/Bevel.SampleBlog`: posts, authors, drafts, feeds.
+- [Build a docs site](/recipes/docs-site/){icon=menu_book} — How this site is built, from Markdown files to hosted pages.
+- [Tags and archives](/recipes/tags-and-archives/){icon=sell} — Turn front matter into tag, category and month pages.
+- [Search your site](/recipes/search-index/){icon=search} — A JSON search index, or full-text search with Pagefind.
+- [Highlight code](/recipes/syntax-highlighting/){icon=code} — Use MicroLighter and add your own Razor grammar.
+- [Markdown extensions](/recipes/markdown-extensions/){icon=extension} — Run Markdig in a processor, with alerts and custom containers.
+:::
+
+Starting from nothing? Run `dotnet new bevel-blog` for a ready blog, or begin with <xref:get-started/quickstart>.

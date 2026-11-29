@@ -51,17 +51,17 @@ internal sealed class PostTaxonomy(Func<ISiteData> data) : IPostTaxonomy
         {
             var index = new Index();
             foreach (var group in data.Posts.Archive)
-                foreach (var post in group.Items)
-                    index.Archive.TryAdd(post.Slug, group); // first group wins, like First(...)
+            foreach (var post in group.Items)
+                index.Archive.TryAdd(post.Slug, group); // first group wins, like First(...)
             foreach (var group in data.Posts.Categories)
-                foreach (var post in group.Items)
-                    index.Category.TryAdd(post.Slug, group);
+            foreach (var post in group.Items)
+                index.Category.TryAdd(post.Slug, group);
             foreach (var group in data.Posts.Tags)
-                foreach (var post in group.Items)
-                {
-                    if (!index.Tags.TryGetValue(post.Slug, out var list)) index.Tags[post.Slug] = list = [];
-                    list.Add(group);
-                }
+            foreach (var post in group.Items)
+            {
+                if (!index.Tags.TryGetValue(post.Slug, out var list)) index.Tags[post.Slug] = list = [];
+                list.Add(group);
+            }
 
             return index;
         }

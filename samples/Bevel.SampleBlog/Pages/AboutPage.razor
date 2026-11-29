@@ -18,23 +18,40 @@
   <h2>How this site works</h2>
   <ol class="steps">
     <li>
-      <h3><Icon Name="edit_note"/>Write content as files</h3>
-      <p>Markdown posts, <code>site.yaml</code>, <code>authors.json</code> and <code>navigation.xml</code> live under <code>Data/</code>.</p>
+      <h3>
+        <Icon Name="edit_note"/>
+        Write content as files
+      </h3>
+      <p>Markdown posts, <code>site.yaml</code>, <code>authors.json</code> and <code>navigation.xml</code> live under
+        <code>Data/</code>.</p>
     </li>
     <li>
-      <h3><Icon Name="inventory_2"/>Load it before rendering</h3>
+      <h3>
+        <Icon Name="inventory_2"/>
+        Load it before rendering
+      </h3>
       <p>A prebuild step reads those files into typed data, so pages never parse files on a request.</p>
     </li>
     <li>
-      <h3><Icon Name="layers"/>Render Razor components</h3>
-      <p><code>Program.cs</code> maps each page to a route with <code>MapStatic</code>; posts and tags get one page per item. Links come from <code>ISiteLinks</code>, so they match the exported paths.</p>
+      <h3>
+        <Icon Name="layers"/>
+        Render Razor components
+      </h3>
+      <p><code>Program.cs</code> maps each page to a route with <code>MapStatic</code>; posts and tags get one page per
+        item. Links come from <code>ISiteLinks</code>, so they match the exported paths.</p>
     </li>
     <li>
-      <h3><Icon Name="rocket_launch"/>Run it live or ship static files</h3>
-      <p>In Development the pages render live. <code>dotnet run -- --bevel-build</code> exports plain HTML, RSS, a sitemap and a search index into <code>wwwroot</code>, and other environments serve those files.</p>
+      <h3>
+        <Icon Name="rocket_launch"/>
+        Run it live or ship static files
+      </h3>
+      <p>In Development the pages render live. <code>dotnet run -- --bevel-build</code> exports plain HTML, RSS, a
+        sitemap and a search index into <code>wwwroot</code>, and other environments serve those files.</p>
     </li>
   </ol>
-  <p>One route stays dynamic: <code>/api/search</code> is an ordinary ASP.NET Core endpoint in the same app. The <a href="@(Links.To<PostPage>(new { Slug = "getting-started-with-bevel" }))">quickstart post</a> walks through setup.</p>
+  <p>One route stays dynamic: <code>/api/search</code> is an ordinary ASP.NET Core endpoint in the same app. The <a
+      href="@(Links.To<PostPage>(new { Slug = "getting-started-with-bevel" }))">quickstart post</a> walks through setup.
+  </p>
 
   <h2>Contributors</h2>
   <ul class="people">

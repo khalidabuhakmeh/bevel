@@ -18,4 +18,4 @@ The export goes into `wwwroot/` (git-ignored; `wwwroot/css/` is kept). Deploy th
 - Starter content: created with `--no-sample-content`, only `Data/Posts/welcome.md` is included; otherwise the sample posts (`hello-world.md`, a folder post with an image, and a draft) are, and `welcome.md` is not.
 - Hosting under a sub-path (e.g. GitHub project pages)? Create the project with `--base-path /repo`.
 
-More in the [Bevel README](https://github.com/khalidabuhakmeh/bevel#readme).
+More in the [Bevel docs](https://khalidabuhakmeh.github.io/bevel/).

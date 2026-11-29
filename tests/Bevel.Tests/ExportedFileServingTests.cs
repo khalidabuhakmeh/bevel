@@ -475,7 +475,8 @@ public sealed class ExportedFileServingTests : IDisposable
         var json = await File.ReadAllTextAsync(manifest, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(stale, "<p>stale</p>", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(manifest, json.Replace("\"files\": {", "\"files\": {\"gone-page/index.html\":\"" +
-            Sha(stale) + "\","), TestContext.Current.CancellationToken);
+                                                                            Sha(stale) + "\","),
+            TestContext.Current.CancellationToken);
         var other2 = Path.Combine(_root, "other2");
         await app.Services.GetRequiredService<BevelStaticExporter>()
             .ExportAsync(other2, TestContext.Current.CancellationToken);

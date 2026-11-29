@@ -1,0 +1,214 @@
+:root {
+    --paper: #FBF6EE;
+    --ink: #16161D;
+    --citrine: #FFC21A;
+    --cream: #F2EADC;
+    --citrine-deep: #C77A00;
+    --link: #8A5300;
+    --mint: #2FD18B;
+    --graphite: #5B5B66;
+    --line: #E4DACA;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.6;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+a {
+    color: var(--link);
+    text-underline-offset: 3px;
+}
+
+a:hover {
+    color: var(--ink);
+}
+
+h1, h2, h3 {
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+
+h1 {
+    font-size: clamp(2rem, 6vw, 3.25rem);
+    margin: 0.25em 0;
+}
+
+h2 {
+    margin-top: 2.5rem;
+}
+
+main {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+}
+
+code {
+    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    background: var(--cream);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+}
+
+.site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.brand {
+    font-weight: 800;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.brand span {
+    background: var(--citrine);
+    padding: 0 0.35em;
+    border-radius: 4px;
+}
+
+.site-header nav a {
+    margin-left: 1.25rem;
+    color: var(--graphite);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.site-header nav a:hover {
+    color: var(--ink);
+}
+
+.hero {
+    padding: 2.5rem 0 1rem;
+}
+
+.eyebrow, .when {
+    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    font-size: 0.85rem;
+    color: var(--graphite);
+    margin: 0;
+}
+
+.lead {
+    font-size: 1.25rem;
+    color: var(--graphite);
+}
+
+.button {
+    display: inline-block;
+    padding: 0.6rem 1.1rem;
+    margin: 0 0.5rem 0.5rem 0;
+    border-radius: 8px;
+    background: var(--citrine);
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+    border: 2px solid var(--ink);
+}
+
+.button:hover {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.button.ghost {
+    background: transparent;
+}
+
+.button.ghost:hover {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.button:focus-visible, a:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+}
+
+.speakers {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+}
+
+.speakers li {
+    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+}
+
+.speakers a {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.speakers span {
+    display: block;
+    color: var(--graphite);
+    font-size: 0.9rem;
+}
+
+.day h2 {
+    border-bottom: 3px solid var(--citrine);
+    display: inline-block;
+    padding-bottom: 0.15rem;
+}
+
+.session {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--mint);
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem;
+    margin: 0.9rem 0;
+}
+
+.session h3 {
+    margin: 0.2rem 0;
+}
+
+.session h3 a {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.session h3 a:hover {
+    color: var(--link);
+    text-decoration: underline;
+}
+
+.session p {
+    margin: 0.25rem 0;
+}
+
+.by {
+    color: var(--graphite);
+}
+
+.crumb {
+    margin: 0 0 1rem;
+}
+
+.site-footer {
+    border-top: 1px solid var(--line);
+    text-align: center;
+    color: var(--graphite);
+    font-size: 0.9rem;
+    padding: 1.5rem 1rem;
+}

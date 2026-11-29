@@ -129,10 +129,12 @@ internal static class BevelOutputManifest
             throw CorruptPending(path, ex.Message);
         }
 
-        if (model is null || model.Version != 1 || model.Files is null) throw CorruptPending(path, "unexpected structure or version");
+        if (model is null || model.Version != 1 || model.Files is null)
+            throw CorruptPending(path, "unexpected structure or version");
         foreach (var (rel, hashes) in model.Files)
             if (IsSafeRelative(root, rel) && hashes is not null)
-                result[rel] = new HashSet<string>(hashes.Where(static h => !string.IsNullOrEmpty(h)), StringComparer.Ordinal);
+                result[rel] = new HashSet<string>(hashes.Where(static h => !string.IsNullOrEmpty(h)),
+                    StringComparer.Ordinal);
         return result;
     }
 

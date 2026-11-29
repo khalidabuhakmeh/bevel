@@ -1,0 +1,28 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <title>@Data.Site.Title</title>
+</SectionContent>
+
+<section class="hero">
+  <p class="eyebrow">May 12–13, 2027 · @Data.Site.City</p>
+  <h1>@Data.Site.Title</h1>
+  <p class="lead">@Data.Site.Tagline</p>
+  <p>
+    <a class="button" href="@(Links.To<SchedulePage>())">See the schedule</a>
+    <a class="button ghost" href="@Links.Route("/calendar.ics")">Add to your calendar</a>
+  </p>
+</section>
+
+<h2>Speakers</h2>
+<ul class="speakers">
+  @foreach (var speaker in Data.Speakers)
+  {
+    <li>
+      <a href="@Links.To(speaker)"><strong>@speaker.Name</strong></a>
+      <span>@speaker.Role</span>
+    </li>
+  }
+</ul>

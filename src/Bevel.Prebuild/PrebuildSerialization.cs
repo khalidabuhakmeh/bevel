@@ -71,7 +71,8 @@ internal static class PrebuildSerialization
         return options;
     }
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), MemberInfo?> Members = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), MemberInfo?> Members =
+        new();
 
     internal static object? ReadMember(object item, string name)
     {

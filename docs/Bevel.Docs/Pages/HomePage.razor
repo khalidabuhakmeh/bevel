@@ -1,0 +1,118 @@
+@layout App
+@using Bevel.Docs.Data
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <Bevel.Docs.Components.Seo.SeoHead Doc="Home"/>
+  <link rel="stylesheet" href="@Links.Asset("/css/home-hero.css")"/>
+</SectionContent>
+
+<a class="skip-link" href="#content" data-pagefind-ignore>Skip to content</a>
+<div data-pagefind-ignore>
+  <Header/>
+</div>
+<div class="home-nav" data-pagefind-ignore>
+  <Sidebar Section="" Url="/"/>
+</div>
+<main class="home" id="content" tabindex="-1" data-pagefind-body>
+  <span hidden data-pagefind-filter="section[data-v]" data-v="Home"></span>
+  <span hidden data-pagefind-meta="section[data-v]" data-v="Home"></span>
+  @* Copy lives in Data/Docs/index.md. Thematic breaks (---) split it: first chunk is the hero, the rest are sections. *@
+  @for (var i = 0; i < Chunks.Length; i++)
+  {
+    @if (i == 0)
+    {
+      <section class="home-hero">
+        <div class="home-wrap home-hero__grid">
+          <div class="home-hero__copy">
+            <p class="eyebrow">— Bevel docs</p>
+            @((MarkupString)Links.RewriteHtmlLinks(Chunks[i]))
+          </div>
+          <div class="hh" data-pagefind-ignore>
+            <p class="hh__sr">Razor components and Markdown data go in. Bevel runs at build time and writes plain HTML
+              pages, like this schedule page, that you can host anywhere.</p>
+            <div class="hh__art" aria-hidden="true">
+              <div class="hh__in">
+                <figure class="bevel hh__file hh__file--razor">
+                  <figcaption><span class="icon">code</span>Pages/SchedulePage.razor</figcaption>
+                  <pre><span class="k">@@page</span> <span class="s">"/schedule"</span>
+<span class="k">@@inject</span> <span class="t">ISiteData</span> <span class="v">Data</span>
+
+<span class="k">@@foreach</span> (<span class="k">var</span> <span class="v">s</span> <span class="k">in</span> <span
+                      class="v">Data</span>.<span class="v">Sessions</span>)
+{
+  <span class="t">&lt;SessionCard</span> <span class="v">Session</span>=<span class="s">"s"</span> <span
+                      class="t">/&gt;</span>
+}</pre>
+                </figure>
+                <figure class="bevel hh__file hh__file--md">
+                  <figcaption><span class="icon">description</span>Data/Sessions/keynote.md</figcaption>
+                  <pre><span class="c">---</span>
+<span class="v">title</span>: <span class="s">"Keynote: Static First"</span>
+<span class="v">speaker</span>: <span class="s">"Ada Okafor"</span>
+<span class="v">start</span>: <span class="n">2027-05-12T09:30</span>
+<span class="c">---</span></pre>
+                </figure>
+                <span class="hh__cap">razor in</span>
+              </div>
+              <div class="hh__core">
+                <div class="hh__prism">
+                  <span class="hh__ray"></span>
+                  <span class="bevel hh__gem"><img src="@Links.Asset("/img/bevel-gem.svg")" alt="" width="52"
+                                                   height="52"/></span>
+                  <span class="hh__ray"></span>
+                </div>
+                <code class="hh__cmd">dotnet build</code>
+              </div>
+              <div class="hh__out">
+                <div class="bevel hh__browser">
+                  <div class="hh__chrome">
+                    <span class="hh__dots"><i></i><i></i><i></i></span>
+                    <span class="hh__tab">index.html</span>
+                  </div>
+                  <div class="hh__url">khalidabuhakmeh.github.io/bevel-conf/schedule/</div>
+                  <div class="hh__page">
+                    <div class="hh__site"><b>Bevel Conf</b><span>Schedule</span><span>Speakers</span></div>
+                    <h3>Tue, May 12</h3>
+                    <ul>
+                      <li>
+                        <time>09:30</time>
+                        <span><b>Keynote: Static First</b><em>Ada Okafor</em></span></li>
+                      <li>
+                        <time>10:30</time>
+                        <span><b>Razor Without a Server</b><em>Mateo Ribeiro</em></span></li>
+                      <li>
+                        <time>13:00</time>
+                        <span><b>YAML Is a Database</b><em>Jonas Lindqvist</em></span></li>
+                    </ul>
+                  </div>
+                </div>
+                <span class="hh__cap">plain html out</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    }
+    else
+    {
+      <section class="home-section @(i % 2 == 0 ? "home-section--alt" : "")">
+        <div class="home-wrap prose">@((MarkupString)Links.RewriteHtmlLinks(Chunks[i]))</div>
+      </section>
+    }
+  }
+</main>
+<div data-pagefind-ignore>
+  <Footer/>
+</div>
+
+@code {
+  private DocPage Home => Data.Docs.First(static p => p.Kind == DocKind.Home);
+
+  private string[] Chunks => (Home.Segments is { Count: > 0 } s
+      ? string.Concat(s.Select(static x => x.Html))
+      : Home.BodyHtml)
+    .Split("<hr />", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+}

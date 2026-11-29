@@ -8,10 +8,10 @@ namespace Bevel.Tests;
 public sealed class ProcessorRemovalTests : IDisposable
 {
     private const string Posts = """
-        [{"slug":"a","title":"A","draft":false,"authorId":"ada"},
-         {"slug":"my-draft","title":"D","draft":true,"authorId":"ada"},
-         {"slug":"b","title":"B","draft":false,"authorId":"ada"}]
-        """;
+                                 [{"slug":"a","title":"A","draft":false,"authorId":"ada"},
+                                  {"slug":"my-draft","title":"D","draft":true,"authorId":"ada"},
+                                  {"slug":"b","title":"B","draft":false,"authorId":"ada"}]
+                                 """;
 
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"bevel-remove-{Guid.NewGuid():N}");
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -67,26 +67,26 @@ public sealed class ProcessorRemovalTests : IDisposable
     }
 
     private const string Model = """
-        namespace Snap;
+                                 namespace Snap;
 
-        [DataSource("Posts", "Content/posts.json", OrderBy = "Slug")]
-        [Process<DropDrafts>(Order = -1)]
-        [Process<Mark>]
-        public sealed record Post(
-            [Unique] string Slug, [GroupBy("ByTitle")] string Title,
-            bool Draft = false, string Trail = "");
+                                 [DataSource("Posts", "Content/posts.json", OrderBy = "Slug")]
+                                 [Process<DropDrafts>(Order = -1)]
+                                 [Process<Mark>]
+                                 public sealed record Post(
+                                     [Unique] string Slug, [GroupBy("ByTitle")] string Title,
+                                     bool Draft = false, string Trail = "");
 
-        // The exact shape from the design: a conditional between the marker and the item.
-        public sealed class DropDrafts : IProcessor<Post>
-        {
-            public ProcessResult<Post> Process(Post post) => post.Draft ? ProcessResult.Remove : post;
-        }
+                                 // The exact shape from the design: a conditional between the marker and the item.
+                                 public sealed class DropDrafts : IProcessor<Post>
+                                 {
+                                     public ProcessResult<Post> Process(Post post) => post.Draft ? ProcessResult.Remove : post;
+                                 }
 
-        public sealed class Mark : IProcessor<Post>
-        {
-            public ProcessResult<Post> Process(Post post) => post with { Trail = post.Trail + "m" };
-        }
-        """;
+                                 public sealed class Mark : IProcessor<Post>
+                                 {
+                                     public ProcessResult<Post> Process(Post post) => post with { Trail = post.Trail + "m" };
+                                 }
+                                 """;
 
     [Fact]
     public async Task Removal_DropsItems_ConditionalShapeCompiles_LaterProcessorsDoNotRun()
@@ -112,8 +112,8 @@ public sealed class ProcessorRemovalTests : IDisposable
     {
         // Two items share a slug; one is removed, so [Unique] passes. Groups contain only kept items.
         const string posts = """
-            [{"slug":"a","title":"A","draft":false},{"slug":"a","title":"A2","draft":true},{"slug":"b","title":"B"}]
-            """;
+                             [{"slug":"a","title":"A","draft":false},{"slug":"a","title":"A2","draft":true},{"slug":"b","title":"B"}]
+                             """;
         var data = await LoadAsync(Model, new Dictionary<string, string> { ["posts.json"] = posts });
         Assert.Equal(2, Items(data, "Posts").Count);
         var groups = Items(data, "ByTitle");
@@ -136,26 +136,27 @@ public sealed class ProcessorRemovalTests : IDisposable
     public async Task ReferenceToRemovedItem_NamesTheProcessor()
     {
         const string model = """
-            namespace Snap;
+                             namespace Snap;
 
-            [DataSource("Posts", "Content/posts.json")]
-            [Process<DropDrafts>]
-            public sealed record Post(string Slug, string Title, bool Draft = false);
+                             [DataSource("Posts", "Content/posts.json")]
+                             [Process<DropDrafts>]
+                             public sealed record Post(string Slug, string Title, bool Draft = false);
 
-            public sealed class DropDrafts : IProcessor<Post>
-            {
-                public ProcessResult<Post> Process(Post post) => post.Draft ? ProcessResult.Remove : post;
-            }
+                             public sealed class DropDrafts : IProcessor<Post>
+                             {
+                                 public ProcessResult<Post> Process(Post post) => post.Draft ? ProcessResult.Remove : post;
+                             }
 
-            [DataSource("Links", "Content/links.json")]
-            public sealed record Link(string Name, [Reference("Posts", Key = "Slug")] Post Post);
-            """;
+                             [DataSource("Links", "Content/links.json")]
+                             public sealed record Link(string Name, [Reference("Posts", Key = "Slug")] Post Post);
+                             """;
         var d = await Assert.ThrowsAnyAsync<Exception>(() => BuildAsync(model, new Dictionary<string, string>
         {
             ["posts.json"] = Posts,
             ["links.json"] = """[{"name":"l","postId":"my-draft"}]"""
         }));
-        Assert.Contains("has no item with Slug 'my-draft': key 'my-draft' was removed by processor 'DropDrafts'.", d.Message);
+        Assert.Contains("has no item with Slug 'my-draft': key 'my-draft' was removed by processor 'DropDrafts'.",
+            d.Message);
     }
 
     [Fact]
@@ -171,17 +172,17 @@ public sealed class ProcessorRemovalTests : IDisposable
     public async Task PostProcessing_NonNullableStillNull_Bevel092()
     {
         const string model = """
-            namespace Snap;
+                             namespace Snap;
 
-            [DataSource("Posts", "Content/posts.json")]
-            [Process<Fill>]
-            public sealed record Post(string Slug, string Title, string Body = null!);
+                             [DataSource("Posts", "Content/posts.json")]
+                             [Process<Fill>]
+                             public sealed record Post(string Slug, string Title, string Body = null!);
 
-            public sealed class Fill : IProcessor<Post>
-            {
-                public ProcessResult<Post> Process(Post post) => post;
-            }
-            """;
+                             public sealed class Fill : IProcessor<Post>
+                             {
+                                 public ProcessResult<Post> Process(Post post) => post;
+                             }
+                             """;
         var d = await FailAsync(model);
         Assert.Equal("BEVEL092", d.Id);
         Assert.Contains("'Body' is still null after processors run", d.Message);
@@ -191,17 +192,17 @@ public sealed class ProcessorRemovalTests : IDisposable
     public async Task PostProcessing_FilledByProcessor_Passes()
     {
         const string model = """
-            namespace Snap;
+                             namespace Snap;
 
-            [DataSource("Posts", "Content/posts.json")]
-            [Process<Fill>]
-            public sealed record Post(string Slug, string Title, string Body = null!);
+                             [DataSource("Posts", "Content/posts.json")]
+                             [Process<Fill>]
+                             public sealed record Post(string Slug, string Title, string Body = null!);
 
-            public sealed class Fill : IProcessor<Post>
-            {
-                public ProcessResult<Post> Process(Post post) => post with { Body = "x" };
-            }
-            """;
+                             public sealed class Fill : IProcessor<Post>
+                             {
+                                 public ProcessResult<Post> Process(Post post) => post with { Body = "x" };
+                             }
+                             """;
         Assert.Equal(3, Items(await LoadAsync(model), "Posts").Count);
     }
 }

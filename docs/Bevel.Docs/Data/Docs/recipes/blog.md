@@ -1,0 +1,101 @@
+---
+title: Build a blog
+description: Build a blog with Markdown posts, authors, drafts, paging, tags, RSS and a sitemap by following samples/Bevel.SampleBlog.
+order: 1
+since: "0.1"
+---
+
+```bash
+dotnet new install Bevel.Templates
+dotnet new bevel-blog -n MyBlog
+cd MyBlog
+dotnet watch
+```
+
+That gives you a blog to start from. This page walks through the bigger [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog) so you can see every part. Run it with `dotnet watch --project samples/Bevel.SampleBlog`.
+
+## The post record
+
+You describe a post once. Bevel reads each `.md` file, binds the front matter to this record, and generates `data.Posts`.
+
+<<< @/samples/Bevel.SampleBlog/Data/Posts/BlogPost.cs#post-record
+
+- `./**/*.md` finds `getting-started.md` and also `<slug>/index.md`, so a post can keep its images beside it.
+- `Slug` comes from the file name, or the folder name for `index.md`. `[Unique]` fails the build when two posts share one.
+- `[Reference("Authors")]` turns `authorId: khalid` in the front matter into a full `Author`.
+- `[GroupBy…]` builds tag, category and month datasets. See <xref:recipes/tags-and-archives>.
+- `RawMarkdown` holds the post body. Bevel does not render Markdown. You do, in a component.
+- `WordCount` and `ReadingMinutes` have defaults, so front matter does not have to supply them. A processor fills them.
+
+A post file looks like this:
+
+```markdown title="Data/Posts/getting-started-with-bevel.md"
+---
+title: Getting Started with Bevel and ASP.NET Core
+date: 2026-11-25
+authorId: khalid
+summary: How Bevel turns build-time data and Razor components into static HTML pages.
+tags: [aspnetcore, bevel, razor]
+category: Guides
+featured: true
+contributors: [ada]
+---
+You shouldn't have to leave ASP.NET Core to build a static site.
+```
+
+## Authors and site settings
+
+Smaller datasets sit next to the posts. `Data/Authors/authors.json` fills `data.Authors`, and `Data/Site/site.yaml` fills a single `data.Site` object with the title, description and `baseUrl`. A root array in a file makes a list. A root object makes one item.
+
+## Drafts and build-time work
+
+A processor changes posts while Bevel builds the data. The sample uses three. One removes drafts, one pulls the first paragraph, and one counts words.
+
+<<< @/samples/Bevel.SampleBlog/Data/Posts/PostProcessors.cs#drop-drafts
+
+> [!WARNING]
+> Debug builds run build-time code as `Development`, so drafts stay. Release builds run as `Production`, so drafts go. Always export with `-c Release`. See <xref:reference/cli-and-environment>.
+
+## Routes
+
+You declare every URL in `Program.cs`, once.
+
+<<< @/samples/Bevel.SampleBlog/Program.cs#routes
+
+- `MapStaticPaged` serves page 1 at `/` and the rest at `/page/{PageNumber}`.
+- `MapStatic<PostPage>("/posts/{Slug}", ...)` makes one page for each post. `{Slug}` binds to the item's `Slug`.
+- Tag, category and archive pages come from the group datasets.
+
+## Render the Markdown
+
+The post page hands `RawMarkdown` to a `Markdown` component. The component parses with Markdig once, and the table of contents and body share that result, so heading ids always match. See <xref:recipes/markdown-extensions> for the pipeline.
+
+Images in a post folder are served and exported with an asset folder:
+
+```csharp title="Program.cs"
+options.AssetFolders.Add(new("Data/Posts", "/posts", "*.png", "*.jpg", "*.svg", "*.webp"));
+```
+
+Only files that match a pattern are published. `index.md` is never served.
+
+## Feeds, sitemap and search
+
+Routes that are not pages return `BevelResults.Xml(...)` or `BevelResults.Json(...)`. The sample writes `/rss.xml`, `/sitemap.xml` and `/search-index.json` this way. `SyndicationBuilder.cs` builds the two XML files. For the search file, see <xref:recipes/search-index>.
+
+## Export and deploy
+
+```bash
+dotnet run -c Release --project samples/Bevel.SampleBlog -- --bevel-build
+```
+
+The sample exports into its `wwwroot` folder. Deploy that folder to any static host. See <xref:reference/cli-and-environment> for output folders.
+
+> [!NOTE]
+> **Why it works this way.** Data has no routes and pages have no data loading code. Data is typed C# from `dotnet build`. Routes are plain Minimal API calls. You can change a URL in one place and every `Links.To(...)` call follows.
+
+## Related
+
+- <xref:recipes/tags-and-archives>
+- <xref:recipes/search-index>
+- <xref:recipes/markdown-extensions>
+- <xref:reference/templates>
