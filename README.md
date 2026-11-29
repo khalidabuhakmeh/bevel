@@ -1,4 +1,4 @@
-![Bevel logo](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/brand/bevel-icon-128.png)
+![Bevel](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/bevel-logo.svg)
 
 # Bevel
 
