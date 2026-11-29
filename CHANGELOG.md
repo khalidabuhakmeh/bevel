@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-preview.1 (2026-11-29)
+
+First preview release.
 
 ### Changed
 
@@ -13,7 +15,7 @@
 
 ### Added
 
-- `BevelOptions.AssetFolders` (`BevelAssetFolder(Source, RequestPath, params Patterns)`): serve and export images and other files next to your content, only those matching the patterns. Served live with static-file middleware in every environment, copied on export and recorded in the manifest; collisions with pages, other assets or `wwwroot` files fail the export. The sample serves `Data/Posts/<slug>/pipeline.svg`. See [Asset folders](docs/export-and-serving.md#asset-folders).
+- `BevelOptions.AssetFolders` (`BevelAssetFolder(Source, RequestPath, params Patterns)`): serve and export images and other files next to your content, only those matching the patterns. Served live with static-file middleware in every environment, copied on export and recorded in the manifest; collisions with pages, other assets or `wwwroot` files fail the export. The sample serves `Data/Posts/<slug>/how-it-works.svg`. See [Asset folders](docs/export-and-serving.md#asset-folders).
 - `BevelStats` and `await app.GetBevelStatsAsync()`: datasets (kind, items, files, items removed per processor), build environment and duration, warnings, route counts and the last export. `WriteTo(TextWriter)` and `ToString()` render a table. `BevelOptions.LogStats` logs it at startup and after every export (also an explicit `ExportStaticSiteAsync()`). Each dataset has `LoadTime` and `ProcessorTime` (the table shows `Time`), and the header says when the build skipped the data step. The build records the numbers in a separate generated `BevelStats.g.cs`, so timings never affect `BevelData.g.cs`; several data assemblies are merged per assembly. See [Stats](docs/reference.md#stats).
 - `BEVEL094`: a `[Reference]` to the member's own dataset now fails with a specific error that recommends storing keys and looking items up at render time, instead of the generic `BEVEL011`.
 - The resolved build environment (`ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT`, `BevelEnvironment`) is now an input of `BevelPrebuild`: changing it reruns the step. MSBuild resolves it once and passes it to the tool.
