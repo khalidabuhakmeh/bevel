@@ -168,7 +168,7 @@ public sealed class ExportStagingTests : IDisposable
         var ours = Path.Combine(_root, "site", ".bevel-staging-crashed");
         var foreign = Path.Combine(_root, "site", ".bevel-staging-foreign");
         Directory.CreateDirectory(ours);
-        File.WriteAllText(Path.Combine(ours, BevelExportStaging.MarkerFileName), "");
+        File.WriteAllText(Path.Combine(ours, BevelExportStaging.MarkerFileName), DeadOwner());
         File.WriteAllText(Path.Combine(ours, "1.tmp"), "x");
         Directory.CreateDirectory(foreign);
         File.WriteAllText(Path.Combine(foreign, "keep.txt"), "x");
@@ -188,5 +188,81 @@ public sealed class ExportStagingTests : IDisposable
         using var other = BevelExportStaging.Create(Out, []);
         Assert.True(Directory.Exists(live.Path));
         Assert.True(Directory.Exists(other.Path));
+    }
+
+    private static string DeadOwner()
+    {
+        // A PID that is not running: find one by probing.
+        for (var pid = 4_000_000; ; pid--)
+        {
+            try
+            {
+                using var p = System.Diagnostics.Process.GetProcessById(pid);
+            }
+            catch (ArgumentException)
+            {
+                return BevelExportStaging.MarkerContent(pid, 1, "dead");
+            }
+        }
+    }
+
+    private static string AliveOwner(long? ticks = null)
+    {
+        using var me = System.Diagnostics.Process.GetCurrentProcess();
+        return BevelExportStaging.MarkerContent(Environment.ProcessId,
+            ticks ?? me.StartTime.ToUniversalTime().Ticks, "other");
+    }
+
+    private string Fabricate(string name, string content)
+    {
+        var dir = Path.Combine(_root, "site", name);
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, BevelExportStaging.MarkerFileName), content);
+        return dir;
+    }
+
+    [Fact]
+    public void Leftover_OfDeadProcess_IsCleaned_ButLiveOwnerAndPidReuseRules_Hold()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "site"));
+        var dead = Fabricate(".bevel-staging-dead", DeadOwner());
+        var alive = Fabricate(".bevel-staging-alive", AliveOwner());
+        var reused = Fabricate(".bevel-staging-reused", AliveOwner(1));
+        var garbage = Fabricate(".bevel-staging-garbage", "nonsense");
+        var empty = Fabricate(".bevel-staging-empty", "");
+
+        using var s = BevelExportStaging.Create(Out, []);
+
+        Assert.False(Directory.Exists(dead));
+        Assert.True(Directory.Exists(alive));
+        Assert.False(Directory.Exists(reused));
+        Assert.True(Directory.Exists(garbage));
+        Assert.True(Directory.Exists(empty));
+    }
+
+    [Fact]
+    public async Task ConcurrentCreate_AndCleanup_NeverDeletesLiveDirectory()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "site"));
+        for (var i = 0; i < 50; i++)
+        {
+            var tasks = Enumerable.Range(0, 8).Select(_ => Task.Run(() =>
+            {
+                using var s = BevelExportStaging.Create(Out, []);
+                for (var k = 0; k < 5; k++)
+                {
+                    File.WriteAllText(s.NextFilePath(), "x");
+                    Thread.Yield();
+                }
+
+                Assert.True(Directory.Exists(s.Path));
+                using var t = BevelExportStaging.Create(Out, []);
+                Assert.True(Directory.Exists(s.Path));
+                File.WriteAllText(s.NextFilePath(), "y");
+            })).ToArray();
+            await Task.WhenAll(tasks);
+        }
+
+        Assert.Empty(StagingDirs());
     }
 }

@@ -4,6 +4,10 @@
 
 First release. Bevel is pre-1.0, so APIs may change between minor versions.
 
+### Fixed
+
+- Concurrent exports into sibling output directories no longer delete each other's live staging directory. Cleanup of leftover `.bevel-staging-*` directories now relies on an owner record (process id, start time) in the marker file plus an in-process registry of live directories, not on file locks, and leaves a directory alone whenever its owner is alive or cannot be determined.
+
 ### Changed
 
 - Prebuild outputs are promoted as a consistent set: `BevelData.g.cs` is deleted before any snapshot changes and written last, so an interrupted prebuild always reruns. Snapshot resource names now carry a hash of the exact dataset name (`Bevel.Data.<Namespace>.<Dataset>.<hash>.json`) so `Posts.Tags` / `Posts_Tags` or case-only differences cannot collide (`BEVEL095` if they still would). With no datasets, stale snapshots and generated files are removed.
