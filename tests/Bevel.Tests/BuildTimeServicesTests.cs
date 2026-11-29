@@ -47,7 +47,7 @@ public sealed class BuildTimeServicesTests : IDisposable
 
     private async Task<string> GeneratedAsync(PrebuildResult r)
     {
-        return await File.ReadAllTextAsync(r.GeneratedFilePath, Ct);
+        return await SnapshotCompileHarness.ReadGeneratedAsync(r.GeneratedFilePath, Ct);
     }
 
     // A loader that outputs one string built from configuration.

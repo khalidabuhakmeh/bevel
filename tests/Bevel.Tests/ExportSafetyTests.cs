@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Bevel.Tests.Components;
 using Xunit;
 
@@ -48,6 +49,37 @@ public sealed class ExportSafetyTests : IDisposable
     private static Task<BevelExportResult> Export(WebApplication app)
     {
         return app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
+    }
+
+    // ---- data build environment -------------------------------------------------------------
+
+    [Theory]
+    [InlineData("Development", true)]
+    [InlineData("development", true)]
+    [InlineData("Production", false)]
+    [InlineData("Staging", false)]
+    public async Task Export_WarnsOnlyWhenDataWasBuiltForDevelopment(string environment, bool warns)
+    {
+        var logs = new CollectingLoggerProvider();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            ContentRootPath = _root,
+            WebRootPath = Www
+        });
+        builder.Logging.AddProvider(logs);
+        builder.Services.AddSingleton<TestArticleStore>();
+        builder.Services.AddSingleton(new BevelDataBuildEnvironment(environment));
+        builder.Services.AddBevel(o => o.ExportOnStart = false);
+        await using var app = builder.Build();
+        app.MapStatic<TestHomePage>("/");
+
+        await Export(app);
+
+        var matches = logs.Entries.Where(e => e.Level == LogLevel.Warning
+                                              && e.Message.Contains("Exporting data built for the 'Development' environment"))
+            .ToList();
+        Assert.Equal(warns ? 1 : 0, matches.Count);
+        if (warns) Assert.Contains("ASPNETCORE_ENVIRONMENT=Production", matches[0].Message);
     }
 
     // ---- custom output directories: refusals ------------------------------------------------
@@ -489,5 +521,45 @@ public sealed class ExportSafetyTests : IDisposable
         await using var app = Build(null);
         await Export(app);
         Assert.True(File.Exists(Path.Combine(Www, "index.html")));
+    }
+
+    // ---- case-only output collisions ---------------------------------------------------------
+
+    private static void MapCaseRoutes(WebApplication a)
+    {
+        a.MapStatic<TestHomePage>("/Foo");
+        a.MapStatic<TestHomePage>("/foo");
+    }
+
+    [Fact]
+    public async Task CaseOnlyCollision_OnCaseInsensitiveFileSystem_FailsBeforeWriting()
+    {
+        var output = Path.Combine(_root, "out");
+        await using var app = Build(output, map: MapCaseRoutes);
+        app.Services.GetRequiredService<BevelStaticExporter>().IsCaseSensitiveDirectory = _ => false;
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Export(app));
+        Assert.Contains("route '/Foo' -> 'Foo/index.html' and route '/foo' -> 'foo/index.html'", ex.Message);
+        Assert.Contains("case-insensitive", ex.Message);
+        Assert.False(File.Exists(Path.Combine(output, "Foo", "index.html")));
+        Assert.False(File.Exists(Path.Combine(output, BevelOutputManifest.FileName)));
+    }
+
+    [Fact]
+    public async Task CaseOnlyCollision_OnCaseSensitiveFileSystem_WritesBoth_AndWarns()
+    {
+        var output = Path.Combine(_root, "out");
+        await using var app = Build(output, map: MapCaseRoutes);
+        app.Services.GetRequiredService<BevelStaticExporter>().IsCaseSensitiveDirectory = _ => true;
+        var result = await Export(app);
+        Assert.Equal(2, result.Files.Count(static f => f.RelativePath.EndsWith("index.html", StringComparison.Ordinal)));
+        Assert.Contains(result.Files, static f => f.RelativePath == "Foo/index.html");
+        Assert.Contains(result.Files, static f => f.RelativePath == "foo/index.html");
+    }
+
+    [Fact]
+    public void ProbeCaseSensitive_LeavesNoFileBehind()
+    {
+        _ = BevelOutputSafety.ProbeCaseSensitive(_root);
+        Assert.Empty(Directory.GetFiles(_root, ".bevel-case-probe-*"));
     }
 }

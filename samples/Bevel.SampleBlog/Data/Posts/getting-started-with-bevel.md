@@ -9,6 +9,7 @@ tags:
   - razor
 category: Guides
 featured: true
+contributors: [ada]
 ---
 You shouldn't have to leave ASP.NET Core to build a static site. **Bevel** adds static pages to the Minimal API and Razor component model you already use.
 

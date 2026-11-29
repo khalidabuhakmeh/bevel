@@ -27,6 +27,7 @@ public static class BlogServices
     {
         services.Configure<BlogOptions>(config.GetSection("Blog"));
         services.AddSingleton<IReadingTimeCalculator, ReadingTimeCalculator>();
+        services.AddSingleton<IBlogMarkdown, BlogMarkdown>();
         return services;
     }
 }

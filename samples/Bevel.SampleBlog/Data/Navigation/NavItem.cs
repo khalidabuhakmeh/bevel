@@ -1,7 +1,13 @@
 namespace Bevel.SampleBlog.Data;
 
-[DataSource("Navigation", "./navigation.xml", Element = "link", LoadOrder = 3)]
+public enum NavLocation
+{
+    Header,
+    Footer
+}
+
+[DataSource("Navigation", "./navigation.xml", Element = "link")]
 public sealed record NavItem(
-    string Label = "",
-    string Href = "/",
-    string Location = "header");
+    string Label,
+    string Href,
+    NavLocation Location = NavLocation.Header);

@@ -369,7 +369,7 @@ public sealed class EndpointFilterTests : IDisposable
     }
 
     [Fact]
-    public async Task CustomHandlerRoutes_AlwaysRunLive_AndRunTheirFilters_InProduction()
+    public async Task CustomHandlerRoutes_AreServedFromTheExport_AfterTheirFilters_InProduction()
     {
         var counter = 0;
 
@@ -397,10 +397,11 @@ public sealed class EndpointFilterTests : IDisposable
         counter = 100; // the handler's output now differs from the exported file
         var (resp, body) = await Get(app.GetTestClient(), "/data.json");
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
-        Assert.NotEqual(exported, body);
-        Assert.Contains("101", body);
-        Assert.Null(resp.Headers.ETag); // not an exported file
-        Assert.Equal(1, _calls);
+        Assert.Equal(exported, body); // the exported bytes, not the handler's current output
+        Assert.DoesNotContain("101", body);
+        Assert.NotNull(resp.Headers.ETag);
+        Assert.Equal(100, counter); // the handler did not run
+        Assert.Equal(1, _calls); // the user's filter did
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
 }

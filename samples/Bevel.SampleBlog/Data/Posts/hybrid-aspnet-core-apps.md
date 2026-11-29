@@ -9,6 +9,7 @@ tags:
   - minimal-apis
 category: Architecture
 featured: false
+contributors: [ada]
 ---
 Most sites need both static HTML and dynamic endpoints. Docs, changelogs, and blogs work well as precomputed pages. Search, comments, and webhooks need live server code.
 

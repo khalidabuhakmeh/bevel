@@ -24,6 +24,10 @@ Razor components (`.razor`) rendered with `HtmlRenderer` work the other way arou
 
 `HtmlRenderer` needs only an `IServiceProvider` and an `ILoggerFactory`. A page component renders the same way in an integration test, in the export command, and in a live Kestrel request.
 
+From the `Data/` folder to finished HTML, the whole build is one straight line, and every step is plain C#:
+
+![Pipeline: Data folder, prebuild, ISiteData, MapStatic, HTML](pipeline.svg)
+
 ## Links come from routes
 
 Routes live only where you map the page, like any Minimal API endpoint: `app.MapStatic<PostPage>("/posts/{Slug}", (ISiteData d) => d.Posts)`. Inject `ISiteLinks` and call `Links.To(post)` or `Links.To<PostPage>(new { Slug = "hello" })`. Bevel builds the URL from the registered mapping. An unknown page throws, so a broken internal link fails the export instead of shipping.

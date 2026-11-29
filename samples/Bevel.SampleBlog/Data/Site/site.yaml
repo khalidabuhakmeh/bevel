@@ -3,4 +3,3 @@ subtitle: Static Sites, Compiled Cleanly in C# & Razor
 description: Essays on ASP.NET Core architecture, Razor Components, compile-time content pipelines, and pragmatic web engineering.
 baseUrl: https://bevel-dispatch.example.dev
 copyright: "© 2026 The Bevel Dispatch. Built with ASP.NET Core & Bevel."
-accentColor: "#b45309"

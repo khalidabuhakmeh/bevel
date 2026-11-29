@@ -1,10 +1,9 @@
 namespace Bevel.SampleBlog.Data;
 
-[DataSource("Authors", "./authors.json", LoadOrder = 2)]
+[DataSource("Authors", "./authors.json")]
 public sealed record Author(
-    string Id,
+    [Unique(IgnoreCase = true)] string Id,
     string Name,
     string Role,
     string Bio,
-    string Initials,
-    string Handle);
+    [Unique(IgnoreCase = true)] string Handle);

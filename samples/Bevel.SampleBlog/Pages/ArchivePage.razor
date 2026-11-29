@@ -1,17 +1,19 @@
 @layout MainLayout
 @inject ISiteData Data
+@inject ISiteLinks Links
 
 <SectionContent SectionName="head">
   <title>@Month.Text archive — @Data.Site.Title</title>
 </SectionContent>
 
 <p class="crumb">
-  <a href="/"><Icon Name="arrow_back"/>All posts</a>
+  <a href="@(Links.To<HomePage>(new { PageNumber = 1 }))"><Icon Name="arrow_back"/>All posts</a>
 </p>
+<p class="eyebrow">— Archive</p>
 <h1 class="page-title">
   <Icon Name="calendar_month"/>@Month.Text
 </h1>
-<div class="squiggle" aria-hidden="true"></div>
+<div class="title-bar" aria-hidden="true"></div>
 <p class="lead">@Month.Count @(Month.Count == 1 ? "post" : "posts") published in @Month.Text.</p>
 
 <ol class="slips">

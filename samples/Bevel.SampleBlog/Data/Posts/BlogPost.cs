@@ -1,8 +1,10 @@
 namespace Bevel.SampleBlog.Data;
 
-[DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
+[DataSource("Posts", "./**/*.md", OrderBy = "Date desc, Title")]
+[Process<DropDrafts>(Order = -1)]
+[Process<PostStats>]
 public sealed record BlogPost(
-    string Slug,
+    [Unique(IgnoreCase = true)] string Slug,
     string Title,
     [GroupByDate("Archive", GroupPeriod.Month)]
     DateOnly Date,
@@ -11,8 +13,10 @@ public sealed record BlogPost(
     [GroupBy("Categories")] string Category,
     bool Featured,
     [Reference("Authors")] Author Author,
-    string Html,
-    string Excerpt,
-    int WordCount,
-    int ReadingMinutes,
-    IReadOnlyList<MarkdownHeading> Headings);
+    string RawMarkdown,
+    [Process<FirstParagraph>(nameof(RawMarkdown))] string Excerpt = "",
+    // Optional list reference: front matter `contributors: [ada]`; absent means null (see PostPage).
+    [Reference("Authors", Required = false)] IReadOnlyList<Author>? Contributors = null,
+    int WordCount = 0,
+    int ReadingMinutes = 0,
+    bool Draft = false);

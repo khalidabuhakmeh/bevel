@@ -21,7 +21,8 @@ public sealed class PagedAndLinksTests : IDisposable
         if (Directory.Exists(_root)) Directory.Delete(_root, true);
     }
 
-    private WebApplication Build()
+    private WebApplication Build(string? configuredPathBase = null, string? requestPathBase = null,
+        BevelOutputStyle style = BevelOutputStyle.DirectoryIndex)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = _root });
         builder.WebHost.UseTestServer();
@@ -31,8 +32,12 @@ public sealed class PagedAndLinksTests : IDisposable
             o.ExportOnStart = false;
             o.IsDevelopment = true;
             o.OutputPath = Path.Combine(_root, "dist");
+            o.OutputStyle = style;
+            if (configuredPathBase is not null) o.PathBase = configuredPathBase;
         });
-        return builder.Build();
+        var app = builder.Build();
+        if (requestPathBase is not null) app.UsePathBase(requestPathBase);
+        return app;
     }
 
     private static void MapPaged(WebApplication app, bool root = true)
@@ -88,6 +93,34 @@ public sealed class PagedAndLinksTests : IDisposable
         var two = await client.GetAsync("/archive/page/2", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, two.StatusCode);
         Assert.Contains("Page 2 of 2", await two.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        await app.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Theory]
+    [InlineData("/repo", null, "/archive/page/1", "/repo/archive")] // configured PathBase only
+    [InlineData(null, "/live", "/live/archive/page/1", "/live/archive")] // request PathBase
+    [InlineData("/repo", "/other", "/other/archive/page/1", "/repo/archive")] // configured wins
+    public async Task Live_Page1Redirect_RespectsPathBase(string? configured, string? request, string url,
+        string expected)
+    {
+        await using var app = Build(configured, request);
+        MapPaged(app);
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        var res = await app.GetTestClient().GetAsync(url, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.MovedPermanently, res.StatusCode);
+        Assert.Equal(expected, res.Headers.Location?.OriginalString);
+        await app.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task Live_Page1Redirect_FlatStyleShapesTarget()
+    {
+        await using var app = Build("/repo", style: BevelOutputStyle.FlatHtml);
+        MapPaged(app);
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        var res = await app.GetTestClient().GetAsync("/archive/page/1", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.MovedPermanently, res.StatusCode);
+        Assert.Equal("/repo/archive.html", res.Headers.Location?.OriginalString);
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
 

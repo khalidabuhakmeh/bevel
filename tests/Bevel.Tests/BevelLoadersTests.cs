@@ -97,11 +97,10 @@ public sealed class BevelLoadersTests : IDisposable
         Assert.Equal("Hello Bevel", doc.FrontMatter.Title);
         Assert.Equal(new DateOnly(2026, 11, 15), doc.FrontMatter.Date);
         Assert.Equal(["dotnet", "razor"], doc.FrontMatter.Tags);
-        Assert.Contains("<h1 id=\"welcome-to-bevel\">Welcome to Bevel</h1>", doc.Html);
-        Assert.Contains("language-csharp", doc.Html);
-        Assert.Equal(2, doc.Headings.Count);
-        Assert.True(doc.WordCount >= 10);
-        Assert.True(doc.ReadingMinutes >= 1);
+        Assert.StartsWith("# Welcome to Bevel", doc.RawMarkdown);
+        Assert.DoesNotContain("title:", doc.RawMarkdown);
+        Assert.DoesNotContain("---", doc.RawMarkdown.Split('\n')[0]);
+        Assert.Contains("app.MapStatic<Home>", doc.RawMarkdown);
     }
 
     [Fact]

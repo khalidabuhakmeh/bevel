@@ -153,7 +153,7 @@ public sealed class GroupDatasetTests : IDisposable
             RootNamespace = rootNamespace,
             SourceFiles = files
         }, Ct);
-        return (result, await File.ReadAllTextAsync(result.GeneratedFilePath, Ct), file);
+        return (result, await SnapshotCompileHarness.ReadGeneratedAsync(result.GeneratedFilePath, Ct), file);
     }
 
     private async Task<BevelDiagnostic> FailAsync(string models, string posts = PostsJson, string? extraLoader = null,
@@ -1063,7 +1063,7 @@ public sealed class GroupDatasetTests : IDisposable
         var d = await FailAsync(Rich("Tags", "[GroupBy(\"Tags\")] [GroupBy<BucketGrouper>(\"Other\")]", BucketGrouper),
             RichJson);
         AssertLocated(d, "BEVEL076");
-        Assert.Contains("only one grouping or reference attribute", d.Message);
+        Assert.Contains("only one grouping, reference or processor attribute", d.Message);
     }
 
     [Fact]
@@ -1215,6 +1215,28 @@ public sealed class GroupDatasetTests : IDisposable
         // The warning points at the attribute.
         var line = int.Parse(warning.Split('(')[1].Split(',')[0]);
         Assert.Contains("[GroupBy(\"Tags\")]", (await File.ReadAllLinesAsync(file, Ct))[line - 1]);
+    }
+
+    private const string UniqueModels = """
+                                        namespace Snap;
+
+                                        [DataSource("Posts", "Content/posts.json")]
+                                        public sealed record Post(
+                                            [Unique] string Slug,
+                                            string Title);
+                                        """;
+
+    [Fact]
+    public async Task Unique_CaseOnlyDifference_IsMsBuildWarning_Bevel089_AtAttribute()
+    {
+        var (result, _, file) = await BuildAsync(UniqueModels,
+            """[{"slug":"Intro","title":"A"},{"slug":"intro","title":"B"}]""");
+        var warning = Assert.Single(result.Diagnostics, static d => d.Contains("BEVEL089"));
+        Assert.Contains("Models.cs(", warning);
+        Assert.Contains(": warning BEVEL089:", warning);
+        Assert.Contains("'Slug' values 'Intro' ('item #1') and 'intro' ('item #2') differ only by case", warning);
+        var line = int.Parse(warning.Split('(')[1].Split(',')[0]);
+        Assert.Contains("[Unique]", (await File.ReadAllLinesAsync(file, Ct))[line - 1]);
     }
 
     private string[] LogLines()

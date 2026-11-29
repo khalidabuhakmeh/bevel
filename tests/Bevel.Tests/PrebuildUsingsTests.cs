@@ -70,7 +70,7 @@ public sealed class PrebuildUsingsTests : IDisposable
             Nullable = nullable,
             DefineConstants = defines
         }, Ct);
-        return (result, await File.ReadAllTextAsync(result.GeneratedFilePath, Ct));
+        return (result, await SnapshotCompileHarness.ReadGeneratedAsync(result.GeneratedFilePath, Ct));
     }
 
     [Fact]

@@ -1,11 +1,8 @@
-@* Bevel's mascot: a cow (a bevel is a leather strap, so: leather, and a cow).
-   Cow icon by arte ador from Noun Project (CC BY 3.0), https://thenounproject.com/icon/cow-5821787/ ; the path is
-   used unchanged from wwwroot/img/cow.svg and colored with currentColor. Decorative.
-   Compact = just the icon, for the masthead brand tile. *@
+@inject ISiteLinks Links
+@* Bevel's mascot: the emerald-cut gem logo (wwwroot/img/bevel-gem.svg). Decorative.
+   Oops = the gem knocked over, for the 404. Compact = just the gem, for the masthead brand mark. *@
 <span class="mascot-frame @(Oops ? "mascot-frame--oops" : "") @(Compact ? "mascot-frame--compact" : "")">
-  <svg class="mascot" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-    <g class="mascot-body"><use href="/img/cow.svg#cow" /></g>
-  </svg>
+  <img class="mascot mascot-body" src="@Links.Asset("/img/bevel-gem.svg")" alt="" aria-hidden="true" width="256" height="256" />
   @if (!Compact && !Oops)
   {
     <Icon Name="auto_awesome" Class="mascot-spark" />

@@ -4,7 +4,6 @@
     "name": "Khalid Abuhakmeh",
     "role": "Principal Engineer & Editor",
     "bio": "Building developer tools, ASP.NET Core libraries, and fast web experiences with C# and Razor.",
-    "initials": "KA",
     "handle": "@buhakmeh"
   },
   {
@@ -12,7 +11,6 @@
     "name": "Ada Sterling",
     "role": "Systems Architect",
     "bio": "Focused on build pipelines, Roslyn source generation, and zero-runtime-overhead static publishing.",
-    "initials": "AS",
     "handle": "@adasterling"
   }
 ]

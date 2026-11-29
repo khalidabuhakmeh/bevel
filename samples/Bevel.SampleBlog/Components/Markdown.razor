@@ -1,0 +1,25 @@
+@using System.Text.RegularExpressions
+@inject IBlogMarkdown Renderer
+
+@((MarkupString)Rewrite((Rendered ?? Renderer.Render(Content)).Html))
+
+@code {
+  /// <summary>The Markdown to render. Ignored when <see cref="Rendered"/> is given.</summary>
+  [Parameter] public string Content { get; set; } = string.Empty;
+
+  /// <summary>An already-rendered body (a page that also needs its headings renders once and passes it here).</summary>
+  [Parameter] public RenderedMarkdown? Rendered { get; set; }
+
+  /// <summary>
+  ///   URL (with a trailing slash) that relative image links resolve against, usually the post's folder such as
+  ///   <c>Links.Asset("/posts/my-post/")</c>. Bevel pages have no trailing slash (<c>/posts/my-post</c>), so a bare
+  ///   <c>pipeline.svg</c> would otherwise resolve to <c>/posts/pipeline.svg</c>; this also adds the PathBase.
+  /// </summary>
+  [Parameter] public string? AssetBase { get; set; }
+
+  private string Rewrite(string html) =>
+    AssetBase is null
+      ? html
+      : Regex.Replace(html, "(<img[^>]*?\\ssrc=\")(?![a-z][a-z0-9+.-]*:|/|#)([^\"]+)\"",
+          m => $"{m.Groups[1].Value}{AssetBase}{m.Groups[2].Value}\"", RegexOptions.IgnoreCase);
+}

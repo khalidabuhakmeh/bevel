@@ -8,8 +8,9 @@
 
 <section class="hero">
   <div class="hero-text">
+    <p class="eyebrow">01 — Journal</p>
     <h1>@Data.Site.Subtitle</h1>
-    <div class="squiggle" aria-hidden="true"></div>
+    <div class="title-bar" aria-hidden="true"></div>
     <p class="lead">@Data.Site.Description</p>
   </div>
   <div class="hero-art">
@@ -21,14 +22,29 @@
   <Icon Name="search"/><input id="blog-search" type="search" placeholder="Filter posts by title, summary or tag" aria-label="Filter posts"/>
 </div>
 
+<p class="eyebrow">— Latest posts</p>
 <ol class="slips" id="post-list">
-  @foreach (var post in Data.Posts)
+  @foreach (var post in Page.Items)
   {
     <li class="slip searchable-item" data-search="@($"{post.Title} {post.Summary} {string.Join(' ', post.Tags)}".ToLowerInvariant())">
       <PostCard Post="post"/>
     </li>
   }
 </ol>
+@if (Page.TotalPages > 1)
+{
+  <nav class="pager" aria-label="Pagination">
+    @if (Page.PreviousPage is { } previous)
+    {
+      <a rel="prev" href="@(Links.To<HomePage>(new { PageNumber = previous }))">Newer posts</a>
+    }
+    <span>Page @Page.PageNumber of @Page.TotalPages</span>
+    @if (Page.NextPage is { } next)
+    {
+      <a rel="next" href="@(Links.To<HomePage>(new { PageNumber = next }))">Older posts</a>
+    }
+  </nav>
+}
 <p class="empty" id="no-results" role="status">No posts match that. Try a tag name.</p>
 
 <section class="topics" aria-labelledby="topics-heading">
@@ -89,3 +105,7 @@
         });
     })();
 </script>
+
+@code {
+  [Parameter] [EditorRequired] public BevelPagedResult<BlogPost> Page { get; set; } = default!;
+}

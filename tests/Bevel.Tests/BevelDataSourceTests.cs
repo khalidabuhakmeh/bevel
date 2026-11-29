@@ -106,7 +106,7 @@ public sealed class BevelDataSourceTests : IDisposable
         var names = result.DatasetNames.ToList();
         Assert.Equal(["Nav", "People", "PeopleCount", "Site"], names.Order());
         Assert.True(names.IndexOf("People") < names.IndexOf("PeopleCount"));
-        var code = await File.ReadAllTextAsync(result.GeneratedFilePath, TestContext.Current.CancellationToken);
+        var code = await SnapshotCompileHarness.ReadGeneratedAsync(result.GeneratedFilePath, TestContext.Current.CancellationToken);
         Assert.Contains("IReadOnlyList<global::Ds.Person> People", code);
         Assert.Contains("global::Ds.SiteInfo Site", code);
         Assert.Contains("IReadOnlyList<global::Ds.Link> Nav", code);

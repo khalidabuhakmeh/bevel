@@ -13,8 +13,7 @@ public sealed class BevelDataGraphTests : IDisposable
     private const string PostType = """
                                     [DataSource("Posts", "Content/posts", OrderBy = "Date desc, Title")]
                                     public sealed record Post(string Slug, string Title, DateOnly Date, string Summary, string[] Tags, bool Featured,
-                                        [Reference("Authors")] Author Author, string Html, string Excerpt, int WordCount, int ReadingMinutes,
-                                        IReadOnlyList<MarkdownHeading> Headings);
+                                        [Reference("Authors")] Author Author, string RawMarkdown);
                                     """;
 
     private const string SinglePost =
@@ -64,7 +63,7 @@ public sealed class BevelDataGraphTests : IDisposable
 
     private async Task<string> GeneratedAsync(PrebuildResult r)
     {
-        return await File.ReadAllTextAsync(r.GeneratedFilePath, Ct);
+        return await SnapshotCompileHarness.ReadGeneratedAsync(r.GeneratedFilePath, Ct);
     }
 
     private async Task<BevelDataGraphException> FailGraphAsync(string code)
@@ -85,15 +84,15 @@ public sealed class BevelDataGraphTests : IDisposable
         await Write("Content/posts/b-second.md",
             "---\ntitle: Beta\ndate: 2026-11-12\nauthorId: ADA\nsummary: s2\ntags:\n  - x\n  - y\nfeatured: true\n---\n# Head One\n\nBody text here.\n\n## Head Two\n\nMore.\n");
         await Write("Content/posts/a-first.md",
-            "---\ntitle: Alpha\ndate: 2026-11-12\nauthorId: khalid\nsummary: s1\ntags: [z]\nslug: custom-slug\n---\nHello world.\n");
+            "---\ntitle: Alpha\ndate: 2026-11-12\nauthorId: khalid\nsummary: s1\ntags: [z]\nfeatured: false\nslug: custom-slug\n---\nHello world.\n");
         await Write("Content/posts/c-newest.md",
-            "---\ntitle: Gamma\ndate: 2026-11-25\nauthorId: ada\nsummary: s3\ntags: []\n---\nNewest.\n");
+            "---\ntitle: Gamma\ndate: 2026-11-25\nauthorId: ada\nsummary: s3\ntags: []\nfeatured: false\n---\nNewest.\n");
         await Write("Content/posts/d-draft.md",
-            "---\ntitle: Draft\ndate: 2026-12-01\nauthorId: ada\nsummary: s4\ntags: []\ndraft: true\n---\nWIP.\n");
+            "---\ntitle: Draft\ndate: 2026-12-01\nauthorId: ada\nsummary: s4\ntags: []\nfeatured: false\ndraft: true\n---\nWIP.\n");
     }
 
     [Fact]
-    public async Task Markdown_FlatBinding_Drafts_OrderBy_Reference_AndAutoDependency()
+    public async Task Markdown_FlatBinding_OrderBy_Reference_AndAutoDependency()
     {
         await SeedPosts();
         // Authors has a HIGHER Order than Posts; the reference alone must make it load first.
@@ -106,8 +105,9 @@ public sealed class BevelDataGraphTests : IDisposable
         var code = await GeneratedAsync(r);
         Assert.True(r.DatasetNames.ToList().IndexOf("Authors") < r.DatasetNames.ToList().IndexOf("Posts"));
         Assert.Contains("IReadOnlyList<global::Gr.Post> Posts", code);
-        Assert.DoesNotContain("Draft", code.Split('\n').First(l => l.StartsWith("[{\"Slug\"")));
-        var json = code.Split('\n').First(l => l.StartsWith("[{\"Slug\""));
+        // "draft" is ordinary front matter now: the record has no Draft member, so the key is ignored and the item stays.
+        Assert.Contains("\"Title\":\"Draft\"", code);
+        var json = code.Split('\n').First(l => l.StartsWith("// [{\"Slug\""));
         // Order: Gamma (11-25), then 11-12 ties by Title: Alpha, Beta.
         var iG = json.IndexOf("\"Title\":\"Gamma\"", StringComparison.Ordinal);
         var iA = json.IndexOf("\"Title\":\"Alpha\"", StringComparison.Ordinal);
@@ -118,19 +118,20 @@ public sealed class BevelDataGraphTests : IDisposable
         Assert.Contains("\"Tags\":[\"x\",\"y\"]", json);
         Assert.Contains("\"Featured\":true", json);
         Assert.Contains("\"Author\":\"ada\"", json); // case-insensitive key (ADA); stored as the key only
-        Assert.Contains("\"Headings\":[{\"Level\":1,\"Text\":\"Head One\"", json);
-        Assert.Contains("Head Two", json);
-        Assert.Contains("WordCount", json);
+        Assert.Contains("\"RawMarkdown\":\"# Head One\\n\\nBody text here.", json);
+        Assert.Contains("## Head Two", json);
+        Assert.DoesNotContain("\"Html\"", json);
+        Assert.DoesNotContain("WordCount", json);
     }
 
     [Fact]
-    public async Task Drafts_IncludedWhenRequested()
+    public async Task Draft_IsOrdinaryFrontMatter_BoundWhenDeclared()
     {
         await SeedPosts();
         var r = await RunAsync("""
                                namespace Gr;
-                               [DataSource("Posts", "Content/posts", IncludeDrafts = true)]
-                               public sealed record Post(string Slug, string Title, bool Draft);
+                               [DataSource("Posts", "Content/posts")]
+                               public sealed record Post(string Slug, string Title, bool Draft = false);
                                """);
         var code = await GeneratedAsync(r);
         Assert.Contains("\"Title\":\"Draft\",\"Draft\":true", code);
@@ -268,6 +269,64 @@ public sealed class BevelDataGraphTests : IDisposable
         var d = Assert.Single(ex.Diagnostics);
         Assert.Equal("BEVEL011", d.Id);
         Assert.Contains("Me -> Me", d.Message);
+    }
+
+    [Fact]
+    public async Task SelfReference_Single_GivesDedicatedError()
+    {
+        var ex = await FailGraphAsync("""
+                                      namespace Gr;
+                                      [DataSource("Posts", "Content/posts")]
+                                      public sealed record BlogPost(string Slug, [Reference("Posts", Key = "Slug", Required = false)] BlogPost? Parent);
+                                      """);
+        var d = Assert.Single(ex.Diagnostics);
+        Assert.Equal("BEVEL094", d.Id);
+        Assert.Equal(
+            "Dataset 'Posts': [Reference(\"Posts\")] on 'BlogPost.Parent' points at its own dataset. Bevel does not resolve references within one dataset, because items would have to exist before they are built. Store the keys instead (for example 'string? ParentSlug') and look the item up when the page renders, for example: Data.Posts.FirstOrDefault(p => p.Slug == blogPost.ParentSlug). Mark the key with [Unique] so each lookup finds one item.",
+            d.Message);
+        Assert.Contains("Types.cs(", d.ToString());
+    }
+
+    [Fact]
+    public async Task SelfReference_List_GivesDedicatedError()
+    {
+        var ex = await FailGraphAsync("""
+                                      namespace Gr;
+                                      [DataSource("Posts", "Content/posts")]
+                                      public sealed record BlogPost(string Slug, [Reference("Posts", Key = "Slug", Required = false)] IReadOnlyList<BlogPost> Related);
+                                      """);
+        var d = Assert.Single(ex.Diagnostics);
+        Assert.Equal("BEVEL094", d.Id);
+        Assert.Contains("'BlogPost.Related'", d.Message);
+        Assert.Contains("'string[] RelatedSlugs'", d.Message);
+        Assert.Contains("Data.Posts.Where(p => blogPost.RelatedSlugs.Contains(p.Slug))", d.Message);
+    }
+
+    [Fact]
+    public async Task SelfReference_DefaultKey_UsesId()
+    {
+        var ex = await FailGraphAsync("""
+                                      namespace Gr;
+                                      [DataSource("Posts", "Content/posts")]
+                                      public sealed record BlogPost(string Id, [Reference("Posts")] BlogPost Parent);
+                                      """);
+        var d = Assert.Single(ex.Diagnostics);
+        Assert.Equal("BEVEL094", d.Id);
+        Assert.Contains("'string? ParentId'", d.Message);
+    }
+
+    [Fact]
+    public async Task TwoDatasetReferenceCycle_StaysBevel011()
+    {
+        var ex = await FailGraphAsync("""
+                                      namespace Gr;
+                                      [DataSource("Posts", "Content/posts")]
+                                      public sealed record Post(string Id, [Reference("Tags")] Tag Tag);
+                                      [DataSource("Tags", "Content/tags")]
+                                      public sealed record Tag(string Id, [Reference("Posts")] Post Post);
+                                      """);
+        var d = Assert.Single(ex.Diagnostics);
+        Assert.Equal("BEVEL011", d.Id);
     }
 
     [Fact]

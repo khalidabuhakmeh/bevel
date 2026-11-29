@@ -22,6 +22,9 @@ The extension picks the format: `.json`, `.yaml`/`.yml`, `.xml`, `.md`/`.markdow
 - `./x` and `../x` resolve relative to the `.cs` file that declares the attribute.
 - Anything else is relative to the project root, or absolute.
 - The last segment may be a wildcard (`./*.md`). It matches files in that directory only, sorted by path. No matches gives an empty list. A missing directory is an error.
+- A bare `**` segment matches folders at any depth: `./**/*.md`. The part before the first wildcard is the root. Files are sorted by their path relative to the root (ordinal, `/` separators). Other wildcards are only allowed in the last segment.
+- Recursive (`**`) enumeration skips hidden and system entries silently. Symbolic links and other reparse points (files and directories) are never followed. Each is skipped with a build message: `Dataset 'Posts': skipped symbolic link 'content/shared' (symlinks are not followed).`
+- `SourcePath` is the path relative to the wildcard root, with `/` separators: `guides/intro/index.md`. For `./*.md` it is the file name.
 
 ```text
 Data/
@@ -33,9 +36,79 @@ Data/
 
 ## Markdown binding
 
-`T` binds from the front matter plus `Slug`, `SourcePath`, `Html`, `RawMarkdown`, `Excerpt`, `WordCount`, `ReadingMinutes` and `Headings`. Matching ignores case, and missing optional members use their defaults. Document fields win, except `Slug`, which `slug:` in front matter can override.
+Bevel reads Markdown as front matter plus the raw body. It does not render it. `T` binds from the front matter plus:
 
-`draft: true` skips a document unless `IncludeDrafts = true`. `OrderBy = "Date desc, Title"` sorts any list dataset. An unknown member fails the build.
+- `Slug`: the file name without extension. For `index.md` or `index.markdown` below the wildcard root, the name of the containing folder. `slug:` in the front matter wins.
+- `SourcePath`: see [Paths](#paths).
+- `RawMarkdown`: the body, with the front matter removed.
+
+Matching ignores case. Document fields win, except `Slug`.
+
+- The front matter is delimited by `---` lines (trailing spaces or tabs allowed). The closing line may be the last line without a newline.
+- `RawMarkdown` and the front matter are always normalized to LF, whatever the file uses, so output is identical on every OS.
+- `Slug` from the file name, folder name or `slug:` is Unicode-normalized to NFC. It is not lowercased. Use `[Unique(IgnoreCase = true)]` to catch case collisions.
+
+### Required and optional values
+
+Every dataset format (JSON, YAML, XML, Markdown) is strict. A missing value is a build error (`BEVEL092`) unless the member is optional:
+
+- Optional: a constructor parameter with a default value, a nullable member (`string?`, `int?`), and members Bevel fills (`Slug`, `SourcePath`, `RawMarkdown` for Markdown), `[Reference]` members (they have their own `Required` setting) and `[Process]` members.
+- Required: any other constructor parameter, and `required` properties. A `null` for a non-nullable member counts as missing.
+- When the item type has a record-level `[Process]`, the check before processing is skipped, since the processor completes the item. After all processors ran, any non-nullable reference-type member (`string`, arrays, lists, classes) that is still `null` fails with `BEVEL092`. `[Reference]` members are exempt. Value types are not checked after processing, since a default cannot be told from a value.
+
+Render `RawMarkdown` in a component with your own Markdig setup (see the README). Core has no Markdown pipeline and no Markdig dependency.
+
+A record that declares `Html`, `Excerpt`, `WordCount`, `ReadingMinutes` or `Headings` fails with `BEVEL080`, unless the front matter supplies the key, the member has a member-level `[Process]`, or the type has a record-level `[Process]`.
+
+`draft` is ordinary front matter, with no special handling (see [Processors](#processors) for dropping drafts). Front matter keys that match no member are ignored. `OrderBy = "Date desc, Title"` sorts any list dataset. An unknown member fails the build.
+
+Bevel does not check slugs by itself. Add `[Unique]` (see below).
+
+### Unique values
+
+`[Unique]` (constructor parameter or property) requires a member's value to be unique across a list dataset. It works on any `[DataSource]` list: Markdown, JSON, YAML and XML. Datasets from C# loaders are not checked.
+
+```csharp
+public sealed record Post([Unique(IgnoreCase = true)] string Slug, [Unique] string Title, ...);
+```
+
+- `IgnoreCase` (default `false`). Strings compare with `Ordinal`, or `OrdinalIgnoreCase` when true. Other types use their default equality. `IgnoreCase = true` on a non-string member fails with `BEVEL091`.
+- Several members can be `[Unique]`. Each is checked on its own.
+- The check runs after processors and `OrderBy`, on the final values. `null` values are skipped.
+- A duplicate fails with `BEVEL079`: `Dataset 'Posts': 'Slug' value 'intro' is used by 'a.md' and 'guides/intro/index.md'.` The item names are the `SourcePath` when the record has one, else `item #n`.
+- Without `IgnoreCase`, two strings that differ only by case give the warning `BEVEL089` (a real MSBuild warning at the attribute, so `WarningsAsErrors` works).
+- `[Unique]` on a single-object dataset fails with `BEVEL090`.
+- Declare it in one place like the other member attributes (`BEVEL078`).
+
+## Processors
+
+A processor computes a member at build time. Core ships none.
+
+```csharp
+public interface IProcessor<in TSource, TResult> { TResult Process(TSource source); }
+public interface IProcessor<TItem> { ProcessResult<TItem> Process(TItem item); }
+```
+
+| Form | Declared as | Implements |
+| --- | --- | --- |
+| Member | `[Process<T>(nameof(Source))]` on a property or constructor parameter | `IProcessor<TSource, TResult>` |
+| Record | `[Process<T>]` on the item type, optional `Order` (lower first), repeatable | `IProcessor<TItem>` where `TItem` is the item type |
+
+A record processor returns a `ProcessResult<TItem>`: the item (usually from a `with` expression, so it can set several members, including `init` ones), or `ProcessResult.Remove`. `TItem` and `ProcessResult.Remove` (a `RemoveMarker`) both convert implicitly, so `=> post.Draft ? ProcessResult.Remove : post;` compiles. `IsRemoved` tells the two apart; `Item` throws when the item was removed.
+
+- Removing an item ends its pipeline: later record processors do not run for it. It is absent from the data, groups and `[Unique]` checks.
+- A `[Reference]` to a removed item fails: `... has no item with Slug 'my-draft': key 'my-draft' was removed by processor 'DropDrafts'.`
+- Removing in a single-object dataset fails with `BEVEL093`. Member processors cannot remove.
+- A result that holds `null` is `BEVEL085`, like returning `null`.
+
+- Works for JSON, YAML, XML and Markdown datasets, lists and single objects.
+- Order: bind, member processors, record processors (by `Order`, then the order written), then `OrderBy`, `[Unique]`, `[Reference]` targets of later datasets, groups, and loaders that depend on the dataset.
+- A processed value replaces the file or front matter value. There is no error.
+- A processor is created with the build-time service container, so it can take dependencies. Its type must be under `Data/`. `IDisposable` and `IAsyncDisposable` processors are disposed after the dataset loads.
+- Synchronous only. No chaining: a source member cannot itself be processed, and cannot be the member itself. A member cannot have both `[Reference]` and `[Process]`.
+- Output is embedded in generated code. Processors run at build time, so there is no `ISiteLinks`.
+
+See `BEVEL080` to `BEVEL088` in [diagnostics](diagnostics.md).
 
 ## References
 
@@ -46,6 +119,21 @@ Data/
 - `Required`: defaults to `true`. Empty keys, unknown ids and duplicate keys fail the build.
 
 Lists (`Author[]`, `IReadOnlyList<Author>`) resolve from a list of keys. The snapshot stores keys only, so `post.Author` is the same instance as the item in `Data.Authors`.
+
+A dataset cannot reference itself (`[Reference("Posts")]` on a `Posts` item type): items would have to exist before they are built. The build fails with `BEVEL094`. Store the keys and look the items up when the page renders:
+
+```csharp
+[DataSource("Posts", "Data/Posts")]
+public sealed record BlogPost(
+    [property: Unique] string Slug, string Title, string[]? RelatedSlugs = null);
+```
+
+```razor
+@foreach (var related in Data.Posts.Where(p => post.RelatedSlugs?.Contains(p.Slug) == true))
+{
+    <a href="@Links.To(related)">@related.Title</a>
+}
+```
 
 ## Groups
 
@@ -129,6 +217,36 @@ Bevel creates one grouper per attribute with the build-time service container, s
 
 Group names are properties of the parent collection. They must be unique within the parent and cannot be `Count`, `Item`, `GetEnumerator` or an `object` member name. The names `<Item>Groups` and `<Dataset>Collection` are namespace-level and are checked against `ISiteData`, `SiteData` and your own types.
 
+## Asset folders
+
+`BevelOptions.AssetFolders` is an `IList<BevelAssetFolder>`. `BevelAssetFolder(string Source, string RequestPath, params string[] Patterns)`: `Source` is relative to the content root (or absolute), `RequestPath` starts with `/`, and `Patterns` are file globs matched at any depth (a pattern without `/` gets `**/`), case-insensitively. At least one pattern is required; there is no default. Only matching files are served (live, `404` otherwise) and copied on export to `<output>/<RequestPath>/<relative>`. See [Asset folders](export-and-serving.md#asset-folders).
+
+## Path base
+
+`BevelOptions.PathBase` (default empty) is a URL prefix for sites hosted under a sub-path. It is normalised to `/segment[/segment]` with no trailing slash. `"/"` and empty mean none. `?`, `#`, `{` and `}` throw.
+
+- `ISiteLinks.To(...)` prefixes it. `ISiteLinks.Asset(path)` prefixes root-relative paths (`/css/site.css`) and returns absolute URLs unchanged.
+- It wins over `HttpRequest.PathBase`. When it is empty, live requests use the request's `PathBase`.
+- Export layout is unchanged. Files are written at unprefixed paths. Pages render with `HttpRequest.PathBase` set to the option.
+- Bevel never calls `UsePathBase`. Call `app.UsePathBase("/repo")` yourself when serving live. Bevel and the exported file server then see unprefixed paths.
+
+## Route metadata
+
+```csharp
+public sealed record BevelRouteInfo(
+    string Path, bool IsPage, string? ContentType, bool IsExported,
+    Type? PageType, Type? ItemType, object? Item);
+
+Task<IReadOnlyList<BevelRouteInfo>> BevelEndpointRegistry.GetRoutesAsync(IServiceProvider, CancellationToken = default)
+```
+
+- One entry per route. `.html` and `/index.html` aliases are not listed, and a paged root route appears once.
+- `IsPage` is true for `MapStatic<TPage>` and `MapStaticPaged`. `/404.html` is a page. Skip it yourself in a sitemap.
+- `ContentType` is `text/html` for pages. For handler routes it is inferred from the file extension, or `null`.
+- `IsExported` is false for routes with `ExcludeFromStaticExport()`.
+- `Path` is route-relative and never includes `PathBase`.
+- `GetAllRoutesAsync` returns the paths of exported routes only.
+
 ## The data graph
 
 Bevel builds a graph of every dataset, with edges from `[DependsOn]` and `[Reference]`. It validates the graph, then runs datasets in layers. `[LoadOrder]` and `Order` only break ties inside a layer. The build prints the result:
@@ -137,7 +255,35 @@ Bevel builds a graph of every dataset, with edges from `[DependsOn]` and `[Refer
 data graph: [Authors, Site] -> [Posts] -> [Posts.Tags] -> [Metrics]
 ```
 
-Each dataset is stored as a UTF-8 JSON literal in generated code and read once, on first use, through a source-generated `System.Text.Json` context. Every dataset is serialized and read back during the build to make sure nothing is lost.
+Each dataset is stored as a UTF-8 JSON file embedded in the assembly as a resource (`Bevel.Data.<Namespace>.<Dataset>.<hash>.json`, written to `obj/.../Bevel/data/`) and read once, on first use, through a source-generated `System.Text.Json` context. The generated C# stays small however much content you have. Every dataset is serialized and read back during the build to make sure nothing is lost.
+
+## Stats
+
+`await app.GetBevelStatsAsync()` (an extension on `IHost`, so `WebApplication` works) returns a `BevelStats`:
+
+| Member | Meaning |
+| --- | --- |
+| `Environment`, `DataStepDuration` | The environment the build-time code ran under and how long the whole data step took (including compiling `Data/**/*.cs`). |
+| `Datasets` | One `BevelDatasetStats` per dataset in build order: `Name` (`Posts.Tags` for groups), `Kind` (`markdown`, `json`, `yaml`, `xml`, `loader`, `group`), `Items` (1 for a single object), `Files` (source files read; for a loader, files it registered), `Removed` (items removed, by processor name), `LoadTime` (reading, binding, ordering, `[Unique]`, references) and `ProcessorTime` (inside processors). The table shows their sum as `Time`. |
+| `Warnings` | `BevelWarningStats` (`Code`, `Message`) raised during the data step. |
+| `Routes` | `BevelRouteStats`: `Pages`, `Files` (other routes), `Exported`, `Excluded`. |
+| `Export` | `BevelExportStats` (`Written`, `Unchanged`, `Deleted`, `TotalBytes`) of the last export in this process, otherwise `null`. |
+
+`stats.WriteTo(TextWriter)` writes a compact table (invariant culture) and `ToString()` returns the same text. `BevelOptions.LogStats = true` logs it as one `Information` message, category `Bevel`, after the app starts (not in export mode) and after every export, including an explicit `ExportStaticSiteAsync()`.
+
+The build records the dataset numbers, timings and warnings as JSON in a separate generated file, `BevelStats.g.cs` (a hidden `BevelDataStatsAttribute`; do not use it by hand), so changing timings never counts as a data change. Several data assemblies are merged, one entry per assembly.
+
+## Incremental build
+
+The `BevelPrebuild` target has inputs and outputs, so MSBuild skips it when nothing changed. Inputs: `Data/**/*` (all formats), `appsettings*.json`, `bevel.json`, the project file, the prebuild tool, the generated `.rsp` files, and every file the prebuild recorded in `obj/.../Bevel/bevel-inputs.txt` (files a source read, plus wildcard folders). The generated `BevelData.g.cs` stays in `Compile` when the target is skipped.
+
+- Files read through `context.Read*Async` helpers are registered automatically: single-file helpers register the file, directory helpers register the directory (recursively for `SearchOption.AllDirectories`) and every file they read.
+- A loader that reads files itself must register them: `context.RegisterInputFile(path)`, `context.RegisterInputDirectory(path)` (a folder listing) or `context.RegisterRecursiveInputDirectory(path)` (a folder read recursively). Without that, editing the file does not rerun the step.
+- Do not use the clock (`DateTime.Now`) in a loader or processor to decide something that should change over time. The result is frozen in the generated data and incremental builds reuse it, so it goes stale. Store the value (for example a support phase) in the source data, or set `BevelPrebuildAlwaysRun`.
+- `BevelPrebuildAlwaysRun` (default `false`): set `true` when a loader reads a database or API. The target then runs every build.
+- `dotnet build --no-incremental` and rebuilds also run it.
+- `dotnet watch` watches `Data/**/*` (except `.cs`, which are already compile items) and `bevel.json`.
+- Prebuild now sees your package references. Before, the reference list was written too early and was always empty.
 
 ## Build-time services
 
@@ -164,7 +310,7 @@ builder.Services.AddBlogServices(builder.Configuration);
 ```
 
 - Configuration follows `WebApplication.CreateBuilder`: `appsettings.json`, `appsettings.{Environment}.json`, user secrets (Development only), then environment variables. The content root is the project directory.
-- The environment comes from `ASPNETCORE_ENVIRONMENT`, then `DOTNET_ENVIRONMENT`, then the `BevelEnvironment` property.
+- The environment comes from `ASPNETCORE_ENVIRONMENT`, then `DOTNET_ENVIRONMENT`, then the `BevelEnvironment` property. The MSBuild targets resolve this once, pass the result to the build step and track it as an input, so changing it reruns the step. The generated `[assembly: BevelDataRegistration(..., Environment = "...")]` records it, and an export of data built for `Development` logs a warning.
 - Built in: `IConfiguration`, `IHostEnvironment`, `BevelLoadContext` and `ILogger<T>`.
 - Each loader runs in its own scope.
 - Packages used by `Data/**/*.cs` (EF Core, Microsoft.Data.Sqlite) load in an isolated context. A package that needs a newer `Microsoft.Extensions.*` assembly than the SDK ships will not work at build time.

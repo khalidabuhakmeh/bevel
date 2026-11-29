@@ -23,6 +23,36 @@ internal static class SnapshotCompileHarness
                                   global using Bevel;
                                   """;
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, string> DataDirs = new();
+
+    /// <summary>Reads a generated <c>BevelData.g.cs</c> and remembers where its embedded dataset resources live.</summary>
+    public static async Task<string> ReadGeneratedAsync(string generatedFilePath, CancellationToken ct)
+    {
+        var code = await File.ReadAllTextAsync(generatedFilePath, ct);
+        var dir = Path.Combine(Path.GetDirectoryName(generatedFilePath)!, "data");
+        // The snapshots are resources now; append them as comments so tests can still assert on stored content.
+        if (Directory.Exists(dir))
+            foreach (var file in Directory.GetFiles(dir, "*.json").Order(StringComparer.Ordinal))
+                code += "\n// " + (await File.ReadAllTextAsync(file, ct)).ReplaceLineEndings(" ").Replace("\u2028", " ")
+                    .Replace("\u2029", " ") + "\n";
+        DataDirs.AddOrUpdate(code, dir);
+        return code;
+    }
+
+    /// <summary>The dataset snapshots next to the generated file, as resources of the compilation.</summary>
+    private static List<ResourceDescription> ResourcesFor(string generatedCode)
+    {
+        var list = new List<ResourceDescription>();
+        if (!DataDirs.TryGetValue(generatedCode, out var dir) || !Directory.Exists(dir)) return list;
+        foreach (var file in Directory.GetFiles(dir, "*.json"))
+        {
+            var bytes = File.ReadAllBytes(file);
+            list.Add(new ResourceDescription(Path.GetFileName(file), () => new MemoryStream(bytes), true));
+        }
+
+        return list;
+    }
+
     public static CSharpCompilation CreateCompilation(string dataCode, string generatedCode,
         OutputKind kind = OutputKind.DynamicallyLinkedLibrary, string? extraCode = null)
     {
@@ -85,12 +115,12 @@ internal static class SnapshotCompileHarness
     }
 
     /// <summary>Compiles (with the JSON generator), asserts zero errors and returns the loaded assembly.</summary>
-    public static Assembly CompileAndLoad(string dataCode, string generatedCode)
+    public static Assembly CompileAndLoad(string dataCode, string generatedCode, string? extraCode = null)
     {
-        var compilation = CreateCompilation(dataCode, generatedCode);
+        var compilation = CreateCompilation(dataCode, generatedCode, extraCode: extraCode);
         var updated = RunJsonGenerator(compilation, out var genDiagnostics);
         using var ms = new MemoryStream();
-        var emit = updated.Emit(ms);
+        var emit = updated.Emit(ms, manifestResources: ResourcesFor(generatedCode));
         Assert.True(emit.Success,
             string.Join(Environment.NewLine,
                 genDiagnostics.Concat(emit.Diagnostics).Where(d => d.Severity == DiagnosticSeverity.Error)));
@@ -108,7 +138,7 @@ internal static class SnapshotCompileHarness
         var updated = RunJsonGenerator(compilation, out var genDiagnostics);
         Directory.CreateDirectory(workDir);
         var exe = Path.Combine(workDir, "app.dll");
-        var emit = updated.Emit(exe);
+        var emit = updated.Emit(exe, manifestResources: ResourcesFor(generatedCode));
         Assert.True(emit.Success,
             string.Join(Environment.NewLine,
                 genDiagnostics.Concat(emit.Diagnostics).Where(d => d.Severity == DiagnosticSeverity.Error)));

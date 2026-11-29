@@ -49,7 +49,7 @@ public sealed class PrebuildEngineTests : IDisposable
 
                                                  public sealed record SiteInfo(string Title, string Tagline);
                                                  public sealed record PostMeta(string Title, DateOnly Date, string[] Tags);
-                                                 public sealed record PostItem(string Slug, string Title, DateOnly Date, string[] Tags, string Html);
+                                                 public sealed record PostItem(string Slug, string Title, DateOnly Date, string[] Tags, string Raw);
                                                  public sealed record TagSummary(string Tag, int Count);
 
                                                  [LoadOrder(-1)]
@@ -67,7 +67,7 @@ public sealed class PrebuildEngineTests : IDisposable
                                                      public async Task<IReadOnlyList<PostItem>> LoadAsync(BevelLoadContext context, CancellationToken ct = default)
                                                      {
                                                          var docs = await context.ReadMarkdownDirectoryAsync<PostMeta>("Content/posts", cancellationToken: ct);
-                                                         return docs.Select(d => new PostItem(d.Slug, d.FrontMatter.Title, d.FrontMatter.Date, d.FrontMatter.Tags, d.Html)).ToList();
+                                                         return docs.Select(d => new PostItem(d.Slug, d.FrontMatter.Title, d.FrontMatter.Date, d.FrontMatter.Tags, d.RawMarkdown)).ToList();
                                                      }
                                                  }
 
@@ -101,7 +101,7 @@ public sealed class PrebuildEngineTests : IDisposable
         Assert.True(File.Exists(result.GeneratedFilePath));
 
         var generatedCode =
-            await File.ReadAllTextAsync(result.GeneratedFilePath, TestContext.Current.CancellationToken);
+            await SnapshotCompileHarness.ReadGeneratedAsync(result.GeneratedFilePath, TestContext.Current.CancellationToken);
         Assert.Contains("public partial interface ISiteData", generatedCode);
         Assert.Contains("public sealed partial class SiteData : ISiteData", generatedCode);
         Assert.DoesNotContain("BevelRoutes", generatedCode);
@@ -131,8 +131,8 @@ public sealed class PrebuildEngineTests : IDisposable
         var postsVal = (IEnumerable)regAttr.InterfaceType.GetProperty("Posts")!.GetValue(instance)!;
         var firstPost = postsVal.Cast<object>().Single();
         Assert.Equal("First Post", firstPost.GetType().GetProperty("Title")!.GetValue(firstPost));
-        Assert.Contains("<strong>world</strong>",
-            firstPost.GetType().GetProperty("Html")!.GetValue(firstPost) as string);
+        Assert.Contains("**world**",
+            firstPost.GetType().GetProperty("Raw")!.GetValue(firstPost) as string);
         Assert.Null(compiledAssembly.GetType("TestSite.BevelRoutes"));
     }
 
@@ -166,7 +166,7 @@ public sealed class PrebuildEngineTests : IDisposable
 
         Assert.True(result.Regenerated);
         Assert.Equal(["NavLinks"], result.DatasetNames);
-        var code = await File.ReadAllTextAsync(result.GeneratedFilePath, TestContext.Current.CancellationToken);
+        var code = await SnapshotCompileHarness.ReadGeneratedAsync(result.GeneratedFilePath, TestContext.Current.CancellationToken);
         var asm = CompileTogether(string.Empty, code);
         var dataType = asm.GetType("DeclarativeSite.SiteData")!;
         var instance = Activator.CreateInstance(dataType)!;

@@ -453,4 +453,32 @@ public sealed class ExportedFileServingTests : IDisposable
         });
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
+
+    [Fact]
+    public async Task ExportElsewhere_DoesNotCopyPreviousWebRootOutputAsAssets()
+    {
+        await using var app = Build();
+        await app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(Www, "site.css"), "body{}", TestContext.Current.CancellationToken);
+        var other = Path.Combine(_root, "other");
+
+        await app.Services.GetRequiredService<BevelStaticExporter>()
+            .ExportAsync(other, TestContext.Current.CancellationToken);
+
+        Assert.True(File.Exists(Path.Combine(other, "site.css"))); // a real asset is still copied
+        Assert.True(File.Exists(Path.Combine(other, "posts", "first", "index.html"))); // freshly rendered
+        Assert.False(File.Exists(Path.Combine(other, ".bevel-output.lock")));
+        // The earlier web-root export is not an asset source: a page that is no longer mapped must not reappear.
+        var stale = Path.Combine(Www, "gone-page", "index.html");
+        Directory.CreateDirectory(Path.GetDirectoryName(stale)!);
+        var manifest = Path.Combine(Www, ".bevel-output.json");
+        var json = await File.ReadAllTextAsync(manifest, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(stale, "<p>stale</p>", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(manifest, json.Replace("\"files\": {", "\"files\": {\"gone-page/index.html\":\"" +
+            Sha(stale) + "\","), TestContext.Current.CancellationToken);
+        var other2 = Path.Combine(_root, "other2");
+        await app.Services.GetRequiredService<BevelStaticExporter>()
+            .ExportAsync(other2, TestContext.Current.CancellationToken);
+        Assert.False(File.Exists(Path.Combine(other2, "gone-page", "index.html")));
+    }
 }

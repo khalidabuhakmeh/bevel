@@ -1,7 +1,7 @@
 namespace Bevel.SampleBlog.Data;
 
 [DependsOn("Posts", "Posts.Tags", "Authors")]
-public sealed class BlogMetricsLoader(IReadingTimeCalculator readingTime) : IBevelDataLoader<BlogMetrics>
+public sealed class BlogMetricsLoader : IBevelDataLoader<BlogMetrics>
 {
     public string Name => "Metrics";
 
@@ -16,7 +16,7 @@ public sealed class BlogMetricsLoader(IReadingTimeCalculator readingTime) : IBev
             tags.Count,
             authors.Count,
             posts.Sum(static p => p.WordCount),
-            posts.Sum(p => readingTime.Minutes(p.WordCount)),
+            posts.Sum(static p => p.ReadingMinutes),
             posts.Count > 0 ? posts.Max(static p => p.Date) : DateOnly.FromDateTime(DateTime.UtcNow));
 
         context.Log(

@@ -1,15 +1,14 @@
 @inject ISiteLinks Links
+@inject IPostTaxonomy Taxonomy
 <article class="slip-body">
   <p class="meta">
-    <a class="with-icon" href="@(Links.To<ArchivePage>(new { Slug = Post.Date.ToString("yyyy-MM") }))">
-      <time datetime="@Post.Date.ToString("yyyy-MM-dd")">@Post.Date.ToString("MMM d, yyyy")</time>
+    <a class="with-icon" href="@(Links.To(Taxonomy.ArchiveOf(Post)))">
+      <Icon Name="calendar_month"/><time datetime="@Post.Date.ToString("yyyy-MM-dd")">@Post.Date.ToString("MMM d, yyyy")</time>
     </a>
-    <span class="with-icon"><Icon Name="schedule"/>@Post.ReadingMinutes min read</span>
-    <span class="with-icon">
-      <Icon Name="person"/>@Post.Author.Name
-    </span>
-    <a class="with-icon" href="@(Links.To<CategoryPage>(new { Slug = BevelSlug.Slugify(Post.Category) }))">
-      <Icon Name="folder"/>@Post.Category
+    <span class="with-icon"><Icon Name="schedule"/><span>@Post.ReadingMinutes min read</span></span>
+    <span class="with-icon"><Icon Name="person"/><span>@Post.Author.Name</span></span>
+    <a class="with-icon" href="@(Links.To(Taxonomy.CategoryOf(Post)))">
+      <Icon Name="folder"/><span>@Post.Category</span>
     </a>
   </p>
   <h2>
@@ -17,10 +16,10 @@
   </h2>
   <p class="summary">@Post.Summary</p>
   <ul class="chips" aria-label="Tags">
-    @foreach (var tag in Post.Tags)
+    @foreach (var tag in Taxonomy.TagsOf(Post))
     {
       <li>
-        <a href="@(Links.To<TagPage>(new { Slug = BevelSlug.Slugify(tag) }))">#@tag</a>
+        <a href="@Links.To(tag)">#@tag.Text</a>
       </li>
     }
   </ul>

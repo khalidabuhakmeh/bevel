@@ -153,9 +153,7 @@ public sealed class ContentResultTests : IDisposable
 
         var get = await Send(client, url, HttpMethod.Get);
         var head = await Send(client, url, HttpMethod.Head);
-        Assert.Equal(url == "/page",
-            get.Response.Headers
-                .ETag is not null); // pages are served from the exported file; custom handlers always run live
+        Assert.NotNull(get.Response.Headers.ETag); // pages and handler routes are both served from the exported file
         Assert.Equal(get.Body.Length, get.Response.Content.Headers.ContentLength);
         Assert.Equal(get.Response.Content.Headers.ContentLength, head.Response.Content.Headers.ContentLength);
         Assert.Equal(get.Response.Content.Headers.ContentType?.ToString(),

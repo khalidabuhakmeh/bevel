@@ -1,15 +1,17 @@
 @layout MainLayout
 @inject ISiteData Data
+@inject ISiteLinks Links
 
 <SectionContent SectionName="head">
   <title>#@Tag.Text — @Data.Site.Title</title>
 </SectionContent>
 
 <p class="crumb">
-  <a href="/"><Icon Name="arrow_back"/>All posts</a>
+  <a href="@(Links.To<HomePage>(new { PageNumber = 1 }))"><Icon Name="arrow_back"/>All posts</a>
 </p>
+<p class="eyebrow">— Tag</p>
 <h1 class="page-title">#@Tag.Text</h1>
-<div class="squiggle" aria-hidden="true"></div>
+<div class="title-bar" aria-hidden="true"></div>
 <p class="lead">@Tag.Count @(Tag.Count == 1 ? "post" : "posts") with this tag.</p>
 
 <ol class="slips">

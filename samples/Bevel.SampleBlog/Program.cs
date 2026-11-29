@@ -1,14 +1,20 @@
 using Bevel.SampleBlog;
 using Bevel.SampleBlog.Data;
 using Bevel.SampleBlog.Pages;
+using Bevel.SampleBlog.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddBlogServices(builder.Configuration);
+builder.Services.AddSingleton<IPostTaxonomy>(sp => new PostTaxonomy(() => sp.GetRequiredService<ISiteData>()));
 
 builder.AddBevel(options =>
 {
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
+    // Images next to posts: Data/Posts/<slug>/pipeline.svg is served and exported at /posts/<slug>/pipeline.svg.
+    // Only these patterns are published, so index.md is never served.
+    options.AssetFolders.Add(new("Data/Posts", "/posts", "*.png", "*.jpg", "*.svg", "*.webp"));
+    options.LogStats = true; // log what Bevel processed at startup and after an export
     // Development renders pages live; other environments serve the files exported into wwwroot.
     // Override with options.IsDevelopment = true/false.
 });
@@ -24,8 +30,11 @@ app.UseStatusCodePagesWithReExecute("/404.html");
 // links are derived from these mappings at runtime via ISiteLinks (Links.To<PostPage>(...)).
 
 // 1. Single static Razor pages
-app.MapStatic<HomePage>("/");
+// Home is a paged collection: page 1 is served at "/", the rest at /page/{PageNumber}.
+app.MapStaticPaged<HomePage>("/page/{PageNumber}", (ISiteData data) => data.Posts,
+    pageSize: 3, mapFirstPageAtRoot: true);
 app.MapStatic<AboutPage>("/about");
+app.MapStatic<ReleasesPage>("/releases");
 app.MapStatic<NotFoundPage>("/404.html");
 
 // 2. One page per item. The item type comes from the delegate's return type and flows into the page's
@@ -39,8 +48,8 @@ app.MapStatic<ArchivePage>("/archive/{Slug}", (ISiteData data) => data.Posts.Arc
 app.MapStatic("/rss.xml", (ISiteData data, ISiteLinks links) =>
     BevelResults.Xml(SyndicationBuilder.BuildRss(data.Site, data.Posts, links)));
 
-app.MapStatic("/sitemap.xml", async (ISiteData data, BevelEndpointRegistry registry, IServiceProvider sp) =>
-    BevelResults.Xml(SyndicationBuilder.BuildSitemap(data.Site.BaseUrl, await registry.GetAllRoutesAsync(sp))));
+app.MapStatic("/sitemap.xml", async (ISiteData data, ISiteLinks links, BevelEndpointRegistry registry, IServiceProvider sp) =>
+    BevelResults.Xml(SyndicationBuilder.BuildSitemap(data.Site.BaseUrl, links, await registry.GetRoutesAsync(sp))));
 
 app.MapStatic("/search-index.json", (ISiteData data, ISiteLinks links) =>
     BevelResults.Json(data.Posts.Select(p => new
@@ -48,6 +57,7 @@ app.MapStatic("/search-index.json", (ISiteData data, ISiteLinks links) =>
         p.Slug,
         p.Title,
         p.Summary,
+        p.Excerpt,
         p.Date,
         p.Tags,
         p.Category,

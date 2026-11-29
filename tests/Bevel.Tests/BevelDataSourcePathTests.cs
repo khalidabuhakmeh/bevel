@@ -31,7 +31,7 @@ public sealed class BevelDataSourcePathTests : IDisposable
             RootNamespace = "Pt",
             SourceFiles = [Path.Combine(_dir, declaringFile)]
         }, Ct);
-        return await File.ReadAllTextAsync(r.GeneratedFilePath, Ct);
+        return await SnapshotCompileHarness.ReadGeneratedAsync(r.GeneratedFilePath, Ct);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class BevelDataSourcePathTests : IDisposable
     }
 
     [Fact]
-    public async Task MarkdownPattern_Drafts_OrderBy_TopDirectoryOnly()
+    public async Task MarkdownPattern_OrderBy_TopDirectoryOnly()
     {
         await Write("Data/Posts/a.md", string.Format(Post, "Alpha", "2026-01-01", ""));
         await Write("Data/Posts/b.md", string.Format(Post, "Beta", "2026-02-01", ""));
@@ -82,8 +82,8 @@ public sealed class BevelDataSourcePathTests : IDisposable
                                                      [DataSource("Posts", "./*.md", OrderBy = "Date desc")]
                                                      public sealed record P(string Slug, string Title, DateOnly Date);
                                                      """);
-        var line = code.Split('\n').First(l => l.StartsWith("[{\"Slug\""));
-        Assert.DoesNotContain("Draft", line);
+        var line = code.Split('\n').First(l => l.StartsWith("// [{\"Slug\""));
+        Assert.Contains("Draft", line); // draft: is ordinary front matter
         Assert.DoesNotContain("Nested", line);
         Assert.True(line.IndexOf("Beta", StringComparison.Ordinal) < line.IndexOf("Alpha", StringComparison.Ordinal));
     }
