@@ -24,9 +24,9 @@ Razor components (`.razor`) rendered with `HtmlRenderer` work the other way arou
 
 `HtmlRenderer` needs only an `IServiceProvider` and an `ILoggerFactory`. A page component renders the same way in an integration test, in the export command, and in a live Kestrel request.
 
-From the `Data/` folder to finished HTML, the whole build is one straight line, and every step is plain C#:
+From the `Data/` folder to finished HTML, every step is plain C#, and the same pages serve live and export as static files:
 
-![Pipeline: Data folder, prebuild, ISiteData, MapStatic, HTML](pipeline.svg)
+![Diagram: files under Data/ go through a build-time data step into a typed ISiteData. Razor pages mapped with MapStatic read it and render live while developing or as static files on export.](how-it-works.svg)
 
 ## Links come from routes
 

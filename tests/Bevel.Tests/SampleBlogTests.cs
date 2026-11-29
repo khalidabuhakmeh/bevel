@@ -55,14 +55,14 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Sample
     {
         using var client = _factory.CreateClient();
         var ct = TestContext.Current.CancellationToken;
-        var svg = await client.GetAsync("/posts/why-razor-components-shine/pipeline.svg", ct);
+        var svg = await client.GetAsync("/posts/why-razor-components-shine/how-it-works.svg", ct);
         svg.EnsureSuccessStatusCode();
         Assert.Equal("image/svg+xml", svg.Content.Headers.ContentType?.MediaType);
         Assert.Equal(HttpStatusCode.NotFound,
             (await client.GetAsync("/posts/why-razor-components-shine/index.md", ct)).StatusCode);
 
         var html = await (await client.GetAsync("/posts/why-razor-components-shine", ct)).Content.ReadAsStringAsync(ct);
-        Assert.Contains("src=\"/posts/why-razor-components-shine/pipeline.svg\"", html);
+        Assert.Contains("src=\"/posts/why-razor-components-shine/how-it-works.svg\"", html);
     }
 
     [Fact]
@@ -255,9 +255,9 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Sample
             }
 
             Assert.True(checkedAny > 0);
-            Assert.True(File.Exists(Path.Combine(output, "posts", "why-razor-components-shine", "pipeline.svg")));
+            Assert.True(File.Exists(Path.Combine(output, "posts", "why-razor-components-shine", "how-it-works.svg")));
             Assert.False(File.Exists(Path.Combine(output, "posts", "why-razor-components-shine", "index.md")));
-            Assert.Contains($"src=\"{pathBase}/posts/why-razor-components-shine/pipeline.svg\"",
+            Assert.Contains($"src=\"{pathBase}/posts/why-razor-components-shine/how-it-works.svg\"",
                 await File.ReadAllTextAsync(
                     Path.Combine(output, "posts", "why-razor-components-shine", "index.html"), ct));
             var index = await File.ReadAllTextAsync(Path.Combine(output, "index.html"), ct);

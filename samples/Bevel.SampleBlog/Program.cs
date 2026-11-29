@@ -11,7 +11,7 @@ builder.Services.AddSingleton<IPostTaxonomy>(sp => new PostTaxonomy(() => sp.Get
 builder.AddBevel(options =>
 {
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
-    // Images next to posts: Data/Posts/<slug>/pipeline.svg is served and exported at /posts/<slug>/pipeline.svg.
+    // Images next to posts: Data/Posts/<slug>/how-it-works.svg is served and exported at /posts/<slug>/how-it-works.svg.
     // Only these patterns are published, so index.md is never served.
     options.AssetFolders.Add(new("Data/Posts", "/posts", "*.png", "*.jpg", "*.svg", "*.webp"));
     options.LogStats = true; // log what Bevel processed at startup and after an export
