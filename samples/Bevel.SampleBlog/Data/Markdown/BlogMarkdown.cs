@@ -30,7 +30,7 @@ internal sealed class BlogMarkdown : IBlogMarkdown
         .UseAutoIdentifiers(AutoIdentifierOptions.GitHub)
         .Build();
 
-    // No cache: a page renders its body once and shares the result with its table of contents, and the build-time
+    // No cache: the Markdown component renders a body once and shares the result with its table of contents, and the build-time
     // processor only counts words. Caching by the whole Markdown text would keep every rendered post in memory.
     public RenderedMarkdown Render(string markdown)
     {

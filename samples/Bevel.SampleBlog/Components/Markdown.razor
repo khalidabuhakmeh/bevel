@@ -1,14 +1,31 @@
 @using System.Text.RegularExpressions
 @inject IBlogMarkdown Renderer
 
-@((MarkupString)Rewrite((Rendered ?? Renderer.Render(Content)).Html))
+@if (TableOfContents && _rendered.Headings.Any(h => h.Level <= 3))
+{
+  <nav class="toc" aria-label="On this page">
+    <h2><Icon Name="toc"/>On this page</h2>
+    <ol>
+      @foreach (var h in _rendered.Headings.Where(x => x.Level <= 3))
+      {
+        <li class="toc-level-@h.Level">
+          <a href="#@h.Id">@h.Text</a>
+        </li>
+      }
+    </ol>
+  </nav>
+}
+
+<div class="prose">
+  @((MarkupString)Rewrite(_rendered.Html))
+</div>
 
 @code {
-  /// <summary>The Markdown to render. Ignored when <see cref="Rendered"/> is given.</summary>
+  /// <summary>The Markdown to render.</summary>
   [Parameter] public string Content { get; set; } = string.Empty;
 
-  /// <summary>An already-rendered body (a page that also needs its headings renders once and passes it here).</summary>
-  [Parameter] public RenderedMarkdown? Rendered { get; set; }
+  /// <summary>Renders an "On this page" list of the body's headings (levels 1–3) above it.</summary>
+  [Parameter] public bool TableOfContents { get; set; }
 
   /// <summary>
   ///   URL (with a trailing slash) that relative image links resolve against, usually the post's folder such as
@@ -16,6 +33,11 @@
   ///   <c>pipeline.svg</c> would otherwise resolve to <c>/posts/pipeline.svg</c>; this also adds the PathBase.
   /// </summary>
   [Parameter] public string? AssetBase { get; set; }
+
+  // Parsed once per parameter set; the table of contents and the body share it, so their ids always match.
+  private RenderedMarkdown _rendered = default!;
+
+  protected override void OnParametersSet() => _rendered = Renderer.Render(Content);
 
   private string Rewrite(string html) =>
     AssetBase is null
