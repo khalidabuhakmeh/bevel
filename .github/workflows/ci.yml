@@ -23,6 +23,7 @@ jobs:
       - run: dotnet build Bevel.slnx -c Release --no-restore
       - run: dotnet test Bevel.slnx -c Release --no-build
       - run: dotnet pack src/Bevel -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.Templates -c Release --no-build -o artifacts
       - uses: actions/upload-artifact@v4
         with:
           name: packages
@@ -42,3 +43,16 @@ jobs:
           dotnet-version: 10.0.x
       - name: Install the packed package into a fresh ASP.NET Core app
         run: ./eng/smoke-test.sh
+
+  template-test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install the template pack and build/export every template
+        run: ./eng/template-test.sh

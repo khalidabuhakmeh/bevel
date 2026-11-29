@@ -1,0 +1,26 @@
+@using System.Text.RegularExpressions
+@using Markdig
+
+<div class="prose">
+  @((MarkupString)Rewrite(Markdig.Markdown.ToHtml(Content ?? string.Empty, Pipeline)))
+</div>
+
+@code {
+  private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
+
+  /// <summary>The Markdown to render.</summary>
+  [Parameter] public string Content { get; set; } = string.Empty;
+
+  /// <summary>
+  ///   URL (with a trailing slash) that relative image links resolve against, usually the post's folder such as
+  ///   <c>Links.Asset("/posts/my-post/")</c>. Bevel pages have no trailing slash (<c>/posts/my-post</c>), so a bare
+  ///   <c>diagram.svg</c> would otherwise resolve to <c>/posts/diagram.svg</c>; this also adds the PathBase.
+  /// </summary>
+  [Parameter] public string? AssetBase { get; set; }
+
+  private string Rewrite(string html) =>
+    AssetBase is null
+      ? html
+      : Regex.Replace(html, "(<img[^>]*?\\ssrc=\")(?![a-z][a-z0-9+.-]*:|/|#)([^\"]+)\"",
+          m => $"{m.Groups[1].Value}{AssetBase}{m.Groups[2].Value}\"", RegexOptions.IgnoreCase);
+}

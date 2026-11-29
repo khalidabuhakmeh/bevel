@@ -1,0 +1,93 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Template-only package: no compiled code. `dotnet new install Bevel.Templates`. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageType>Template</PackageType>
+    <PackageId>Bevel.Templates</PackageId>
+    <IsPackable>true</IsPackable>
+    <Description>Starter templates for Bevel: dotnet new bevel (minimal site) and dotnet new bevel-blog (blog).</Description>
+    <PackageTags>dotnet-new;templates;bevel;static-site</PackageTags>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <!-- content/** is template source, never compiled by this project. -->
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoWarn>$(NoWarn);NU5128;NU5110;NU5111;NU5100</NoWarn>
+    <!-- Directory.Build.props turns symbols on for packable projects; templates have nothing to symbolize. -->
+    <IncludeSymbols>false</IncludeSymbols>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)..\..\assets\brand\bevel-icon-128.png" Pack="true" PackagePath="icon.png" Visible="false" />
+  </ItemGroup>
+
+  <!-- Replaces the literal token in a text file (UTF-8, no BOM, no newline changes). -->
+  <UsingTask TaskName="BevelReplaceToken" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Token Required="true" />
+      <Value Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        foreach (var item in Files)
+        {
+            var path = item.ItemSpec;
+            var text = File.ReadAllText(path);
+            if (text.Contains(Token))
+                File.WriteAllText(path, text.Replace(Token, Value), new UTF8Encoding(false));
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <UsingTask TaskName="BevelAssertNoToken" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Token Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        foreach (var item in Files)
+            if (File.ReadAllText(item.ItemSpec).Contains(Token))
+                Log.LogError("Template staging left " + Token + " in " + item.ItemSpec);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!--
+    Version pinning: templates hold the literal token BEVEL_PACKAGE_VERSION. At pack time the content is copied to
+    obj/templates/ with the token replaced by this package's MinVer version, and the staged copy is what gets packed.
+    Bevel and Bevel.Templates share the repo's tags, so the versions always match.
+  -->
+  <Target Name="BevelStageTemplates" BeforeTargets="_GetPackageFiles" DependsOnTargets="MinVer">
+    <PropertyGroup>
+      <_StageDir>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)templates/</_StageDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_StageDir)" />
+    <ItemGroup>
+      <_TemplateFile Include="content/**/*" Exclude="content/**/bin/**;content/**/obj/**" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_TemplateFile)" DestinationFiles="@(_TemplateFile->'$(_StageDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+    <ItemGroup>
+      <_StagedProj Include="$(_StageDir)**/*.csproj" />
+    </ItemGroup>
+    <BevelReplaceToken Files="@(_StagedProj)" Token="BEVEL_PACKAGE_VERSION" Value="$(PackageVersion)" />
+    <ItemGroup>
+      <_StagedAll Include="$(_StageDir)**/*" />
+      <_StagedText Include="@(_StagedAll)" Exclude="$(_StageDir)**/*.png;$(_StageDir)**/*.jpg;$(_StageDir)**/*.woff2" />
+      <None Include="@(_StagedAll)" Pack="true" PackagePath="content/%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+    <!-- Fail the pack if the token survives in any staged text file. -->
+    <BevelAssertNoToken Files="@(_StagedText)" Token="BEVEL_PACKAGE_VERSION" />
+  </Target>
+
+</Project>

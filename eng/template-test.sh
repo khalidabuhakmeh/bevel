@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# Packs Bevel and Bevel.Templates, installs the template pack into an ISOLATED template hive (the user's global
+# `dotnet new` installs are never touched), and for every template/option combination runs
+# new -> restore -> build -> `dotnet run -- --bevel-build`, then checks the exported files and the template .gitignore.
+# SKIP_PACK=1 reuses the nupkgs already in artifacts/ (never deletes them).
+set -euo pipefail
+
+TFM="${BEVEL_SMOKE_TFM:-net10.0}"   # templates target net10.0; kept for symmetry with smoke-test.sh
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ARTIFACTS="$ROOT/artifacts"
+# Resolve symlinks (macOS /var -> /private/var): the Razor generator breaks on symlinked project dirs.
+WORK="$(cd "$(mktemp -d)" && pwd -P)"
+HIVE="$WORK/hive"
+trap '[[ -z "${KEEP:-}" ]] && rm -rf "$WORK"' EXIT
+
+write_global_json() {
+  if [[ -n "${BEVEL_SMOKE_SDK:-}" ]]; then
+    printf '{ "sdk": { "version": "%s", "rollForward": "latestFeature", "allowPrerelease": true } }\n' "$BEVEL_SMOKE_SDK" > global.json
+  else
+    cp "$ROOT/global.json" global.json
+  fi
+}
+fail() { echo "FAIL: $*"; exit 1; }
+
+if [[ -z "${SKIP_PACK:-}" ]]; then
+  echo "==> Packing Bevel and Bevel.Templates"
+  rm -rf "$ARTIFACTS"
+  dotnet pack "$ROOT/src/Bevel" -c Release -o "$ARTIFACTS" --nologo -v q
+  dotnet pack "$ROOT/src/Bevel.Templates" -c Release -o "$ARTIFACTS" --nologo -v q
+fi
+
+shopt -s nullglob
+TPKGS=("$ARTIFACTS"/Bevel.Templates.*.nupkg)
+[[ ${#TPKGS[@]} -eq 1 ]] || fail "expected exactly one Bevel.Templates nupkg in $ARTIFACTS, found ${#TPKGS[@]}"
+TPKG="${TPKGS[0]}"
+VER="$(basename "$TPKG" .nupkg)"; VER="${VER#Bevel.Templates.}"
+[[ -f "$ARTIFACTS/Bevel.$VER.nupkg" ]] || fail "Bevel.$VER.nupkg missing: Bevel and Bevel.Templates versions differ"
+echo "==> Version $VER"
+shopt -u nullglob
+
+# Make sure freshly packed versions are used, not stale copies from the global packages cache.
+GLOBAL="$(dotnet nuget locals global-packages --list | sed 's/^global-packages: //')"
+rm -rf "${GLOBAL%/}/bevel" "${GLOBAL%/}/bevel.templates"
+
+echo "==> Installing Bevel.Templates into isolated hive"
+dotnet new install "$TPKG" --debug:custom-hive "$HIVE" >/dev/null
+
+run_case() {  # run_case <dir-name> <template> <new-args...>
+  local name="$1" template="$2"; shift 2
+  local dir="$WORK/$name"
+  echo "==> [$name] dotnet new $template $*"
+  mkdir -p "$dir" && cd "$dir"
+  write_global_json
+  cat > nuget.config <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="local" value="$ARTIFACTS" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="local"><package pattern="Bevel" /></packageSource>
+    <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+  </packageSourceMapping>
+</configuration>
+XML
+  dotnet new "$template" -n "Foo$name" -o . --debug:custom-hive "$HIVE" "$@" >/dev/null
+  [[ -f "Foo$name.csproj" ]] || fail "[$name] Foo$name.csproj not generated"
+  grep -q "Include=\"Bevel\" Version=\"$VER\"" "Foo$name.csproj" || fail "[$name] csproj does not pin Bevel $VER"
+  ! grep -rq BEVEL_PACKAGE_VERSION . || fail "[$name] BEVEL_PACKAGE_VERSION left in generated files"
+  ! grep -rq BEVEL_BASE_PATH . || fail "[$name] BEVEL_BASE_PATH left in generated files"
+  dotnet restore --nologo -v q || dotnet restore --nologo -v q --source "$ARTIFACTS" --source "$GLOBAL"
+  dotnet build -c Release --no-restore --nologo -v q
+  dotnet run -c Release --no-build -- --bevel-build
+
+  # .gitignore: exported output is ignored, hand-written assets are tracked. add/status only, no commit.
+  git init -q && git add -A
+  local status; status="$(git status --porcelain)"
+  if grep -E '(\.html|\.xml)$' <<<"$status" | grep -q .; then echo "$status"; fail "[$name] exported files are not git-ignored"; fi
+  grep -q 'wwwroot/css/site.css' <<<"$status" || fail "[$name] wwwroot/css/site.css is not tracked"
+  grep -Eq '(^|/)(bin|obj)/' <<<"$status" && fail "[$name] bin/obj not git-ignored"
+  [[ -z "$(git ls-files --others --exclude-standard | grep -E '\.bevel-output\.json$' || true)" ]] || fail "[$name] .bevel-output.json not ignored"
+  return 0
+}
+
+has()    { [[ -f "wwwroot/$1" ]] || fail "missing wwwroot/$1"; }
+hasnot() { [[ ! -e "wwwroot/$1" ]] || fail "unexpected wwwroot/$1"; }
+contains() { grep -q -- "$2" "wwwroot/$1" || fail "wwwroot/$1 does not contain: $2"; }
+
+# --- bevel: default
+run_case min bevel
+has index.html; contains index.html "My Bevel Site"; contains index.html 'href="/css/site.css"'
+
+# --- bevel: title with spaces + base path
+run_case minbase bevel --site-title "Hello World" --base-path /repo
+has index.html; contains index.html "Hello World"; contains index.html 'href="/repo/css/site.css"'
+
+# --- bevel-blog: default (Release export, so drafts are removed)
+run_case blog bevel-blog
+has index.html; contains index.html "My Bevel Blog"; contains index.html "Hello, World"
+has posts/hello-world/index.html
+has posts/folder-post/index.html
+has posts/folder-post/diagram.svg
+contains posts/folder-post/index.html 'src="/posts/folder-post/diagram.svg"'
+has about/index.html
+has 404.html
+has rss.xml; contains rss.xml "<link>https://example.com/</link>"; contains rss.xml "Hello, World"; contains rss.xml "https://example.com/posts/hello-world"
+has sitemap.xml; contains sitemap.xml "https://example.com/about"
+hasnot posts/draft-post/index.html
+! grep -q "Unpublished Draft" wwwroot/rss.xml wwwroot/index.html wwwroot/sitemap.xml || fail "draft leaked into the export"
+hasnot posts/welcome/index.html
+# Release export (run_case uses -c Release) must not publish the draft: no page, no RSS item, no sitemap entry.
+! grep -rq "draft-post" wwwroot/rss.xml wwwroot/sitemap.xml wwwroot/index.html || fail "draft referenced in rss/sitemap/index of a Release export"
+
+# --- bevel-blog: no sample content + custom title
+run_case blognosample bevel-blog --no-sample-content --site-title "X"
+has index.html; contains index.html ">X<"; has posts/welcome/index.html; contains rss.xml "Welcome"
+hasnot posts/hello-world/index.html
+hasnot posts/folder-post/index.html
+[[ ! -e Data/Posts/folder-post ]] || fail "sample folder post was generated with --no-sample-content"
+[[ ! -e Data/Posts/draft-post.md ]] || fail "sample draft was generated with --no-sample-content"
+
+# --- bevel-blog: base path
+run_case blogbase bevel-blog --base-path /repo
+has index.html; contains index.html 'href="/repo/css/site.css"'
+contains rss.xml "<link>https://example.com/repo/</link>"
+contains rss.xml "https://example.com/repo/posts/hello-world"
+contains sitemap.xml "https://example.com/repo/about"
+contains posts/folder-post/index.html 'src="/repo/posts/folder-post/diagram.svg"'
+
+cd "$WORK"
+echo "==> Uninstalling templates from the isolated hive"
+dotnet new uninstall Bevel.Templates --debug:custom-hive "$HIVE" >/dev/null
+
+echo "==> Template test passed"

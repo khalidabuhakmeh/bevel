@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Khalid Abuhakmeh",
+  "classifications": [
+    "Web",
+    "Bevel",
+    "Static Site"
+  ],
+  "identity": "Bevel.Templates.Blog",
+  "name": "Bevel blog",
+  "description": "A small Bevel blog: Markdown posts, authors, paging, RSS and a sitemap.",
+  "shortName": "bevel-blog",
+  "sourceName": "BevelSite",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "siteTitle": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "My Bevel Blog",
+      "description": "The site title (keep it JSON-safe: no double quotes or backslashes).",
+      "replaces": "My Bevel Blog"
+    },
+    "basePath": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "",
+      "description": "Path base when hosted under a sub-path, e.g. /repo (GitHub project pages).",
+      "replaces": "BEVEL_BASE_PATH"
+    },
+    "hasBasePath": {
+      "type": "computed",
+      "value": "(basePath != \"\")"
+    },
+    "noSampleContent": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Only include a single welcome.md starter post (no sample posts)."
+    }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "condition": "(noSampleContent)",
+          "exclude": [
+            "Data/Posts/hello-world.md",
+            "Data/Posts/draft-post.md",
+            "Data/Posts/folder-post/**"
+          ]
+        },
+        {
+          "condition": "(!noSampleContent)",
+          "exclude": [
+            "Data/Posts/welcome.md"
+          ]
+        }
+      ]
+    }
+  ]
+}

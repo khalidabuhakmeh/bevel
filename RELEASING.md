@@ -4,16 +4,22 @@
 
 Versions come from git tags via [MinVer](https://github.com/adamralph/minver); there is no version in any project file.
 
-- Tag format: `v<major>.<minor>.<patch>[-prerelease]`, e.g. `v0.1.0`, `v0.2.0-beta.1`.
+- Tag format: `v<major>.<minor>.<patch>`, e.g. `v0.1.0`, `v0.2.0`. Before v1.0.0 releases are plain increments; no preview/beta tags.
 - Untagged commits get a pre-release version such as `0.1.0-alpha.0.N` (N = commits since the last tag/start).
 - CI checks out with `fetch-depth: 0` so MinVer can see tags. Locally you need a real clone (or `git init`). Outside a git repo the version falls back to `1.0.0`.
 
 ## Local pack
 
 ```sh
-dotnet pack src/Bevel -c Release -o artifacts   # Bevel.<version>.nupkg + .snupkg
-./eng/smoke-test.sh                             # installs the package into a fresh `dotnet new web` app
+dotnet pack src/Bevel -c Release -o artifacts            # Bevel.<version>.nupkg + .snupkg
+dotnet pack src/Bevel.Templates -c Release -o artifacts  # Bevel.Templates.<version>.nupkg (no symbols package)
+./eng/smoke-test.sh                                      # installs the package into a fresh `dotnet new web` app (wipes artifacts/)
+./eng/template-test.sh                                   # repacks both, installs templates into an isolated hive, builds and exports each
 ```
+
+Two packages are released together at the same version: `Bevel` and `Bevel.Templates` (`dotnet new bevel`, `dotnet new bevel-blog`).
+The templates pin their `Bevel` reference to the pack version at pack time (the literal `BEVEL_PACKAGE_VERSION` in the template
+`.csproj` files is replaced while staging), so a template always restores the Bevel it was released with.
 
 The single `Bevel` package contains the library (`lib/net10.0`), the MSBuild integration (`buildTransitive/`) and the
 prebuild tool with its dependencies (`tools/net10.0/any/`). `Bevel.Prebuild` is not a NuGet dependency.
@@ -29,11 +35,11 @@ Bevel publishes with [NuGet trusted publishing](https://learn.microsoft.com/nuge
 ## Cutting a release
 
 ```sh
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
-`release.yml` builds, tests, packs, runs the smoke test, pushes to NuGet (`--skip-duplicate`) and attaches the `.nupkg`/`.snupkg` to a GitHub Release (marked pre-release when the tag has a suffix).
+`release.yml` builds, tests, packs, runs the smoke test and the template test (which repacks both packages into `artifacts/`, so it must run after the smoke test and before the push), pushes both `.nupkg` files to NuGet (`--skip-duplicate`) and attaches the `.nupkg`/`.snupkg` files to a GitHub Release.
 
 ## SDK pin
 

@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Bevel/Bevel.csproj" />
     <Project Path="src/Bevel.Prebuild/Bevel.Prebuild.csproj" />
+    <Project Path="src/Bevel.Templates/Bevel.Templates.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Bevel.Tests/Bevel.Tests.csproj" />

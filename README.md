@@ -19,6 +19,7 @@ While you develop, the app renders pages live. When you are ready, one command w
 
 - [Requirements and install](#requirements-and-install)
 - [Quickstart](#quickstart)
+  - [Manual setup](#what-the-template-creates--manual-setup)
 - Your data: load files into typed C# at build time
   - [Datasets and formats](#datasets-and-formats)
   - [Markdown](#markdown)
@@ -68,7 +69,31 @@ Bevel is pre-1.0, so APIs may still change between minor versions. Check the [ch
 
 ## Quickstart
 
-This walkthrough starts from nothing and ends with `wwwroot/index.html`. Replace `MySite` with your project name wherever it appears in a namespace.
+Install the templates and create a site:
+
+```sh
+dotnet new install Bevel.Templates
+dotnet new bevel -n MySite            # minimal site; or: dotnet new bevel-blog -n MyBlog
+cd MySite
+dotnet watch                          # live pages while you edit
+dotnet run -c Release -- --bevel-build   # static export into wwwroot/ (Release drops drafts)
+```
+
+Export with `-c Release`: a Debug build runs build-time code as `Development`, which keeps drafts (see [Removing items and drafts](#removing-items-and-drafts)). `dotnet watch` runs Debug, so drafts stay visible while you write.
+
+Template options:
+
+| Option | Templates | Meaning |
+| :--- | :--- | :--- |
+| `--site-title "My Site"` | `bevel`, `bevel-blog` | Site title (keep it JSON/YAML-safe: no double quotes or backslashes). |
+| `--base-path /repo` | `bevel`, `bevel-blog` | Sets `BevelOptions.PathBase` for hosting under a sub-path such as GitHub project pages. |
+| `--no-sample-content` | `bevel-blog` | Only one `welcome.md` starter post instead of the sample posts. |
+
+Each template references the `Bevel` package version it shipped with. A GitHub Pages workflow option is planned.
+
+### What the template creates / manual setup
+
+This walkthrough starts from nothing and ends with `wwwroot/index.html`; it is what the `bevel` template sets up for you. Replace `MySite` with your project name wherever it appears in a namespace.
 
 1. Create an app.
 

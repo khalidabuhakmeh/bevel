@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Bevel.Templates` package with two `dotnet new` templates: `bevel` (minimal site) and `bevel-blog` (Markdown blog with paging, RSS and a sitemap). Options: `--site-title`, `--base-path` (for sub-path hosting) and, for `bevel-blog`, `--no-sample-content`. Each template pins its `Bevel` reference to the template pack's version at pack time.
+- `eng/template-test.sh` installs the template pack into an isolated hive and builds and exports every template/option combination; it runs in CI and before a release.
+- Future: a GitHub Pages workflow option for the templates.
+
 ## 0.1.0 (2026-11-29)
 
 First release. Bevel is pre-1.0, so APIs may change between minor versions.

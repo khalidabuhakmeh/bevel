@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Khalid Abuhakmeh",
+  "classifications": ["Web", "Bevel", "Static Site"],
+  "identity": "Bevel.Templates.Minimal",
+  "name": "Bevel static site",
+  "description": "A minimal Bevel static site: one dataset, one Razor page.",
+  "shortName": "bevel",
+  "sourceName": "BevelSite",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" },
+  "symbols": {
+    "siteTitle": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "My Bevel Site",
+      "description": "The site title (keep it JSON-safe: no double quotes or backslashes).",
+      "replaces": "My Bevel Site"
+    },
+    "basePath": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "",
+      "description": "Path base when hosted under a sub-path, e.g. /repo (GitHub project pages).",
+      "replaces": "BEVEL_BASE_PATH"
+    },
+    "hasBasePath": {
+      "type": "computed",
+      "value": "(basePath != \"\")"
+    }
+  }
+}
