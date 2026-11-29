@@ -234,7 +234,7 @@ public sealed class StatsTests : IDisposable
     public async Task GetBevelStatsAsync_CombinesBuildSnapshotRoutesAndNoExport()
     {
         await using var app = Build(o => o.ExportOnStart = false);
-        var stats = await app.GetBevelStatsAsync();
+        var stats = await app.GetBevelStatsAsync(TestContext.Current.CancellationToken);
         Assert.Equal("Production", stats.Environment);
         Assert.Equal(TimeSpan.FromMilliseconds(250), stats.DataStepDuration);
         var posts = Assert.Single(stats.Datasets);
@@ -344,7 +344,7 @@ public sealed class StatsTests : IDisposable
     public async Task IdenticalStatsFromTwoAssemblies_AreBothMerged_AndSameAssemblyOnce()
     {
         await using var app = Build(o => o.ExportOnStart = false, null, Blob("asm1"), Blob("asm2"), Blob("asm2"));
-        var stats = await app.GetBevelStatsAsync();
+        var stats = await app.GetBevelStatsAsync(TestContext.Current.CancellationToken);
         Assert.Equal(2, stats.Datasets.Count);
         Assert.Equal(TimeSpan.FromMilliseconds(500), stats.DataStepDuration);
     }

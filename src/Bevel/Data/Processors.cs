@@ -150,7 +150,7 @@ public static class ProcessResult
 
 /// <summary>
 ///     Calls a processor's <c>Process</c> method through a typed delegate bound once per processor, instead of
-///     <see cref="MethodInfo.Invoke(object, object[])" /> (boxing and argument array) for every item.
+///     <see cref="MethodBase.Invoke(object, object[])" /> (boxing and argument array) for every item.
 /// </summary>
 internal static class ProcessorInvoker
 {
