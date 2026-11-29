@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0-preview.1 (2026-11-29)
+## 0.1.0 (2026-11-29)
 
-First preview release.
+First release. Bevel is pre-1.0, so APIs may change between minor versions.
 
 ### Changed
 

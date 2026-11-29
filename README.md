@@ -61,10 +61,10 @@ While you develop, the app renders pages live. When you are ready, one command w
 You need the .NET 10 SDK or later and an ASP.NET Core project that uses the Web SDK (`Microsoft.NET.Sdk.Web`).
 
 ```sh
-dotnet add package Bevel --prerelease
+dotnet add package Bevel
 ```
 
-Drop `--prerelease` once 1.0 ships.
+Bevel is pre-1.0, so APIs may still change between minor versions. Check the [changelog](CHANGELOG.md) when you upgrade.
 
 ## Quickstart
 
@@ -75,7 +75,7 @@ This walkthrough starts from nothing and ends with `wwwroot/index.html`. Replace
 ```sh
 mkdir MySite && cd MySite
 dotnet new web -n MySite -f net10.0 -o .
-dotnet add package Bevel --prerelease
+dotnet add package Bevel
 ```
 
 2. Add data. Bevel loads anything under `Data/` at build time. Create `Data/Site/site.json`:
