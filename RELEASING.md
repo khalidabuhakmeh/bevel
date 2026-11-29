@@ -20,11 +20,11 @@ prebuild tool with its dependencies (`tools/net10.0/any/`). `Bevel.Prebuild` is 
 
 ## Publishing (one-time setup)
 
-1. Create the package on nuget.org (first push claims the ID `Bevel`).
-2. Authenticate the release workflow, either:
-   - **Recommended: [NuGet trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing)** (GitHub OIDC, no long-lived secret). Configure a trusted publisher for this repo and `release.yml`, then swap the push step for the `NuGet/login` action.
-   - **API key:** create a key scoped to `Bevel` at <https://www.nuget.org/account/apikeys> and add it as the repository secret `NUGET_API_KEY`.
-3. Until a secret exists, the release workflow builds, tests and creates the GitHub Release but skips the NuGet push (with a notice).
+Bevel publishes with [NuGet trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): GitHub Actions exchanges a short-lived OIDC token for a one-hour NuGet API key. No long-lived secret is stored.
+
+1. On nuget.org, open **Trusted Publishing** and add a policy: Repository Owner `khalidabuhakmeh`, Repository `bevel`, Workflow File `release.yml`, Environment empty.
+2. Set the repository variable `NUGET_USER` to your nuget.org profile name (not your email): `gh variable set NUGET_USER -R khalidabuhakmeh/bevel`.
+3. Until `NUGET_USER` is set, the release workflow builds, tests and creates the GitHub Release but skips the NuGet push (with a notice).
 
 ## Cutting a release
 

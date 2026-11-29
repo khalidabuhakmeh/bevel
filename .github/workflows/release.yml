@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write   # GitHub OIDC token for NuGet trusted publishing
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,12 +27,21 @@ jobs:
       - run: dotnet pack src/Bevel -c Release --no-build -o artifacts
       - run: ./eng/smoke-test.sh
 
+      # NuGet trusted publishing: exchange the GitHub OIDC token for a short-lived (1 hour) API key.
+      # NUGET_USER is the nuget.org profile name (not the email), set as a repository variable.
+      - name: NuGet login (OIDC)
+        if: ${{ vars.NUGET_USER != '' }}
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
       - name: Push to NuGet.org
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
           if [ -z "$NUGET_API_KEY" ]; then
-            echo "::notice::NUGET_API_KEY is not set; skipping NuGet push. See RELEASING.md."
+            echo "::notice::NUGET_USER is not set; skipping NuGet push. See RELEASING.md."
           else
             dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
           fi
