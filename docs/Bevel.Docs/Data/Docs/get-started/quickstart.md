@@ -61,11 +61,23 @@ The app binds no port and exits when it is done. You find `index.html` in `wwwro
 | `--base-path /repo` | `bevel`, `bevel-blog` | Sets `BevelOptions.PathBase` for hosting under a sub-path such as GitHub project pages. |
 | `--no-sample-content` | `bevel-blog` | Only one `welcome.md` starter post instead of the sample posts. |
 
-Each template references the `Bevel` package version it shipped with. A GitHub Pages workflow option is planned. Until then, copy the workflow from <xref:get-started/tutorial/ship>.
+Each template references the `Bevel` package version it shipped with (`bevel-blog` also references `Bevel.Markdown` at the same version). A GitHub Pages workflow option is planned. Until then, copy the workflow from <xref:get-started/tutorial/ship>.
 
 You can also pick options with the command builder:
 
 <TemplatePicker />
+
+## Markdown out of the box :since[0.4]
+
+The `bevel-blog` template uses `Bevel.Markdown`, an optional package that gets you going quickly. It renders posts with `<MarkdownContent>`, builds a table of contents, and computes excerpts, word counts and reading time at build time. You set it up once in `Data/SiteMarkdown.cs`.
+
+You don't need it. Bevel itself doesn't render Markdown: it hands you the body as `RawMarkdown`, so you can use any renderer you like. To add the package to another site:
+
+```bash
+dotnet add package Bevel.Markdown
+```
+
+See <xref:content/bevel-markdown>.
 
 ## Set it up by hand
 
