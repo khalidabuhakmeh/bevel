@@ -39,12 +39,14 @@
     </p>
   </header>
 
+  @* #region render *@
   @* One parse: the table of contents and the body share the result, so their heading ids match. *@
   @{ var rendered = Md.Render(Post.RawMarkdown, AssetBase); }
   <TableOfContents Rendered="rendered">
     <TitleContent><Icon Name="toc"/> On this page</TitleContent>
   </TableOfContents>
   <MarkdownContent Rendered="rendered"/>
+  @* #endregion render *@
 
   <footer class="article-end">
     <span class="with-icon"><Icon Name="sell"/>Filed under</span>

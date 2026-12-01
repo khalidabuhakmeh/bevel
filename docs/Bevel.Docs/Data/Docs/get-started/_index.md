@@ -16,5 +16,8 @@ Pick where you want to start:
 - [How Bevel works](/get-started/how-bevel-works/){icon=account_tree} — Files, build-time data, pages and export, in one picture.
 :::
 
+> [!NOTE]
+> Bevel does not render Markdown. The optional <xref:content/bevel-markdown> package does, and the `bevel-blog` template already uses it.
+
 > [!TIP]
 > New here? Do the quickstart first, then the tutorial. It takes about an hour and covers most of what you use every day.

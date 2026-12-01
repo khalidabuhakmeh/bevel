@@ -34,7 +34,7 @@ public static class ComponentRegistry
         new("Since", Ns + "Since", [new("Version", ComponentParamType.String, true)]),
         new("DiagnosticTable", Ns + "DiagnosticTable", []),
         new("OptionsTable", Ns + "OptionsTable",
-            [new("For", ComponentParamType.String, true, ["BevelOptions", "MSBuild"])]),
+            [new("For", ComponentParamType.String, true, ["BevelOptions", "MSBuild", "BevelMarkdownOptions", "IBevelMarkdown", "RenderedMarkdown", "MarkdownHeading", "BevelMarkdownException", "BevelMarkdownProcessors"])]),
         new("Screenshot", Ns + "Screenshot",
         [
             new("Src", ComponentParamType.String, true),

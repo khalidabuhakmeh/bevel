@@ -9,15 +9,32 @@ since: "0.4"
 dotnet add package Bevel.Markdown
 ```
 
-Bevel core does not render Markdown. `Bevel.Markdown` is an optional package that does it for you, with opinions: [Markdig](https://github.com/xoofx/markdig) with the advanced extensions, GitHub-style heading ids, and a few build-time processors. Use it, or bring your own (see <xref:recipes/markdown-extensions>).
+Bevel core does not render Markdown, and you do not need this package. `Bevel.Markdown` is an optional fast start. It is [Markdig](https://github.com/xoofx/markdig) with a sensible setup, a few build-time processors and two small components, so a blog or docs site works in minutes. If you prefer your own renderer, see <xref:recipes/markdown-extensions>.
 
-You get:
+## What you get
 
-- Processors for excerpt, word count, reading time, headings, plain text and the first image.
-- `<MarkdownContent>` and `<TableOfContents>` components that share one parse, so heading ids always match.
-- Relative image and link URLs rewritten with an `AssetBase`.
+- **Processors** for excerpt, word count, reading time, headings, plain text and the first image. They run during `dotnet build`, so the values are plain data on your record.
+- **`<MarkdownContent>` and `<TableOfContents>`** that share one parse, so the table of contents links always match the heading ids in the HTML.
+- **An `AssetBase`** that rewrites relative image and link URLs, so a post can sit next to its pictures.
+- **A service**, <xref:IBevelMarkdown>, that you can inject anywhere for the same work in your own code.
+- **Careful defaults.** GitHub-style heading ids, the advanced Markdig extensions, and an `AllowRawHtml = false` mode that blocks unsafe URL schemes.
+- **Diagnostics.** A missing registration fails with [[BEVELMD001]] or [[BEVELMD002]] and a fix, not a null reference.
 
 The package is pre-1.0. Its API may change between minor versions. It depends on Markdig `1.x`.
+
+### Without and with
+
+By hand, a blog needs a pipeline, a parse for the HTML, a second parse for the table of contents with ids that must match, an excerpt rule, a word counter that skips HTML, and URL rewriting for images. That is code you write, test and keep in sync across a processor and a component.
+
+| You need | By hand | With Bevel.Markdown |
+| --- | --- | --- |
+| HTML | Build a `MarkdownPipeline`, call `ToHtml` | `<MarkdownContent Content="@post.RawMarkdown" />` |
+| Table of contents | Walk the AST, generate ids that match the HTML | `<TableOfContents Rendered="rendered" />` |
+| Excerpt | Find the first paragraph or a marker, strip markup, cut on a word | `[Process<ExcerptProcessor>(nameof(RawMarkdown))]` |
+| Reading time | Count words without HTML, divide, round up | `[Process<ReadingMinutesProcessor>(nameof(RawMarkdown))]` |
+| Image paths | Rewrite URLs on the AST or the HTML | `AssetBase="@AssetBase"` |
+
+The package adds no CSS and no layout. You keep control of how it looks.
 
 ## Set it up once
 
@@ -75,20 +92,13 @@ Call it with `configuration` from `DataStartup` and `builder.Configuration` from
 
 ## Options
 
-| Option | Default | Meaning |
-| --- | --- | --- |
-| `UseDefaults` | `true` | Apply `UseAdvancedExtensions()` and GitHub-style `UseAutoIdentifiers`. Set `false` to build the pipeline yourself. |
-| `AllowRawHtml` | `true` | Pass raw HTML through. `false` removes it and blocks unsafe URL schemes (not a full sanitizer). |
-| `WordsPerMinute` | `200` | Reading speed for reading minutes. Must be above zero. |
-| `ExcerptMarker` | `<!--more-->` | The line that ends an excerpt. |
-| `ExcerptMaxLength` | `null` | Longest excerpt in characters, not counting the `…` added when text is cut. `null` means no limit. |
-| `Pipeline(configure)` | none | Add Markdig extensions. Runs after the defaults. You can call it more than once. |
+<OptionsTable For="BevelMarkdownOptions" />
 
 ```csharp nocompile
 services.AddBevelMarkdown(o => o.Pipeline(b => b.UseEmojiAndSmiley()));
 ```
 
-Calling `AddBevelMarkdown` twice is safe. Every callback is applied.
+Calling `AddBevelMarkdown` twice is safe. Every callback is applied. Each option is documented, with its checks, on <xref:reference/bevel-markdown-service#bevelmarkdownoptions>.
 
 ## Compute values at build time
 
@@ -110,6 +120,8 @@ Render once, then give the same result to the table of contents and the content:
 <MarkdownContent Rendered="rendered" />
 ```
 
+<Screenshot Src="/img/bevel-markdown/blog-post.png" Dark="/img/bevel-markdown/blog-post-dark.png" Alt="A blog post page. The header shows the date, one minute read, 173 words and the title. Below it a box titled On this page lists two heading links, followed by the post text." Caption="The sample blog post page. The reading time and word count come from processors, the box is TableOfContents and the text is MarkdownContent." />
+
 Add `@using Bevel.Markdown` to `_Imports.razor`. This sample is `PostPage.razor` in `samples/Bevel.SampleBlog`. For a body with no table of contents, `<MarkdownContent Content="@Post.RawMarkdown" AssetBase="@AssetBase" />` is enough. See <xref:reference/bevel-markdown-components>.
 
 ## Raw HTML and untrusted content
@@ -118,9 +130,17 @@ Raw HTML in Markdown passes through by default. That suits content you wrote.
 
 `AllowRawHtml = false` removes raw HTML and replaces `javascript:`, `vbscript:` and unsafe `data:` URLs in links, images and autolinks with `#` (`data:image/*` stays for images, except SVG). It is **not** a full HTML sanitizer. For content from untrusted people, also run the output through a dedicated HTML sanitizer with a URL-scheme allowlist (for example HtmlSanitizer or Ganss.Xss) before you emit it.
 
+## Reference
+
+- <xref:reference/bevel-markdown-service>: `IBevelMarkdown`, <xref:BevelMarkdownOptions.WordsPerMinute> and the other options, and the result types.
+- <xref:reference/bevel-markdown-processors>: the build-time processors.
+- <xref:reference/bevel-markdown-components>: `MarkdownContent`, `TableOfContents` and `AssetBase`.
+
 ## Related
 
 - <xref:content/markdown>
+- <xref:recipes/blog>
 - <xref:recipes/markdown-extensions>
+- <xref:reference/bevel-markdown-service>
 - <xref:reference/bevel-markdown-processors>
 - <xref:reference/bevel-markdown-components>

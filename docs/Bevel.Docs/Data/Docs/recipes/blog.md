@@ -68,7 +68,17 @@ You declare every URL in `Program.cs`, once.
 
 ## Render the Markdown
 
-The post page calls `Render` once and gives the result to `<TableOfContents>` and `<MarkdownContent>`, so heading ids always match. Excerpt, word count and reading time are `Bevel.Markdown` processors on the record. See <xref:content/bevel-markdown>, or <xref:recipes/markdown-extensions> to bring your own pipeline.
+The post page calls `Render` once and gives the result to `<TableOfContents>` and `<MarkdownContent>`, so heading ids always match. Excerpt, word count and reading time are `Bevel.Markdown` processors on the record. This is the fast path. The package is optional, so you can bring your own pipeline instead (see <xref:recipes/markdown-extensions>).
+
+The processors sit on the post record. Each one reads `RawMarkdown` at build time:
+
+<<< @/samples/Bevel.SampleBlog/Data/Posts/BlogPost.cs#post-record
+
+The page renders once and shares the result:
+
+<<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor#render
+
+See <xref:content/bevel-markdown> for setup and <xref:reference/bevel-markdown-service> for the service.
 
 Images in a post folder are served and exported with an asset folder:
 
@@ -98,4 +108,5 @@ The sample exports into its `wwwroot` folder. Deploy that folder to any static h
 - <xref:recipes/tags-and-archives>
 - <xref:recipes/search-index>
 - <xref:recipes/markdown-extensions>
+- <xref:content/bevel-markdown>
 - <xref:reference/templates>

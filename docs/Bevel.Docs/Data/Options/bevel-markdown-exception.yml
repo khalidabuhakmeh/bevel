@@ -1,0 +1,11 @@
+id: BevelMarkdownException
+title: BevelMarkdownException
+kind: Members
+url: /reference/bevel-markdown-service/
+intro: Thrown for Bevel.Markdown failures.
+entries:
+  - name: Id
+    type: "string"
+    default: ""
+    meaning: "The diagnostic id, such as `BEVELMD001`."
+    since: "0.4"

@@ -1,0 +1,190 @@
+---
+title: Bevel.Markdown service
+description: IBevelMarkdown, BevelMarkdownOptions, AddBevelMarkdown, RenderedMarkdown, MarkdownHeading and BevelMarkdownException, member by member.
+order: 7
+since: "0.4"
+---
+
+```csharp nocompile
+@inject IBevelMarkdown Md
+
+var rendered = Md.Render(post.RawMarkdown, assetBase);
+var minutes = Md.ReadingMinutes(post.RawMarkdown);
+```
+
+`IBevelMarkdown` is the service behind the processors and components of the optional `Bevel.Markdown` package. Bevel core does not use it. You use it when you want Markdown work in your own code: a component, a processor or a route. Setup is in <xref:content/bevel-markdown>. The namespace is `Bevel.Markdown`.
+
+All methods use the pipeline you configure with `AddBevelMarkdown`. A `null` Markdown string counts as empty, so no method throws for missing text.
+
+## Register it
+
+```csharp nocompile
+services.AddBevelMarkdown(o => o.WordsPerMinute = 220);
+```
+
+`AddBevelMarkdown(this IServiceCollection services, Action<BevelMarkdownOptions>? configure = null)` returns the same `IServiceCollection`.
+
+- It registers `IBevelMarkdown` as a singleton. The options and the Markdig pipeline are built once, the first time the service is resolved.
+- You can call it more than once, for example from a shared method and from a feature. There is still one registration. Every `configure` callback runs, in the order you registered them.
+- Call it in `IBevelDataStartup.ConfigureServices` for processors, and in `Program.cs` for components. See <xref:content/bevel-markdown#why-both-places>.
+
+Options are read when the service is first resolved. A change after that has no effect.
+
+## IBevelMarkdown
+
+<OptionsTable For="IBevelMarkdown" />
+
+### Render
+
+`Render(markdown, assetBase)` parses once and gives you the HTML and the headings together. The ids in `Headings` are the ids in `Html`, so a table of contents built from them always links to real anchors.
+
+When `assetBase` is not empty, relative link and image URLs get it as a prefix. A trailing `/` on the base is ignored. Absolute URLs, `/rooted` paths, `#anchors` and URLs with a scheme are left alone. The exact rules are on <xref:reference/bevel-markdown-components#assetbase>.
+
+```csharp nocompile
+var rendered = Md.Render("![Logo](logo.png)", "/posts/hello");
+// rendered.Html contains <img src="/posts/hello/logo.png" ...>
+```
+
+`Render` returns a <xref:RenderedMarkdown.Html> and <xref:RenderedMarkdown.Headings> pair. Empty input gives empty HTML and no headings.
+
+### Excerpt
+
+`Excerpt` returns plain text, not HTML. It picks the text in this order:
+
+1. Everything before the `ExcerptMarker`, if the marker is in the body.
+2. Otherwise the first paragraph.
+3. Otherwise an empty string.
+
+The limit is the `maxLength` you pass, or `ExcerptMaxLength` when you call the one-argument overload. Text over the limit is cut at the last space before it, and `…` is added. The `…` does not count toward the limit, so a result can be one character longer than `maxLength`. A `maxLength` of zero or less throws `ArgumentOutOfRangeException`. Passing `null` to the overload means no limit.
+
+An overload with its own limit is handy in a custom processor or a template that wants a shorter teaser than the default:
+
+```csharp nocompile
+var teaser = Md.Excerpt(post.RawMarkdown, 120);
+```
+
+### WordCount and ReadingMinutes
+
+`WordCount` counts whitespace-separated words in `PlainText`. Code blocks count. HTML does not. Languages written without spaces are not handled specially.
+
+`ReadingMinutes` is `max(1, ceil(words / WordsPerMinute))`. An empty body still gives `1`. The `int` overload skips the parse when you already have a count. A negative count acts as `0`.
+
+```csharp nocompile
+var words = Md.WordCount(post.RawMarkdown);
+var minutes = Md.ReadingMinutes(words);
+```
+
+### Headings and PlainText
+
+`Headings` lists every heading in document order as a <xref:MarkdownHeading.Id> with its level and text. Duplicates get the usual `-1`, `-2` suffixes, exactly as in the rendered HTML. The text is plain: markup inside a heading is dropped.
+
+`PlainText` skips HTML, drops image alt text, collapses whitespace and keeps code.
+
+### FirstImage
+
+`FirstImage` returns the URL of the first image exactly as you wrote it. It is not prefixed with an asset base. It returns `null` when there is no image.
+
+With `AllowRawHtml = false`, images with an unsafe URL (`javascript:`, `vbscript:`, or a `data:` URL that is not an image) are skipped, and the next image is returned. See <xref:content/bevel-markdown#raw-html-and-untrusted-content>.
+
+### Pipeline
+
+`Pipeline` is the Markdig `MarkdownPipeline` the service uses. Use it when you need Markdig itself and want the same extensions and heading ids as the rest of the site:
+
+```csharp nocompile
+var document = Markdig.Markdown.Parse(body, Md.Pipeline);
+var html = Markdig.Markdown.ToHtml(body, Md.Pipeline);
+```
+
+Do not mutate the pipeline. It is shared. To add extensions, use <xref:BevelMarkdownOptions.Pipeline> when you register.
+
+### Lifetime and threads
+
+The service is a singleton, and it is safe to call from components and processors, including at the same time. It keeps a small cache of recently parsed documents so that several processors on one body parse it about once. The cache holds parse trees only and never changes them, and `Render` always parses fresh.
+
+## Example output
+
+This is real output from the service, run against a short body with `ExcerptMaxLength = 60` and `assetBase` set to `/posts/hello`.
+
+```markdown title="Input"
+Bevel turns files into pages. Writing is the easy part.
+
+<!--more-->
+
+## Install
+
+Run `dotnet add package Bevel`.
+
+![Logo](logo.png)
+
+## Install
+
+Done.
+```
+
+```html title="Render(...).Html"
+<p>Bevel turns files into pages. Writing is the easy part.</p>
+<!--more-->
+<h2 id="install">Install</h2>
+<p>Run <code>dotnet add package Bevel</code>.</p>
+<p><img src="/posts/hello/logo.png" alt="Logo" /></p>
+<h2 id="install-1">Install</h2>
+<p>Done.</p>
+```
+
+```text title="Render(...).Headings"
+MarkdownHeading { Level = 2, Text = Install, Id = install }
+MarkdownHeading { Level = 2, Text = Install, Id = install-1 }
+```
+
+```text title="Other members"
+Excerpt        = Bevel turns files into pages. Writing is the easy part.
+WordCount      = 18
+ReadingMinutes = 1
+FirstImage     = logo.png
+```
+
+The marker stops the excerpt, the repeated heading gets `install-1`, the image gets the asset base, and `FirstImage` returns the URL as written. With no marker and a longer first paragraph, the same limit gives `One two three four five six seven eight nine ten eleven…`. The `…` is added after the cut.
+
+## BevelMarkdownOptions
+
+You set these in the callback you pass to `AddBevelMarkdown`.
+
+<OptionsTable For="BevelMarkdownOptions" />
+
+Setting `WordsPerMinute` or `ExcerptMaxLength` to zero or less throws `ArgumentOutOfRangeException` right away, in your callback. `ExcerptMaxLength = null` is allowed.
+
+```csharp nocompile
+services.AddBevelMarkdown(o =>
+{
+    o.WordsPerMinute = 220;
+    o.ExcerptMaxLength = 160;
+    o.Pipeline(b => b.UseEmojiAndSmiley());
+});
+```
+
+`Pipeline` callbacks run in the order you add them, after `UseDefaults`. `AllowRawHtml = false` is applied last, so no callback can turn raw HTML back on.
+
+## RenderedMarkdown
+
+The result of `Render`. It is a record. Pass it to `<TableOfContents>` and `<MarkdownContent>` so the page parses once. See <xref:reference/bevel-markdown-components>.
+
+<OptionsTable For="RenderedMarkdown" />
+
+## MarkdownHeading
+
+One heading. It is a record, and `Headings` and `HeadingsProcessor` both return it.
+
+<OptionsTable For="MarkdownHeading" />
+
+## BevelMarkdownException
+
+Thrown when a registration is missing. It has the usual `Message`, and an `Id` you can read in a `catch`. The codes are [[BEVELMD001]] (missing at build time) and [[BEVELMD002]] (missing at render time).
+
+<OptionsTable For="BevelMarkdownException" />
+
+## Related
+
+- <xref:content/bevel-markdown>
+- <xref:reference/bevel-markdown-processors>
+- <xref:reference/bevel-markdown-components>
+- <xref:recipes/blog>

@@ -1,7 +1,7 @@
 ---
 title: Bevel.Markdown processors
 description: The member processors in Bevel.Markdown, what each one returns, and how to write your own.
-order: 7
+order: 8
 since: "0.4"
 ---
 
@@ -11,14 +11,7 @@ since: "0.4"
 
 Each processor is a member-level processor (`IProcessor<string, TResult>`). Put it on a member and name the member that holds the Markdown. The setup is in <xref:content/bevel-markdown>. The namespace is `Bevel.Markdown`, and `Data/` files need `using Bevel.Markdown;`.
 
-| Processor | Source | Result | Options used |
-| --- | --- | --- | --- |
-| `ExcerptProcessor` | `string` | `string` | `ExcerptMarker`, `ExcerptMaxLength` |
-| `WordCountProcessor` | `string` | `int` | none |
-| `ReadingMinutesProcessor` | `string` | `int` | `WordsPerMinute` |
-| `HeadingsProcessor` | `string` | `IReadOnlyList<MarkdownHeading>` | `Pipeline`, `UseDefaults` (heading ids) |
-| `PlainTextProcessor` | `string` | `string` | none |
-| `FirstImageProcessor` | `string` | `string?` | none |
+<OptionsTable For="BevelMarkdownProcessors" />
 
 All of them parse with your configured pipeline. Null input counts as empty.
 
@@ -48,11 +41,12 @@ public sealed class ShortExcerpt(IBevelMarkdown markdown) : IProcessor<string, s
 [Process<ShortExcerpt>(nameof(RawMarkdown))] string Summary = "",
 ```
 
-`IBevelMarkdown` has `Render`, `PlainText`, `WordCount`, `ReadingMinutes`, `Headings`, `Excerpt` and `FirstImage`. If `AddBevelMarkdown` is missing at build time, a custom processor fails with the usual [[BEVEL086]] ("requires a service"). The built-in ones fail with [[BEVELMD001]].
+<xref:IBevelMarkdown.Render>, <xref:IBevelMarkdown.PlainText>, <xref:IBevelMarkdown.WordCount>, <xref:IBevelMarkdown.ReadingMinutes>, <xref:IBevelMarkdown.Headings>, <xref:IBevelMarkdown.Excerpt> and <xref:IBevelMarkdown.FirstImage> are on the service. See <xref:reference/bevel-markdown-service>. If `AddBevelMarkdown` is missing at build time, a custom processor fails with the usual [[BEVEL086]] ("requires a service"). The built-in ones fail with [[BEVELMD001]].
 
 For other processor shapes, see <xref:content/processors>.
 
 ## Related
 
 - <xref:content/bevel-markdown>
+- <xref:reference/bevel-markdown-service>
 - <xref:reference/bevel-markdown-components>

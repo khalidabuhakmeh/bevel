@@ -1,0 +1,16 @@
+id: RenderedMarkdown
+title: RenderedMarkdown
+kind: Members
+url: /reference/bevel-markdown-service/
+intro: Returned by `IBevelMarkdown.Render`. A record.
+entries:
+  - name: Html
+    type: "string"
+    default: ""
+    meaning: "The rendered HTML."
+    since: "0.4"
+  - name: Headings
+    type: "IReadOnlyList<MarkdownHeading>"
+    default: ""
+    meaning: "Headings in document order, from the same parse as `Html`."
+    since: "0.4"

@@ -14,7 +14,7 @@ You need the .NET 10 SDK or later and an ASP.NET Core project that uses `Microso
 dotnet add package Bevel
 ```
 
-Bevel does not render Markdown. The optional [`Bevel.Markdown`](https://khalidabuhakmeh.github.io/bevel/content/bevel-markdown/) package does (`dotnet add package Bevel.Markdown`), or you can bring your own renderer.
+Bevel does not render Markdown. The optional [`Bevel.Markdown`](https://khalidabuhakmeh.github.io/bevel/content/bevel-markdown/) package does (`dotnet add package Bevel.Markdown`), or you can bring your own renderer. See the [Bevel.Markdown guide](https://khalidabuhakmeh.github.io/bevel/content/bevel-markdown/) and the [service reference](https://khalidabuhakmeh.github.io/bevel/reference/bevel-markdown-service/).
 
 Bevel is pre-1.0, so APIs can change between minor versions. Read the [changelog](https://khalidabuhakmeh.github.io/bevel/help/changelog/) before you upgrade.
 
@@ -39,7 +39,7 @@ The docs live at https://khalidabuhakmeh.github.io/bevel/.
 - [Pages](https://khalidabuhakmeh.github.io/bevel/pages/): routing, paging, links, images, RSS and sitemaps.
 - [Deploy](https://khalidabuhakmeh.github.io/bevel/deploy/): export, sub-paths, GitHub Pages and other hosts.
 - [Recipes](https://khalidabuhakmeh.github.io/bevel/recipes/): a blog, tags and archives, a docs site, a search index.
-- [Reference](https://khalidabuhakmeh.github.io/bevel/reference/): options, attributes, MSBuild properties and every `BEVELnnn` diagnostic.
+- [Reference](https://khalidabuhakmeh.github.io/bevel/reference/): options, attributes, MSBuild properties, the Bevel.Markdown API and every `BEVELnnn` diagnostic.
 - [Help](https://khalidabuhakmeh.github.io/bevel/help/): FAQ, troubleshooting, performance and the changelog.
 
 ## Features

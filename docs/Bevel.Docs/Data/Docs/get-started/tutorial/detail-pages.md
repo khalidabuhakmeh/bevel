@@ -23,7 +23,7 @@ Add `using Bevel.Conference.Data;` to the top of `Program.cs`, because the handl
 `{Slug}` is filled from each session's `Slug` property. `{Id}` is filled from each speaker's `Id`. The page receives the item as a typed parameter.
 
 ### Render the Markdown
-Bevel gives you the raw Markdown. The optional `Bevel.Markdown` package renders it. Add it:
+Bevel gives you the raw Markdown. The optional `Bevel.Markdown` package renders it, so you do not have to set up Markdig yourself. Add it:
 
 ```bash
 dotnet add package Bevel.Markdown

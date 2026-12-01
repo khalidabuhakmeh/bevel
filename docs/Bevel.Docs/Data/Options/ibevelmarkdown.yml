@@ -1,0 +1,46 @@
+id: IBevelMarkdown
+title: IBevelMarkdown
+kind: Members
+url: /reference/bevel-markdown-service/
+intro: Inject `IBevelMarkdown` into components and processors.
+entries:
+  - name: Pipeline
+    type: "MarkdownPipeline"
+    default: ""
+    meaning: "The configured Markdig pipeline. Read-only property."
+    since: "0.4"
+  - name: Render
+    type: "RenderedMarkdown"
+    default: "string markdown, string? assetBase = null"
+    meaning: "HTML and headings from one parse. Relative link and image URLs get `assetBase` as a prefix."
+    since: "0.4"
+  - name: PlainText
+    type: "string"
+    default: "string markdown"
+    meaning: "Text without markup. HTML skipped, image alt text dropped, whitespace collapsed, code included."
+    since: "0.4"
+  - name: WordCount
+    type: "int"
+    default: "string markdown"
+    meaning: "Whitespace-separated words in `PlainText`. Code counts."
+    since: "0.4"
+  - name: ReadingMinutes
+    type: "int"
+    default: "string markdown | int wordCount"
+    meaning: "`max(1, ceil(words / WordsPerMinute))`. The `int` overload takes a word count you already have; negative counts act as 0."
+    since: "0.4"
+  - name: Headings
+    type: "IReadOnlyList<MarkdownHeading>"
+    default: "string markdown"
+    meaning: "Headings in document order with the ids the rendered HTML uses."
+    since: "0.4"
+  - name: Excerpt
+    type: "string"
+    default: "string markdown [, int? maxLength]"
+    meaning: "Text before `ExcerptMarker`, else the first paragraph, cut to `ExcerptMaxLength` if set. The overload takes an explicit `maxLength`, which throws `ArgumentOutOfRangeException` at zero or less."
+    since: "0.4"
+  - name: FirstImage
+    type: "string?"
+    default: "string markdown"
+    meaning: "URL of the first image as written, or `null`. Skips unsafe URLs when `AllowRawHtml` is `false`."
+    since: "0.4"

@@ -20,7 +20,7 @@ Bevel does not render Markdown. It gives you the body as `RawMarkdown`, and you 
 
 <<< @/samples/Bevel.SampleBlog/Data/SiteMarkdown.cs#site-markdown
 
-Processors and components then use the same pipeline. See <xref:reference/bevel-markdown-processors> and <xref:reference/bevel-markdown-components>.
+Processors and components then use the same pipeline. See <xref:reference/bevel-markdown-service>, <xref:reference/bevel-markdown-processors> and <xref:reference/bevel-markdown-components>.
 
 ## Bring your own pipeline
 

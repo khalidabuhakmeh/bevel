@@ -1,0 +1,36 @@
+id: BevelMarkdownOptions
+title: BevelMarkdownOptions
+kind: Options
+url: /reference/bevel-markdown-service/
+intro: Set these in `services.AddBevelMarkdown(o => { ... })`.
+entries:
+  - name: UseDefaults
+    type: "bool"
+    default: "true"
+    meaning: "Apply `UseAdvancedExtensions()` and GitHub-style heading ids. Set `false` to build the pipeline yourself with `Pipeline`."
+    since: "0.4"
+  - name: AllowRawHtml
+    type: "bool"
+    default: "true"
+    meaning: "Pass raw HTML through. `false` removes it and replaces unsafe URL schemes with `#`. Not a full sanitizer."
+    since: "0.4"
+  - name: WordsPerMinute
+    type: "int"
+    default: "200"
+    meaning: "Reading speed for reading minutes. Throws `ArgumentOutOfRangeException` when set to zero or less."
+    since: "0.4"
+  - name: ExcerptMarker
+    type: "string"
+    default: "<!--more-->"
+    meaning: "Text that ends an excerpt. A blank marker is ignored and the first paragraph is used."
+    since: "0.4"
+  - name: ExcerptMaxLength
+    type: "int?"
+    default: "null"
+    meaning: "Longest excerpt in characters, not counting the `…` added when text is cut. `null` means no limit. Throws `ArgumentOutOfRangeException` when set to zero or less."
+    since: "0.4"
+  - name: Pipeline
+    type: "BevelMarkdownOptions Pipeline(Action<MarkdownPipelineBuilder>)"
+    default: "none"
+    meaning: "Method. Adds Markdig configuration after the defaults. Call it more than once. Returns the options for chaining. Throws `ArgumentNullException` for null."
+    since: "0.4"

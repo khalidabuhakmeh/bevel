@@ -15,7 +15,7 @@ Bevel is pre-1.0, so APIs can change between minor versions. Read the <xref:help
 
 ## Does Bevel render Markdown?
 
-No. Bevel reads Markdown files, binds the front matter to your record, and gives you the body as `RawMarkdown`. You render it with your own Markdig setup in a component or a processor. See <xref:recipes/markdown-extensions>.
+Not in core. Bevel reads Markdown files, binds the front matter to your record, and gives you the body as `RawMarkdown`. You can render it yourself with your own Markdig setup (see <xref:recipes/markdown-extensions>), or add the optional `Bevel.Markdown` package (`dotnet add package Bevel.Markdown`), which renders it and adds a table of contents, excerpts, word counts and reading time. See <xref:content/bevel-markdown>.
 
 ## Where do I declare URLs?
 

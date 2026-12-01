@@ -1,6 +1,6 @@
 ---
 title: Reference
-description: Look up options, MSBuild properties, attributes, templates, the CLI and every diagnostic code.
+description: Look up options, MSBuild properties, attributes, templates, the CLI, every diagnostic code and the optional Bevel.Markdown package.
 order: 6
 ---
 
@@ -10,6 +10,7 @@ You come here to look something up. Each page is a table or a list, in the same 
 - [Options](/reference/options/){icon=tune} — Every `BevelOptions` setting with its type and default.
 - [MSBuild properties](/reference/msbuild-properties/){icon=build} — Project-file settings for the data step and publish export.
 - [Attributes](/reference/attributes/){icon=label} — `[DataSource]`, `[Reference]`, `[GroupBy]`, `[Process]` and the rest.
+- [Bevel.Markdown service](/reference/bevel-markdown-service/){icon=data_object} — `IBevelMarkdown`, `BevelMarkdownOptions` and the result types.
 - [Bevel.Markdown processors](/reference/bevel-markdown-processors/){icon=settings} — Excerpt, word count, reading time, headings and more.
 - [Bevel.Markdown components](/reference/bevel-markdown-components/){icon=dashboard_customize} — `MarkdownContent`, `TableOfContents` and AssetBase.
 - [Templates](/reference/templates/){icon=dashboard_customize} — The `bevel` and `bevel-blog` `dotnet new` templates.

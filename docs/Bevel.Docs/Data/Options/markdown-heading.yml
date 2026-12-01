@@ -1,0 +1,21 @@
+id: MarkdownHeading
+title: MarkdownHeading
+kind: Members
+url: /reference/bevel-markdown-service/
+intro: One heading. A record.
+entries:
+  - name: Level
+    type: "int"
+    default: ""
+    meaning: "Heading level, 1 to 6."
+    since: "0.4"
+  - name: Text
+    type: "string"
+    default: ""
+    meaning: "Plain-text heading content."
+    since: "0.4"
+  - name: Id
+    type: "string"
+    default: ""
+    meaning: "The anchor id the rendered HTML uses. Empty if the pipeline has no auto identifiers."
+    since: "0.4"

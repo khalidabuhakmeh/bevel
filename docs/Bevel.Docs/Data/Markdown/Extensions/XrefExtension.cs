@@ -1,5 +1,5 @@
 // DOCS033: unresolved xref. Syntax: [[BEVEL012]], <xref:uid>, [text](xref:uid).
-// uids: page uid (front matter `uid:`, default section/slug), page#heading-id, BEVELnnn codes, Set.Option (BevelOptions.PathBase, MSBuild.BevelPrebuildEnabled).
+// uids: page uid (front matter `uid:`, default section/slug), page#heading-id, BEVELnnn codes, Set.Option (BevelOptions.PathBase, MSBuild.BevelPrebuildEnabled, BevelMarkdownOptions.WordsPerMinute, IBevelMarkdown.Render, RenderedMarkdown.Html), processor names (ExcerptProcessor).
 
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
@@ -52,6 +52,15 @@ public sealed class XrefIndex
         foreach (var o in set.Entries)
             _targets.TryAdd($"{set.Id}.{o.Name}",
                 new XrefTarget($"{set.Url}#{OptionSet.AnchorFor(set.Id, o.Name)}", $"{set.Id}.{o.Name}"));
+
+        // "Members" sets describe one type under a heading named after it: <xref:IBevelMarkdown> links to that heading.
+        foreach (var set in reference.Options.Where(static s => s.Kind == "Members"))
+            _targets.TryAdd(set.Id, new XrefTarget($"{set.Url}#{set.Id.ToLowerInvariant()}", set.Id));
+
+        // "Types" sets list whole types (processors): the bare type name is a uid too, e.g. <xref:ExcerptProcessor>.
+        foreach (var set in reference.Options.Where(static s => s.Kind == "Types"))
+        foreach (var o in set.Entries)
+            _targets.TryAdd(o.Name, new XrefTarget($"{set.Url}#{OptionSet.AnchorFor(set.Id, o.Name)}", o.Name));
     }
 
     public XrefTarget? Find(string uid) => _targets.GetValueOrDefault(uid);

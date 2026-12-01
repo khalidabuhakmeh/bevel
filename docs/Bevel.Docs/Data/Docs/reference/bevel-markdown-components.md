@@ -1,7 +1,7 @@
 ---
 title: Bevel.Markdown components
 description: Parameters, markup and AssetBase rules for MarkdownContent and TableOfContents.
-order: 8
+order: 9
 since: "0.4"
 ---
 

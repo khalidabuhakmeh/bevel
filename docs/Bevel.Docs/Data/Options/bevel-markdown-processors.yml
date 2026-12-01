@@ -1,0 +1,36 @@
+id: BevelMarkdownProcessors
+title: BevelMarkdownProcessors
+kind: Types
+url: /reference/bevel-markdown-service/
+intro: The built-in processors.
+entries:
+  - name: ExcerptProcessor
+    type: "string"
+    default: "`ExcerptMarker`, `ExcerptMaxLength`"
+    meaning: "From `string`. Text before the marker, else the first paragraph."
+    since: "0.4"
+  - name: WordCountProcessor
+    type: "int"
+    default: "none"
+    meaning: "From `string`. Words in the plain text, code included."
+    since: "0.4"
+  - name: ReadingMinutesProcessor
+    type: "int"
+    default: "`WordsPerMinute`"
+    meaning: "From `string`. At least 1."
+    since: "0.4"
+  - name: HeadingsProcessor
+    type: "IReadOnlyList<MarkdownHeading>"
+    default: "`Pipeline`, `UseDefaults`"
+    meaning: "From `string`. Every heading with its rendered id."
+    since: "0.4"
+  - name: PlainTextProcessor
+    type: "string"
+    default: "none"
+    meaning: "From `string`. The text without markup."
+    since: "0.4"
+  - name: FirstImageProcessor
+    type: "string?"
+    default: "none"
+    meaning: "From `string`. First image URL as written, or `null`."
+    since: "0.4"
