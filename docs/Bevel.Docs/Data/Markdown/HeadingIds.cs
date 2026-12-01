@@ -6,22 +6,13 @@ using Markdig.Syntax.Inlines;
 namespace Bevel.Docs.Data.Markdown;
 
 /// <summary>
-///     The single source of heading ids. <see cref="Assign" /> writes an id on every heading of the document (the
-///     renderer emits it) and returns the h2/h3 list, so the TOC rail and the anchors can never disagree.
+///     Late id pass. Docs extensions rewrite headings after parsing (badges, includes, steps), so ids are assigned after
+///     they run, using Markdig's GitHub slug (the same slug the package's auto identifiers use). Returns the h2/h3 TOC list,
+///     minus docs-only <c>step__title</c> headings.
 /// </summary>
 public static class HeadingIds
 {
-    /// <summary>GitHub-style: lowercase, letters/digits kept, spaces and hyphens become single hyphens, other characters dropped.</summary>
-    public static string Slugify(string text)
-    {
-        var sb = new StringBuilder();
-        foreach (var c in text.Trim().ToLowerInvariant())
-            if (char.IsLetterOrDigit(c)) sb.Append(c);
-            else if (c is ' ' or '-' or '_' && sb.Length > 0 && sb[^1] != '-') sb.Append('-');
-        return sb.ToString().Trim('-') is { Length: > 0 } s ? s : "section";
-    }
-
-    /// <summary>Assigns unique ids (<c>name</c>, <c>name-2</c>, <c>name-3</c>...) and returns the h2/h3 headings.</summary>
+    /// <summary>Assigns unique GitHub-style ids (<c>name</c>, <c>name-1</c>, <c>name-2</c>...) and returns the h2/h3 headings.</summary>
     public static IReadOnlyList<DocHeading> Assign(MarkdownDocument document)
     {
         var used = new HashSet<string>(StringComparer.Ordinal);
@@ -30,9 +21,11 @@ public static class HeadingIds
         {
             var text = PlainText(heading.Inline);
             var attributes = heading.GetAttributes();
-            var baseId = string.IsNullOrEmpty(attributes.Id) ? Slugify(text) : attributes.Id;
+            var baseId = string.IsNullOrEmpty(attributes.Id)
+                ? Markdig.Helpers.LinkHelper.UrilizeAsGfm(System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ")) is { Length: > 0 } slug ? slug : "section"
+                : attributes.Id;
             var id = baseId;
-            for (var n = 2; !used.Add(id); n++) id = $"{baseId}-{n}";
+            for (var n = 1; !used.Add(id); n++) id = $"{baseId}-{n}";
             attributes.Id = id;
             if (heading.Level is 2 or 3 && attributes.Classes?.Contains("step__title") != true)
                 toc.Add(new DocHeading(heading.Level, text, id));

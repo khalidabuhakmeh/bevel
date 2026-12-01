@@ -1,9 +1,0 @@
-@using Markdig
-
-@((MarkupString)Html)
-
-@code {
-  [Parameter] [EditorRequired] public string Source { get; set; } = "";
-
-  private string Html => Markdig.Markdown.ToHtml(Source);
-}

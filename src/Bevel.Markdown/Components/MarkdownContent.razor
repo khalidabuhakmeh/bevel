@@ -1,0 +1,44 @@
+@namespace Bevel.Markdown
+@using Bevel.Markdown.Internal
+@inject IServiceProvider Services
+
+<CascadingValue Value="_rendered" IsFixed="false">
+    <div class="@Class">@((MarkupString)(_rendered?.Html ?? ""))</div>
+    @ChildContent
+</CascadingValue>
+
+@code {
+    private RenderedMarkdown? _rendered;
+    private string? _lastContent, _lastAssetBase;
+    private RenderedMarkdown? _lastRenderedParam;
+    private bool _initialized;
+
+    /// <summary>Markdown source. Ignored when <see cref="Rendered"/> is supplied.</summary>
+    [Parameter] public string? Content { get; set; }
+
+    /// <summary>Prefix for relative link and image URLs (applied on the AST).</summary>
+    [Parameter] public string? AssetBase { get; set; }
+
+    /// <summary>A result from <c>IBevelMarkdown.Render</c>; skips parsing here.</summary>
+    [Parameter] public RenderedMarkdown? Rendered { get; set; }
+
+    /// <summary>CSS class of the wrapper div.</summary>
+    [Parameter] public string? Class { get; set; } = "prose";
+
+    /// <summary>Optional content (for example a <c>&lt;TableOfContents/&gt;</c>) that receives the rendered result as a cascading value.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (_initialized && ReferenceEquals(_lastRenderedParam, Rendered) && _lastContent == Content && _lastAssetBase == AssetBase)
+        {
+            return;
+        }
+
+        _initialized = true;
+        _lastRenderedParam = Rendered;
+        _lastContent = Content;
+        _lastAssetBase = AssetBase;
+        _rendered = Rendered ?? ComponentServices.Require(Services).Render(Content ?? "", AssetBase);
+    }
+}

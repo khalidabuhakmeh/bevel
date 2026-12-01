@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs Bevel and proves it installs into a brand-new ASP.NET Core app from the produced .nupkg:
+# Packs Bevel and Bevel.Markdown and proves it installs into a brand-new ASP.NET Core app from the produced .nupkg:
 # add package -> build (prebuild generates typed data) -> static export -> run in Production.
 set -euo pipefail
 
@@ -22,10 +22,11 @@ trap '[[ -z "${KEEP:-}" ]] && rm -rf "$WORK"; [[ -n "${APP_PID:-}" ]] && kill "$
 echo "==> Packing Bevel"
 rm -rf "$ARTIFACTS"
 dotnet pack "$ROOT/src/Bevel" -c Release -o "$ARTIFACTS" --nologo -v q
+dotnet pack "$ROOT/src/Bevel.Markdown" -c Release -o "$ARTIFACTS" --nologo -v q
 
 # Make sure the freshly packed version is used, not a stale copy from the global packages cache.
 GLOBAL="$(dotnet nuget locals global-packages --list | sed 's/^global-packages: //')"
-rm -rf "${GLOBAL%/}/bevel"
+rm -rf "${GLOBAL%/}/bevel" "${GLOBAL%/}/bevel.markdown"
 
 echo "==> Creating a fresh app in $WORK/app"
 mkdir -p "$WORK/app" && cd "$WORK/app"
@@ -41,7 +42,7 @@ cat > nuget.config <<XML
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
-    <packageSource key="local"><package pattern="Bevel" /></packageSource>
+    <packageSource key="local"><package pattern="Bevel" /><package pattern="Bevel.Markdown" /></packageSource>
     <packageSource key="nuget.org"><package pattern="*" /></packageSource>
   </packageSourceMapping>
 </configuration>
@@ -195,5 +196,118 @@ CS
 dotnet publish -c Release --no-restore -o "$WORK/pub2" -p:BevelExportOnPublish=true --nologo -v q
 grep -q "No Data Here" "$WORK/pub2/wwwroot/index.html" || { echo "FAIL: no-data publish did not export"; exit 1; }
 [[ ! -e wwwroot/index.html ]] || { echo "FAIL: no-data publish exported into the project's wwwroot"; exit 1; }
+
+echo "==> Bevel.Markdown (processors at build time, components at render time)"
+mkdir -p "$WORK/md" && cd "$WORK/md"
+write_global_json
+cp ../app/nuget.config nuget.config
+dotnet new web -n MdApp -f "$SMOKE_TFM" -o . --no-restore >/dev/null
+dotnet add package Bevel --prerelease --no-restore >/dev/null
+dotnet add package Bevel.Markdown --prerelease --no-restore >/dev/null
+dotnet restore --nologo -v q || dotnet restore --nologo -v q --source "$ARTIFACTS" --source "$GLOBAL"
+mkdir -p Data/Posts Pages
+cat > Data/Posts/Post.cs <<'CS'
+using Bevel.Markdown;
+
+namespace MdApp.Data.Posts;
+
+[DataSource("Posts", "./*.md")]
+public sealed record Post(
+    string Slug,
+    string Title,
+    string RawMarkdown,
+    [Process<WordCountProcessor>(nameof(RawMarkdown))] int WordCount,
+    [Process<HeadingsProcessor>(nameof(RawMarkdown))] IReadOnlyList<MarkdownHeading> Headings,
+    [Process<ExcerptProcessor>(nameof(RawMarkdown))] string Excerpt);
+CS
+cat > Data/Posts/hello.md <<'MD'
+---
+slug: hello
+title: Hello Markdown
+---
+EXCERPT-SMOKE-TEXT before the marker.
+
+<!--more-->
+
+## Second Heading
+
+![diagram](pic.png)
+MD
+cat > Data/SiteMarkdown.cs <<'CS'
+using Bevel.Markdown;
+
+namespace MdApp.Data;
+
+// One shared setup, called from DataStartup (build time: processors) and Program.cs (render time: components).
+public static class SiteMarkdown
+{
+    public static IServiceCollection AddSiteMarkdown(this IServiceCollection services)
+        => services.AddBevelMarkdown();
+}
+CS
+cat > Data/DataStartup.cs <<'CS'
+namespace MdApp.Data;
+
+public sealed class DataStartup : IBevelDataStartup
+{
+    public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSiteMarkdown();
+    }
+}
+CS
+cat > _Imports.razor <<'RZ'
+@using Microsoft.AspNetCore.Components.Web
+@using Bevel
+@using Bevel.Markdown
+@using MdApp.Data.Posts
+RZ
+cat > Pages/PostPage.razor <<'RZ'
+@inject IBevelMarkdown Md
+@{ var r = Md.Render(Post.RawMarkdown, "/posts/hello/"); }
+<html>
+<head><title>@Post.Title</title></head>
+<body>
+<p class="excerpt">@Post.Excerpt</p>
+<p class="wc">wc=@Post.WordCount headings=@Post.Headings.Count</p>
+<TableOfContents Rendered="r" />
+<MarkdownContent Content="@Post.RawMarkdown" AssetBase="/posts/hello/" />
+</body>
+</html>
+@code {
+    [Parameter] public Post Post { get; set; } = default!;
+}
+RZ
+cat > Program.cs <<'CS'
+using MdApp;
+using MdApp.Data;
+using MdApp.Pages;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSiteMarkdown();
+builder.AddBevel();
+var app = builder.Build();
+app.MapStatic<PostPage>("/posts/{Slug}", (ISiteData data) => data.Posts);
+app.Run();
+CS
+dotnet build -c Release --no-restore --nologo -v q
+dotnet run -c Release --no-build -- --bevel-build
+PAGE=$(find wwwroot -path '*posts*' -name '*.html' | head -1)
+[[ -n "$PAGE" ]] || { echo "FAIL: markdown post page not exported"; exit 1; }
+grep -q 'id="second-heading"' "$PAGE" || { echo "FAIL: heading id missing"; exit 1; }
+grep -q 'href="#second-heading"' "$PAGE" || { echo "FAIL: TableOfContents link missing"; exit 1; }
+grep -q '/posts/hello/pic.png' "$PAGE" || { echo "FAIL: image URL not rewritten with AssetBase"; exit 1; }
+grep -q 'EXCERPT-SMOKE-TEXT' "$PAGE" || { echo "FAIL: excerpt text missing"; exit 1; }
+grep -q 'wc=' "$PAGE" || { echo "FAIL: word count missing"; exit 1; }
+
+echo "==> Bevel.Markdown: missing build-time registration fails with BEVELMD001"
+cp Data/DataStartup.cs "$WORK/DataStartup.cs.bak"
+sed -i.tmp '/AddSiteMarkdown/d' Data/DataStartup.cs && rm -f Data/DataStartup.cs.tmp
+if dotnet build -c Release --no-restore --nologo -v q > "$WORK/md-neg.log" 2>&1; then
+  echo "FAIL: build succeeded without Bevel.Markdown registration"; cat "$WORK/md-neg.log"; exit 1
+fi
+grep -q BEVELMD001 "$WORK/md-neg.log" || { echo "FAIL: BEVELMD001 not reported"; cat "$WORK/md-neg.log"; exit 1; }
+cp "$WORK/DataStartup.cs.bak" Data/DataStartup.cs
+dotnet build -c Release --no-restore --nologo -v q
 
 echo "==> Smoke test passed"

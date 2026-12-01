@@ -15,6 +15,7 @@ You declare a record. Bevel reads your files during `dotnet build` and gives you
 ::: cards
 - [Datasets](/content/datasets/){icon=database} — Declare a record, point it at files, pick an order.
 - [Markdown](/content/markdown/){icon=description} — Bind front matter and the raw body.
+- [Bevel.Markdown](/content/bevel-markdown/){icon=article} — The optional package that renders Markdown and computes excerpts and reading time.
 - [JSON, YAML, XML](/content/json-yaml-xml/){icon=data_object} — The same record, three more formats.
 - [Nested folders](/content/nested-folders/){icon=folder_open} — Read Markdown from folders below a root.
 - [Required values and Unique](/content/required-and-unique/){icon=rule} — Catch missing values and duplicate slugs.

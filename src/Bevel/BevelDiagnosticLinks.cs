@@ -35,6 +35,8 @@ internal static partial class DiagnosticLinks
     {
         var url = For(id);
         if (url is null || message.Contains(url, StringComparison.Ordinal)) return message;
+        // A wrapped inner message (e.g. from a package) may already carry its own link; do not add a second one.
+        if (message.Contains("Help: ", StringComparison.Ordinal)) return message;
         return message.TrimEnd() + " Help: " + url;
     }
 }

@@ -2,6 +2,7 @@
 @inject ISiteData Data
 @inject ISiteLinks Links
 @inject IPostTaxonomy Taxonomy
+@inject IBevelMarkdown Md
 
 <SectionContent SectionName="head">
   <title>@Post.Title — @Data.Site.Title</title>
@@ -38,7 +39,12 @@
     </p>
   </header>
 
-  <Markdown Content="@Post.RawMarkdown" AssetBase="@AssetBase" TableOfContents="true"/>
+  @* One parse: the table of contents and the body share the result, so their heading ids match. *@
+  @{ var rendered = Md.Render(Post.RawMarkdown, AssetBase); }
+  <TableOfContents Rendered="rendered">
+    <TitleContent><Icon Name="toc"/> On this page</TitleContent>
+  </TableOfContents>
+  <MarkdownContent Rendered="rendered"/>
 
   <footer class="article-end">
     <span class="with-icon"><Icon Name="sell"/>Filed under</span>

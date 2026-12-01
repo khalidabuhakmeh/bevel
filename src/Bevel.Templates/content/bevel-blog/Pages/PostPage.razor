@@ -14,7 +14,7 @@
     <time datetime="@Post.Date.ToString("yyyy-MM-dd")">@Post.Date.ToString("MMMM d, yyyy")</time>
     · @Post.ReadingMinutes min read · By @Post.Author.Name
   </p>
-  <Markdown Content="@Post.RawMarkdown" AssetBase="@AssetBase"/>
+  <MarkdownContent Content="@Post.RawMarkdown" AssetBase="@AssetBase"/>
 </article>
 
 @code {

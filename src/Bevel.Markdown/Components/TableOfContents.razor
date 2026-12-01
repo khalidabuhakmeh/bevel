@@ -1,0 +1,50 @@
+@namespace Bevel.Markdown
+
+@if (_items.Count > 0)
+{
+    <nav class="toc" aria-label="@Title">
+        @if (TitleContent is not null)
+        {
+            <h2>@TitleContent</h2>
+        }
+        else
+        {
+            <h2>@Title</h2>
+        }
+        <ol>
+            @foreach (var h in _items)
+            {
+                <li class="toc-level-@h.Level"><a href="#@h.Id">@h.Text</a></li>
+            }
+        </ol>
+    </nav>
+}
+
+@code {
+    private IReadOnlyList<MarkdownHeading> _items = [];
+
+    /// <summary>Result to list; falls back to the cascading value from <c>&lt;MarkdownContent&gt;</c>.</summary>
+    [Parameter] public RenderedMarkdown? Rendered { get; set; }
+
+    [CascadingParameter] private RenderedMarkdown? Cascaded { get; set; }
+
+    /// <summary>Lowest heading level to include (default 2).</summary>
+    [Parameter] public int MinLevel { get; set; } = 2;
+
+    /// <summary>Highest heading level to include (default 3).</summary>
+    [Parameter] public int MaxLevel { get; set; } = 3;
+
+    /// <summary>Title text and nav aria-label.</summary>
+    [Parameter] public string Title { get; set; } = "On this page";
+
+    /// <summary>Optional markup for the title (for example an icon); <see cref="Title"/> still labels the nav.</summary>
+    [Parameter] public RenderFragment? TitleContent { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var source = Rendered ?? Cascaded;
+        _items = source is null
+            ? []
+            : source.Headings.Where(h => h.Level >= MinLevel && h.Level <= MaxLevel && h.Id.Length > 0).ToList();
+    }
+}

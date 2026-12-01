@@ -1,12 +1,14 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Bevel/Bevel.csproj" />
+    <Project Path="src/Bevel.Markdown/Bevel.Markdown.csproj" />
     <Project Path="src/Bevel.Prebuild/Bevel.Prebuild.csproj" />
     <Project Path="src/Bevel.Templates/Bevel.Templates.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Bevel.Tests/Bevel.Tests.csproj" />
     <Project Path="tests/Bevel.Docs.Tests/Bevel.Docs.Tests.csproj" />
+    <Project Path="tests/Bevel.Markdown.Tests/Bevel.Markdown.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Bevel.SampleBlog/Bevel.SampleBlog.csproj" />

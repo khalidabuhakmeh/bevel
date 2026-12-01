@@ -564,13 +564,19 @@
   severity: Error
   since: "0.1"
   title: "Bevel cannot find a type in your Data code"
-  summary: "A grouper or processor is declared outside the `Data/` folder."
+  summary: "A grouper or processor is declared in neither `Data/` nor a referenced package."
   meaning: |-
     The prebuild compiles only `Data/**/*.cs` and your package references. A type it cannot see fails to resolve.
   example: |-
-    BevelPrebuild: error BEVEL074: A type used in your Data/ code could not be resolved. Prebuild compiles only Data/**/*.cs and the project's package references, so types such as a grouper used in [GroupBy<TGrouper>("...")] or a processor used in [Process<TProcessor>("...")] must be declared under Data/ (not in other project folders). Move the type there. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel074/
+    BevelPrebuild: error BEVEL074: A type used in your Data/ code could not be resolved. Prebuild compiles only Data/**/*.cs and the project's package references, so types such as a grouper used in [GroupBy<TGrouper>("...")] or a processor used in [Process<TProcessor>("...")] must be declared under Data/ or in a package your project references (not in other project folders). Move the type under Data/ or into a package. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel074/
+
+    When the missing type exists in a referenced assembly, the build also prints a specific line:
+
+    BevelPrebuild: error BEVEL074: 'ExcerptProcessor' exists in namespace 'Bevel.Markdown' (package Bevel.Markdown). Add `using Bevel.Markdown;` to the Data/ file; prebuild does not read _Imports.razor. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel074/
   fix: |-
-    Move the type into the `Data/` folder.
+    Move the type into the `Data/` folder, or into a package the project references.
+
+    If the type is a `Bevel.Markdown` processor, add `using Bevel.Markdown;` to the `Data/` file. The data step compiles `Data/**/*.cs` without the `using` lines from `_Imports.razor`.
   related:
     - content/build-environment
     - content/processors
@@ -1046,3 +1052,54 @@
     - content/custom-formats
     - BEVEL098
     - BEVEL099
+
+- code: BEVELMD001
+  severity: Error
+  since: "0.4"
+  title: "Bevel.Markdown is not registered at build time"
+  summary: "A Bevel.Markdown processor ran, but `AddBevelMarkdown()` is not in your build-time services."
+  meaning: |-
+    A processor from the `Bevel.Markdown` package (such as `ExcerptProcessor`) needs `IBevelMarkdown`. Build-time services come from your `IBevelDataStartup`, not from `Program.cs`, so registering it only in `Program.cs` is not enough. The message is shown inside [[BEVEL086]].
+  example: |-
+    Data/Posts/BlogPost.cs(14,6): error BEVEL086: Failed to create processor 'Bevel.Markdown.ExcerptProcessor': error BEVELMD001: Bevel.Markdown processors need services.AddBevelMarkdown() in your IBevelDataStartup.ConfigureServices. Put it in one shared extension method under Data/ and call that method from both your DataStartup and Program.cs, so build and render use the same pipeline. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd001/
+  fix: |-
+    Call `AddBevelMarkdown` from your `IBevelDataStartup`. A shared method keeps build and render the same.
+
+    ```csharp diff
+      public sealed class DataStartup : IBevelDataStartup
+      {
+          public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
+    +         => services.AddSiteMarkdown();
+      }
+    ```
+
+    If you have a `DataStartup` and the error stays, check that the file has `using Bevel.Markdown;`. The data step does not read `_Imports.razor` ([[BEVEL074]]).
+
+    See <xref:content/bevel-markdown>.
+  related:
+    - content/bevel-markdown
+    - content/build-environment
+    - BEVELMD002
+    - BEVEL086
+
+- code: BEVELMD002
+  severity: Error
+  since: "0.4"
+  title: "Bevel.Markdown is not registered in the app"
+  summary: "A Bevel.Markdown component ran, but `AddBevelMarkdown()` is not in your app's services."
+  meaning: |-
+    `<MarkdownContent>` or `<TableOfContents>` needs `IBevelMarkdown` when the page renders. The app's services come from `Program.cs`. Registering it only in `DataStartup` is not enough, because Bevel does not run `DataStartup` for the running app.
+  example: |-
+    Bevel.Markdown.BevelMarkdownException: error BEVELMD002: Bevel.Markdown components need IBevelMarkdown. Put builder.Services.AddBevelMarkdown(...) in one shared extension method under Data/ (for example AddSiteMarkdown()) and call it from both your IBevelDataStartup and Program.cs, or pass a pre-rendered Rendered value. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd002/
+  fix: |-
+    Call the same method in `Program.cs`.
+
+    ```csharp diff
+      var builder = WebApplication.CreateBuilder(args);
+    + builder.Services.AddSiteMarkdown();
+    ```
+
+    See <xref:content/bevel-markdown>.
+  related:
+    - content/bevel-markdown
+    - BEVELMD001

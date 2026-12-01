@@ -36,7 +36,7 @@ public abstract class ProcessAttributeBase : Attribute
 ///     <see cref="DataSourceAttribute" /> dataset (Markdown, JSON, YAML, XML), for each item of a list and for a
 ///     single object. The processed value replaces whatever the file supplies for the member. Processing runs right
 ///     after binding, so references, groups and later datasets see the processed values. The processor type must be
-///     declared under <c>Data/</c>; it is created from the build-time service provider and disposed afterwards.
+///     declared under <c>Data/</c> or in a referenced package; it is created from the build-time service provider and disposed afterwards.
 /// </summary>
 /// <example>
 ///     <code>
@@ -293,7 +293,7 @@ public abstract class PostProcessAttributeBase : Attribute
 ///     cross-references, previous/next links, navigation and link validation. Datasets listed in
 ///     <see cref="DependsOnAttribute" /> are loaded first, and the processor can read them through
 ///     <see cref="BevelLoadContext.Get{T}" /> (take the <see cref="BevelLoadContext" /> as a constructor
-///     parameter). Only list datasets; the processor type must be declared under <c>Data/</c> and is created from
+///     parameter). Only list datasets; the processor type must be declared under <c>Data/</c> or in a referenced package and is created from
 ///     the build-time service provider.
 /// </summary>
 /// <typeparam name="TProcessor">A class implementing <c>IDatasetProcessor&lt;TItem&gt;</c> exactly once (checked at prebuild).</typeparam>

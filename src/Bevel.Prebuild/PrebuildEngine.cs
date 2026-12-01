@@ -595,11 +595,32 @@ public static class PrebuildEngine
                 .Where(static d => d.Severity == DiagnosticSeverity.Error)
                 .Select(FormatMsBuildDiagnostic)
                 .ToList();
-            if (emitResult.Diagnostics.Any(static d =>
-                    d.Id is "CS0246" or "CS0234" && d.Severity == DiagnosticSeverity.Error))
+            var unresolved = emitResult.Diagnostics
+                .Where(static d => d.Severity == DiagnosticSeverity.Error && d.Id is "CS0246" or "CS0234")
+                .ToList();
+            if (unresolved.Count > 0)
+            {
+                var hints = new List<string>();
+                var cache = new Dictionary<string, List<(string Ns, string Assembly)>>(StringComparer.Ordinal);
+                foreach (var name in unresolved.Select(ExtractMissingName).OfType<string>().Distinct().Take(10))
+                {
+                    var found = FindPublicTypes(compilation, name, cache);
+                    if (found.Count == 0) continue;
+                    var where = string.Join(" or ", found.Take(3).Select(static f => $"'{f.Ns}' (package {f.Assembly})"));
+                    var usings = string.Join(" or ", found.Take(3).Select(static f => $"`using {f.Ns};`"));
+                    hints.Add(
+                        $"'{name}' exists in namespace {where}. Add {usings} to the Data/ file; prebuild does not read _Imports.razor.");
+                }
+
+                if (hints.Count > 0)
+                    errors.Add("BevelPrebuild: error BEVEL074: " + string.Join(" ", hints) + " Help: " +
+                               DiagnosticLinks.For("BEVEL074"));
+            }
+
+            if (unresolved.Count > 0)
                 errors.Add(
                     "BevelPrebuild: error BEVEL074: A type used in your Data/ code could not be resolved. Prebuild compiles only Data/**/*.cs and the project's package references, so " +
-                    "types such as a grouper used in [GroupBy<TGrouper>(\"...\")] or a processor used in [Process<TProcessor>(\"...\")] must be declared under Data/ (not in other project folders). Move the type there. Help: " +
+                    "types such as a grouper used in [GroupBy<TGrouper>(\"...\")] or a processor used in [Process<TProcessor>(\"...\")] must be declared under Data/ or in a package your project references (not in other project folders). Move the type under Data/ or into a package. Help: " +
                     DiagnosticLinks.For("BEVEL074"));
             throw new PrebuildCompilationException(errors);
         }
@@ -1593,6 +1614,50 @@ public static class PrebuildEngine
             "annotations" => NullableContextOptions.Annotations,
             _ => NullableContextOptions.Enable
         };
+    }
+
+    private static string? ExtractMissingName(Diagnostic d)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(d.GetMessage(CultureInfo.InvariantCulture), "'([^']+)'");
+        if (!m.Success) return null;
+        var name = m.Groups[1].Value;
+        var lt = name.IndexOf('<');
+        if (lt >= 0) name = name[..lt];
+        var dot = name.LastIndexOf('.');
+        if (dot >= 0) name = name[(dot + 1)..];
+        return name.Length == 0 ? null : name;
+    }
+
+    private static List<(string Ns, string Assembly)> FindPublicTypes(Compilation compilation, string name,
+        Dictionary<string, List<(string Ns, string Assembly)>> cache)
+    {
+        if (cache.TryGetValue(name, out var hit)) return hit;
+        var found = new List<(string Ns, string Assembly)>();
+        cache[name] = found;
+        var visited = 0;
+        foreach (var reference in compilation.References)
+        {
+            if (compilation.GetAssemblyOrModuleSymbol(reference) is not IAssemblySymbol assembly) continue;
+            var stack = new Stack<INamespaceSymbol>();
+            stack.Push(assembly.GlobalNamespace);
+            while (stack.Count > 0 && visited++ < 20000)
+            {
+                var ns = stack.Pop();
+                if (!ns.IsGlobalNamespace && ns.GetTypeMembers(name).Any(static t =>
+                        t.DeclaredAccessibility == Accessibility.Public) ||
+                    !ns.IsGlobalNamespace && ns.GetTypeMembers().Any(t =>
+                        t.DeclaredAccessibility == Accessibility.Public && t.MetadataName.StartsWith(name + "`", StringComparison.Ordinal)))
+                {
+                    var full = ns.ToDisplayString();
+                    if (!found.Any(f => f.Ns == full)) found.Add((full, assembly.Name));
+                }
+
+                foreach (var child in ns.GetNamespaceMembers()) stack.Push(child);
+            }
+        }
+
+        found.Sort(static (a, b) => string.CompareOrdinal(a.Ns, b.Ns));
+        return found;
     }
 
     private static string FormatMsBuildDiagnostic(Diagnostic d)

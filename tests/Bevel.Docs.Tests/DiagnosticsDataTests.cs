@@ -14,7 +14,7 @@ public sealed class DiagnosticsDataTests
     private static List<string> YamlCodes()
         => Regex.Matches(
                 File.ReadAllText(Path.Combine(RepoRoot(), "docs", "Bevel.Docs", "Data", "Diagnostics",
-                    "diagnostics.yml")), @"^- code: (BEVEL\d{3})\s*$", RegexOptions.Multiline)
+                    "diagnostics.yml")), @"^- code: (BEVEL(?:MD)?\d{3})\s*$", RegexOptions.Multiline)
             .Select(static m => m.Groups[1].Value).ToList();
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class DiagnosticsDataTests
         var text = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "Bevel.Docs", "Data", "Diagnostics",
             "diagnostics.yml"));
         return Regex.Split(text, @"(?m)^(?=- code: )").Where(static b => b.StartsWith("- code: "))
-            .Select(static b => (Regex.Match(b, @"BEVEL\d{3}").Value, b)).ToList();
+            .Select(static b => (Regex.Match(b, @"BEVEL(?:MD)?\d{3}").Value, b)).ToList();
     }
 
     [Fact]

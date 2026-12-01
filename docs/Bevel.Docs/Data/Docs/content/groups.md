@@ -153,7 +153,7 @@ public sealed record BlogPost(..., [GroupBy<ReadingTimeGrouper>("ReadingTimes")]
 - Return zero keys to leave a value ungrouped, or several to put it in several groups. For a collection property, `GetGroups` runs once per element. Null values are never passed in.
 - `Slug` defaults to the slug of `Text`. Keys with the same slug merge, and the first `Text` and `Value` win. Two different values with one slug, or an empty `Text`, fail the build.
 - A grouper that implements `IDisposable` or `IAsyncDisposable` is disposed after grouping, even when grouping fails.
-- Bevel creates one grouper per attribute with the <xref:content/loaders#build-time-services>, so constructor dependencies come from your `IBevelDataStartup`. The type must be declared under `Data/`.
+- Bevel creates one grouper per attribute with the <xref:content/loaders#build-time-services>, so constructor dependencies come from your `IBevelDataStartup`. The type must be declared under `Data/` or in a referenced package.
 
 ## Names
 

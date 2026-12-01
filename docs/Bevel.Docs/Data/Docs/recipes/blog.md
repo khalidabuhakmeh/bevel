@@ -24,7 +24,7 @@ You describe a post once. Bevel reads each `.md` file, binds the front matter to
 - `Slug` comes from the file name, or the folder name for `index.md`. `[Unique]` fails the build when two posts share one.
 - `[Reference("Authors")]` turns `authorId: khalid` in the front matter into a full `Author`.
 - `[GroupBy…]` builds tag, category and month datasets. See <xref:recipes/tags-and-archives>.
-- `RawMarkdown` holds the post body. Bevel does not render Markdown. You do, in a component.
+- `RawMarkdown` holds the post body. Bevel does not render Markdown. The optional <xref:content/bevel-markdown> package does, or you can bring your own renderer.
 - `WordCount` and `ReadingMinutes` have defaults, so front matter does not have to supply them. A processor fills them.
 
 A post file looks like this:
@@ -68,7 +68,7 @@ You declare every URL in `Program.cs`, once.
 
 ## Render the Markdown
 
-The post page hands `RawMarkdown` to a `Markdown` component. The component parses with Markdig once, and the table of contents and body share that result, so heading ids always match. See <xref:recipes/markdown-extensions> for the pipeline.
+The post page calls `Render` once and gives the result to `<TableOfContents>` and `<MarkdownContent>`, so heading ids always match. Excerpt, word count and reading time are `Bevel.Markdown` processors on the record. See <xref:content/bevel-markdown>, or <xref:recipes/markdown-extensions> to bring your own pipeline.
 
 Images in a post folder are served and exported with an asset folder:
 

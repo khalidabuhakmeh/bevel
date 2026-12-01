@@ -57,9 +57,10 @@ MyBlog/
 ├── SyndicationBuilder.cs
 ├── Components/
 │   ├── MainLayout.razor
-│   ├── Markdown.razor
 │   └── PostCard.razor
 ├── Data/
+│   ├── DataStartup.cs
+│   ├── SiteMarkdown.cs
 │   ├── Authors/
 │   │   ├── Author.cs
 │   │   └── authors.json

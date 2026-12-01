@@ -31,7 +31,7 @@ public interface IProcessor<TItem> { ProcessResult<TItem> Process(TItem item); }
 
 ## Process several members at once
 
-Put `[Process<T>]` on the record and write an `IProcessor<TItem>`. It gets the item and returns a copy (usually from a `with` expression, so it can set `init` members too), or `ProcessResult.Remove` to drop it. This one gets the word count and reading time from one parse:
+Put `[Process<T>]` on the record and write an `IProcessor<TItem>`. It gets the item and returns a copy (usually from a `with` expression, so it can set `init` members too), or `ProcessResult.Remove` to drop it. This one gets the word count and reading time in one pass:
 
 ```csharp
 [DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
@@ -40,15 +40,18 @@ public sealed record BlogPost(
     string Slug, string Title, DateOnly Date, string RawMarkdown,
     int WordCount = 0, int ReadingMinutes = 0);
 
-public sealed class PostStats(IBlogMarkdown markdown, IReadingTimeCalculator time) : IProcessor<BlogPost>
+public sealed class PostStats : IProcessor<BlogPost>
 {
     public ProcessResult<BlogPost> Process(BlogPost post)
     {
-        var words = markdown.CountWords(post.RawMarkdown);
-        return post with { WordCount = words, ReadingMinutes = time.Minutes(words) };
+        var words = post.RawMarkdown.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+        return post with { WordCount = words, ReadingMinutes = Math.Max(1, words / 200) };
     }
 }
 ```
+
+> [!TIP]
+> Word count, reading time, excerpts and headings from Markdown are ready-made in <xref:content/bevel-markdown>. See <xref:reference/bevel-markdown-processors>.
 
 `TItem` and `ProcessResult.Remove` (a `RemoveMarker`) both convert implicitly to `ProcessResult<TItem>`. `IsRemoved` tells the two apart. `Item` throws when the item was removed. For dropping items, see <xref:content/drafts>.
 
@@ -65,7 +68,7 @@ public sealed class PostStats(IBlogMarkdown markdown, IReadingTimeCalculator tim
 ## Rules
 
 - A processed value replaces whatever the file or front matter says. There is no error.
-- A processor can take constructor dependencies from your <xref:content/loaders#build-time-services>. Its type must live under `Data/`. `IDisposable` and `IAsyncDisposable` processors are disposed after the dataset loads.
+- A processor can take constructor dependencies from your <xref:content/loaders#build-time-services>. Its type must live under `Data/` or in a package your project references. `IDisposable` and `IAsyncDisposable` processors are disposed after the dataset loads.
 - Processors are synchronous. One that throws, or a record processor that returns `null` (or a result holding `null`), fails the build ([[BEVEL085]]).
 - Processors work for JSON, YAML, XML and Markdown datasets, lists and single objects (except removal, [[BEVEL093]]).
 - A member processor cannot read another processed member, and cannot read itself. A member cannot have both `[Reference]` and `[Process]`.

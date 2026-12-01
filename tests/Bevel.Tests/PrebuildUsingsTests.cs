@@ -93,6 +93,34 @@ public sealed class PrebuildUsingsTests : IDisposable
     }
 
     [Fact]
+    public async Task MissingUsing_ForReferencedType_GetsUsingHint()
+    {
+        var file = Path.Combine(_dir, "Data", "Code.cs");
+        await File.WriteAllTextAsync(file, """
+                                           namespace U;
+                                           public sealed class Holder { public object? M(IBevelMarkdown md) => md; }
+                                           """, Ct);
+        var refs = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).ToList();
+        var ex = await Assert.ThrowsAsync<PrebuildCompilationException>(() => PrebuildEngine.RunAsync(
+            new PrebuildOptions
+            {
+                ProjectDirectory = _dir, OutputDirectory = Path.Combine(_dir, "obj", "Bevel"), RootNamespace = "U",
+                SourceFiles = [file], ReferencePaths = refs
+            }, Ct));
+        Assert.Contains(ex.Errors, static e => e.Contains("BEVEL074") && e.Contains("'IBevelMarkdown' exists in namespace 'Bevel.Markdown'") &&
+                                               e.Contains("`using Bevel.Markdown;`") && e.Contains("_Imports.razor"));
+    }
+
+    [Fact]
+    public async Task UnknownType_KeepsOriginalGuidance()
+    {
+        var ex = await Assert.ThrowsAsync<PrebuildCompilationException>(() => RunAsync(Loader("typeof(TotallyUnknownThing).Name")));
+        Assert.DoesNotContain(ex.Errors, static e => e.Contains("exists in namespace"));
+        Assert.Contains(ex.Errors, static e => e.Contains("BEVEL074") && e.Contains("must be declared under Data/"));
+    }
+
+    [Fact]
     public async Task StaticAndAliasUsings_Work()
     {
         var (_, code) = await RunAsync(Loader("Max(3, 9) + \"-\" + new SB().Append(\"x\")"),

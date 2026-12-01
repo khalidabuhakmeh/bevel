@@ -190,7 +190,7 @@ public sealed class GroupByFlagAttribute : GroupByAttributeBase
 ///     Groups items by a custom <typeparamref name="TGrouper" />, an <see cref="IGrouper{TValue, TGroupValue}" /> that
 ///     categorizes the value of the member (or each element, for collection members). The grouper is created once per
 ///     attribute from the build-time service container (<see cref="IBevelDataStartup" />), so it can take dependencies.
-///     It must be declared under <c>Data/</c> (prebuild compiles only that folder).
+///     It must be declared under <c>Data/</c> or in a referenced package (prebuild compiles only that folder plus package references).
 /// </summary>
 /// <typeparam name="TGrouper">A class implementing <c>IGrouper&lt;TValue, TGroupValue&gt;</c> (checked at prebuild).</typeparam>
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property, Inherited = false)]

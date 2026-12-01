@@ -34,6 +34,25 @@ public sealed class DiagnosticLinksTests
     }
 
     [Fact]
+    public void Append_InnerMessageWithHelp_AddsNoSecondHelp()
+    {
+        var msg = "Failed to create processor 'X': error BEVELMD001: nope. Help: https://x/";
+        var result = DiagnosticLinks.Append(msg, "BEVEL086");
+        Assert.Equal(msg, result);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(result, "Help:"));
+        var diag = new BevelDiagnostic("BEVEL086", true, msg).ToString();
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(diag, "Help:"));
+    }
+
+    [Fact]
+    public void Append_PlainInnerMessage_GetsBevelHelp()
+    {
+        var diag = new BevelDiagnostic("BEVEL086", true, "Failed to create processor 'X': boom").ToString();
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(diag, "Help:"));
+        Assert.EndsWith("/reference/diagnostics/bevel086/", diag);
+    }
+
+    [Fact]
     public void GroupException_MessageEndsWithHelpUrl_AndKeepsId()
     {
         var ex = new GroupException("BEVEL062", "Group 'X' failed.");

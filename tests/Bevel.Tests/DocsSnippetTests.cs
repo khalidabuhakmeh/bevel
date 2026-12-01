@@ -62,6 +62,7 @@ public sealed partial class DocsSnippetTests
                          public static class StubServices
                          {
                              public static IServiceCollection AddBlogServices(this IServiceCollection services, IConfiguration config) => services;
+                             public static IServiceCollection AddSiteMarkdown(this IServiceCollection services) => services;
                          }
                          """)
     ];
@@ -262,7 +263,7 @@ public sealed partial class DocsSnippetTests
 
         var stubs = new StringBuilder(Always);
         foreach (var (name, stub) in Stubs)
-            if (!declared.Contains(name) && !(name == "StubServices" && declared.Contains("AddBlogServices")))
+            if (!declared.Contains(name) && !(name == "StubServices" && (declared.Contains("AddBlogServices") || declared.Contains("AddSiteMarkdown"))))
                 stubs.AppendLine().AppendLine(stub);
 
         var trees = new List<SyntaxTree>

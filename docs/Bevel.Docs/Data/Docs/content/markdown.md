@@ -41,30 +41,21 @@ Matching ignores case. Document fields win, except `Slug`.
 - To drop drafts, see <xref:content/drafts>.
 
 > [!WARNING]
-> If a record declares `Html`, `Excerpt`, `WordCount`, `ReadingMinutes` or `Headings`, the build fails with [[BEVEL080]]. It does not fail if the front matter supplies that key, the member has a member-level `[Process]`, or the type has a record-level `[Process]`. To compute such a value, use a <xref:content/processors>.
+> If a record declares `Html`, `Excerpt`, `WordCount`, `ReadingMinutes` or `Headings`, the build fails with [[BEVEL080]]. It does not fail if the front matter supplies that key, the member has a member-level `[Process]`, or the type has a record-level `[Process]`. To compute such a value, use a <xref:content/processors> (`Bevel.Markdown` has ready-made ones).
 
 ## Render the body
 
-Add `Markdig` to your project and write `Components/Markdown.razor`:
+Bevel does not render Markdown, and core has no Markdown dependency. You have two choices.
+
+- **Use `Bevel.Markdown`.** An optional package with an opinionated setup: Markdig, GitHub-style heading ids, build-time processors for excerpt, word count and reading time, and `<MarkdownContent>` and `<TableOfContents>` components. See <xref:content/bevel-markdown>.
+- **Bring your own.** Use Markdig or any other renderer in a component of your own. See <xref:recipes/markdown-extensions>.
 
 ```razor
-@using Markdig
-
-@((MarkupString)Markdig.Markdown.ToHtml(Content, Pipeline))
-
-@code {
-    static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
-        .UseAdvancedExtensions()
-        .Build();
-
-    [Parameter, EditorRequired] public string Content { get; set; } = "";
-}
+<MarkdownContent Content="@Post.RawMarkdown" />
 ```
 
-Use it on a page with `<Markdown Content="@Post.RawMarkdown" />`.
-
 > [!NOTE]
-> **Why it works this way.** Bevel core has no Markdown pipeline and no Markdig dependency. Syntax highlighting, extensions and a table of contents are decisions for your component, not for Bevel.
+> **Why it works this way.** Syntax highlighting, extensions and a table of contents are decisions for your site. Bevel core leaves them to you, and the package gives you a starting point.
 
 Bevel does not check slugs by itself. Add `[Unique]` (see <xref:content/required-and-unique>).
 
@@ -72,3 +63,4 @@ Bevel does not check slugs by itself. Add `[Unique]` (see <xref:content/required
 
 - <xref:content/nested-folders>
 - <xref:content/processors>
+- <xref:content/bevel-markdown>

@@ -4,6 +4,8 @@ using BevelSite.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddSiteMarkdown();
+
 builder.AddBevel(options =>
 {
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;

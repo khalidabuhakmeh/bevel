@@ -1,6 +1,6 @@
 ---
 title: 5. A page per session and speaker
-description: Map one route to a whole list and get a page for every session and speaker, with Markdown rendered by Markdig.
+description: Map one route to a whole list and get a page for every session and speaker, with Markdown rendered by Bevel.Markdown.
 order: 5
 since: "0.1"
 ---
@@ -23,15 +23,17 @@ Add `using Bevel.Conference.Data;` to the top of `Program.cs`, because the handl
 `{Slug}` is filled from each session's `Slug` property. `{Id}` is filled from each speaker's `Id`. The page receives the item as a typed parameter.
 
 ### Render the Markdown
-Bevel gives you the raw Markdown. You pick the renderer. Add Markdig:
+Bevel gives you the raw Markdown. The optional `Bevel.Markdown` package renders it. Add it:
 
 ```bash
-dotnet add package Markdig
+dotnet add package Bevel.Markdown
 ```
 
-Create `Components/Markdown.razor`:
+Call `services.AddBevelMarkdown()` in `Program.cs` (the sample does it through a shared `AddSiteMarkdown()` method, see <xref:content/bevel-markdown>), add `@using Bevel.Markdown` to `_Imports.razor`, and use the component:
 
-<<< @/samples/Bevel.Conference/Components/Markdown.razor
+```razor
+<MarkdownContent Content="@Session.RawMarkdown" />
+```
 
 ### Write the session page
 Create `Pages/SessionPage.razor`. This is the whole file. The `@code` block at the bottom is how the page receives its session:
@@ -66,7 +68,7 @@ Add `@inject ISiteLinks Links` to the top of that file too.
 
 Open the schedule and click a session title. You should land on a session page with the time, the room, the speaker's name and the talk text. Click the speaker.
 
-<Screenshot Src="/img/tutorial/session-page.png" Alt="A session page for From Forty Minutes to Forty Seconds with a time and room line, a title, the speaker Priya Raman and two paragraphs of text." Caption="Step 5: a session page. The text is Markdown rendered by Markdig." />
+<Screenshot Src="/img/tutorial/session-page.png" Alt="A session page for From Forty Minutes to Forty Seconds with a time and room line, a title, the speaker Priya Raman and two paragraphs of text." Caption="Step 5: a session page. The text is Markdown rendered by Bevel.Markdown." />
 
 <Screenshot Src="/img/tutorial/speaker-page.png" Alt="A speaker page for Priya Raman with her role, handle, bio and a list of her sessions." Caption="Step 5: a speaker page that lists the speaker's sessions." />
 

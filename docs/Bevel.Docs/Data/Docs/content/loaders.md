@@ -23,22 +23,27 @@ Write a loader when a dataset does not come from a file. If it does come from a 
 Loaders can take constructor dependencies. Write a `Data/DataStartup.cs` that implements `IBevelDataStartup`, register your services there, and call the same method from `Program.cs`:
 
 ```csharp nocompile
-public static IServiceCollection AddBlogServices(this IServiceCollection services, IConfiguration config)
+public static class SiteServices
 {
-    services.Configure<BlogOptions>(config.GetSection("Blog"));
-    services.AddSingleton<IReadingTimeCalculator, ReadingTimeCalculator>();
-    return services;
+    public static IServiceCollection AddSiteServices(this IServiceCollection services, IConfiguration config)
+    {
+        services.Configure<SiteOptions>(config.GetSection("Site"));
+        services.AddSingleton<IClock, SystemClock>();
+        return services;
+    }
 }
 
 public sealed class DataStartup : IBevelDataStartup
 {
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
-        => services.AddBlogServices(configuration);
+        => services.AddSiteServices(configuration);
 }
 
 // Program.cs
-builder.Services.AddBlogServices(builder.Configuration);
+builder.Services.AddSiteServices(builder.Configuration);
 ```
+
+The shared method is a convention. Bevel does not run `DataStartup` for the running app, and you may register different things in each place. For a real example, see `AddSiteMarkdown` in <xref:content/bevel-markdown>.
 
 - Processors and groupers use the same services.
 - Built in: `IConfiguration`, `IHostEnvironment`, `BevelLoadContext` and `ILogger<T>`.

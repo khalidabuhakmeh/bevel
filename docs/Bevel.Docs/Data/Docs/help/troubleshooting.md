@@ -34,9 +34,17 @@ The data step skips itself when no input changed. It tracks everything under `Da
 
 ### My processor or grouper is not found
 
-The build-time tool compiles only `Data/**/*.cs`. A processor, grouper or loader declared elsewhere fails with [[BEVEL074]]. Move it under `Data/`.
+The build-time tool compiles only `Data/**/*.cs`. A processor, grouper or loader declared in another project folder fails with [[BEVEL074]]. Move it under `Data/` or into a package the project references.
 
 A type that uses the generated `ISiteData` cannot live there either, because the data step has not made it yet. Put those classes outside `Data/`.
+
+### A `Bevel.Markdown` processor gives BEVEL074
+
+The data step compiles `Data/**/*.cs` on its own and does not read the `using` lines in `_Imports.razor`. Add `using Bevel.Markdown;` to each `Data/` file that uses `ExcerptProcessor` and the others. The error text names the namespace to import when the type exists in a referenced package.
+
+### BEVELMD001 or BEVELMD002
+
+`AddBevelMarkdown` is missing from the build-time services ([[BEVELMD001]]) or the app's services ([[BEVELMD002]]). They are separate containers. Call it from `DataStartup` and from `Program.cs`. See <xref:content/bevel-markdown>.
 
 ### A service is missing in a processor
 

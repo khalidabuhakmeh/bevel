@@ -61,9 +61,9 @@ static string RewriteImages(string html, string slug, ISiteLinks links) =>
         m => m.Groups[1].Value + links.Asset("/posts/" + slug + "/") + m.Groups[2].Value + "\"");
 ```
 
-The sample blog does this in its `Markdown` component:
+The `Bevel.Markdown` package does this for you. Pass `AssetBase` to `<MarkdownContent>`; the sample blog calls `Md.Render(post.RawMarkdown, assetBase)` in its post page:
 
-<<< @/samples/Bevel.SampleBlog/Components/Markdown.razor
+<<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor
 
 > [!NOTE]
 > **Why it works this way.** Requiring patterns means a folder full of content can never leak. You list what to publish, and Bevel publishes only that.

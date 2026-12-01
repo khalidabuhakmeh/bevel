@@ -29,7 +29,7 @@ public sealed class HeadingIdsTests
     public void Badge_only_difference_gives_same_slug_base()
     {
         var (_, toc, _) = ExtensionHost.Render("## Same :since[0.2]\n\n## Same\n", new BadgeExtension());
-        Assert.Equal(["same", "same-2"], toc.Select(static h => h.Id));
+        Assert.Equal(["same", "same-1"], toc.Select(static h => h.Id));
     }
 
     [Fact]

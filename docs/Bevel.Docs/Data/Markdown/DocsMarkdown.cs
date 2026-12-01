@@ -1,4 +1,5 @@
 using System.Reflection;
+using Bevel.Markdown;
 using Markdig;
 using Markdig.Extensions.AutoIdentifiers;
 using Markdig.Extensions.DefinitionLists;
@@ -6,6 +7,7 @@ using Markdig.Extensions.Diagrams;
 using Markdig.Extensions.Mathematics;
 using Markdig.Extensions.Citations;
 using Markdig.Syntax;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Bevel.Docs.Data.Markdown;
 
@@ -42,18 +44,20 @@ public static class DocsMarkdown
     /// <summary>Builds a pipeline from the base set plus the given extensions (in the given order).</summary>
     public static MarkdownPipeline CreatePipeline(IEnumerable<IDocsMarkdownExtension> extensions)
     {
-        var builder = new MarkdownPipelineBuilder()
-            .UseAdvancedExtensions()
-            .UseYamlFrontMatter()
-            .UseAlertBlocks()
-            .UseCustomContainers();
-        // Advanced extensions we do not want: `$` math eats dollar signs in prose, ```mermaid blocks, `""` citations.
-        // Auto identifiers are replaced by HeadingIds (unique `-2` suffixes, shared with the TOC).
-        builder.Extensions.RemoveAll(static e =>
-            e is MathExtension or DiagramExtension or CitationExtension or AutoIdentifierExtension);
-        foreach (var extension in extensions)
-            builder.Extensions.Add(extension);
-        return builder.Build();
+        // The package supplies the defaults (advanced extensions + GitHub auto ids); the docs layer adds its own.
+        var services = new ServiceCollection();
+        services.AddBevelMarkdown(o => o.Pipeline(builder =>
+        {
+            builder.UseYamlFrontMatter().UseAlertBlocks().UseCustomContainers();
+            // Not wanted: `$` math eats dollar signs in prose, ```mermaid blocks, `""` citations. Auto identifiers run at
+            // parse time, before docs extensions rewrite headings, so HeadingIds assigns ids after them instead.
+            builder.Extensions.RemoveAll(static e =>
+                e is MathExtension or DiagramExtension or CitationExtension or AutoIdentifierExtension);
+            foreach (var extension in extensions)
+                builder.Extensions.Add(extension);
+        }));
+        using var provider = services.BuildServiceProvider();
+        return provider.GetRequiredService<IBevelMarkdown>().Pipeline;
     }
 
     /// <summary>Renders with the shared pipeline and the discovered extensions.</summary>

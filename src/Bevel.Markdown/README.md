@@ -1,0 +1,47 @@
+# Bevel.Markdown
+
+> **Preview (pre-1.0):** the public API may change.
+
+Optional, opinionated Markdown support for [Bevel](https://khalidabuhakmeh.github.io/bevel/). Bevel core does not render Markdown. Use this package, or bring your own renderer.
+
+You get [Markdig](https://github.com/xoofx/markdig) with the advanced extensions and GitHub-style heading ids, build-time processors, and two unstyled Razor components.
+
+```bash
+dotnet add package Bevel.Markdown
+```
+
+## Set it up
+
+Put the registration in one shared method and call it from both `DataStartup` (build time, for processors) and `Program.cs` (render time, for components):
+
+```csharp
+using Bevel.Markdown;
+
+public static IServiceCollection AddSiteMarkdown(this IServiceCollection services)
+    => services.AddBevelMarkdown(o => o.WordsPerMinute = 220);
+```
+
+Data files need `using Bevel.Markdown;`. The build-time step does not read `_Imports.razor` (otherwise `BEVEL074`).
+
+Options: `UseDefaults`, `AllowRawHtml` (default `true`; `false` removes raw HTML and blocks `javascript:`/`vbscript:`/unsafe `data:` URLs, but is not a full sanitizer, so sanitize untrusted output too), `WordsPerMinute` (200), `ExcerptMarker` (`<!--more-->`), `ExcerptMaxLength` (none), `Pipeline(...)`.
+
+## Use it
+
+Processors: `ExcerptProcessor`, `WordCountProcessor`, `ReadingMinutesProcessor`, `HeadingsProcessor`, `PlainTextProcessor`, `FirstImageProcessor`.
+
+```csharp
+[Process<ExcerptProcessor>(nameof(RawMarkdown))] string Excerpt = "",
+```
+
+Components, sharing one parse so heading ids match:
+
+```razor
+@inject IBevelMarkdown Md
+@{ var rendered = Md.Render(Post.RawMarkdown, assetBase); }
+<TableOfContents Rendered="rendered" />
+<MarkdownContent Rendered="rendered" />
+```
+
+A missing registration fails with `BEVELMD001` (build) or `BEVELMD002` (render).
+
+Docs: https://khalidabuhakmeh.github.io/bevel/content/bevel-markdown/

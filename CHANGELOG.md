@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Bevel.Markdown`, an optional package released with `Bevel` (core still does not render Markdown). `AddBevelMarkdown(o => ...)` registers `IBevelMarkdown` with Markdig advanced extensions and GitHub-style heading ids. Options: `UseDefaults`, `AllowRawHtml`, `WordsPerMinute`, `ExcerptMarker`, `ExcerptMaxLength` and `Pipeline(...)`.
+  - Member processors: `ExcerptProcessor`, `WordCountProcessor`, `ReadingMinutesProcessor`, `HeadingsProcessor`, `PlainTextProcessor` and `FirstImageProcessor`.
+  - Unstyled components `<MarkdownContent>` and `<TableOfContents>` that share one parse, so heading ids match, with `AssetBase` rewriting of relative image and link URLs.
+  - `AllowRawHtml = false` also replaces `javascript:`, `vbscript:` and unsafe `data:` URLs in links, images and autolinks with `#`, and `FirstImage` skips such images. It is not a full HTML sanitizer: sanitize untrusted output too.
+  - New codes `BEVELMD001` (not registered at build time, shown inside `BEVEL086`) and `BEVELMD002` (not registered at render time). Data files need `using Bevel.Markdown;`, because the data step does not read `_Imports.razor`. See [Bevel.Markdown](https://khalidabuhakmeh.github.io/bevel/content/bevel-markdown/).
+- Samples and templates: `dotnet new bevel-blog` now references `Bevel.Markdown` and ships `Data/DataStartup.cs` and `Data/SiteMarkdown.cs` (one `AddSiteMarkdown()` called from both `DataStartup` and `Program.cs`). The sample blog and Conference sample use the package too. This also fixes the sample blog's excerpts, which used a different Markdown pipeline from its pages.
+
+### Changed
+
+- `BEVEL074` now names the namespace and package when the missing type exists in a referenced assembly (for example "Add `using Bevel.Markdown;`"), since prebuild does not read `_Imports.razor`.
+- `BEVEL074` wording and the `[Process]`/`[PostProcess]`/`[GroupBy]` docs now say processor and grouper types may be declared under `Data/` or in a referenced package, but not in other project folders.
+- Diagnostics no longer get a second `Help:` link when a wrapped inner message (for example a package processor's constructor error in `BEVEL086`) already contains one.
+- Docs: heading anchors now use GitHub-style ids; some deep links changed.
+
 ## 0.3.0 (2026-11-29)
 
 The documentation moved to a site built with Bevel: https://khalidabuhakmeh.github.io/bevel/. Building it drove the additions below.

@@ -150,7 +150,7 @@ Diagnostics: [[BEVEL060]] to [[BEVEL077]].
 
 ```csharp nocompile
 // Member form: compute one member from another.
-[Process<FirstParagraph>(nameof(RawMarkdown))] string Excerpt = "",
+[Process<ExcerptProcessor>(nameof(RawMarkdown))] string Excerpt = "",
 
 // Record form: on the item type, may set several members.
 [Process<DropDrafts>(Order = -1)]
@@ -170,7 +170,7 @@ Computes values at build time. Targets: property, parameter, class or struct. Yo
 | `Source` | Name of the member handed to the processor. `null` for the record form. |
 | `Order` | Record form only. Lower runs first. Ties keep source order. |
 
-Processors are created from the build-time services and must live under `Data/`. Order is: bind, member processors, record processors, then `OrderBy`, `[Unique]` and groups. A record processor can return `ProcessResult.Remove` to drop an item.
+Processors are created from the build-time services and must live under `Data/` or in a package your project references (for example <xref:reference/bevel-markdown-processors>). Order is: bind, member processors, record processors, then `OrderBy`, `[Unique]` and groups. A record processor can return `ProcessResult.Remove` to drop an item.
 
 Diagnostics: [[BEVEL081]] to [[BEVEL088]], [[BEVEL093]].
 

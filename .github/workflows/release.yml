@@ -25,11 +25,12 @@ jobs:
       - run: dotnet build Bevel.slnx -c Release --no-restore
       - run: dotnet test Bevel.slnx -c Release --no-build
       - run: dotnet pack src/Bevel -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.Markdown -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Templates -c Release --no-build -o artifacts
-      # smoke-test.sh wipes and repacks artifacts/ (Bevel only), so it runs first.
+      # smoke-test.sh wipes and repacks artifacts/ (Bevel + Bevel.Markdown), so it runs first.
       - run: ./eng/smoke-test.sh
-      # template-test.sh repacks BOTH packages into a clean artifacts/, so artifacts/ ends with
-      # Bevel + Bevel.Templates (same MinVer version) plus Bevel's snupkg. Keep it after the smoke test.
+      # template-test.sh repacks ALL packages into a clean artifacts/, so artifacts/ ends with
+      # Bevel + Bevel.Markdown + Bevel.Templates (same MinVer version) plus Bevel's snupkg. Keep it after the smoke test.
       - run: ./eng/template-test.sh
       - name: List packages to publish
         run: ls -l artifacts

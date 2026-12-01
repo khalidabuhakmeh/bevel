@@ -14,6 +14,8 @@ You need the .NET 10 SDK or later and an ASP.NET Core project that uses `Microso
 dotnet add package Bevel
 ```
 
+Bevel does not render Markdown. The optional [`Bevel.Markdown`](https://khalidabuhakmeh.github.io/bevel/content/bevel-markdown/) package does (`dotnet add package Bevel.Markdown`), or you can bring your own renderer.
+
 Bevel is pre-1.0, so APIs can change between minor versions. Read the [changelog](https://khalidabuhakmeh.github.io/bevel/help/changelog/) before you upgrade.
 
 ## Quickstart

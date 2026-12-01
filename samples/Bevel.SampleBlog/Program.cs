@@ -5,7 +5,8 @@ using Bevel.SampleBlog.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddBlogServices(builder.Configuration);
+// Render time: <MarkdownContent> needs IBevelMarkdown. DataStartup calls the same method for build time.
+builder.Services.AddSiteMarkdown();
 builder.Services.AddSingleton<IPostTaxonomy>(sp => new PostTaxonomy(() => sp.GetRequiredService<ISiteData>()));
 
 builder.AddBevel(options =>

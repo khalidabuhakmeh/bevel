@@ -1,73 +1,56 @@
 ---
 title: Markdown extensions
-description: Run a Markdig pipeline in a processor and in your pages, with alerts, custom containers and your own extensions.
+description: Add Markdig extensions to Bevel.Markdown, or bring your own pipeline, with alerts, custom containers and your own extensions.
 order: 7
 since: "0.1"
 ---
 
-```csharp title="Data/Markdown/BlogMarkdown.cs" nocompile
-private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
-    .UseAdvancedExtensions()
-    .UseAutoIdentifiers(AutoIdentifierOptions.GitHub)
-    .Build();
+```csharp title="Data/SiteMarkdown.cs" nocompile
+services.AddBevelMarkdown(o => o.Pipeline(b => b.UseAlertBlocks()));
 ```
 
-Bevel does not render Markdown. It gives you the body as `RawMarkdown`, and you choose the renderer. Most sites use [Markdig](https://github.com/xoofx/markdig). You build one pipeline and use it in two places: in a processor at build time, and in a component when the page renders.
+Bevel does not render Markdown. It gives you the body as `RawMarkdown`, and you choose the renderer. You have two choices:
 
-## One pipeline, shared
+- **Use `Bevel.Markdown`.** It is optional and opinionated: Markdig, GitHub-style heading ids, processors and components. Add your own Markdig extensions with `o.Pipeline(...)`. See <xref:content/bevel-markdown>.
+- **Bring your own.** Build a Markdig pipeline yourself and use it in a processor and a component. The rest of this page shows how, and how this docs site extends Markdig.
 
-The sample blog keeps the pipeline in one service. A processor and a Razor component both use it.
+## Extend the package pipeline
 
-<<< @/samples/Bevel.SampleBlog/Data/Markdown/BlogMarkdown.cs#pipeline
+`Pipeline` adds extensions after the defaults, so alerts, containers and emoji are one line. Register it in the shared method that `DataStartup` and `Program.cs` both call.
 
-The service sits in `Data/`, so the build-time data step compiles it. Register it in the build-time services too:
+<<< @/samples/Bevel.SampleBlog/Data/SiteMarkdown.cs#site-markdown
 
-```csharp title="Data/DataStartup.cs"
-public sealed class DataStartup : IBevelDataStartup
+Processors and components then use the same pipeline. See <xref:reference/bevel-markdown-processors> and <xref:reference/bevel-markdown-components>.
+
+## Bring your own pipeline
+
+If you skip the package, build one pipeline and share it between a processor (build time) and a component (render time). Put the pipeline in a class under `Data/` so the build-time step can compile it, and register the class in both service containers.
+
+```csharp title="Data/Markdown/MyMarkdown.cs" nocompile
+using Markdig;
+
+public sealed class MyMarkdown
 {
-    public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
-    {
-        services.AddBlogServices(configuration);
-    }
+    public MarkdownPipeline Pipeline { get; } = new MarkdownPipelineBuilder()
+        .UseAdvancedExtensions()
+        .UseAutoIdentifiers(Markdig.Extensions.AutoIdentifiers.AutoIdentifierOptions.GitHub)
+        .Build();
+
+    public string ToHtml(string markdown) => Markdown.ToHtml(markdown, Pipeline);
 }
 ```
 
-`AddBlogServices` is the shared method. It registers `IBlogMarkdown`, and `Program.cs` calls it for the running app. See [`BlogServices.cs`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.SampleBlog/Data/BlogServices.cs).
+```razor title="Components/Markdown.razor" nocompile
+@inject MyMarkdown Md
 
-## Use it in a processor
-
-A processor takes the service in its constructor. It reads `RawMarkdown` and fills members at build time.
-
-```csharp title="Data/Posts/PostProcessors.cs"
-public sealed class PostStats(IBlogMarkdown markdown, IReadingTimeCalculator time) : IProcessor<BlogPost>
-{
-    public ProcessResult<BlogPost> Process(BlogPost post)
-    {
-        var words = markdown.CountWords(post.RawMarkdown);
-        return post with { WordCount = words, ReadingMinutes = time.Minutes(words) };
-    }
-}
-```
-
-The data step cannot see your Razor or the generated `ISiteData`, so keep this code under `Data/`.
-
-## Use it in a page
-
-The `Markdown` component renders `RawMarkdown`. It parses once and shares the result with the table of contents, so heading ids always match.
-
-```razor title="Components/Markdown.razor"
-<div class="prose">
-  @((MarkupString)_rendered.Html)
-</div>
+@((MarkupString)Md.ToHtml(Content))
 
 @code {
-  [Parameter] public string Content { get; set; } = string.Empty;
-
-  private RenderedMarkdown _rendered = default!;
-
-  protected override void OnParametersSet() => _rendered = Renderer.Render(Content);
+    [Parameter, EditorRequired] public string Content { get; set; } = "";
 }
 ```
+
+The data step cannot see your Razor or the generated `ISiteData`, so keep build-time code under `Data/`. A processor takes `MyMarkdown` in its constructor and is created from the build-time services (see <xref:content/loaders#build-time-services>).
 
 > [!WARNING]
 > Links in Markdown HTML are plain strings, so they miss your `PathBase`. Turn on `options.RewriteHtmlLinks = true` <Since Version="0.3" /> and Bevel prefixes root-relative `href`, `src` and similar values for you. See <xref:BevelOptions.RewriteHtmlLinks>.
@@ -150,6 +133,7 @@ public sealed class LinkCheck(BevelLoadContext ctx) : IDatasetProcessor<Page>
 
 ## Related
 
+- <xref:content/bevel-markdown>
 - <xref:recipes/docs-site>
 - <xref:recipes/blog>
 - <xref:reference/attributes#process>

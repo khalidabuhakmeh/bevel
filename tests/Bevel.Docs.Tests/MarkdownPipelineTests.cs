@@ -34,7 +34,7 @@ public sealed class MarkdownPipelineTests
         var r = Render("## Setup\n\n## Setup\n\n### Setup\n\n## Setup 2\n");
         var ids = HtmlHeadingIds(r.Html);
         Assert.Equal(ids.Count, ids.Distinct().Count());
-        Assert.Equal(["setup", "setup-2", "setup-3", "setup-2-2"], ids);
+        Assert.Equal(["setup", "setup-1", "setup-2", "setup-2-1"], ids);
         Assert.Equal(ids, r.Headings.Select(h => h.Id));
     }
 
@@ -78,7 +78,7 @@ public sealed class MarkdownPipelineTests
         var extensions = new IDocsMarkdownExtension[] { new Marker() };
         var r = DocsMarkdown.Render("## Added\n", new DocsRenderContext(page, [page], new CollectingDiagnostics()),
             DocsMarkdown.CreatePipeline(extensions), extensions);
-        Assert.Equal(["added", "added-2"], r.Headings.Select(h => h.Id));
+        Assert.Equal(["added", "added-1"], r.Headings.Select(h => h.Id));
     }
 
     [Fact]
