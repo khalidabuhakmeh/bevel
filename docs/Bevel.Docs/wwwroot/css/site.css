@@ -298,15 +298,11 @@ a:hover {
     border-radius: 0;
 }
 
-.bevel:focus-visible, .bevel:focus-within, .card:focus-within, .prev-next__link:focus-visible, .btn:focus-visible, .search-trigger:focus-visible, .icon-btn:focus-visible {
+.bevel:focus-visible, .bevel:has(:focus-visible), .prev-next__link:focus-visible, .btn:focus-visible, .search-trigger:focus-visible, .icon-btn:focus-visible {
     clip-path: none;
     outline: 3px solid var(--text);
     outline-offset: 3px;
     box-shadow: var(--sh) var(--sh) 0 var(--shade), 0 0 0 3px var(--accent);
-}
-
-.card:focus-within {
-    outline: 3px solid var(--text);
 }
 
 /* ---------- Buttons ---------- */
@@ -1409,6 +1405,14 @@ a:hover {
 
 .cards > .card:nth-child(even) {
     --fill: var(--surface);
+}
+
+/* Cards: keyboard focus only (a mouse click focuses the stretched link but must not light up the card), and keep the
+   bevel. The shadow turns accent, the fill tints and an inner ring marks the card, all inside the clip-path silhouette. */
+.cards > .card:has(:focus-visible), .card:has(:focus-visible) {
+    --fill: var(--accent-tint);
+    --shade: var(--accent);
+    box-shadow: inset 0 0 0 3px var(--accent), var(--sh) var(--sh) 0 var(--shade);
 }
 
 .card__icon {
