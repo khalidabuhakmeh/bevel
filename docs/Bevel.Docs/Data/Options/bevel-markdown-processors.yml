@@ -1,7 +1,7 @@
 id: BevelMarkdownProcessors
 title: BevelMarkdownProcessors
 kind: Types
-url: /reference/bevel-markdown-service/
+url: /extensions/bevel-markdown/service/
 intro: The built-in processors.
 entries:
   - name: ExcerptProcessor

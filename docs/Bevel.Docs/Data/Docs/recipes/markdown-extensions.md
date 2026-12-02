@@ -11,7 +11,7 @@ services.AddBevelMarkdown(o => o.Pipeline(b => b.UseAlertBlocks()));
 
 Bevel does not render Markdown. It gives you the body as `RawMarkdown`, and you choose the renderer. You have two choices:
 
-- **Use `Bevel.Markdown`.** It is optional and opinionated: Markdig, GitHub-style heading ids, processors and components. Add your own Markdig extensions with `o.Pipeline(...)`. See <xref:content/bevel-markdown>.
+- **Use `Bevel.Markdown`.** It is optional and opinionated: Markdig, GitHub-style heading ids, processors and components. Add your own Markdig extensions with `o.Pipeline(...)`. See <xref:extensions/bevel-markdown>.
 - **Bring your own.** Build a Markdig pipeline yourself and use it in a processor and a component. The rest of this page shows how, and how this docs site extends Markdig.
 
 ## Extend the package pipeline
@@ -20,7 +20,7 @@ Bevel does not render Markdown. It gives you the body as `RawMarkdown`, and you 
 
 <<< @/samples/Bevel.SampleBlog/Data/SiteMarkdown.cs#site-markdown
 
-Processors and components then use the same pipeline. See <xref:reference/bevel-markdown-service>, <xref:reference/bevel-markdown-processors> and <xref:reference/bevel-markdown-components>.
+Processors and components then use the same pipeline. See <xref:extensions/bevel-markdown/service>, <xref:extensions/bevel-markdown/processors> and <xref:extensions/bevel-markdown/components>.
 
 ## Bring your own pipeline
 
@@ -133,7 +133,7 @@ public sealed class LinkCheck(BevelLoadContext ctx) : IDatasetProcessor<Page>
 
 ## Related
 
-- <xref:content/bevel-markdown>
+- <xref:extensions/bevel-markdown>
 - <xref:recipes/docs-site>
 - <xref:recipes/blog>
 - <xref:reference/attributes#process>

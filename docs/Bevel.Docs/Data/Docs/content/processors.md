@@ -51,7 +51,7 @@ public sealed class PostStats : IProcessor<BlogPost>
 ```
 
 > [!TIP]
-> Word count, reading time, excerpts and headings from Markdown are ready-made in <xref:content/bevel-markdown>. See <xref:reference/bevel-markdown-processors>.
+> Word count, reading time, excerpts and headings from Markdown are ready-made in <xref:extensions/bevel-markdown>. See <xref:extensions/bevel-markdown/processors>.
 
 `TItem` and `ProcessResult.Remove` (a `RemoveMarker`) both convert implicitly to `ProcessResult<TItem>`. `IsRemoved` tells the two apart. `Item` throws when the item was removed. For dropping items, see <xref:content/drafts>.
 

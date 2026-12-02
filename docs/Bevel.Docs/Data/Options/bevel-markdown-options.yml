@@ -1,7 +1,7 @@
 id: BevelMarkdownOptions
 title: BevelMarkdownOptions
 kind: Options
-url: /reference/bevel-markdown-service/
+url: /extensions/bevel-markdown/service/
 intro: Set these in `services.AddBevelMarkdown(o => { ... })`.
 entries:
   - name: UseDefaults

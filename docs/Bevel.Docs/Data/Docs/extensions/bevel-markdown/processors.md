@@ -1,7 +1,7 @@
 ---
-title: Bevel.Markdown processors
+title: Processors
 description: The member processors in Bevel.Markdown, what each one returns, and how to write your own.
-order: 8
+order: 5
 since: "0.4"
 ---
 
@@ -9,7 +9,7 @@ since: "0.4"
 [Process<ExcerptProcessor>(nameof(RawMarkdown))] string Excerpt = "",
 ```
 
-Each processor is a member-level processor (`IProcessor<string, TResult>`). Put it on a member and name the member that holds the Markdown. The setup is in <xref:content/bevel-markdown>. The namespace is `Bevel.Markdown`, and `Data/` files need `using Bevel.Markdown;`.
+Each processor is a member-level processor (`IProcessor<string, TResult>`). Put it on a member and name the member that holds the Markdown. The setup is in <xref:extensions/bevel-markdown>. The namespace is `Bevel.Markdown`, and `Data/` files need `using Bevel.Markdown;`.
 
 <OptionsTable For="BevelMarkdownProcessors" />
 
@@ -41,12 +41,12 @@ public sealed class ShortExcerpt(IBevelMarkdown markdown) : IProcessor<string, s
 [Process<ShortExcerpt>(nameof(RawMarkdown))] string Summary = "",
 ```
 
-<xref:IBevelMarkdown.Render>, <xref:IBevelMarkdown.PlainText>, <xref:IBevelMarkdown.WordCount>, <xref:IBevelMarkdown.ReadingMinutes>, <xref:IBevelMarkdown.Headings>, <xref:IBevelMarkdown.Excerpt> and <xref:IBevelMarkdown.FirstImage> are on the service. See <xref:reference/bevel-markdown-service>. If `AddBevelMarkdown` is missing at build time, a custom processor fails with the usual [[BEVEL086]] ("requires a service"). The built-in ones fail with [[BEVELMD001]].
+<xref:IBevelMarkdown.Render>, <xref:IBevelMarkdown.PlainText>, <xref:IBevelMarkdown.WordCount>, <xref:IBevelMarkdown.ReadingMinutes>, <xref:IBevelMarkdown.Headings>, <xref:IBevelMarkdown.Excerpt> and <xref:IBevelMarkdown.FirstImage> are on the service. See <xref:extensions/bevel-markdown/service>. If `AddBevelMarkdown` is missing at build time, a custom processor fails with the usual [[BEVEL086]] ("requires a service"). The built-in ones fail with [[BEVELMD001]].
 
 For other processor shapes, see <xref:content/processors>.
 
 ## Related
 
-- <xref:content/bevel-markdown>
-- <xref:reference/bevel-markdown-service>
-- <xref:reference/bevel-markdown-components>
+- <xref:extensions/bevel-markdown>
+- <xref:extensions/bevel-markdown/service>
+- <xref:extensions/bevel-markdown/components>

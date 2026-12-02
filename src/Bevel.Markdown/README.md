@@ -46,7 +46,7 @@ A missing registration fails with `BEVELMD001` (build) or `BEVELMD002` (render).
 
 Docs:
 
-- Guide: https://khalidabuhakmeh.github.io/bevel/content/bevel-markdown/
-- Service and options: https://khalidabuhakmeh.github.io/bevel/reference/bevel-markdown-service/
-- Processors: https://khalidabuhakmeh.github.io/bevel/reference/bevel-markdown-processors/
-- Components: https://khalidabuhakmeh.github.io/bevel/reference/bevel-markdown-components/
+- Guide: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/
+- Service and options: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/service/
+- Processors: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/processors/
+- Components: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/components/

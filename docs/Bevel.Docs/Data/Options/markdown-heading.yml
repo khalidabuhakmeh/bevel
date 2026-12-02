@@ -1,7 +1,7 @@
 id: MarkdownHeading
 title: MarkdownHeading
 kind: Members
-url: /reference/bevel-markdown-service/
+url: /extensions/bevel-markdown/service/
 intro: One heading. A record.
 entries:
   - name: Level

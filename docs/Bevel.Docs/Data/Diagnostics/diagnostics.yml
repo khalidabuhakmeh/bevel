@@ -1075,9 +1075,9 @@
 
     If you have a `DataStartup` and the error stays, check that the file has `using Bevel.Markdown;`. The data step does not read `_Imports.razor` ([[BEVEL074]]).
 
-    See <xref:content/bevel-markdown>.
+    See <xref:extensions/bevel-markdown/setup>.
   related:
-    - content/bevel-markdown
+    - extensions/bevel-markdown/setup
     - content/build-environment
     - BEVELMD002
     - BEVEL086
@@ -1099,7 +1099,7 @@
     + builder.Services.AddSiteMarkdown();
     ```
 
-    See <xref:content/bevel-markdown>.
+    See <xref:extensions/bevel-markdown/setup>.
   related:
-    - content/bevel-markdown
+    - extensions/bevel-markdown/setup
     - BEVELMD001

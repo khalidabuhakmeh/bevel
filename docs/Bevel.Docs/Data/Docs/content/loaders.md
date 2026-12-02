@@ -43,7 +43,7 @@ public sealed class DataStartup : IBevelDataStartup
 builder.Services.AddSiteServices(builder.Configuration);
 ```
 
-The shared method is a convention. Bevel does not run `DataStartup` for the running app, and you may register different things in each place. For a real example, see `AddSiteMarkdown` in <xref:content/bevel-markdown>.
+The shared method is a convention. Bevel does not run `DataStartup` for the running app, and you may register different things in each place. For a real example, see `AddSiteMarkdown` in <xref:extensions/bevel-markdown/setup>.
 
 - Processors and groupers use the same services.
 - Built in: `IConfiguration`, `IHostEnvironment`, `BevelLoadContext` and `ILogger<T>`.

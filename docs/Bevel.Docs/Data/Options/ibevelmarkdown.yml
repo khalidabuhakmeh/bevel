@@ -1,7 +1,7 @@
 id: IBevelMarkdown
 title: IBevelMarkdown
 kind: Members
-url: /reference/bevel-markdown-service/
+url: /extensions/bevel-markdown/service/
 intro: Inject `IBevelMarkdown` into components and processors.
 entries:
   - name: Pipeline

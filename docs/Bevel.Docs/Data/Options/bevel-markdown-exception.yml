@@ -1,7 +1,7 @@
 id: BevelMarkdownException
 title: BevelMarkdownException
 kind: Members
-url: /reference/bevel-markdown-service/
+url: /extensions/bevel-markdown/service/
 intro: Thrown for Bevel.Markdown failures.
 entries:
   - name: Id

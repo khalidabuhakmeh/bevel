@@ -1,7 +1,7 @@
 ---
-title: Bevel.Markdown service
+title: Service
 description: IBevelMarkdown, BevelMarkdownOptions, AddBevelMarkdown, RenderedMarkdown, MarkdownHeading and BevelMarkdownException, member by member.
-order: 7
+order: 4
 since: "0.4"
 ---
 
@@ -12,7 +12,7 @@ var rendered = Md.Render(post.RawMarkdown, assetBase);
 var minutes = Md.ReadingMinutes(post.RawMarkdown);
 ```
 
-`IBevelMarkdown` is the service behind the processors and components of the optional `Bevel.Markdown` package. Bevel core does not use it. You use it when you want Markdown work in your own code: a component, a processor or a route. Setup is in <xref:content/bevel-markdown>. The namespace is `Bevel.Markdown`.
+`IBevelMarkdown` is the service behind the processors and components of the optional `Bevel.Markdown` package. Bevel core does not use it. You use it when you want Markdown work in your own code: a component, a processor or a route. Setup is in <xref:extensions/bevel-markdown>. The namespace is `Bevel.Markdown`.
 
 All methods use the pipeline you configure with `AddBevelMarkdown`. A `null` Markdown string counts as empty, so no method throws for missing text.
 
@@ -26,7 +26,7 @@ services.AddBevelMarkdown(o => o.WordsPerMinute = 220);
 
 - It registers `IBevelMarkdown` as a singleton. The options and the Markdig pipeline are built once, the first time the service is resolved.
 - You can call it more than once, for example from a shared method and from a feature. There is still one registration. Every `configure` callback runs, in the order you registered them.
-- Call it in `IBevelDataStartup.ConfigureServices` for processors, and in `Program.cs` for components. See <xref:content/bevel-markdown#why-both-places>.
+- Call it in `IBevelDataStartup.ConfigureServices` for processors, and in `Program.cs` for components. See <xref:extensions/bevel-markdown/setup#why-both-places>.
 
 Options are read when the service is first resolved. A change after that has no effect.
 
@@ -38,7 +38,7 @@ Options are read when the service is first resolved. A change after that has no 
 
 `Render(markdown, assetBase)` parses once and gives you the HTML and the headings together. The ids in `Headings` are the ids in `Html`, so a table of contents built from them always links to real anchors.
 
-When `assetBase` is not empty, relative link and image URLs get it as a prefix. A trailing `/` on the base is ignored. Absolute URLs, `/rooted` paths, `#anchors` and URLs with a scheme are left alone. The exact rules are on <xref:reference/bevel-markdown-components#assetbase>.
+When `assetBase` is not empty, relative link and image URLs get it as a prefix. A trailing `/` on the base is ignored. Absolute URLs, `/rooted` paths, `#anchors` and URLs with a scheme are left alone. The exact rules are on <xref:extensions/bevel-markdown/components#assetbase>.
 
 ```csharp nocompile
 var rendered = Md.Render("![Logo](logo.png)", "/posts/hello");
@@ -84,7 +84,7 @@ var minutes = Md.ReadingMinutes(words);
 
 `FirstImage` returns the URL of the first image exactly as you wrote it. It is not prefixed with an asset base. It returns `null` when there is no image.
 
-With `AllowRawHtml = false`, images with an unsafe URL (`javascript:`, `vbscript:`, or a `data:` URL that is not an image) are skipped, and the next image is returned. See <xref:content/bevel-markdown#raw-html-and-untrusted-content>.
+With `AllowRawHtml = false`, images with an unsafe URL (`javascript:`, `vbscript:`, or a `data:` URL that is not an image) are skipped, and the next image is returned. See <xref:extensions/bevel-markdown/usage#raw-html-and-untrusted-content>.
 
 ### Pipeline
 
@@ -166,7 +166,7 @@ services.AddBevelMarkdown(o =>
 
 ## RenderedMarkdown
 
-The result of `Render`. It is a record. Pass it to `<TableOfContents>` and `<MarkdownContent>` so the page parses once. See <xref:reference/bevel-markdown-components>.
+The result of `Render`. It is a record. Pass it to `<TableOfContents>` and `<MarkdownContent>` so the page parses once. See <xref:extensions/bevel-markdown/components>.
 
 <OptionsTable For="RenderedMarkdown" />
 
@@ -184,7 +184,7 @@ Thrown when a registration is missing. It has the usual `Message`, and an `Id` y
 
 ## Related
 
-- <xref:content/bevel-markdown>
-- <xref:reference/bevel-markdown-processors>
-- <xref:reference/bevel-markdown-components>
+- <xref:extensions/bevel-markdown>
+- <xref:extensions/bevel-markdown/processors>
+- <xref:extensions/bevel-markdown/components>
 - <xref:recipes/blog>

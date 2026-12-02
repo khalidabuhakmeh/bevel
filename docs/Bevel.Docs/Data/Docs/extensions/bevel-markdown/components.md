@@ -1,7 +1,7 @@
 ---
-title: Bevel.Markdown components
+title: Components
 description: Parameters, markup and AssetBase rules for MarkdownContent and TableOfContents.
-order: 9
+order: 6
 since: "0.4"
 ---
 
@@ -83,9 +83,9 @@ A null or empty `AssetBase` changes nothing. Windows-style `..\` paths are not s
 
 ## Raw HTML
 
-Raw HTML passes through by default, which suits content you wrote. `AllowRawHtml = false` removes raw HTML and replaces `javascript:`, `vbscript:` and unsafe `data:` URLs in links, images and autolinks with `#` (`data:image/*` stays for images, except SVG). It is **not** a full HTML sanitizer. For content from untrusted people, also run the output through a dedicated HTML sanitizer with a URL-scheme allowlist (for example HtmlSanitizer or Ganss.Xss) before you emit it. See <xref:content/bevel-markdown>.
+Raw HTML passes through by default, which suits content you wrote. `AllowRawHtml = false` removes raw HTML and replaces `javascript:`, `vbscript:` and unsafe `data:` URLs in links, images and autolinks with `#` (`data:image/*` stays for images, except SVG). It is **not** a full HTML sanitizer. For content from untrusted people, also run the output through a dedicated HTML sanitizer with a URL-scheme allowlist (for example HtmlSanitizer or Ganss.Xss) before you emit it. See <xref:extensions/bevel-markdown>.
 
 ## Related
 
-- <xref:content/bevel-markdown>
-- <xref:reference/bevel-markdown-processors>
+- <xref:extensions/bevel-markdown>
+- <xref:extensions/bevel-markdown/processors>

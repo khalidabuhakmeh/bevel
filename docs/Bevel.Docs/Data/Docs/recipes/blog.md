@@ -24,7 +24,7 @@ You describe a post once. Bevel reads each `.md` file, binds the front matter to
 - `Slug` comes from the file name, or the folder name for `index.md`. `[Unique]` fails the build when two posts share one.
 - `[Reference("Authors")]` turns `authorId: khalid` in the front matter into a full `Author`.
 - `[GroupBy…]` builds tag, category and month datasets. See <xref:recipes/tags-and-archives>.
-- `RawMarkdown` holds the post body. Bevel does not render Markdown. The optional <xref:content/bevel-markdown> package does, or you can bring your own renderer.
+- `RawMarkdown` holds the post body. Bevel does not render Markdown. The optional <xref:extensions/bevel-markdown> package does, or you can bring your own renderer.
 - `WordCount` and `ReadingMinutes` have defaults, so front matter does not have to supply them. A processor fills them.
 
 A post file looks like this:
@@ -78,7 +78,7 @@ The page renders once and shares the result:
 
 <<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor#render
 
-See <xref:content/bevel-markdown> for setup and <xref:reference/bevel-markdown-service> for the service.
+See <xref:extensions/bevel-markdown> for setup and <xref:extensions/bevel-markdown/service> for the service.
 
 Images in a post folder are served and exported with an asset folder:
 
@@ -108,5 +108,5 @@ The sample exports into its `wwwroot` folder. Deploy that folder to any static h
 - <xref:recipes/tags-and-archives>
 - <xref:recipes/search-index>
 - <xref:recipes/markdown-extensions>
-- <xref:content/bevel-markdown>
+- <xref:extensions/bevel-markdown>
 - <xref:reference/templates>

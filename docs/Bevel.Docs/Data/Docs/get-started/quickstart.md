@@ -77,7 +77,7 @@ You don't need it. Bevel itself doesn't render Markdown: it hands you the body a
 dotnet add package Bevel.Markdown
 ```
 
-See <xref:content/bevel-markdown>.
+See <xref:extensions/bevel-markdown>.
 
 ## Set it up by hand
 

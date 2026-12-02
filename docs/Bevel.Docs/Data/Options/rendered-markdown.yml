@@ -1,7 +1,7 @@
 id: RenderedMarkdown
 title: RenderedMarkdown
 kind: Members
-url: /reference/bevel-markdown-service/
+url: /extensions/bevel-markdown/service/
 intro: Returned by `IBevelMarkdown.Render`. A record.
 entries:
   - name: Html

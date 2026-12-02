@@ -29,7 +29,7 @@ Bevel gives you the raw Markdown. The optional `Bevel.Markdown` package renders 
 dotnet add package Bevel.Markdown
 ```
 
-Call `services.AddBevelMarkdown()` in `Program.cs` (the sample does it through a shared `AddSiteMarkdown()` method, see <xref:content/bevel-markdown>), add `@using Bevel.Markdown` to `_Imports.razor`, and use the component:
+Call `services.AddBevelMarkdown()` in `Program.cs` (the sample does it through a shared `AddSiteMarkdown()` method, see <xref:extensions/bevel-markdown>), add `@using Bevel.Markdown` to `_Imports.razor`, and use the component:
 
 ```razor
 <MarkdownContent Content="@Session.RawMarkdown" />

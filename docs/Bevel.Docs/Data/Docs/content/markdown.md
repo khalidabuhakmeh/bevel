@@ -20,7 +20,7 @@ summary: My first post.
 Body text in **Markdown**.
 ```
 
-Bevel reads the front matter and the raw body. It does not turn Markdown into HTML. How you render it is up to you. For a fast start, the optional <xref:content/bevel-markdown> package renders it and adds a table of contents, excerpts and reading time.
+Bevel reads the front matter and the raw body. It does not turn Markdown into HTML. How you render it is up to you. For a fast start, the optional <xref:extensions/bevel-markdown> package renders it and adds a table of contents, excerpts and reading time.
 
 ## What Bevel fills in
 
@@ -47,7 +47,7 @@ Matching ignores case. Document fields win, except `Slug`.
 
 Bevel does not render Markdown, and core has no Markdown dependency. You have two choices.
 
-- **Use `Bevel.Markdown`.** An optional package with an opinionated setup: Markdig, GitHub-style heading ids, build-time processors for excerpt, word count and reading time, and `<MarkdownContent>` and `<TableOfContents>` components. See <xref:content/bevel-markdown>.
+- **Use `Bevel.Markdown`.** An optional package with an opinionated setup: Markdig, GitHub-style heading ids, build-time processors for excerpt, word count and reading time, and `<MarkdownContent>` and `<TableOfContents>` components. See <xref:extensions/bevel-markdown>.
 - **Bring your own.** Use Markdig or any other renderer in a component of your own. See <xref:recipes/markdown-extensions>.
 
 ```razor
@@ -63,5 +63,5 @@ Bevel does not check slugs by itself. Add `[Unique]` (see <xref:content/required
 
 - <xref:content/nested-folders>
 - <xref:content/processors>
-- <xref:content/bevel-markdown>
-- <xref:reference/bevel-markdown-service>
+- <xref:extensions/bevel-markdown>
+- <xref:extensions/bevel-markdown/service>

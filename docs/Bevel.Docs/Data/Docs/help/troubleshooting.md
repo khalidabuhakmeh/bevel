@@ -44,7 +44,7 @@ The data step compiles `Data/**/*.cs` on its own and does not read the `using` l
 
 ### BEVELMD001 or BEVELMD002
 
-`AddBevelMarkdown` is missing from the build-time services ([[BEVELMD001]]) or the app's services ([[BEVELMD002]]). They are separate containers. Call it from `DataStartup` and from `Program.cs`. See <xref:content/bevel-markdown>.
+`AddBevelMarkdown` is missing from the build-time services ([[BEVELMD001]]) or the app's services ([[BEVELMD002]]). They are separate containers. Call it from `DataStartup` and from `Program.cs`. See <xref:extensions/bevel-markdown>.
 
 ### A service is missing in a processor
 

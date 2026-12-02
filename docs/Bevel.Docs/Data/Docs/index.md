@@ -45,7 +45,7 @@ Pick the path that fits where you are.
 ::: cards
 - [Quickstart](/get-started/quickstart/){icon=bolt} — You create a site and see it run in five minutes.
 - [Tutorial](/get-started/tutorial/){icon=format_list_numbered} — You build a conference site from empty folder to published pages.
-- [Bevel.Markdown](/content/bevel-markdown/){icon=article} — You add the optional package to render Markdown and get excerpts and reading time.
+- [Extensions](/extensions/){icon=extension} — You add optional packages, like Bevel.Markdown, to get going faster.
 - [Guides](/content/){icon=menu_book} — You learn data, pages, and deployment one task at a time.
 :::
 
