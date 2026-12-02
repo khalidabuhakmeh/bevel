@@ -91,7 +91,7 @@ MyBlog/
 ## Preview and export
 
 ```bash
-dotnet watch                              # live pages while you edit
+dotnet watch --no-hot-reload              # live pages, reload on every edit
 dotnet run -c Release -- --bevel-build    # static HTML into wwwroot/
 ```
 

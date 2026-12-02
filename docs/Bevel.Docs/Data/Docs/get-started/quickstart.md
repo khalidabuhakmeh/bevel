@@ -9,7 +9,7 @@ since: "0.1"
 dotnet new install Bevel.Templates
 dotnet new bevel -n MySite
 cd MySite
-dotnet watch                              # live pages while you edit
+dotnet watch --no-hot-reload              # live pages, reload on every edit
 dotnet run -c Release -- --bevel-build    # static export into wwwroot/
 ```
 
@@ -34,10 +34,10 @@ cd MySite
 ```
 
 ### Run it live
-`dotnet watch` renders pages on demand and reloads when you edit.
+`dotnet watch --no-hot-reload` renders pages on demand. When you edit a page, a component or a file under `Data/`, it rebuilds, restarts and refreshes the browser. See <xref:deploy/dev-vs-production#live-reload>.
 
 ```bash
-dotnet watch
+dotnet watch --no-hot-reload
 ```
 
 Open the URL it prints. You see your home page.
@@ -146,7 +146,7 @@ app.Run();
 dotnet run
 ```
 
-Open the URL it prints. In the Development environment the page renders live. Edit `HomePage.razor` or `site.json`, rebuild (or use `dotnet watch`), and refresh.
+Open the URL it prints. In the Development environment the page renders live. Edit `HomePage.razor` or `site.json`, rebuild (or use `dotnet watch --no-hot-reload`), and refresh.
 
 ### Export it
 ```bash

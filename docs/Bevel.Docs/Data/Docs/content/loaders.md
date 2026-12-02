@@ -86,7 +86,7 @@ public sealed class CountriesLoader : IBevelDataLoader<IReadOnlyList<string>>
 The `BevelPrebuild` target has inputs and outputs, so MSBuild skips it when nothing changed. Inputs are `Data/**/*` (all formats), `appsettings*.json`, `bevel.json`, the project file, the prebuild tool, the generated `.rsp` files, and every file the prebuild recorded in `obj/.../Bevel/bevel-inputs.txt`. The generated `BevelData.g.cs` stays in `Compile` when the target is skipped.
 
 - `dotnet build --no-incremental` and rebuilds also run it.
-- `dotnet watch` watches `Data/**/*` (except `.cs`, which are already compile items) and `bevel.json`.
+- `dotnet watch` watches `Data/**/*` (except `.cs`, which are already compile items) and `bevel.json`. Plain `dotnet watch` only hot reloads code and never reruns the data step for a Markdown edit. Use `dotnet watch --no-hot-reload`, which rebuilds, restarts and refreshes the browser. See <xref:deploy/dev-vs-production>.
 
 ## Example: a CSV loader
 

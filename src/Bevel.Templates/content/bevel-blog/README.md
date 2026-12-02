@@ -3,7 +3,7 @@
 A blog built with [Bevel](https://github.com/khalidabuhakmeh/bevel): Markdown posts, authors, paging, RSS and a sitemap.
 
 ```bash
-dotnet watch                                  # live pages while you edit (drafts are visible)
+dotnet watch --no-hot-reload  # live pages, rebuild + reload on every edit (drafts are visible)
 dotnet run -c Release -- --bevel-build        # publish export: static HTML, rss.xml and sitemap.xml into wwwroot/
 ```
 

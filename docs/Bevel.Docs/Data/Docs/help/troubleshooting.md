@@ -30,6 +30,8 @@ Check these, in order.
 
 ### My edit to a file did not change the output
 
+Under `dotnet watch`, check the terminal. `No managed code changes to apply` means hot reload ignored your data edit. Restart with `dotnet watch --no-hot-reload` (see <xref:deploy/dev-vs-production>). Otherwise:
+
 The data step skips itself when no input changed. It tracks everything under `Data/`, files a data source read, `appsettings*.json` and `bevel.json`. If a loader reads a database, an API or a file it did not register, set <xref:MSBuild.BevelPrebuildAlwaysRun> to `true`. `dotnet build --no-incremental` also forces a run.
 
 ### My processor or grouper is not found

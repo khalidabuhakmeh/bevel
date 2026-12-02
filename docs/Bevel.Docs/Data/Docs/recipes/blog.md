@@ -12,7 +12,7 @@ cd MyBlog
 dotnet watch
 ```
 
-That gives you a blog to start from. This page walks through the bigger [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog) so you can see every part. Run it with `dotnet watch --project samples/Bevel.SampleBlog`.
+That gives you a blog to start from. This page walks through the bigger [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog) so you can see every part. Run it with `dotnet watch --no-hot-reload --project samples/Bevel.SampleBlog`.
 
 ## The post record
 

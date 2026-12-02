@@ -6,7 +6,7 @@ since: "0.3"
 ---
 
 ```bash
-dotnet watch --project docs/Bevel.Docs     # live preview
+dotnet watch --no-hot-reload --project docs/Bevel.Docs   # live preview
 ./eng/docs-build.sh                        # build, export, index, check links
 ```
 

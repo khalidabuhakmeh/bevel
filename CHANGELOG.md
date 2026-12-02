@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Live reload documentation: `dotnet watch --no-hot-reload` reruns the data step, restarts the app and refreshes the browser when a `Data/` file or `bevel.json` changes. Plain `dotnet watch` hot reloads code only and reports `No managed code changes to apply` for Markdown edits.
+- `Properties/launchSettings.json` with a watch profile and a run profile in both templates and the docs site, so Rider and Visual Studio get live reload from the run button.
+
 ## 0.4.0 (2026-12-01)
 
 ### Added

@@ -48,6 +48,52 @@ The generated data records the environment build-time code ran under. If you exp
 
 Build with `-c Release`, or set `ASPNETCORE_ENVIRONMENT=Production`, to export production data. See <xref:content/build-environment>.
 
+## Live reload :since[0.4.1]
+
+Run the site with `dotnet watch --no-hot-reload`. Edit a Markdown, JSON or `.cs` file under `Data/`, or `bevel.json`, and the data step runs again, the app restarts and the browser refreshes by itself. On this docs site that takes about 5 to 8 seconds.
+
+```bash
+dotnet watch --no-hot-reload
+```
+
+Plain `dotnet watch` does not do this for `Data/` files. It hot reloads C# and Razor and sees the change in your `.md` file, but it has nothing to apply: it reports `No managed code changes to apply`, builds nothing and the data step never runs. `--no-hot-reload` rebuilds and restarts on source and data changes, so the data step runs and the page changes.
+
+| You edit | What happens |
+| --- | --- |
+| `Data/**/*` (Markdown, JSON, YAML, `.cs`) or `bevel.json` | Rebuild, data step runs, app restarts, browser refreshes. |
+| `.razor`, `.cs` in `Pages/` or `Components/` | Rebuild, restart, browser refreshes. |
+| `wwwroot` CSS and JS | Static asset update applied in place; browser refreshes. |
+
+The cost is that Razor and C# edits restart the app instead of applying in place. Bevel sites are small, so the restart is quick. If you mostly edit components, plain `dotnet watch` hot reloads them faster, and you restart by hand (`Ctrl+R` in the watch terminal) after editing data.
+
+In Rider or Visual Studio, add a launch profile that runs the watcher, next to the normal profile:
+
+```json title="Properties/launchSettings.json"
+{
+  "profiles": {
+    "MySite (run)": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:5000",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    },
+    "MySite (watch)": {
+      "commandName": "Executable",
+      "executablePath": "dotnet",
+      "commandLineArgs": "watch --no-hot-reload --launch-profile \"MySite (run)\"",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}
+```
+
+Keep the `run` profile first: `dotnet run` and `dotnet watch` use the first profile when you pass none, and they cannot start an `Executable` profile. The `watch` profile starts `dotnet watch`, which uses the `run` profile for the URL, the environment and opening the browser. Use the `run` profile when you need the debugger, because the watch profile does not attach one. The templates and this docs site ship both profiles.
+
+- The browser refresh script is added only to HTML pages that have a `</body>` tag, in Development. Bevel pages work with it, and nothing in your site needs to change.
+- A page opened from a file or another origin does not reload. Use the URL `dotnet watch` prints.
+- Set `DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER=1` to stop `dotnet watch` opening a browser tab. Set `DOTNET_WATCH_SUPPRESS_BROWSER_REFRESH=1` to turn the refresh off.
+- If a loader reads something outside `Data/` (a database, an API), see <xref:MSBuild.BevelPrebuildAlwaysRun>.
+
 ## Deployment flow
 
 1. Export, then publish the web root with the files in it: run `dotnet run -- --bevel-build` then `dotnet publish`, or set `<BevelExportOnPublish>true</BevelExportOnPublish>`.

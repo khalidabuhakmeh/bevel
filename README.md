@@ -24,7 +24,7 @@ Bevel is pre-1.0, so APIs can change between minor versions. Read the [changelog
 dotnet new install Bevel.Templates
 dotnet new bevel -n MySite            # or: dotnet new bevel-blog -n MyBlog
 cd MySite
-dotnet watch                          # live pages while you edit
+dotnet watch --no-hot-reload  # live pages, rebuild + reload on every edit
 dotnet run -c Release -- --bevel-build   # static export into wwwroot/
 ```
 

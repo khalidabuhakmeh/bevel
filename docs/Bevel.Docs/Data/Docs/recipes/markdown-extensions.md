@@ -70,7 +70,7 @@ You write an alert in Markdown like this:
 
 ```markdown
 > [!TIP]
-> Run `dotnet watch` to see edits as you type.
+> Run `dotnet watch --no-hot-reload` to see edits as you type.
 ```
 
 The five kinds are `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`. This site renders them as `<aside class="alert alert--tip">` with an icon, and fails the build on any other kind (`DOCS010`).
