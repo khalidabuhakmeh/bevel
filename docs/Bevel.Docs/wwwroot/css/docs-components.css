@@ -34,19 +34,22 @@
 }
 
 /* OptionsTable: a stacked reference list, so the description keeps the full content width. */
+/* OptionsTable: a stacked reference list. One quiet hierarchy: the name reads as a heading, the metadata is a single
+   muted line of plain mono text (no pills), and the description carries the inline-code pills. */
 .options-list {
     margin: 1.5rem 0;
     border-top: 2px solid var(--edge);
 }
 
 .options-entry {
-    padding: 12px 12px 14px;
+    padding: 16px 0 18px;
     border-bottom: 1px solid var(--line);
     scroll-margin-top: 96px;
 }
 
 .options-entry:target {
     background: var(--accent-tint);
+    box-shadow: -12px 0 0 var(--accent-tint), 12px 0 0 var(--accent-tint), inset 3px 0 0 var(--accent);
 }
 
 .options-entry dd {
@@ -58,58 +61,57 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-    font: 700 15px/1.4 var(--mono);
 }
 
 .options-entry__name code {
     min-width: 0;
+    font: 700 16px/1.4 var(--mono);
+    color: var(--text);
+    background: none;
+    padding: 0;
     overflow-wrap: anywhere;
 }
 
 /* Quiet "since" label on the name row; the page-level Since badge carries the emphasis. */
 .options-since {
     flex: none;
-    font: 700 12px/1.4 var(--mono);
+    font: 400 12px/1.4 var(--mono);
     color: var(--muted);
-}
-
-.options-since__label {
-    font-weight: 400;
 }
 
 .options-entry__meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 14px;
-    align-items: center;
-    margin-top: 6px !important;
-    font-size: 14px;
-    line-height: 1.5;
+    gap: 2px 20px;
+    margin-top: 4px !important;
+    font: 400 13px/1.6 var(--mono);
+    color: var(--muted);
 }
 
 .options-meta {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px;
+    display: inline;
     min-width: 0;
     max-width: 100%;
 }
 
 .options-meta__label {
-    font: 700 12px/1.4 var(--mono);
-    color: var(--muted);
+    text-transform: lowercase;
+    margin-right: 6px;
 }
 
 .options-meta code {
+    font: inherit;
+    color: var(--text);
+    background: none;
+    padding: 0;
     overflow-wrap: anywhere;
     white-space: normal;
 }
 
 .options-entry__meaning {
     margin-top: 8px !important;
-    font-size: 15px;
-    line-height: 1.55;
+    font-size: 16px;
+    line-height: 1.6;
 }
 
 .sev {
@@ -232,4 +234,12 @@
 
 .template-picker [hidden] {
     display: none !important;
+}
+
+/* JetBrains Mono ligatures turn <!--, -->, => and != into glyphs; docs must show the characters you type.
+   Last rule of the last stylesheet, with :root for specificity, because every `font:` shorthand on code resets
+   the ligature settings. */
+:root :is(code, pre, kbd, samp) {
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0, "calt" 0;
 }
