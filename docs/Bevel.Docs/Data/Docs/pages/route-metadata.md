@@ -7,7 +7,8 @@ since: "0.1"
 
 ```csharp
 var routes = await registry.GetRoutesAsync(serviceProvider);
-var pages = routes.Where(r => r is { IsPage: true, IsExported: true });
+var pages = routes.Where(r =>
+    r is { IsPage: true, IsExported: true });
 ```
 
 Call `GetRoutesAsync` on `BevelEndpointRegistry` to see every route. Use it for a sitemap, a search index or a link check.
@@ -20,11 +21,16 @@ Call `GetRoutesAsync` on `BevelEndpointRegistry` to see every route. Use it for 
 This sitemap keeps exported pages and skips the 404 page:
 
 ```csharp title="Program.cs"
-app.MapStatic("/sitemap.xml", async (ISiteData data, BevelEndpointRegistry registry, IServiceProvider sp) =>
+app.MapStatic("/sitemap.xml", async (
+    ISiteData data,
+    BevelEndpointRegistry registry,
+    IServiceProvider sp) =>
 {
     var routes = await registry.GetRoutesAsync(sp);
     var pages = routes
-        .Where(r => r is { IsPage: true, IsExported: true } && r.Path != "/404.html")
+        .Where(r =>
+            r is { IsPage: true, IsExported: true }
+            && r.Path != "/404.html")
         .Select(r => data.Site.BaseUrl.TrimEnd('/') + r.Path);
     return BevelResults.Xml(BuildSitemap(pages));
 });
@@ -34,11 +40,18 @@ app.MapStatic("/sitemap.xml", async (ISiteData data, BevelEndpointRegistry regis
 
 ```csharp nocompile
 public sealed record BevelRouteInfo(
-    string Path, bool IsPage, string? ContentType, bool IsExported,
-    Type? PageType, Type? ItemType, object? Item);
+    string Path,
+    bool IsPage,
+    string? ContentType,
+    bool IsExported,
+    Type? PageType,
+    Type? ItemType,
+    object? Item);
 
-Task<IReadOnlyList<BevelRouteInfo>> BevelEndpointRegistry.GetRoutesAsync(
-    IServiceProvider, CancellationToken = default)
+Task<IReadOnlyList<BevelRouteInfo>>
+    BevelEndpointRegistry.GetRoutesAsync(
+    IServiceProvider,
+    CancellationToken = default)
 ```
 
 - There is one entry per route. `.html` and `/index.html` aliases are not listed. A paged root route appears once.

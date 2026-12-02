@@ -1,0 +1,5 @@
+name = "Harbor Hall"
+address = "1 Quay Street"
+doorsOpen = 2027-05-12T08:00:00
+wifi = { network = "bevel-conf", password_hint = "ask at the desk" }
+transit = ["Quay Street tram", "Harbor ferry"]

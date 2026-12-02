@@ -37,8 +37,10 @@ A loader that reads a file itself must register it, so editing the file reruns t
 
 ```csharp
 context.RegisterInputFile(path);                  // a file
-context.RegisterInputDirectory(path);             // a folder listing
-context.RegisterRecursiveInputDirectory(path);    // a folder read recursively
+// a folder listing
+context.RegisterInputDirectory(path);
+// a folder read recursively
+context.RegisterRecursiveInputDirectory(path);
 ```
 
 Files you read through `context.Read*Async`, `ReadAllText` and `FileExists` register themselves. In a processor, `ctx.ReadAllText("@/path")` also registers the file.
@@ -55,7 +57,8 @@ An export plans and checks every output path, renders pages, compares with the p
 Pages render at the same time, up to `ExportParallelism`. The default is `Math.Clamp(Environment.ProcessorCount / 2, 1, 8)`. The files and `.bevel-output.json` are byte-identical for every value.
 
 ```csharp title="Program.cs"
-builder.AddBevel(options => options.ExportParallelism = 1); // one page at a time
+// one page at a time
+builder.AddBevel(options => options.ExportParallelism = 1);
 ```
 
 Each page renders in its own scope, but singletons, static fields and caches are shared. Page components and the services they call must be thread-safe. If yours are not, set `ExportParallelism = 1`. See <xref:BevelOptions.ExportParallelism>.

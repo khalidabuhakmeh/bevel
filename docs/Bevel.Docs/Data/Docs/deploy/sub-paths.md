@@ -27,7 +27,8 @@ Pass the path base from the environment, so the same code works locally and in C
 Then export with the variable set:
 
 ```bash
-BEVEL_PATH_BASE=/bevel-conf dotnet run -c Release -- --bevel-build dist
+BEVEL_PATH_BASE=/bevel-conf \
+    dotnet run -c Release -- --bevel-build dist
 ```
 
 This documentation site does it by environment: it uses `""` under `dotnet watch` and `/bevel` in the export that GitHub Pages hosts. See [`Program.cs`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/Program.cs). You are reading the live example.
@@ -74,7 +75,8 @@ builder.AddBevel(o =>
     o.SiteUrl = "https://you.github.io";   // scheme, host, port
     o.PathBase = "/repo";                  // sub-path
 });
-// Links.AbsoluteUrl(Links.To(page)) -> https://you.github.io/repo/guide/x
+// Links.AbsoluteUrl(Links.To(page))
+//   -> https://you.github.io/repo/guide/x
 ```
 
 If you pass `SiteUrl = "https://you.github.io/repo/"`, Bevel ignores the `/repo` part. Set `PathBase` too. Sitemap URLs are built from both.

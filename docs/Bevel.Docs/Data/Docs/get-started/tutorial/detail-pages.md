@@ -6,8 +6,12 @@ since: "0.1"
 ---
 
 ```csharp
-app.MapStatic<SessionPage>("/sessions/{Slug}", (ISiteData data) => data.Sessions);
-app.MapStatic<SpeakerPage>("/speakers/{Id}", (ISiteData data) => data.Speakers);
+app.MapStatic<SessionPage>(
+    "/sessions/{Slug}",
+    (ISiteData data) => data.Sessions);
+app.MapStatic<SpeakerPage>(
+    "/speakers/{Id}",
+    (ISiteData data) => data.Speakers);
 ```
 
 Two lines make thirteen pages: eight sessions and five speakers. Bevel renders one page for each item in the list.

@@ -1,6 +1,9 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Bevel/Bevel.csproj" />
+    <Project Path="src/Bevel.Csv/Bevel.Csv.csproj" />
+    <Project Path="src/Bevel.Toml/Bevel.Toml.csproj" />
+    <Project Path="src/Bevel.Formats/Bevel.Formats.csproj" />
     <Project Path="src/Bevel.Markdown/Bevel.Markdown.csproj" />
     <Project Path="src/Bevel.Prebuild/Bevel.Prebuild.csproj" />
     <Project Path="src/Bevel.Templates/Bevel.Templates.csproj" />
@@ -8,6 +11,9 @@
   <Folder Name="/tests/">
     <Project Path="tests/Bevel.Tests/Bevel.Tests.csproj" />
     <Project Path="tests/Bevel.Docs.Tests/Bevel.Docs.Tests.csproj" />
+    <Project Path="tests/Bevel.Csv.Tests/Bevel.Csv.Tests.csproj" />
+    <Project Path="tests/Bevel.Toml.Tests/Bevel.Toml.Tests.csproj" />
+    <Project Path="tests/Bevel.Formats.Tests/Bevel.Formats.Tests.csproj" />
     <Project Path="tests/Bevel.Markdown.Tests/Bevel.Markdown.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">

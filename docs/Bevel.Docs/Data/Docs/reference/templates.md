@@ -91,8 +91,10 @@ MyBlog/
 ## Preview and export
 
 ```bash
-dotnet watch --no-hot-reload              # live pages, reload on every edit
-dotnet run -c Release -- --bevel-build    # static HTML into wwwroot/
+# live pages, reload on every edit
+dotnet watch --no-hot-reload
+# static HTML into wwwroot/
+dotnet run -c Release -- --bevel-build
 ```
 
 The export goes into `wwwroot/`, which is git-ignored. `wwwroot/css/` is kept. Deploy that folder to any static host. See <xref:reference/cli-and-environment>.

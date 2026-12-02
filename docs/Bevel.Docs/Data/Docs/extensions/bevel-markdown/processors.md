@@ -6,7 +6,8 @@ since: "0.4"
 ---
 
 ```csharp nocompile
-[Process<ExcerptProcessor>(nameof(RawMarkdown))] string Excerpt = "",
+[Process<ExcerptProcessor>(nameof(RawMarkdown))]
+string Excerpt = "",
 ```
 
 Each processor is a member-level processor (`IProcessor<string, TResult>`). Put it on a member and name the member that holds the Markdown. The setup is in <xref:extensions/bevel-markdown>. The namespace is `Bevel.Markdown`, and `Data/` files need `using Bevel.Markdown;`.
@@ -31,9 +32,11 @@ The built-in processors are sealed. You cannot subclass them and attributes take
 ```csharp title="Data/Posts/ShortExcerpt.cs" nocompile
 using Bevel.Markdown;
 
-public sealed class ShortExcerpt(IBevelMarkdown markdown) : IProcessor<string, string>
+public sealed class ShortExcerpt(IBevelMarkdown markdown)
+    : IProcessor<string, string>
 {
-    public string Process(string body) => markdown.Excerpt(body, 120);
+    public string Process(string body)
+        => markdown.Excerpt(body, 120);
 }
 ```
 

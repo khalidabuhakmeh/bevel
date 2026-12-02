@@ -6,7 +6,8 @@ since: "0.1"
 ---
 
 ```csharp title="Program.cs"
-builder.AddBevel(options => options.IsDevelopment = null);   // the default
+// the default
+builder.AddBevel(options => options.IsDevelopment = null);
 ```
 
 This page applies when your ASP.NET Core app serves the site. On a pure static host (GitHub Pages, Netlify, S3, Azure Static Web Apps or any web server), Bevel does not run. The host serves the exported files, so there is no verified-file serving and no live fallback.
@@ -75,13 +76,18 @@ In Rider or Visual Studio, add a launch profile that runs the watcher, next to t
       "commandName": "Project",
       "launchBrowser": true,
       "applicationUrl": "http://localhost:5000",
-      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
     },
     "MySite (watch)": {
       "commandName": "Executable",
       "executablePath": "dotnet",
-      "commandLineArgs": "watch --no-hot-reload --launch-profile \"MySite (run)\"",
-      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+      "commandLineArgs":
+          "watch --no-hot-reload --launch-profile \"MySite (run)\"",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
     }
   }
 }

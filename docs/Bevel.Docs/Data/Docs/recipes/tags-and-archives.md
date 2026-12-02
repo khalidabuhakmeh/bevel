@@ -14,7 +14,9 @@ public sealed record BlogPost(
 ```
 
 ```csharp title="Program.cs"
-app.MapStatic<TagPage>("/tags/{Slug}", (ISiteData data) => data.Posts.Tags);
+app.MapStatic<TagPage>(
+    "/tags/{Slug}",
+    (ISiteData data) => data.Posts.Tags);
 ```
 
 You put a group attribute on a member. Bevel builds a dataset of groups from it, so `data.Posts.Tags` is a list you can route and loop over.
@@ -39,7 +41,8 @@ The page parameter is the generated group type. Its `Items` are the posts in the
 
 ```razor title="Pages/TagPage.razor"
 @code {
-  [Parameter] [EditorRequired] public BlogPostGroups.Tag Tag { get; set; } = default!;
+  [Parameter] [EditorRequired]
+  public BlogPostGroups.Tag Tag { get; set; } = default!;
 }
 ```
 
@@ -47,7 +50,9 @@ Then loop over `Tag.Items`:
 
 ```razor
 <h1>#@Tag.Text</h1>
-<p>@Tag.Count @(Tag.Count == 1 ? "post" : "posts") with this tag.</p>
+<p>
+  @Tag.Count @(Tag.Count == 1 ? "post" : "posts") with this tag.
+</p>
 @foreach (var post in Tag.Items)
 {
   <PostCard Post="post" />

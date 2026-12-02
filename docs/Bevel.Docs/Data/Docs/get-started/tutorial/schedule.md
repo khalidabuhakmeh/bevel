@@ -15,14 +15,18 @@ Create `Components/SessionCard.razor`. One card shows one session. It takes a `S
 
 ```razor title="Components/SessionCard.razor"
 <article class="session">
-  <p class="when">@Session.Start.ToString("HH:mm") – @Session.End.ToString("HH:mm") · @Session.Room</p>
+  <p class="when">
+    @Session.Start.ToString("HH:mm") –
+    @Session.End.ToString("HH:mm") · @Session.Room
+  </p>
   <h3>@Session.Title</h3>
   <p class="by">@Session.Speaker.Name</p>
   <p>@Session.Summary</p>
 </article>
 
 @code {
-  [Parameter] [EditorRequired] public Session Session { get; set; } = default!;
+  [Parameter] [EditorRequired]
+  public Session Session { get; set; } = default!;
 }
 ```
 

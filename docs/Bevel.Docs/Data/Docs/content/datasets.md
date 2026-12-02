@@ -14,7 +14,7 @@ You put `[DataSource]` on a record. The first argument is the dataset name. The 
 
 ## Pick a format with the extension
 
-The file extension picks the format: `.json`, `.yaml`/`.yml`, `.xml`, or `.md`/`.markdown`. A folder holds Markdown documents.
+The file extension picks the format: `.json`, `.yaml`/`.yml`, `.xml`, `.md`/`.markdown`, `.jsonl`/`.ndjson`, `.env` or `.ini`. With the optional packages, also `.csv`, `.tsv` and `.toml` (<xref:extensions/bevel-formats>). A folder holds Markdown documents.
 
 - A JSON or YAML array becomes `IReadOnlyList<T>`. An object becomes `T`.
 - XML elements bind constructor parameters by attribute or child-element name, ignoring case.
@@ -28,7 +28,10 @@ public sealed record SiteConfig(string Title, string Description);
 public sealed record Author(string Id, string Name);
 
 [DataSource("Navigation", "./navigation.xml", Element = "link")]
-public sealed record NavItem(string Label = "", string Href = "/", string Location = "header");
+public sealed record NavItem(
+    string Label = "",
+    string Href = "/",
+    string Location = "header");
 ```
 
 ## Keep each dataset next to its data

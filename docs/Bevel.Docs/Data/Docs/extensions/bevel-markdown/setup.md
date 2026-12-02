@@ -16,7 +16,8 @@ using Bevel.Markdown;
 
 public static class SiteMarkdown
 {
-    public static IServiceCollection AddSiteMarkdown(this IServiceCollection services)
+    public static IServiceCollection AddSiteMarkdown(
+        this IServiceCollection services)
         => services.AddBevelMarkdown(o =>
         {
             o.WordsPerMinute = 220;
@@ -29,7 +30,9 @@ using Bevel.Markdown;
 
 public sealed class DataStartup : IBevelDataStartup
 {
-    public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
+    public void ConfigureServices(
+        IServiceCollection services,
+        IConfiguration configuration)
         => services.AddSiteMarkdown();
 }
 ```
@@ -52,10 +55,13 @@ Bevel does not run `DataStartup` for the running app, and you may register diffe
 `AddBevelMarkdown` takes a callback, so you can bind values from configuration. Pass `IConfiguration` into your method:
 
 ```csharp nocompile
-public static IServiceCollection AddSiteMarkdown(this IServiceCollection services, IConfiguration config)
+public static IServiceCollection AddSiteMarkdown(
+    this IServiceCollection services,
+    IConfiguration config)
     => services.AddBevelMarkdown(o =>
     {
-        o.WordsPerMinute = config.GetValue("Markdown:WordsPerMinute", 200);
+        o.WordsPerMinute =
+            config.GetValue("Markdown:WordsPerMinute", 200);
     });
 ```
 
@@ -66,7 +72,8 @@ Call it with `configuration` from `DataStartup` and `builder.Configuration` from
 <OptionsTable For="BevelMarkdownOptions" />
 
 ```csharp nocompile
-services.AddBevelMarkdown(o => o.Pipeline(b => b.UseEmojiAndSmiley()));
+services.AddBevelMarkdown(o =>
+    o.Pipeline(b => b.UseEmojiAndSmiley()));
 ```
 
 Calling `AddBevelMarkdown` twice is safe. Every callback is applied. Each option is documented, with its checks, on <xref:extensions/bevel-markdown/service#bevelmarkdownoptions>.

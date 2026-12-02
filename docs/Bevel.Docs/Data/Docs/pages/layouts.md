@@ -28,7 +28,8 @@ Bevel adds `<!DOCTYPE html>` when the output starts with `<html` and has none. S
 Set a default once. Pages without `@layout` use it.
 
 ```csharp title="Program.cs"
-builder.AddBevel(options => options.DefaultLayout = typeof(MainLayout));
+builder.AddBevel(options =>
+    options.DefaultLayout = typeof(MainLayout));
 ```
 
 == Per page

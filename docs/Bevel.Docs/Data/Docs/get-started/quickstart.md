@@ -9,8 +9,10 @@ since: "0.1"
 dotnet new install Bevel.Templates
 dotnet new bevel -n MySite
 cd MySite
-dotnet watch --no-hot-reload              # live pages, reload on every edit
-dotnet run -c Release -- --bevel-build    # static export into wwwroot/
+# live pages, reload on every edit
+dotnet watch --no-hot-reload
+# static export into wwwroot/
+dotnet run -c Release -- --bevel-build
 ```
 
 That is the whole loop. You need the .NET 10 SDK first (see <xref:get-started/install>).

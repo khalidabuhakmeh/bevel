@@ -1,11 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-02)
 
 ### Added
 
+- More data formats. Core Bevel now reads JSON Lines (`.jsonl`, `.ndjson`), `.env` and INI (`.ini`) with no package. They are soft built-ins: a reader you register for one of these extensions replaces Bevel's silently, while `.json`, `.yaml` and `.yml` still need `replaceBuiltIn: true`. Repeated keys report the warnings `ENV001` and `INI001` (the last value wins). `.env` values are plain strings with no interpolation; do not load secrets from it, because Bevel writes loaded data into your site. See [JSON Lines, .env and INI](https://khalidabuhakmeh.github.io/bevel/content/more-formats/).
+- `Bevel.Csv`, an optional package: `AddBevelCsv(o => ...)` reads `.csv` and `.tsv` as a list of objects (CsvHelper). Options: `Delimiter` (a single ASCII character), `HasHeaderRecord`, `InferTypes`, `TrimFields` and `Extensions`. Type inference makes numbers, booleans and nulls, and keeps `007`, `+1`, `1e3` and dates as strings. Errors are `BEVEL099` and report column 1.
+- `Bevel.Toml`, an optional package: `AddBevelToml()` reads `.toml` as one object (Tomlyn). Date-times become ISO-8601 strings, `nan` and `inf` are rejected, duplicate keys are errors, and a root `[[items]]` gives an object with an `items` list.
+- `Bevel.Formats`, a meta-package: `AddBevelFormats(csv => ...)` calls `AddBevelCsv` and `AddBevelToml`, and mixes safely with either call.
+- The Conference sample loads sponsors (CSV), the venue (TOML) and announcements (JSONL) through `AddBevelFormats()`.
 - Live reload documentation: `dotnet watch --no-hot-reload` reruns the data step, restarts the app and refreshes the browser when a `Data/` file or `bevel.json` changes. Plain `dotnet watch` hot reloads code only and reports `No managed code changes to apply` for Markdown edits.
 - `Properties/launchSettings.json` with a watch profile and a run profile in both templates and the docs site, so Rider and Visual Studio get live reload from the run button.
+
+### Fixed
+
+- The watch launch profiles in the templates and the docs site set `workingDirectory` to `$(ProjectDir)`, so `dotnet watch` no longer fails with "Could not find a MSBuild project file" when an IDE starts it from `bin/`.
+- Docs code blocks fit the content column without horizontal scrolling (one parameter or property per line), enforced by a line-length test.
 
 ## 0.4.0 (2026-12-01)
 

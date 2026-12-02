@@ -26,3 +26,23 @@
     </li>
   }
 </ul>
+
+<h2>Venue</h2>
+<p><strong>@Data.Venue.Name</strong>, @Data.Venue.Address. Doors open @Data.Venue.DoorsOpen.</p>
+<p>Getting there: @string.Join(", ", Data.Venue.Transit)</p>
+
+<h2>Sponsors</h2>
+<ul class="sponsors">
+  @foreach (var sponsor in Data.Sponsors)
+  {
+    <li><a href="@sponsor.Url">@sponsor.Name</a> <span>@sponsor.Tier@(sponsor.Booth is { } booth ? $" · booth {booth}" : "")</span></li>
+  }
+</ul>
+
+<h2>Announcements</h2>
+<ul class="announcements">
+  @foreach (var item in Data.Announcements)
+  {
+    <li><time datetime="@item.Date">@item.Date</time> @item.Text</li>
+  }
+</ul>

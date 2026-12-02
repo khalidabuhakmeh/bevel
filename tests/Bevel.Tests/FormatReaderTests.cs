@@ -175,18 +175,19 @@ public sealed class FormatReaderTests : IDisposable
     [Fact]
     public async Task UnknownExtension_ListsRegisteredFormats()
     {
-        Write("data.ini", "x");
-        var ex = await Assert.ThrowsAnyAsync<Exception>(() => LoadAsync<Thing>(Context(), "data.ini"));
+        Write("data.xyz", "x");
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => LoadAsync<Thing>(Context(), "data.xyz"));
         Assert.Contains("diagnostics/bevel098", ex.Message);
-        Assert.Contains(".ini", ex.Message);
-        Assert.Contains(".csv, .json, .markdown, .md, .tml, .toml, .xml, .yaml, .yml", ex.Message);
+        Assert.Contains(".xyz", ex.Message);
+        Assert.Contains(".csv, .env, .ini, .json, .jsonl, .markdown, .md, .ndjson, .tml, .toml, .xml, .yaml, .yml",
+            ex.Message);
     }
 
     [Fact]
     public async Task UnknownExtension_InGlob_ListsRegisteredFormats()
     {
-        Write("g/a.ini", "x");
-        var ex = await Assert.ThrowsAnyAsync<Exception>(() => LoadAsync<Thing>(new BevelLoadContext(_dir), "g/*.ini"));
+        Write("g/a.xyz", "x");
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => LoadAsync<Thing>(new BevelLoadContext(_dir), "g/*.xyz"));
         Assert.Contains("diagnostics/bevel098", ex.Message);
         Assert.Contains(".json", ex.Message);
         Assert.DoesNotContain(".toml", ex.Message);

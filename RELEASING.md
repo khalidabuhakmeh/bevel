@@ -13,12 +13,15 @@ Versions come from git tags via [MinVer](https://github.com/adamralph/minver); t
 ```sh
 dotnet pack src/Bevel -c Release -o artifacts            # Bevel.<version>.nupkg + .snupkg
 dotnet pack src/Bevel.Markdown -c Release -o artifacts   # Bevel.Markdown.<version>.nupkg (+ .snupkg)
+dotnet pack src/Bevel.Csv -c Release -o artifacts        # Bevel.Csv.<version>.nupkg (+ .snupkg)
+dotnet pack src/Bevel.Toml -c Release -o artifacts       # Bevel.Toml.<version>.nupkg (+ .snupkg)
+dotnet pack src/Bevel.Formats -c Release -o artifacts    # Bevel.Formats.<version>.nupkg (+ .snupkg)
 dotnet pack src/Bevel.Templates -c Release -o artifacts  # Bevel.Templates.<version>.nupkg (no symbols package)
 ./eng/smoke-test.sh                                      # installs the package into a fresh `dotnet new web` app (packs Bevel + Bevel.Markdown, wipes artifacts/)
-./eng/template-test.sh                                   # repacks all three, installs templates into an isolated hive, builds and exports each
+./eng/template-test.sh                                   # repacks all packages, installs templates into an isolated hive, builds and exports each
 ```
 
-Three packages are released together at the same version: `Bevel`, `Bevel.Markdown` (opt-in Markdown processors and components) and `Bevel.Templates` (`dotnet new bevel`, `dotnet new bevel-blog`).
+Six packages are released together at the same version: `Bevel`, `Bevel.Markdown` (opt-in Markdown processors and components), `Bevel.Csv`, `Bevel.Toml`, `Bevel.Formats` (opt-in data formats) and `Bevel.Templates` (`dotnet new bevel`, `dotnet new bevel-blog`).
 The templates pin their `Bevel` reference to the pack version at pack time (the literal `BEVEL_PACKAGE_VERSION` in the template
 `.csproj` files is replaced while staging), so a template always restores the Bevel it was released with.
 
@@ -30,7 +33,7 @@ prebuild tool with its dependencies (`tools/net10.0/any/`). `Bevel.Prebuild` is 
 Bevel publishes with [NuGet trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): GitHub Actions exchanges a short-lived OIDC token for a one-hour NuGet API key. No long-lived secret is stored.
 
 1. On nuget.org, open **Trusted Publishing** and add a policy: Repository Owner `khalidabuhakmeh`, Repository `bevel`, Workflow File `release.yml`, Environment empty.
-   The policy is a repo-wide wildcard, so it also covers `Bevel.Markdown`; no per-package policy is needed.
+   The policy is a repo-wide wildcard, so it also covers `Bevel.Markdown`, `Bevel.Csv`, `Bevel.Toml` and `Bevel.Formats`; no per-package policy is needed.
 2. Set the repository variable `NUGET_USER` to your nuget.org profile name (not your email): `gh variable set NUGET_USER -R khalidabuhakmeh/bevel`.
 3. Until `NUGET_USER` is set, the release workflow builds, tests and creates the GitHub Release but skips the NuGet push (with a notice).
 

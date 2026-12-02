@@ -26,7 +26,9 @@ The build writes a fixed shape of HTML for every code block. A small script find
     <span class="code-block__title">Program.cs</span>
     <span class="code-block__lang">csharp</span>
   </figcaption>
-  <pre class="code-block__pre"><code class="language-csharp">…escaped code…</code></pre>
+  <pre class="code-block__pre">
+    <code class="language-csharp">…escaped code…</code>
+  </pre>
 </figure>
 ```
 
@@ -49,7 +51,13 @@ import { highlightAll } from "../vendor/microlighter/index.js";
 
 highlightAll({
   selector: "pre code[class*=language-]",
-  languageAliases: { cs: "csharp", cshtml: "razor", csproj: "xml", yml: "yaml", sh: "bash" },
+  languageAliases: {
+    cs: "csharp",
+    cshtml: "razor",
+    csproj: "xml",
+    yml: "yaml",
+    sh: "bash"
+  },
 });
 ```
 :::
@@ -72,9 +80,12 @@ export default {
   ],
   repository: {
     directives: {
-      begin: "(@)(page|inject|using|layout)\\b(?!\\s*\\()", end: "$",
-      beginCaptures: { 1: { name: "keyword.control.cshtml.transition" },
-                       2: { name: "keyword.control.razor.directive" } },
+      begin: "(@)(page|inject|using|layout)\\b(?!\\s*\\()",
+      end: "$",
+      beginCaptures: {
+        1: { name: "keyword.control.cshtml.transition" },
+        2: { name: "keyword.control.razor.directive" }
+      },
       patterns: [{ include: "source.cs" }]
     },
     // ...

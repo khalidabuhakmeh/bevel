@@ -54,7 +54,8 @@ Diagnostics: [[BEVEL012]], [[BEVEL053]], [[BEVEL092]], [[BEVEL098]], [[BEVEL099]
 
 ```csharp nocompile
 [DataSet("Metrics")]
-public sealed class BlogMetricsLoader : IBevelDataLoader<BlogMetrics> { /* ... */ }
+public sealed class BlogMetricsLoader
+    : IBevelDataLoader<BlogMetrics> { /* ... */ }
 ```
 
 Marks a loader class as a dataset. The optional `Name` overrides the property name on `ISiteData`. Use it to resolve a name clash too ([[BEVEL012]]).
@@ -75,7 +76,8 @@ Diagnostics: [[BEVEL010]], [[BEVEL011]].
 
 ```csharp nocompile
 [LoadOrder(1)]
-public sealed class SiteLoader : IBevelDataLoader<Site> { /* ... */ }
+public sealed class SiteLoader
+    : IBevelDataLoader<Site> { /* ... */ }
 ```
 
 Takes one `int`. Lower values load first, but only among datasets whose dependencies are done. Dependencies always win ([[BEVEL020]]). On a `[DataSource]`, use the `LoadOrder` property instead.
@@ -84,7 +86,8 @@ Takes one `int`. Lower values load first, but only among datasets whose dependen
 
 ```csharp nocompile
 [Reference("Authors")] Author Author,
-[Reference("Authors", Required = false)] IReadOnlyList<Author>? Contributors = null,
+[Reference("Authors", Required = false)]
+IReadOnlyList<Author>? Contributors = null,
 ```
 
 Resolves a key from your data into the matching item of another dataset. The target dataset becomes a dependency on its own. Targets: property or constructor parameter.
@@ -150,7 +153,8 @@ Diagnostics: [[BEVEL060]] to [[BEVEL077]].
 
 ```csharp nocompile
 // Member form: compute one member from another.
-[Process<ExcerptProcessor>(nameof(RawMarkdown))] string Excerpt = "",
+[Process<ExcerptProcessor>(nameof(RawMarkdown))]
+string Excerpt = "",
 
 // Record form: on the item type, may set several members.
 [Process<DropDrafts>(Order = -1)]

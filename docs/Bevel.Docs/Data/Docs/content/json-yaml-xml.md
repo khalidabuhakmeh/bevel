@@ -10,7 +10,7 @@ since: "0.1"
 public sealed record Author(string Id, string Name);
 ```
 
-Pick the format with the file extension. For TOML, CSV or another format, teach Bevel with a small reader (<xref:content/custom-formats>). The record stays the same. Every format is strict: a missing value without a default fails the build (see <xref:content/required-and-unique>).
+Pick the format with the file extension. Bevel also reads JSON Lines, `.env` and INI (<xref:content/more-formats>), and the optional packages add CSV, TSV and TOML (<xref:extensions/bevel-formats>). For any other format, teach Bevel with a small reader (<xref:content/custom-formats>). The record stays the same. Every format is strict: a missing value without a default fails the build (see <xref:content/required-and-unique>).
 
 ::: tabs
 ### JSON
@@ -53,14 +53,20 @@ Name the repeating element with `Element`. Bevel binds constructor parameters by
 
 ```csharp
 [DataSource("Navigation", "./navigation.xml", Element = "link")]
-public sealed record NavItem(string Label, string Href, string Location = "header");
+public sealed record NavItem(
+    string Label,
+    string Href,
+    string Location = "header");
 ```
 :::
 
 ## Read it in a page
 
 ```razor
-@foreach (var link in Data.Navigation) { <a href="@link.Href">@link.Label</a> }
+@foreach (var link in Data.Navigation)
+{
+    <a href="@link.Href">@link.Label</a>
+}
 <h1>@Data.Site.Title</h1>
 ```
 

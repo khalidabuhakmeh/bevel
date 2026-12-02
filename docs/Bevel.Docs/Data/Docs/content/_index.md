@@ -7,7 +7,11 @@ since: "0.1"
 
 ```csharp
 [DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
-public sealed record BlogPost(string Slug, string Title, DateOnly Date, string RawMarkdown);
+public sealed record BlogPost(
+    string Slug,
+    string Title,
+    DateOnly Date,
+    string RawMarkdown);
 ```
 
 You declare a record. Bevel reads your files during `dotnet build` and gives your pages typed data. Read these pages top to bottom.

@@ -7,12 +7,18 @@ since: "0.1"
 
 ```csharp
 [Process<DropDrafts>]
-public sealed record BlogPost(string Slug, string Title, bool Draft = false);
+public sealed record BlogPost(
+    string Slug,
+    string Title,
+    bool Draft = false);
 
-public sealed class DropDrafts(IHostEnvironment env) : IProcessor<BlogPost>
+public sealed class DropDrafts(IHostEnvironment env)
+    : IProcessor<BlogPost>
 {
     public ProcessResult<BlogPost> Process(BlogPost post)
-        => post.Draft && !env.IsDevelopment() ? ProcessResult.Remove : post;
+        => post.Draft && !env.IsDevelopment()
+            ? ProcessResult.Remove
+            : post;
 }
 ```
 

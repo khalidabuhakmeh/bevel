@@ -55,7 +55,8 @@ The same applies to any `Links.To<TPage>(...)` in an attribute. Calls without a 
 | `FlatHtml` | `about.html` | `/about.html` |
 
 ```csharp title="Program.cs"
-builder.AddBevel(options => options.OutputStyle = BevelOutputStyle.FlatHtml);
+builder.AddBevel(options =>
+    options.OutputStyle = BevelOutputStyle.FlatHtml);
 ```
 
 The root and routes that already have an extension (`/rss.xml`) do not change. In `FlatHtml` mode the live app also serves the `.html` URLs. See <xref:BevelOptions.OutputStyle>.
@@ -93,8 +94,13 @@ To rewrite one string, call `Links.RewriteHtmlLinks(html)`.
 :since[0.3] Set `BevelOptions.SiteUrl` to your public origin, then call `Links.AbsoluteUrl` on a URL you built with `To`, `Route` or `Asset`:
 
 ```csharp
-builder.AddBevel(o => { o.SiteUrl = "https://you.github.io"; o.PathBase = "/repo"; });
-// Links.AbsoluteUrl(Links.To(page)) -> https://you.github.io/repo/guide/x
+builder.AddBevel(o =>
+{
+    o.SiteUrl = "https://you.github.io";
+    o.PathBase = "/repo";
+});
+// Links.AbsoluteUrl(Links.To(page))
+//   -> https://you.github.io/repo/guide/x
 ```
 
 `SiteUrl` keeps only the scheme, host and port. A path is ignored, because the sub-path is `PathBase`. `AbsoluteUrl` throws when `SiteUrl` is not set.

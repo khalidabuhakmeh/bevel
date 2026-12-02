@@ -29,7 +29,9 @@ A GitHub *project* site lives at `https://you.github.io/bevel-conf/`, not at the
 Export with a path base:
 
 ```bash
-BEVEL_PATH_BASE=/bevel-conf BEVEL_SITE_URL=https://you.github.io dotnet run -c Release -- --bevel-build
+BEVEL_PATH_BASE=/bevel-conf \
+BEVEL_SITE_URL=https://you.github.io \
+    dotnet run -c Release -- --bevel-build
 ```
 
 Open `wwwroot/schedule/index.html` and look at the links. They start with `/bevel-conf/`. The files are not moved. Bevel still writes `schedule/index.html`. You upload the folder to the `/bevel-conf/` location.
@@ -63,7 +65,8 @@ jobs:
       DOTNET_gcServer: 0
       # Serve under https://<user>.github.io/<repo>/
       BEVEL_PATH_BASE: /${{ github.event.repository.name }}
-      BEVEL_SITE_URL: https://${{ github.repository_owner }}.github.io
+      BEVEL_SITE_URL: >-
+        https://${{ github.repository_owner }}.github.io
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

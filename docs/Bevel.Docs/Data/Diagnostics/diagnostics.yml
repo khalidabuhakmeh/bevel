@@ -37,7 +37,8 @@
     ```csharp diff
     - [DependsOn("Post")]
     + [DependsOn("Posts")]
-      public sealed class AuthorLoader : IBevelDataLoader<Author> { /* ... */ }
+      public sealed class AuthorLoader
+          : IBevelDataLoader<Author> { /* ... */ }
     ```
   related:
     - content/loaders
@@ -217,7 +218,9 @@
     ```csharp title="Data/Startup.cs"
     public sealed class Startup : IBevelDataStartup
     {
-        public void ConfigureServices(IServiceCollection services, IConfiguration config)
+        public void ConfigureServices(
+            IServiceCollection services,
+            IConfiguration config)
             => services.AddSingleton<IClock, SystemClock>();
     }
     ```
@@ -889,7 +892,9 @@
 
     ```csharp diff
     - public sealed record BlogPost(string Title, string Summary);
-    + public sealed record BlogPost(string Title, string? Summary = null);
+    + public sealed record BlogPost(
+    +     string Title,
+    +     string? Summary = null);
     ```
   related:
     - content/required-and-unique
@@ -938,7 +943,8 @@
     ```
 
     ```razor
-    @foreach (var post in Data.Posts.Where(p => Post.RelatedSlugs.Contains(p.Slug)))
+    @foreach (var post in Data.Posts.Where(p =>
+        Post.RelatedSlugs.Contains(p.Slug)))
     {
         <a href="@(Links.To<PostPage>(post))">@post.Title</a>
     }
@@ -1003,11 +1009,11 @@
   title: "Bevel cannot read this file format"
   summary: "A `[DataSource]` path ends in an extension no format reader handles."
   meaning: |-
-    Bevel reads JSON, YAML, XML and Markdown. For anything else you teach it a format. The message lists every extension Bevel can load.
+    Bevel reads JSON, YAML, XML, Markdown, JSON Lines, `.env` and INI. The `Bevel.Csv` and `Bevel.Toml` packages add CSV, TSV and TOML. For anything else you teach it a format. The message lists every extension Bevel can load.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL098: Dataset 'Plans': unsupported file extension '.toml' for path 'plans.toml'. Bevel can load: .json, .markdown, .md, .xml, .yaml, .yml, or a directory of Markdown files. To load another format, register an IBevelFormatReader (see AddBevelFormat). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel098/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL098: Dataset 'Plans': unsupported file extension '.toml' for path 'plans.toml'. Bevel can load: .env, .ini, .json, .jsonl, .markdown, .md, .ndjson, .xml, .yaml, .yml, or a directory of Markdown files. To load another format, register an IBevelFormatReader (see AddBevelFormat). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel098/
   fix: |-
-    Fix the extension, or teach Bevel the format: write an `IBevelFormatReader` and register it with `AddBevelFormat`.
+    Fix the extension, or teach Bevel the format. For CSV, TSV or TOML, add `Bevel.Csv`, `Bevel.Toml` or `Bevel.Formats` and call `AddBevelCsv`, `AddBevelToml` or `AddBevelFormats`. Otherwise write an `IBevelFormatReader` and register it with `AddBevelFormat`.
 
     See <xref:content/custom-formats> for a full example.
   related:
@@ -1038,7 +1044,7 @@
   title: "A format reader cannot be registered"
   summary: "Bevel rejected the reader you passed to `AddBevelFormat`."
   meaning: |-
-    Common causes: two readers claim the same extension, a reader claims `.json`, `.yaml` or `.yml` without `replaceBuiltIn: true`, a reader claims `.md`, `.markdown` or `.xml` (Bevel reads those itself), a reader lists no extensions, or an extension is not written like `.toml`.
+    Common causes: two readers claim the same extension, a reader claims `.json`, `.yaml` or `.yml` without `replaceBuiltIn: true` (`.jsonl`, `.ndjson`, `.env` and `.ini` are soft built-ins and can be replaced without it), a reader claims `.md`, `.markdown` or `.xml` (Bevel reads those itself), a reader lists no extensions, or an extension is not written like `.toml`.
   example: |-
     BevelPrebuild: error BEVEL100: Format reader 'MySite.Data.TomlFormatReader' handles '.yaml', which Bevel already reads. To replace the built-in reader, register it with AddBevelFormat<TomlFormatReader>(replaceBuiltIn: true). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel100/
   fix: |-
@@ -1068,7 +1074,9 @@
     ```csharp diff
       public sealed class DataStartup : IBevelDataStartup
       {
-          public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
+          public void ConfigureServices(
+              IServiceCollection services,
+              IConfiguration configuration)
     +         => services.AddSiteMarkdown();
       }
     ```

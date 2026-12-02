@@ -8,7 +8,11 @@ since: "0.1"
 ```csharp
 [DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
 public sealed record BlogPost(
-    string Slug, string Title, DateOnly Date, string Summary, string RawMarkdown);
+    string Slug,
+    string Title,
+    DateOnly Date,
+    string Summary,
+    string RawMarkdown);
 ```
 
 ```markdown

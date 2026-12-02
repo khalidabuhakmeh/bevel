@@ -6,8 +6,11 @@ since: "0.1"
 ---
 
 ```csharp title="Program.cs"
-app.MapStaticPaged<HomePage>("/page/{PageNumber}", (ISiteData data) => data.Posts,
-    pageSize: 3, mapFirstPageAtRoot: true);
+app.MapStaticPaged<HomePage>(
+    "/page/{PageNumber}",
+    (ISiteData data) => data.Posts,
+    pageSize: 3,
+    mapFirstPageAtRoot: true);
 ```
 
 With `mapFirstPageAtRoot: true`, page 1 lives at `/` and the rest at `/page/2`, `/page/3`.
@@ -28,15 +31,22 @@ Pass the page number to `Links.To<TPage>`.
 @foreach (var post in Page.Items) { <PostCard Post="post" /> }
 @if (Page.PreviousPage is { } previous)
 {
-    <a rel="prev" href="@(Links.To<HomePage>(new { PageNumber = previous }))">Newer posts</a>
+    <a rel="prev"
+       href="@(Links.To<HomePage>(new { PageNumber = previous }))">
+      Newer posts
+    </a>
 }
 @if (Page.NextPage is { } next)
 {
-    <a rel="next" href="@(Links.To<HomePage>(new { PageNumber = next }))">Older posts</a>
+    <a rel="next"
+       href="@(Links.To<HomePage>(new { PageNumber = next }))">
+      Older posts
+    </a>
 }
 
 @code {
-    [Parameter, EditorRequired] public BevelPagedResult<BlogPost> Page { get; set; } = default!;
+    [Parameter, EditorRequired]
+    public BevelPagedResult<BlogPost> Page { get; set; } = default!;
 }
 ```
 :::

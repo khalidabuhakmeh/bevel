@@ -31,12 +31,16 @@ using Markdig;
 
 public sealed class MyMarkdown
 {
-    public MarkdownPipeline Pipeline { get; } = new MarkdownPipelineBuilder()
-        .UseAdvancedExtensions()
-        .UseAutoIdentifiers(Markdig.Extensions.AutoIdentifiers.AutoIdentifierOptions.GitHub)
-        .Build();
+    public MarkdownPipeline Pipeline { get; } =
+        new MarkdownPipelineBuilder()
+            .UseAdvancedExtensions()
+            .UseAutoIdentifiers(
+                Markdig.Extensions.AutoIdentifiers
+                    .AutoIdentifierOptions.GitHub)
+            .Build();
 
-    public string ToHtml(string markdown) => Markdown.ToHtml(markdown, Pipeline);
+    public string ToHtml(string markdown)
+        => Markdown.ToHtml(markdown, Pipeline);
 }
 ```
 
@@ -46,7 +50,8 @@ public sealed class MyMarkdown
 @((MarkupString)Md.ToHtml(Content))
 
 @code {
-    [Parameter, EditorRequired] public string Content { get; set; } = "";
+    [Parameter, EditorRequired]
+    public string Content { get; set; } = "";
 }
 ```
 
@@ -102,10 +107,18 @@ This site finds extensions by reflection. Each one is a class with a parameterle
 ```csharp title="Data/Markdown/Extensions/StepsExtension.cs"
 public sealed class StepsExtension : IDocsMarkdownExtension
 {
-    public int Order => 20;                                   // lower runs first
-    public void Setup(MarkdownPipelineBuilder pipeline) { }   // register parsers
-    public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer) { }  // register HTML renderers
-    public void Process(MarkdownDocument document, DocsRenderContext context) { }  // optional pass over the parsed tree
+    // lower runs first
+    public int Order => 20;
+    // register parsers
+    public void Setup(MarkdownPipelineBuilder pipeline) { }
+    // register HTML renderers
+    public void Setup(
+        MarkdownPipeline pipeline,
+        IMarkdownRenderer renderer) { }
+    // optional pass over the parsed tree
+    public void Process(
+        MarkdownDocument document,
+        DocsRenderContext context) { }
 }
 ```
 
@@ -118,11 +131,13 @@ The sources are in [`Data/Markdown/Extensions`](https://github.com/khalidabuhakm
 A processor that takes `BevelLoadContext` can report diagnostics with your own code. They print as `file(line,col): error CODE: message`. Any error fails the build after every dataset has loaded, so you see all of them at once. This is how this site fails on a broken cross-reference.
 
 ```csharp
-public sealed class LinkCheck(BevelLoadContext ctx) : IDatasetProcessor<Page>
+public sealed class LinkCheck(BevelLoadContext ctx)
+    : IDatasetProcessor<Page>
 {
     public IReadOnlyList<Page> Process(IReadOnlyList<Page> items)
     {
-        // ctx.ReportError("DOCS033", "Unresolved xref.", file: "Data/Docs/x.md", line: 12);
+        // ctx.ReportError("DOCS033", "Unresolved xref.",
+        //     file: "Data/Docs/x.md", line: 12);
         return items;
     }
 }

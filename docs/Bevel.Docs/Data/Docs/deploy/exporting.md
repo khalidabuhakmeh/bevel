@@ -52,8 +52,11 @@ builder.AddBevel(o => o.AfterExport.Add(async (ctx, ct) =>
 ```
 
 ```csharp title="Program.cs"
-builder.Services.AddBevelExportStep<LinkCheckStep>();   // class LinkCheckStep : IBevelExportStep
-builder.Services.AddBevelExportStep((ctx, ct) => Task.CompletedTask);   // inline
+// class LinkCheckStep : IBevelExportStep
+builder.Services.AddBevelExportStep<LinkCheckStep>();
+// inline
+builder.Services.AddBevelExportStep(
+    (ctx, ct) => Task.CompletedTask);
 ```
 
 - Steps run one at a time. First the `BevelOptions.AfterExport` callbacks run, then `IBevelExportStep` services, in registration order.
@@ -87,14 +90,23 @@ using System.Diagnostics;
 
 public sealed class PagefindStep : IBevelExportStep
 {
-    public async Task RunAsync(BevelExportContext ctx, CancellationToken ct)
+    public async Task RunAsync(
+        BevelExportContext ctx,
+        CancellationToken ct)
     {
-        // eng/pagefind.sh downloads the pinned binary, verifies its SHA256, then runs: pagefind --site <dir>
-        using var process = Process.Start(new ProcessStartInfo("bash", $"eng/pagefind.sh \"{ctx.OutputDirectory}\"")
-            { RedirectStandardOutput = true })!;
+        // eng/pagefind.sh downloads the pinned binary,
+        // verifies its SHA256,
+        // then runs: pagefind --site <dir>
+        using var process = Process.Start(new ProcessStartInfo(
+            "bash",
+            $"eng/pagefind.sh \"{ctx.OutputDirectory}\"")
+        {
+            RedirectStandardOutput = true
+        })!;
         await process.WaitForExitAsync(ct);
         if (process.ExitCode != 0)
-            throw new InvalidOperationException($"pagefind exited with code {process.ExitCode}.");
+            throw new InvalidOperationException(
+                $"pagefind exited with code {process.ExitCode}.");
     }
 }
 ```

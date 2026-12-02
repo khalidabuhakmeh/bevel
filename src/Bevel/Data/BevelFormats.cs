@@ -82,7 +82,8 @@ public static class BevelFormatExtensions
     ///     Registers <typeparamref name="TReader" /> so datasets can load the extensions it handles. Call it from
     ///     <see cref="IBevelDataStartup.ConfigureServices" />. A second reader for the same extension is an error
     ///     (BEVEL100); a reader for <c>.json</c>, <c>.yaml</c> or <c>.yml</c> is an error unless you pass
-    ///     <paramref name="replaceBuiltIn" /> = <c>true</c>. <c>.md</c>, <c>.markdown</c> and <c>.xml</c> cannot be replaced.
+    ///     <paramref name="replaceBuiltIn" /> = <c>true</c>. Readers for the soft built-in extensions <c>.jsonl</c>,
+    ///     <c>.ndjson</c>, <c>.env</c> and <c>.ini</c> silently replace Bevel's own. <c>.md</c>, <c>.markdown</c> and <c>.xml</c> cannot be replaced.
     /// </summary>
     public static IServiceCollection AddBevelFormat<TReader>(this IServiceCollection services,
         bool replaceBuiltIn = false) where TReader : class, IBevelFormatReader
@@ -130,6 +131,9 @@ internal sealed class BevelFormatRegistry
     private static readonly string[] ReservedExtensions = [".md", ".markdown", ".xml"];
     private static readonly string[] BuiltInExtensions = [".json", ".yaml", ".yml"];
 
+    // Soft built-ins (.jsonl, .ndjson, .env, .ini) are deliberately absent from BuiltInExtensions: a user reader
+    // replaces them without replaceBuiltIn. Two user readers for one of them still clash through `owners`.
+
     internal static BevelFormatRegistry Default { get; } = new();
 
     private readonly Dictionary<string, IBevelFormatReader> _readers = new(StringComparer.OrdinalIgnoreCase);
@@ -141,7 +145,11 @@ internal sealed class BevelFormatRegistry
     public BevelFormatRegistry(IEnumerable<IBevelFormatReader> readers,
         IEnumerable<BevelFormatRegistration> registrations)
     {
-        foreach (var r in new IBevelFormatReader[] { new JsonFormatReader(), new YamlFormatReader() })
+        foreach (var r in new IBevelFormatReader[]
+                 {
+                     new JsonFormatReader(), new YamlFormatReader(), new JsonLinesFormatReader(),
+                     new DotEnvFormatReader(), new IniFormatReader()
+                 })
         foreach (var e in r.Extensions)
             _readers[e] = r;
 

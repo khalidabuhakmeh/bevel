@@ -8,11 +8,15 @@ since: "0.1"
 ```csharp
 public sealed class WordCounter : IProcessor<string, int>
 {
-    public int Process(string text) => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+    public int Process(string text)
+        => text.Split(
+            ' ',
+            StringSplitOptions.RemoveEmptyEntries).Length;
 }
 
 public sealed record BlogPost(
-    string Slug, string RawMarkdown,
+    string Slug,
+    string RawMarkdown,
     [Process<WordCounter>(nameof(RawMarkdown))] int WordCount = 0);
 ```
 
@@ -25,8 +29,14 @@ A processor computes a value at build time. Bevel ships none. You write them, so
 | Whole dataset :since[0.3] | `[PostProcess<T>]` on the item type. Optional `Order`. Repeatable. | `IDatasetProcessor<TItem>` |
 
 ```csharp
-public interface IProcessor<in TSource, TResult> { TResult Process(TSource source); }
-public interface IProcessor<TItem> { ProcessResult<TItem> Process(TItem item); }
+public interface IProcessor<in TSource, TResult>
+{
+    TResult Process(TSource source);
+}
+public interface IProcessor<TItem>
+{
+    ProcessResult<TItem> Process(TItem item);
+}
 ```
 
 ## Process several members at once
@@ -37,15 +47,25 @@ Put `[Process<T>]` on the record and write an `IProcessor<TItem>`. It gets the i
 [DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
 [Process<PostStats>]
 public sealed record BlogPost(
-    string Slug, string Title, DateOnly Date, string RawMarkdown,
-    int WordCount = 0, int ReadingMinutes = 0);
+    string Slug,
+    string Title,
+    DateOnly Date,
+    string RawMarkdown,
+    int WordCount = 0,
+    int ReadingMinutes = 0);
 
 public sealed class PostStats : IProcessor<BlogPost>
 {
     public ProcessResult<BlogPost> Process(BlogPost post)
     {
-        var words = post.RawMarkdown.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
-        return post with { WordCount = words, ReadingMinutes = Math.Max(1, words / 200) };
+        var words = post.RawMarkdown.Split(
+            ' ',
+            StringSplitOptions.RemoveEmptyEntries).Length;
+        return post with
+        {
+            WordCount = words,
+            ReadingMinutes = Math.Max(1, words / 200)
+        };
     }
 }
 ```
@@ -82,12 +102,17 @@ Processor diagnostics are [[BEVEL081]] to [[BEVEL088]] and [[BEVEL093]].
 Take `BevelLoadContext` in your constructor. It is registered in the build-time services. Report warnings and errors with your own code:
 
 ```csharp
-public sealed class DescriptionCheck(BevelLoadContext ctx) : IProcessor<string, string>
+public sealed class DescriptionCheck(BevelLoadContext ctx)
+    : IProcessor<string, string>
 {
     public string Process(string text)
     {
         if (text.Length > 160)
-            ctx.ReportWarning("DOC001", "Description is longer than 160 characters.", "Data/Docs/intro.md", line: 3);
+            ctx.ReportWarning(
+                "DOC001",
+                "Description is longer than 160 characters.",
+                "Data/Docs/intro.md",
+                line: 3);
         return text;
     }
 }
@@ -122,9 +147,14 @@ var sample = ctx.ReadAllText("@/samples/App/Program.cs");
 [DataSource("Pages", "Data/Docs/**/*.md")]
 [DependsOn("Releases")]     // loaded first
 [PostProcess<PageNav>]
-public sealed record Page(string Slug, string Title, string? Prev = null, string? Next = null);
+public sealed record Page(
+    string Slug,
+    string Title,
+    string? Prev = null,
+    string? Next = null);
 
-public sealed class PageNav(BevelLoadContext ctx) : IDatasetProcessor<Page>
+public sealed class PageNav(BevelLoadContext ctx)
+    : IDatasetProcessor<Page>
 {
     public IReadOnlyList<Page> Process(IReadOnlyList<Page> items)
     {
@@ -135,7 +165,9 @@ public sealed class PageNav(BevelLoadContext ctx) : IDatasetProcessor<Page>
             .Select((p, i) => p with
             {
                 Prev = i > 0 ? items[i - 1].Slug : null,
-                Next = i + 1 < items.Count ? items[i + 1].Slug : null,
+                Next = i + 1 < items.Count
+                    ? items[i + 1].Slug
+                    : null,
             })
             .ToList();
     }

@@ -6,8 +6,15 @@ since: "0.1"
 ---
 
 ```csharp title="Program.cs"
-app.MapStatic("/search-index.json", (ISiteData data, ISiteLinks links) =>
-    BevelResults.Json(data.Posts.Select(p => new { p.Title, p.Summary, Url = links.To(p) })));
+app.MapStatic(
+    "/search-index.json",
+    (ISiteData data, ISiteLinks links) =>
+        BevelResults.Json(data.Posts.Select(p => new
+        {
+            p.Title,
+            p.Summary,
+            Url = links.To(p)
+        })));
 ```
 
 You have two ways to search a static site. Write a JSON file of your content and filter it in the browser, or index the exported HTML with Pagefind. Pick the JSON file for a small site you control. Pick Pagefind for full-text search over every page.
@@ -31,7 +38,8 @@ Fetch the file once, then filter in memory. Use `Links.Asset` so the URL has you
 const response = await fetch(indexUrl);
 const posts = await response.json();
 const find = q => posts.filter(p =>
-  [p.title, p.summary, p.excerpt, ...p.tags].join(" ").toLowerCase().includes(q.toLowerCase()));
+  [p.title, p.summary, p.excerpt, ...p.tags]
+    .join(" ").toLowerCase().includes(q.toLowerCase()));
 ```
 
 Here `indexUrl` is the value of `Links.Asset("/search-index.json")`, which you pass to the script in a `data-` attribute.
@@ -60,15 +68,20 @@ builder.AddBevel(options =>
 {
     options.AfterExport.Add(async (context, cancellationToken) =>
     {
-        var start = new ProcessStartInfo("pagefind") { RedirectStandardOutput = true };
+        var start = new ProcessStartInfo("pagefind")
+        {
+            RedirectStandardOutput = true
+        };
         start.ArgumentList.Add("--site");
         start.ArgumentList.Add(context.OutputDirectory);
 
         using var process = Process.Start(start)
-            ?? throw new InvalidOperationException("Could not start pagefind.");
+            ?? throw new InvalidOperationException(
+                "Could not start pagefind.");
         await process.WaitForExitAsync(cancellationToken);
         if (process.ExitCode != 0)
-            throw new InvalidOperationException($"pagefind exited with {process.ExitCode}.");
+            throw new InvalidOperationException(
+                $"pagefind exited with {process.ExitCode}.");
     });
 });
 ```
@@ -79,7 +92,8 @@ A step that throws fails the export, and `--bevel-build` exits with code 1. `con
 Run Pagefind after the export in your build script. This site does it that way.
 
 ```bash title="eng/docs-build.sh"
-dotnet run --project docs/Bevel.Docs -c Release --no-build -- --bevel-build
+dotnet run --project docs/Bevel.Docs -c Release --no-build \
+    -- --bevel-build
 ./eng/pagefind.sh artifacts/docs-site
 ```
 

@@ -11,8 +11,11 @@ public sealed class PostCountLoader : IBevelDataLoader<int>
 {
     public string Name => "PostCount";
 
-    public Task<int> LoadAsync(BevelLoadContext context, CancellationToken cancellationToken = default)
-        => Task.FromResult(context.Get<IReadOnlyList<BlogPost>>("Posts").Count);
+    public Task<int> LoadAsync(
+        BevelLoadContext context,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult(
+            context.Get<IReadOnlyList<BlogPost>>("Posts").Count);
 }
 ```
 
@@ -25,7 +28,9 @@ Loaders can take constructor dependencies. Write a `Data/DataStartup.cs` that im
 ```csharp nocompile
 public static class SiteServices
 {
-    public static IServiceCollection AddSiteServices(this IServiceCollection services, IConfiguration config)
+    public static IServiceCollection AddSiteServices(
+        this IServiceCollection services,
+        IConfiguration config)
     {
         services.Configure<SiteOptions>(config.GetSection("Site"));
         services.AddSingleton<IClock, SystemClock>();
@@ -35,7 +40,9 @@ public static class SiteServices
 
 public sealed class DataStartup : IBevelDataStartup
 {
-    public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
+    public void ConfigureServices(
+        IServiceCollection services,
+        IConfiguration configuration)
         => services.AddSiteServices(configuration);
 }
 
@@ -68,15 +75,21 @@ The data step skips itself when no input changed.
 - Do not decide anything from the clock, such as `DateTime.Now`. The data is built once and frozen, and an incremental build reuses it, so a "supported until" check goes stale. Store the answer in the data instead.
 
 ```csharp
-public sealed class CountriesLoader : IBevelDataLoader<IReadOnlyList<string>>
+public sealed class CountriesLoader
+    : IBevelDataLoader<IReadOnlyList<string>>
 {
     public string Name => "Countries";
 
-    public Task<IReadOnlyList<string>> LoadAsync(BevelLoadContext context, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<string>> LoadAsync(
+        BevelLoadContext context,
+        CancellationToken cancellationToken = default)
     {
-        var path = context.ResolvePath("Data/Countries/countries.txt");
-        context.RegisterInputFile(path); // we read the file ourselves, so register it
-        return Task.FromResult<IReadOnlyList<string>>(File.ReadAllLines(path));
+        var path = context.ResolvePath(
+            "Data/Countries/countries.txt");
+        // we read the file ourselves, so register it
+        context.RegisterInputFile(path);
+        return Task.FromResult<IReadOnlyList<string>>(
+            File.ReadAllLines(path));
     }
 }
 ```
@@ -96,20 +109,28 @@ A loader can read a CSV of .NET releases with [CsvHelper](https://joshclose.gith
 using System.Globalization;
 using CsvHelper;
 
-public sealed record DotNetRelease(string Version, DateOnly Released, string SupportPhase)
+public sealed record DotNetRelease(
+    string Version,
+    DateOnly Released,
+    string SupportPhase)
 {
     // From the recorded phase, not from DateTime.Now.
     public bool IsSupported => SupportPhase == "active";
 }
 
-public sealed class DotNetReleasesLoader : IBevelDataLoader<IReadOnlyList<DotNetRelease>>
+public sealed class DotNetReleasesLoader
+    : IBevelDataLoader<IReadOnlyList<DotNetRelease>>
 {
     public string Name => "Releases";
 
-    public Task<IReadOnlyList<DotNetRelease>> LoadAsync(BevelLoadContext context, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<DotNetRelease>> LoadAsync(
+        BevelLoadContext context,
+        CancellationToken cancellationToken = default)
     {
-        var path = context.ResolvePath("Data/Releases/dotnet-releases.csv");
-        context.RegisterInputFile(path); // we read the file ourselves, so register it
+        var path = context.ResolvePath(
+            "Data/Releases/dotnet-releases.csv");
+        // we read the file ourselves, so register it
+        context.RegisterInputFile(path);
 
         using var reader = CsvReader.FromFile(path);
         var released = reader.GetFieldIndex("Released");
@@ -117,9 +138,12 @@ public sealed class DotNetReleasesLoader : IBevelDataLoader<IReadOnlyList<DotNet
         while (reader.Read())
             releases.Add(new DotNetRelease(
                 reader.GetString("Version"),
-                reader.Parse<DateOnly>(released, CultureInfo.InvariantCulture),
+                reader.Parse<DateOnly>(
+                    released,
+                    CultureInfo.InvariantCulture),
                 reader.GetString("SupportPhase")));
-        return Task.FromResult<IReadOnlyList<DotNetRelease>>(releases);
+        return Task.FromResult<IReadOnlyList<DotNetRelease>>(
+            releases);
     }
 }
 ```

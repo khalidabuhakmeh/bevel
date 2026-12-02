@@ -5,9 +5,11 @@ order: 6
 ---
 
 ```bash
-dotnet run -c Release -- --bevel-build            # export to the default folder
+# export to the default folder
+dotnet run -c Release -- --bevel-build
 dotnet run -c Release -- --bevel-build dist       # export to ./dist
-BEVEL_BUILD=true dotnet run -c Release            # same, from the environment
+# same, from the environment
+BEVEL_BUILD=true dotnet run -c Release
 ```
 
 You export a Bevel site by running your own app in export mode. Bevel renders every static route, writes the files, then stops. It binds no ports.

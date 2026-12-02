@@ -1,5 +1,8 @@
+for p in Csv Toml Formats; do
+  [[ -f "$ARTIFACTS/Bevel.$p.$VER.nupkg" ]] || fail "Bevel.$p.$VER.nupkg missing: Bevel.$p version differs"
+done
 #!/usr/bin/env bash
-# Packs Bevel, Bevel.Markdown and Bevel.Templates, installs the template pack into an ISOLATED template hive (the user's global
+# Packs Bevel, Bevel.Markdown, Bevel.Csv, Bevel.Toml, Bevel.Formats and Bevel.Templates, installs the template pack into an ISOLATED template hive (the user's global
 # `dotnet new` installs are never touched), and for every template/option combination runs
 # new -> restore -> build -> `dotnet run -- --bevel-build`, then checks the exported files and the template .gitignore.
 # SKIP_PACK=1 reuses the nupkgs already in artifacts/ (never deletes them).
@@ -27,6 +30,9 @@ if [[ -z "${SKIP_PACK:-}" ]]; then
   rm -rf "$ARTIFACTS"
   dotnet pack "$ROOT/src/Bevel" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Markdown" -c Release -o "$ARTIFACTS" --nologo -v q
+  dotnet pack "$ROOT/src/Bevel.Csv" -c Release -o "$ARTIFACTS" --nologo -v q
+  dotnet pack "$ROOT/src/Bevel.Toml" -c Release -o "$ARTIFACTS" --nologo -v q
+  dotnet pack "$ROOT/src/Bevel.Formats" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Templates" -c Release -o "$ARTIFACTS" --nologo -v q
 fi
 
@@ -37,6 +43,9 @@ TPKG="${TPKGS[0]}"
 VER="$(basename "$TPKG" .nupkg)"; VER="${VER#Bevel.Templates.}"
 [[ -f "$ARTIFACTS/Bevel.$VER.nupkg" ]] || fail "Bevel.$VER.nupkg missing: Bevel and Bevel.Templates versions differ"
 [[ -f "$ARTIFACTS/Bevel.Markdown.$VER.nupkg" ]] || fail "Bevel.Markdown.$VER.nupkg missing: Bevel.Markdown version differs"
+for p in Csv Toml Formats; do
+  [[ -f "$ARTIFACTS/Bevel.$p.$VER.nupkg" ]] || fail "Bevel.$p.$VER.nupkg missing: Bevel.$p version differs"
+done
 echo "==> Version $VER"
 shopt -u nullglob
 

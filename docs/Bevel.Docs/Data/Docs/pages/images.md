@@ -8,7 +8,13 @@ since: "0.1"
 ```csharp title="Program.cs"
 builder.AddBevel(options =>
 {
-    options.AssetFolders.Add(new("Data/Posts", "/posts", "*.png", "*.jpg", "*.svg", "*.webp"));
+    options.AssetFolders.Add(new(
+        "Data/Posts",
+        "/posts",
+        "*.png",
+        "*.jpg",
+        "*.svg",
+        "*.webp"));
 });
 ```
 
@@ -56,9 +62,16 @@ To be safe everywhere, and under `PathBase` or `FlatHtml`, rewrite relative imag
 
 ```csharp
 // html: the rendered post; slug: the post's slug; links: ISiteLinks
-static string RewriteImages(string html, string slug, ISiteLinks links) =>
-    System.Text.RegularExpressions.Regex.Replace(html, "(<img[^>]*?\\ssrc=\")(?![a-z]+:|/)([^\"]+)\"",
-        m => m.Groups[1].Value + links.Asset("/posts/" + slug + "/") + m.Groups[2].Value + "\"");
+static string RewriteImages(
+    string html,
+    string slug,
+    ISiteLinks links) =>
+    System.Text.RegularExpressions.Regex.Replace(
+        html,
+        "(<img[^>]*?\\ssrc=\")(?![a-z]+:|/)([^\"]+)\"",
+        m => m.Groups[1].Value
+            + links.Asset("/posts/" + slug + "/")
+            + m.Groups[2].Value + "\"");
 ```
 
 The `Bevel.Markdown` package does this for you. Pass `AssetBase` to `<MarkdownContent>`; the sample blog calls `Md.Render(post.RawMarkdown, assetBase)` in its post page:

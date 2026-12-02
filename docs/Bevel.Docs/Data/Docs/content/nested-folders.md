@@ -7,7 +7,11 @@ since: "0.1"
 
 ```csharp
 [DataSource("Guides", "./**/*.md")]
-public sealed record Guide(string Slug, string Title, string SourcePath, string RawMarkdown);
+public sealed record Guide(
+    string Slug,
+    string Title,
+    string SourcePath,
+    string RawMarkdown);
 ```
 
 Use `**` to read Markdown (or any list file type) from the folders below the one you name.
@@ -41,7 +45,11 @@ Dataset 'Posts': skipped symbolic link 'content/shared' (symlinks are not follow
 `intro.md` next to `intro/index.md` gives two items with the slug `intro`. Bevel does not check this for you. Add `[Unique]` to catch it:
 
 ```csharp
-public sealed record Guide([Unique(IgnoreCase = true)] string Slug, string Title, string SourcePath, string RawMarkdown);
+public sealed record Guide(
+    [Unique(IgnoreCase = true)] string Slug,
+    string Title,
+    string SourcePath,
+    string RawMarkdown);
 ```
 
 ## Related

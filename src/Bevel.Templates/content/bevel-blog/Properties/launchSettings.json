@@ -14,6 +14,7 @@
       "commandName": "Executable",
       "executablePath": "dotnet",
       "commandLineArgs": "watch --no-hot-reload --launch-profile \"BevelSite (run)\"",
+      "workingDirectory": "$(ProjectDir)",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }

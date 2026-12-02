@@ -51,7 +51,8 @@ That route stops the export, because a static file cannot check who is asking. S
 Group prefixes are part of the route. This serves, exports and links `/blog/posts/x`:
 
 ```csharp
-app.MapGroup("/blog").MapStatic<PostPage>("/posts/{Slug}", (ISiteData d) => d.Posts);
+app.MapGroup("/blog")
+    .MapStatic<PostPage>("/posts/{Slug}", (ISiteData d) => d.Posts);
 ```
 
 A prefix with route parameters cannot be exported.

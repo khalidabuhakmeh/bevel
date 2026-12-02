@@ -6,8 +6,10 @@ since: "0.3"
 ---
 
 ```bash
-dotnet watch --no-hot-reload --project docs/Bevel.Docs   # live preview
-./eng/docs-build.sh                        # build, export, index, check links
+# live preview
+dotnet watch --no-hot-reload --project docs/Bevel.Docs
+# build, export, index, check links
+./eng/docs-build.sh
 ```
 
 You are reading a Bevel site. Its source is [`docs/Bevel.Docs`](https://github.com/khalidabuhakmeh/bevel/tree/main/docs/Bevel.Docs). This page shows how it works, so you can build a docs site of your own the same way.
@@ -100,8 +102,14 @@ An unknown alert, container or component fails the build on purpose. See <xref:r
 A Markdown page can embed a Razor component. Only the names in `ComponentRegistry` work. Each entry names the component and its parameters.
 
 ```csharp title="Data/Markdown/ComponentRegistry.cs" nocompile
-new("OptionsTable", Ns + "OptionsTable",
-    [new("For", ComponentParamType.String, true, ["BevelOptions", "MSBuild"])]),
+new(
+    "OptionsTable",
+    Ns + "OptionsTable",
+    [new(
+        "For",
+        ComponentParamType.String,
+        true,
+        ["BevelOptions", "MSBuild"])]),
 ```
 
 The registry checks the names and values at build time. `PageBody.razor` then renders the page as HTML segments with the real components in between. To add a component, add one entry and one Razor file in `Components/Docs/`.
@@ -112,15 +120,28 @@ The registry checks the names and values at build time. `PageBody.razor` then re
 
 ```csharp title="Program.cs"
 app.MapStatic<HomePage>("/");
-app.MapStatic<SectionLanding>("/{Section}", (ISiteData data) => data.Docs.Where(static p => p.Kind == DocKind.Section));
-app.MapStatic<DocArticle>("/{Section}/{Slug}", (ISiteData data) => data.Docs.Where(static p => p is { Kind: DocKind.Page, Folder: "" }));
-app.MapStatic<DocArticle>("/{Section}/{Folder}/{Slug}", (ISiteData data) => data.Docs.Where(static p => p is { Kind: DocKind.Page, Folder.Length: > 0 }));
+app.MapStatic<SectionLanding>(
+    "/{Section}",
+    (ISiteData data) =>
+        data.Docs.Where(static p => p.Kind == DocKind.Section));
+app.MapStatic<DocArticle>(
+    "/{Section}/{Slug}",
+    (ISiteData data) =>
+        data.Docs.Where(static p =>
+            p is { Kind: DocKind.Page, Folder: "" }));
+app.MapStatic<DocArticle>(
+    "/{Section}/{Folder}/{Slug}",
+    (ISiteData data) =>
+        data.Docs.Where(static p =>
+            p is { Kind: DocKind.Page, Folder.Length: > 0 }));
 ```
 
 The site also sets two options for GitHub Pages:
 
 ```csharp title="Program.cs"
-options.PathBase = builder.Environment.IsDevelopment() ? "" : "/bevel";
+options.PathBase = builder.Environment.IsDevelopment()
+    ? ""
+    : "/bevel";
 options.OutputPath = "../../artifacts/docs-site";
 ```
 
@@ -133,7 +154,8 @@ The build emits a fixed HTML shape for every code block. The script reads that s
 ```html
 <figure class="code-block" data-lang="csharp">
   <figcaption class="code-block__header">…</figcaption>
-  <pre class="code-block__pre" data-line-numbers data-highlight="3-5">
+  <pre class="code-block__pre" data-line-numbers
+       data-highlight="3-5">
     <code class="language-csharp">…</code>
   </pre>
 </figure>

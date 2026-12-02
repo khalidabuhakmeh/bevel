@@ -41,20 +41,24 @@ Create `Components/MainLayout.razor`. It holds the `<html>` shell that every pag
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0"/>
   <meta name="description" content="@Data.Site.Description"/>
   <link rel="stylesheet" href="@Links.Asset("/css/site.css")"/>
   <SectionOutlet SectionName="head"/>
 </head>
 <body>
 <header class="site-header">
-  <a class="brand" href="@(Links.To<HomePage>())">Bevel Conf <span>2027</span></a>
+  <a class="brand" href="@(Links.To<HomePage>())">
+    Bevel Conf <span>2027</span>
+  </a>
 </header>
 <main>
   @Body
 </main>
 <footer class="site-footer">
-  <p>@Data.Site.Title · @Data.Site.City · Made with <a href="https://github.com/khalidabuhakmeh/bevel">Bevel</a></p>
+  <p>@Data.Site.Title · @Data.Site.City · Made with
+    <a href="https://github.com/khalidabuhakmeh/bevel">Bevel</a></p>
 </footer>
 </body>
 </html>

@@ -6,7 +6,9 @@ since: "0.1"
 ---
 
 ```csharp title="Program.cs"
-app.MapStatic<PostPage>("/posts/{Slug}", (ISiteData data) => data.Posts);
+app.MapStatic<PostPage>(
+    "/posts/{Slug}",
+    (ISiteData data) => data.Posts);
 ```
 
 `{Slug}` is filled from each item's `Slug` property. Bevel renders one page per item.
@@ -25,7 +27,8 @@ Declare a typed `[Parameter]`:
 
 ```razor
 @code {
-    [Parameter, EditorRequired] public BlogPost Post { get; set; } = default!;
+    [Parameter, EditorRequired]
+    public BlogPost Post { get; set; } = default!;
 }
 ```
 :::

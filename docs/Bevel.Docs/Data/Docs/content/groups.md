@@ -8,11 +8,13 @@ since: "0.1"
 ```csharp
 [DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
 public sealed record BlogPost(
-    string Slug, string Title,
+    string Slug,
+    string Title,
     [GroupBy("Tags")] string[] Tags,
     [GroupBy("Categories")] string Category,
     [GroupByDate("Archive", GroupPeriod.Month)] DateOnly Date,
-    [GroupByFlag("Highlights", "Featured", "More posts")] bool Featured);
+    [GroupByFlag("Highlights", "Featured", "More posts")]
+    bool Featured);
 ```
 
 Put a grouping attribute on a property. Bevel builds a dataset of groups from it, such as tags, categories or an archive by month.
@@ -22,15 +24,20 @@ Put a grouping attribute on a property. Bevel builds a dataset of groups from it
 Groups hang off the dataset they come from. Map one page per group like any other items:
 
 ```csharp
-app.MapStatic<TagPage>("/tags/{Slug}", (ISiteData data) => data.Posts.Tags);
-app.MapStatic<CategoryPage>("/categories/{Slug}", (ISiteData data) => data.Posts.Categories);
+app.MapStatic<TagPage>(
+    "/tags/{Slug}",
+    (ISiteData data) => data.Posts.Tags);
+app.MapStatic<CategoryPage>(
+    "/categories/{Slug}",
+    (ISiteData data) => data.Posts.Categories);
 ```
 
 Each group has `Text`, `Slug`, `Count`, `Keys` and `Items`. `Items` are the same instances as `data.Posts`. A page takes the generated type, such as `BlogPostGroups.Tag`:
 
 ```razor
 @code {
-    [Parameter, EditorRequired] public BlogPostGroups.Tag Tag { get; set; } = default!;
+    [Parameter, EditorRequired]
+    public BlogPostGroups.Tag Tag { get; set; } = default!;
 }
 ```
 
@@ -41,7 +48,8 @@ Each group has `Text`, `Slug`, `Count`, `Keys` and `Items`. `Items` are the same
 Use `Links.To(group)`, so slugs and date formats always match. Do not build the URL from the text yourself.
 
 ```razor
-@foreach (var tag in Data.Posts.Tags.Where(t => Post.Tags.Contains(t.Text)))
+@foreach (var tag in Data.Posts.Tags
+    .Where(t => Post.Tags.Contains(t.Text)))
 {
     <a href="@Links.To(tag)">#@tag.Text</a>
 }
@@ -95,10 +103,12 @@ public static partial class BlogPostGroups
     public sealed partial record Category : Group<BlogPost, string>;
 }
 
-public sealed partial class PostsCollection : IReadOnlyList<BlogPost>
+public sealed partial class PostsCollection
+    : IReadOnlyList<BlogPost>
 {
     public IReadOnlyList<BlogPostGroups.Tag> Tags { get; }
-    public IReadOnlyList<BlogPostGroups.Category> Categories { get; }
+    public IReadOnlyList<BlogPostGroups.Category> Categories
+        { get; }
 }
 
 public partial interface ISiteData
@@ -134,7 +144,10 @@ public interface IGrouper<in TValue, TGroupValue>
     IEnumerable<GroupKey<TGroupValue>> GetGroups(TValue value);
 }
 
-public readonly record struct GroupKey<TGroupValue>(TGroupValue Value, string Text, string? Slug = null);
+public readonly record struct GroupKey<TGroupValue>(
+    TGroupValue Value,
+    string Text,
+    string? Slug = null);
 ```
 
 ```csharp
@@ -142,12 +155,21 @@ public sealed class ReadingTimeGrouper : IGrouper<int, ReadingTime>
 {
     public IEnumerable<GroupKey<ReadingTime>> GetGroups(int minutes)
     {
-        var size = minutes <= 3 ? ReadingTime.Quick : ReadingTime.Long;
-        yield return new(size, size == ReadingTime.Quick ? "Quick reads" : "Long reads");
+        var size = minutes <= 3
+            ? ReadingTime.Quick
+            : ReadingTime.Long;
+        yield return new(
+            size,
+            size == ReadingTime.Quick
+                ? "Quick reads"
+                : "Long reads");
     }
 }
 
-public sealed record BlogPost(..., [GroupBy<ReadingTimeGrouper>("ReadingTimes")] int ReadingMinutes);
+public sealed record BlogPost(
+    ...,
+    [GroupBy<ReadingTimeGrouper>("ReadingTimes")]
+    int ReadingMinutes);
 ```
 
 - Return zero keys to leave a value ungrouped, or several to put it in several groups. For a collection property, `GetGroups` runs once per element. Null values are never passed in.

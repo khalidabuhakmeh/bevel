@@ -6,8 +6,10 @@ since: "0.1"
 ---
 
 ```csharp title="Program.cs"
-app.MapStatic("/rss.xml", (ISiteData data, ISiteLinks links) =>
-    BevelResults.Xml(BuildRss(data, links)));
+app.MapStatic(
+    "/rss.xml",
+    (ISiteData data, ISiteLinks links) =>
+        BevelResults.Xml(BuildRss(data, links)));
 
 app.MapSitemap();   // /sitemap.xml
 app.MapRobots();    // /robots.txt

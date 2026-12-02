@@ -34,7 +34,9 @@ A post file looks like this:
 title: Getting Started with Bevel and ASP.NET Core
 date: 2026-11-25
 authorId: khalid
-summary: How Bevel turns build-time data and Razor components into static HTML pages.
+summary: >-
+  How Bevel turns build-time data and Razor components into static
+  HTML pages.
 tags: [aspnetcore, bevel, razor]
 category: Guides
 featured: true
@@ -83,7 +85,13 @@ See <xref:extensions/bevel-markdown> for setup and <xref:extensions/bevel-markdo
 Images in a post folder are served and exported with an asset folder:
 
 ```csharp title="Program.cs"
-options.AssetFolders.Add(new("Data/Posts", "/posts", "*.png", "*.jpg", "*.svg", "*.webp"));
+options.AssetFolders.Add(new(
+    "Data/Posts",
+    "/posts",
+    "*.png",
+    "*.jpg",
+    "*.svg",
+    "*.webp"));
 ```
 
 Only files that match a pattern are published. `index.md` is never served.
@@ -95,7 +103,8 @@ Routes that are not pages return `BevelResults.Xml(...)` or `BevelResults.Json(.
 ## Export and deploy
 
 ```bash
-dotnet run -c Release --project samples/Bevel.SampleBlog -- --bevel-build
+dotnet run -c Release --project samples/Bevel.SampleBlog \
+    -- --bevel-build
 ```
 
 The sample exports into its `wwwroot` folder. Deploy that folder to any static host. See <xref:reference/cli-and-environment> for output folders.

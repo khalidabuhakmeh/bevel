@@ -28,8 +28,14 @@ Nothing was written.
 | `.AllowAnonymous()` | The route is public. Nothing to protect. |
 
 ```csharp
-app.MapStatic<AdminPage>("/admin", ...).RequireAuthorization().ExcludeFromStaticExport(); // live only
-app.MapStatic<PrivatePage>("/members", ...).RequireAuthorization().AllowStaticExport();   // exported, so public
+// live only
+app.MapStatic<AdminPage>("/admin", ...)
+    .RequireAuthorization()
+    .ExcludeFromStaticExport();
+// exported, so public
+app.MapStatic<PrivatePage>("/members", ...)
+    .RequireAuthorization()
+    .AllowStaticExport();
 app.MapStatic<DraftPage>("/draft").ExcludeFromStaticExport();
 ```
 

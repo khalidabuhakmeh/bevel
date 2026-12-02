@@ -7,7 +7,8 @@ since: "0.1"
 
 ```csharp
 public sealed record BlogPost(
-    string Slug, string Title,
+    string Slug,
+    string Title,
     [Reference("Authors")] Author Author);
 ```
 
@@ -37,11 +38,14 @@ A dataset cannot reference itself (`[Reference("Posts")]` on a `Posts` item type
 ```csharp
 [DataSource("Posts", "Data/Posts")]
 public sealed record BlogPost(
-    [property: Unique] string Slug, string Title, string[]? RelatedSlugs = null);
+    [property: Unique] string Slug,
+    string Title,
+    string[]? RelatedSlugs = null);
 ```
 
 ```razor
-@foreach (var related in Data.Posts.Where(p => Post.RelatedSlugs?.Contains(p.Slug) == true))
+@foreach (var related in Data.Posts.Where(p =>
+    Post.RelatedSlugs?.Contains(p.Slug) == true))
 {
     <a href="@Links.To(related)">@related.Title</a>
 }

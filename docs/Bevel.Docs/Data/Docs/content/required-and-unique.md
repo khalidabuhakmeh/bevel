@@ -27,7 +27,10 @@ Every format (JSON, YAML, XML, Markdown) is strict. A value without a default an
 `[Unique]` requires a member's value to be unique across a list dataset. Put it on a constructor parameter or a property. It works on any `[DataSource]` list: Markdown, JSON, YAML and XML. Datasets from C# loaders are not checked.
 
 ```csharp
-public sealed record Post([Unique(IgnoreCase = true)] string Slug, [Unique] string Title, string RawMarkdown);
+public sealed record Post(
+    [Unique(IgnoreCase = true)] string Slug,
+    [Unique] string Title,
+    string RawMarkdown);
 ```
 
 - A duplicate fails the build with [[BEVEL079]]: `Dataset 'Posts': 'Slug' value 'intro' is used by 'a.md' and 'guides/intro/index.md'.` Item names are the `SourcePath` when the record has one, else `item #n`.

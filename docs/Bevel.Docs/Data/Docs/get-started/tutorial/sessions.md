@@ -36,7 +36,10 @@ Add this to the bottom of `Pages/HomePage.razor`. You will replace it in the nex
 <ul>
   @foreach (var session in Data.Sessions)
   {
-    <li>@session.Start.ToString("ddd HH:mm") — <strong>@session.Title</strong> by @session.Speaker.Name</li>
+    <li>
+      @session.Start.ToString("ddd HH:mm") —
+      <strong>@session.Title</strong> by @session.Speaker.Name
+    </li>
   }
 </ul>
 ```

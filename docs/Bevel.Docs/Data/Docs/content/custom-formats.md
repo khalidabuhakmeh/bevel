@@ -1,6 +1,6 @@
 ---
 title: Teach Bevel a new format
-description: Add TOML, CSV or any text format to Bevel datasets by writing a small format reader, with no loader and no changes to your records.
+description: Add any text format to Bevel datasets by writing a small format reader, with no loader and no changes to your records.
 order: 4
 since: "0.3"
 ---
@@ -8,23 +8,31 @@ since: "0.3"
 ```csharp
 using System.Text.Json.Nodes;
 
-public sealed class IniReader : IBevelFormatReader
+public sealed class KeyValueReader : IBevelFormatReader
 {
-    public IReadOnlyCollection<string> Extensions => [".ini"];
+    public IReadOnlyCollection<string> Extensions => [".kv"];
 
     public JsonNode? Read(BevelFormatSource source)
     {
         var obj = new JsonObject();
-        foreach (var line in source.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            if (line.Split('=', 2) is [var key, var value]) obj[key.Trim()] = value.Trim();
+        var lines = source.Text.Split(
+            '\n',
+            StringSplitOptions.RemoveEmptyEntries
+                | StringSplitOptions.TrimEntries);
+        foreach (var line in lines)
+            if (line.Split('=', 2) is [var key, var value])
+                obj[key.Trim()] = value.Trim();
         return obj;
     }
 }
 ```
 
-Put that class in `Data/` and `[DataSource("Site", "./site.ini")]` works like a JSON or YAML file. Bevel does the rest: binding, required values, `[Unique]`, `[Reference]`, processors, groups, globs and input tracking.
+Put that class in `Data/` and `[DataSource("Site", "./site.kv")]` works like a JSON or YAML file. Bevel does the rest: binding, required values, `[Unique]`, `[Reference]`, processors, groups, globs and input tracking.
 
 ## What a reader does
+
+> [!NOTE]
+> Bevel already reads JSON, YAML, XML, Markdown, JSON Lines, `.env` and INI, and the optional packages read CSV, TSV and TOML (see <xref:extensions/bevel-formats>). Write your own reader for any other text format, or to replace one of these. The TOML and CSV examples below show how a reader works; you do not need them if you use the packages.
 
 A reader turns the text of one file into a `JsonNode`. Return the same shapes Bevel already understands:
 
@@ -38,7 +46,10 @@ Bevel reads the file for you, so it is already tracked as a build input. Editing
 If the file is invalid, throw `BevelFormatException` with a message, and a line and column when you know them:
 
 ```csharp nocompile
-throw new BevelFormatException("expected 'key = value'", line: 3, column: 1);
+throw new BevelFormatException(
+    "expected 'key = value'",
+    line: 3,
+    column: 1);
 ```
 
 The build fails with BEVEL099, the reader name, the file path and the line. For warnings that should not stop the build, call `source.Context.ReportWarning(code, message, source.Path, line)`.
@@ -54,7 +65,9 @@ There are two ways. Pick one per reader.
 ```csharp nocompile
 public sealed class DataStartup : IBevelDataStartup
 {
-    public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
+    public void ConfigureServices(
+        IServiceCollection services,
+        IConfiguration configuration)
         => services.AddBevelFormat<TomlReader>();
 }
 ```
@@ -81,24 +94,34 @@ public sealed class TomlReader : IBevelFormatReader
     {
         try
         {
-            return ToNode(TomlSerializer.Deserialize<TomlTable>(source.Text));
+            return ToNode(
+                TomlSerializer.Deserialize<TomlTable>(source.Text));
         }
         catch (TomlException ex)
         {
-            throw new BevelFormatException(ex.Message, ex.Line ?? 0, ex.Column ?? 0, ex);
+            throw new BevelFormatException(
+                ex.Message,
+                ex.Line ?? 0,
+                ex.Column ?? 0,
+                ex);
         }
     }
 
     private static JsonNode? ToNode(object? value) => value switch
     {
         null => null,
-        TomlTable table => new JsonObject(table.Select(p => KeyValuePair.Create(p.Key, ToNode(p.Value)))),
-        TomlTableArray tables => new JsonArray(tables.Select(t => ToNode(t)).ToArray()),
-        TomlArray array => new JsonArray(array.Select(ToNode).ToArray()),
+        TomlTable table => new JsonObject(
+            table.Select(p =>
+                KeyValuePair.Create(p.Key, ToNode(p.Value)))),
+        TomlTableArray tables => new JsonArray(
+            tables.Select(t => ToNode(t)).ToArray()),
+        TomlArray array => new JsonArray(
+            array.Select(ToNode).ToArray()),
         bool b => JsonValue.Create(b),
         long l => JsonValue.Create(l),
         double d => JsonValue.Create(d),
-        _ => JsonValue.Create(value.ToString()) // strings and dates stay strings; binding converts them
+        // strings and dates stay strings; binding converts them
+        _ => JsonValue.Create(value.ToString())
     };
 }
 ```
@@ -113,7 +136,10 @@ links = ["https://example.com/ada"]
 
 ```csharp
 [DataSource("Speakers", "./speakers/**/*.toml", OrderBy = "Name")]
-public sealed record Speaker([property: Unique] string Slug, string Name, string[]? Links = null);
+public sealed record Speaker(
+    [property: Unique] string Slug,
+    string Name,
+    string[]? Links = null);
 ```
 
 Every file is one `Speaker`, in any folder below `speakers`. A missing `name` fails the build with BEVEL092, a repeated `slug` with BEVEL079, as for any other format.
@@ -131,17 +157,27 @@ public sealed class SimpleCsvReader : IBevelFormatReader
 
     public JsonNode? Read(BevelFormatSource source)
     {
-        var lines = source.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (lines.Length == 0) throw new BevelFormatException("the file has no header row", 1);
+        var lines = source.Text.Split(
+            '\n',
+            StringSplitOptions.RemoveEmptyEntries
+                | StringSplitOptions.TrimEntries);
+        if (lines.Length == 0)
+            throw new BevelFormatException(
+                "the file has no header row",
+                1);
         var header = lines[0].Split(',');
         var rows = new JsonArray();
         for (var i = 1; i < lines.Length; i++)
         {
             var cells = lines[i].Split(',');
             if (cells.Length != header.Length)
-                throw new BevelFormatException($"expected {header.Length} values but found {cells.Length}", i + 1);
+                throw new BevelFormatException(
+                    $"expected {header.Length} values "
+                        + $"but found {cells.Length}",
+                    i + 1);
             var row = new JsonObject();
-            for (var c = 0; c < header.Length; c++) row[header[c].Trim()] = cells[c].Trim();
+            for (var c = 0; c < header.Length; c++)
+                row[header[c].Trim()] = cells[c].Trim();
             rows.Add(row);
         }
         return rows;
@@ -153,7 +189,10 @@ This one does not handle quoted commas. For real CSV, call a library such as Csv
 
 ```csharp
 [DataSource("Releases", "./releases.csv")]
-public sealed record Release(string Version, DateOnly Released, int Downloads);
+public sealed record Release(
+    string Version,
+    DateOnly Released,
+    int Downloads);
 ```
 
 Cells are strings. Binding converts them to numbers, dates and booleans, as it does for YAML.
@@ -161,7 +200,8 @@ Cells are strings. Binding converts them to numbers, dates and booleans, as it d
 ## Rules to know
 
 - **One reader per extension.** Two readers for `.csv` fail the build with BEVEL100.
-- **Built-in formats are protected.** A reader for `.json`, `.yaml` or `.yml` is an error unless you register it with `AddBevelFormat<TReader>(replaceBuiltIn: true)`. You cannot replace `.md`, `.markdown` or `.xml`, because Bevel reads those itself (see <xref:content/markdown>).
+- **Core JSON and YAML are protected.** A reader for `.json`, `.yaml` or `.yml` is an error unless you register it with `AddBevelFormat<TReader>(replaceBuiltIn: true)`. You cannot replace `.md`, `.markdown` or `.xml`, because Bevel reads those itself (see <xref:content/markdown>).
+- **`.jsonl`, `.ndjson`, `.env` and `.ini` are soft built-ins.** Bevel reads them (see <xref:content/more-formats>), and a reader you register for one of them replaces Bevel's silently. No `replaceBuiltIn` flag, no BEVEL100. Two readers of your own for the same extension still fail with BEVEL100.
 - **Extensions are case-insensitive** and written with a leading dot.
 - **An unknown extension** fails with BEVEL098 and lists every extension Bevel can load.
 - **Globs bind one object per file.** To read a list from many files, point `[DataSource]` at each file or merge them in a loader.
@@ -180,5 +220,7 @@ A reader only parses. Everything after parsing (types, required members, referen
 ## Related
 
 - <xref:content/json-yaml-xml>
+- <xref:content/more-formats>
+- <xref:extensions/bevel-formats>
 - <xref:content/loaders>
 - <xref:content/required-and-unique>

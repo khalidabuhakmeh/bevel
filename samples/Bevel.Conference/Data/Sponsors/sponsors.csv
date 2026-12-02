@@ -1,0 +1,5 @@
+name,tier,url,booth
+Northwind Cloud,gold,https://example.com/northwind,12
+Contoso Edge,silver,https://example.com/contoso,7
+Fabrikam Static,silver,https://example.com/fabrikam,9
+Tailspin Tools,community,https://example.com/tailspin,

@@ -46,8 +46,13 @@ Add two buttons to the hero section of `Pages/HomePage.razor`, under the tagline
 
 ```razor
 <p>
-  <a class="button" href="@(Links.To<SchedulePage>())">See the schedule</a>
-  <a class="button ghost" href="@Links.Route("/calendar.ics")">Add to your calendar</a>
+  <a class="button" href="@(Links.To<SchedulePage>())">
+    See the schedule
+  </a>
+  <a class="button ghost"
+     href="@Links.Route("/calendar.ics")">
+    Add to your calendar
+  </a>
 </p>
 ```
 :::
