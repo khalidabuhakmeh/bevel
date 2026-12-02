@@ -33,6 +33,85 @@
     background: var(--accent-tint);
 }
 
+/* OptionsTable: a stacked reference list, so the description keeps the full content width. */
+.options-list {
+    margin: 1.5rem 0;
+    border-top: 2px solid var(--edge);
+}
+
+.options-entry {
+    padding: 12px 12px 14px;
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: 96px;
+}
+
+.options-entry:target {
+    background: var(--accent-tint);
+}
+
+.options-entry dd {
+    margin: 0;
+}
+
+.options-entry__name {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font: 700 15px/1.4 var(--mono);
+}
+
+.options-entry__name code {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Quiet "since" label on the name row; the page-level Since badge carries the emphasis. */
+.options-since {
+    flex: none;
+    font: 700 12px/1.4 var(--mono);
+    color: var(--muted);
+}
+
+.options-since__label {
+    font-weight: 400;
+}
+
+.options-entry__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+    margin-top: 6px !important;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.options-meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.options-meta__label {
+    font: 700 12px/1.4 var(--mono);
+    color: var(--muted);
+}
+
+.options-meta code {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.options-entry__meaning {
+    margin-top: 8px !important;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
 .sev {
     font: 700 12px/1.4 var(--mono);
     padding: 1px 6px;

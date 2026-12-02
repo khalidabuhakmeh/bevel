@@ -877,15 +877,14 @@ a:hover {
     border-bottom: 2px solid var(--edge);
 }
 
-/* First column keeps its width; the other columns absorb the wrapping. Short identifiers never split mid-word. */
-.prose :is(th, td):first-child {
-    white-space: nowrap;
+/* Long code wraps inside its cell; first-column identifiers only break when they cannot fit at all. */
+.prose :is(th, td) code {
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
-.prose :is(th, td) code {
-    overflow-wrap: normal;
-    word-break: normal;
-    white-space: nowrap;
+.prose :is(th, td):first-child code {
+    overflow-wrap: break-word;
 }
 
 /* a wide table scrolls instead */

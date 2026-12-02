@@ -1,7 +1,7 @@
 ---
 title: Extensions
 description: Optional packages released alongside Bevel that help you get up and running faster. None are required.
-order: 6
+order: 7
 since: "0.4"
 ---
 

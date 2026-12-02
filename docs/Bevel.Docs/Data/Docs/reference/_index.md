@@ -1,7 +1,7 @@
 ---
 title: Reference
 description: Look up options, MSBuild properties, attributes, templates, the CLI and every diagnostic code.
-order: 7
+order: 6
 ---
 
 You come here to look something up. Each page is a table or a list, in the same order as your code: settings, attributes, commands, then errors.
