@@ -5,7 +5,7 @@ order: 4
 since: "0.1"
 ---
 
-```csharp
+```csharp title="Data/Guides/Guide.cs"
 [DataSource("Guides", "./**/*.md")]
 public sealed record Guide(
     string Slug,

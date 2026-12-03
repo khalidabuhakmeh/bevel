@@ -41,7 +41,7 @@ SUPPORT_EMAIL=hello@example.com # trailing comment
 export REGION=eu
 ```
 
-```csharp
+```csharp title="Data/Settings/AppEnv.cs"
 [DataSource("AppEnv", "./app.env")]
 public sealed record AppEnv(
     [property: Required] string SITE_NAME,
@@ -71,6 +71,22 @@ hint: ask at the desk
 
 [transit.tram]
 line = Quay Street
+```
+
+```csharp title="Data/Venue/Venue.cs"
+namespace MySite.Data.Venue;
+
+[DataSource("Venue", "./venue.ini")]
+public sealed record Venue(
+    string Name,
+    WifiInfo Wifi,
+    TransitInfo Transit);
+
+public sealed record WifiInfo(string Network, string Hint);
+
+public sealed record TransitInfo(TramInfo Tram);
+
+public sealed record TramInfo(string Line);
 ```
 
 - Keys before the first section sit on the root object.

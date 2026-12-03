@@ -36,7 +36,9 @@ var app = builder.Build();
 app.UseStaticFiles();
 
 // Unknown URLs render the Bevel /404.html page and keep the 404 status.
+#region pages-status-codes
 app.UseStatusCodePagesWithReExecute("/404.html");
+#endregion pages-status-codes
 
 // Routes for Bevel pages live here, like any Minimal API endpoint. Data has no routes;
 // links are derived from these mappings at runtime via ISiteLinks (Links.To<PostPage>(...)).
@@ -44,8 +46,10 @@ app.UseStatusCodePagesWithReExecute("/404.html");
 #region routes
 // 1. Single static Razor pages
 // Home is a paged collection: page 1 is served at "/", the rest at /page/{PageNumber}.
+#region pages-paged-route
 app.MapStaticPaged<HomePage>("/page/{PageNumber}", (ISiteData data) => data.Posts,
     pageSize: 3, mapFirstPageAtRoot: true);
+#endregion pages-paged-route
 app.MapStatic<AboutPage>("/about");
 app.MapStatic<ReleasesPage>("/releases");
 app.MapStatic<NotFoundPage>("/404.html");

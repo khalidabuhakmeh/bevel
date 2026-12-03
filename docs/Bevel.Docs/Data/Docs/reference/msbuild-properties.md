@@ -10,7 +10,29 @@ order: 2
 </PropertyGroup>
 ```
 
-You set these in your `.csproj`, in a `Directory.Build.props` file, or on the command line with `-p:Name=value`. They control the build-time data step and the publish export. For settings you write in C#, see <xref:reference/options>. For build problems, see <xref:reference/diagnostics>.
+Set them in your `.csproj`, in a `Directory.Build.props` file, or on the command line with `-p:Name=value`:
+
+```xml title="MySite.csproj"
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Export the site when you run dotnet publish -->
+    <BevelExportOnPublish>true</BevelExportOnPublish>
+    <!-- Re-run the data step on every build -->
+    <BevelPrebuildAlwaysRun>true</BevelPrebuildAlwaysRun>
+  </PropertyGroup>
+
+</Project>
+```
+
+The command line form:
+
+```bash
+dotnet publish -c Release -p:BevelExportOnPublish=true
+```
+
+They control the build-time data step and the publish export. For settings you write in C#, see <xref:reference/options>. For build problems, see <xref:reference/diagnostics>.
 
 <OptionsTable For="MSBuild" />
 

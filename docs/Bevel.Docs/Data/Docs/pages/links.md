@@ -5,12 +5,12 @@ order: 5
 since: "0.1"
 ---
 
-```razor
+```razor title="Components/MainLayout.razor" nocompile
 @inject ISiteLinks Links
 
-<a href="@Links.To(post)">Read</a>
-<a href="@(Links.To<AboutPage>())">About</a>
 <link rel="stylesheet" href="@Links.Asset("/css/site.css")" />
+<a href="@(Links.To<AboutPage>())">About</a>
+<a href="@Links.To(post)">Read</a>
 ```
 
 Inject `ISiteLinks` and build URLs from your `MapStatic` routes. If a link points at a page that does not exist, the export fails. Broken internal links never ship.
@@ -27,19 +27,21 @@ Inject `ISiteLinks` and build URLs from your `MapStatic` routes. If a link point
 
 `Links.Route` throws and lists the known routes when you name a route that is not mapped. It also throws during an export when the route is excluded from the export. Routes with tokens are not matched, so use `To(...)` for those.
 
-<<< @/samples/Bevel.Conference/Components/MainLayout.razor#nav
+The conference layout builds its navigation from the routes. `Links.Route` points at the calendar feed, which `MapStatic` maps without a page:
+
+<<< @/samples/Bevel.Conference/Program.cs#ics-route title="Program.cs"
+
+<<< @/samples/Bevel.Conference/Components/MainLayout.razor#nav title="Components/MainLayout.razor"
 
 ## Fix error CS8974
 
-Razor can misread a generic call in an attribute. This fails with CS8974:
+Razor can misread a generic call in an attribute. Wrap the call in parentheses:
 
-```razor
+```razor title="Components/MainLayout.razor" nocompile
+@* Fails with CS8974 *@
 <a href="@Links.To<HomePage>()">Home</a>
-```
 
-Wrap the call in parentheses:
-
-```razor
+@* Works *@
 <a href="@(Links.To<HomePage>())">Home</a>
 ```
 
@@ -54,9 +56,12 @@ The same applies to any `Links.To<TPage>(...)` in an attribute. Calls without a 
 | `DirectoryIndex` (default) | `about/index.html` | `/about` |
 | `FlatHtml` | `about.html` | `/about.html` |
 
-```csharp title="Program.cs"
+```csharp title="Program.cs" nocompile
+var builder = WebApplication.CreateBuilder(args);
 builder.AddBevel(options =>
-    options.OutputStyle = BevelOutputStyle.FlatHtml);
+{
+    options.OutputStyle = BevelOutputStyle.FlatHtml;
+});
 ```
 
 The root and routes that already have an extension (`/rss.xml`) do not change. In `FlatHtml` mode the live app also serves the `.html` URLs. See <xref:BevelOptions.OutputStyle>.
@@ -71,15 +76,11 @@ Hand-written `href="/about"` in your markup is **not** rewritten. Use `Links.To`
 
 :since[0.3] Markdown rendered to a `MarkupString` has no `Links` calls. Turn on `RewriteHtmlLinks` and Bevel prefixes root-relative links for you:
 
-```csharp title="Program.cs"
-builder.AddBevel(options =>
-{
-    options.PathBase = "/repo";
-    options.RewriteHtmlLinks = true;
-});
-```
+This docs site turns it on, because its Markdown pages have no `Links` calls:
 
-Now `<a href="/content/x/">` becomes `<a href="/repo/content/x/">` in every HTML response (pages and `BevelResults.Html`).
+<<< @/docs/Bevel.Docs/DocsSiteOptions.cs#deploy-pathbase title="DocsSiteOptions.cs"
+
+`<a href="/content/x/">` becomes `<a href="/bevel/content/x/">` in every HTML response (pages and `BevelResults.Html`).
 
 - It changes `href`, `src`, `srcset`, `action` and `poster` values that start with one `/`.
 - It leaves absolute URLs, `//cdn` URLs, `#fragments`, `mailto:`, relative links and values already under the path base.
@@ -93,14 +94,20 @@ To rewrite one string, call `Links.RewriteHtmlLinks(html)`.
 
 :since[0.3] Set `BevelOptions.SiteUrl` to your public origin, then call `Links.AbsoluteUrl` on a URL you built with `To`, `Route` or `Asset`:
 
-```csharp
+```csharp title="Program.cs" nocompile
 builder.AddBevel(o =>
 {
     o.SiteUrl = "https://you.github.io";
     o.PathBase = "/repo";
 });
-// Links.AbsoluteUrl(Links.To(page))
-//   -> https://you.github.io/repo/guide/x
+```
+
+```razor title="Pages/GuidePage.razor" nocompile
+@inject ISiteLinks Links
+
+@* https://you.github.io/repo/guide/x *@
+<link rel="canonical"
+      href="@Links.AbsoluteUrl(Links.To(Guide))" />
 ```
 
 `SiteUrl` keeps only the scheme, host and port. A path is ignored, because the sub-path is `PathBase`. `AbsoluteUrl` throws when `SiteUrl` is not set.

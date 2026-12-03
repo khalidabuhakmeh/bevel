@@ -103,7 +103,18 @@ Each member resolves on its own. The first level that sets it wins.
 | 3. Site | `BevelSocialCardOptions`: `Defaults`, `UseTemplate`, `Style`, `Background`, `SiteName`. |
 | 4. Built-in | The `DefaultSocialCard` template and `SocialCardLayout.BuiltIn`. |
 
-This applies to `Template`, `Style`, `Background`, `SiteName`, `Dir` and each `Layout` member separately. So `Layout = new() { ShowTags = false }` changes only `ShowTags`; the logo, footer and line limits still come from the mapping, the site or the built-in values.
+This applies to `Template`, `Style`, `Background`, `SiteName`, `Dir` and each `Layout` member separately. A card overrides one member and keeps the rest:
+
+```csharp title="Program.cs" nocompile
+app.MapSocialCards<Post>("/cards/{Slug}.png", items,
+    (post, services) => new SocialCardData
+    {
+        Title = post.Title,
+        Layout = new() { ShowTags = false }
+    });
+```
+
+Only `ShowTags` changes; the logo, footer and line limits still come from the mapping, the site or the built-in values.
 
 A card's `Template` name beats a mapping's `UseTemplate<T>()` with no exception. A page can therefore choose another design than the mapping default.
 

@@ -5,13 +5,7 @@ order: 3
 since: "0.1"
 ---
 
-```csharp title="Program.cs"
-app.MapStaticPaged<HomePage>(
-    "/page/{PageNumber}",
-    (ISiteData data) => data.Posts,
-    pageSize: 3,
-    mapFirstPageAtRoot: true);
-```
+<<< @/samples/Bevel.SampleBlog/Program.cs#pages-paged-route title="Program.cs"
 
 With `mapFirstPageAtRoot: true`, page 1 lives at `/` and the rest at `/page/2`, `/page/3`.
 
@@ -20,39 +14,26 @@ With `mapFirstPageAtRoot: true`, page 1 lives at `/` and the rest at `/page/2`, 
 Call `MapStaticPaged<TPage>` with a route that has a `{PageNumber}` token, the items, and a `pageSize`.
 
 ### Receive a paged result
-Your page takes a `BevelPagedResult<T>`. It has `Items`, `PageNumber`, `TotalPages`, `PreviousPage` and `NextPage`.
+Your page takes a `BevelPagedResult<T>`: `Items`, `PageNumber`, `TotalPages`, `PreviousPage` and `NextPage`.
 
 ### Link to the neighbors
-Pass the page number to `Links.To<TPage>`.
+Pass the page number to `Links.To<TPage>`. The sample's home page declares the parameter and renders the links:
 
-```razor title="Pages/HomePage.razor"
+```razor title="Pages/HomePage.razor" nocompile
 @inject ISiteLinks Links
 
-@foreach (var post in Page.Items) { <PostCard Post="post" /> }
-@if (Page.PreviousPage is { } previous)
-{
-    <a rel="prev"
-       href="@(Links.To<HomePage>(new { PageNumber = previous }))">
-      Newer posts
-    </a>
-}
-@if (Page.NextPage is { } next)
-{
-    <a rel="next"
-       href="@(Links.To<HomePage>(new { PageNumber = next }))">
-      Older posts
-    </a>
-}
+@* ...render Page.Items here... *@
 
 @code {
-    [Parameter, EditorRequired]
-    public BevelPagedResult<BlogPost> Page { get; set; } = default!;
+  [Parameter] [EditorRequired]
+  public BevelPagedResult<BlogPost> Page { get; set; } = default!;
 }
 ```
+
+<<< @/samples/Bevel.SampleBlog/Pages/HomePage.razor#pages-pager title="Pages/HomePage.razor (pager)"
 :::
 
-> [!WARNING]
-> In an HTML attribute, write `href="@(Links.To<HomePage>())"` with parentheses when you call `To<TPage>()` with no arguments. See <xref:pages/links#fix-error-cs8974>.
+<<< @/docs/Bevel.Docs/Snippets/pages.md#generic-in-attribute render
 
 ## Rules for paged mappings
 

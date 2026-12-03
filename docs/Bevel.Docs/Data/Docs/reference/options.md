@@ -12,7 +12,36 @@ builder.AddBevel(options =>
 });
 ```
 
-You set these in the callback you pass to `builder.AddBevel(...)`. Each row shows the type, the default and what the setting does. Project-file settings live on <xref:reference/msbuild-properties>.
+The options most sites set, in one place:
+
+```csharp title="Program.cs" nocompile
+using Bevel;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddBevel(options =>
+{
+    // Host under https://me.github.io/repo/
+    options.PathBase = "/repo";
+    options.RewriteHtmlLinks = true;
+    options.SiteUrl = "https://me.github.io";
+
+    // Export behavior
+    options.OutputStyle = BevelOutputStyle.DirectoryIndex;
+    options.ExportParallelism = 4;
+    options.ExcludeAssets.Add("*.map");
+    options.LogStats = true;
+
+    // Run after the files are written
+    options.AfterExport.Add((context, cancellationToken) =>
+    {
+        Console.WriteLine($"Wrote {context.OutputDirectory}");
+        return Task.CompletedTask;
+    });
+});
+```
+
+Each row below shows the type, the default and what the setting does. Project-file settings live on <xref:reference/msbuild-properties>.
 
 Use `AddBevel` on the `WebApplicationBuilder`, not on `IServiceCollection`. The builder version makes export mode work.
 

@@ -5,8 +5,12 @@ order: 3
 since: "0.1"
 ---
 
-```csharp title="Program.cs"
-builder.AddBevel(options => options.PathBase = "/repo");
+```csharp title="Program.cs" nocompile
+var builder = WebApplication.CreateBuilder(args);
+builder.AddBevel(options =>
+{
+    options.PathBase = "/repo";
+});
 ```
 
 Set <xref:BevelOptions.PathBase> when the site lives under a sub-path, such as `https://you.github.io/repo/`. Bevel normalizes it to `/segment[/segment]` with no trailing slash. `"/"` and empty mean none. `?`, `#`, `{` and `}` throw.
@@ -31,13 +35,15 @@ BEVEL_PATH_BASE=/bevel-conf \
     dotnet run -c Release -- --bevel-build dist
 ```
 
-This documentation site does it by environment: it uses `""` under `dotnet watch` and `/bevel` in the export that GitHub Pages hosts. See [`Program.cs`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/Program.cs). You are reading the live example.
+This documentation site picks by environment: `""` under `dotnet watch` and `/bevel` in the export that GitHub Pages hosts. You are reading the live example.
+
+<<< @/docs/Bevel.Docs/DocsSiteOptions.cs#deploy-pathbase title="DocsSiteOptions.cs"
 
 ## Serve live under a sub-path
 
 Bevel never calls `UsePathBase`. When your ASP.NET Core app serves the site under a sub-path, call it yourself, before the Bevel endpoints:
 
-```csharp title="Program.cs"
+```csharp title="Program.cs" nocompile
 var app = builder.Build();
 app.UsePathBase("/repo");
 app.UseStaticFiles();
@@ -55,7 +61,7 @@ Hand-written `href="/about"` in your markup is **not** rewritten. Pick one:
 
 Do not reach for `<base href>`. It only affects *relative* URLs such as `href="about"`. A root-relative `href="/about"` ignores it, and it also changes how fragment links (`href="#top"`) resolve, so they point back to the base page.
 
-```csharp
+```csharp title="Program.cs" nocompile
 builder.AddBevel(options =>
 {
     options.PathBase = "/repo";
@@ -69,15 +75,15 @@ It prefixes root-relative `href`, `src`, `srcset`, `action` and `poster` values 
 
 :since[0.3] `SiteUrl` is the public origin only, and the sub-path is `PathBase`. They work together:
 
-```csharp
+```csharp title="Program.cs" nocompile
 builder.AddBevel(o =>
 {
     o.SiteUrl = "https://you.github.io";   // scheme, host, port
     o.PathBase = "/repo";                  // sub-path
 });
-// Links.AbsoluteUrl(Links.To(page))
-//   -> https://you.github.io/repo/guide/x
 ```
+
+`Links.AbsoluteUrl(Links.To(page))` then returns `https://you.github.io/repo/guide/x`.
 
 If you pass `SiteUrl = "https://you.github.io/repo/"`, Bevel ignores the `/repo` part. Set `PathBase` too. Sitemap URLs are built from both.
 

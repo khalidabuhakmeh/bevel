@@ -5,7 +5,7 @@ order: 2
 since: "0.1"
 ---
 
-```yaml title=".github/workflows/pages.yml"
+```yaml title=".github/workflows/pages.yml" nocompile
 name: Pages
 on:
   push:
@@ -41,16 +41,16 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 ```
 
-Commit this file, then turn on Pages (next step). Bevel's own docs deploy with a real, longer version of this workflow: [`.github/workflows/docs.yml`](https://github.com/khalidabuhakmeh/bevel/blob/main/.github/workflows/docs.yml).
+Commit this file, then turn on Pages (next step). The workflow passes the repository name as `BEVEL_PATH_BASE`, and `Program.cs` reads it.
 
 ::: steps
 ### Choose "GitHub Actions" as the Pages source
 In your repository, open **Settings → Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**. Without this, the deploy job fails.
 
 ### Read the path base from the environment
-Your site lives at `https://you.github.io/repo/`, so every link needs the `/repo` prefix. Set it from an environment variable so the same code works locally and in CI:
+Your site lives at `https://you.github.io/repo/`, so every link needs the `/repo` prefix. Read it from the environment, so the same code works locally and in CI:
 
-<<< @/samples/Bevel.Conference/Program.cs#pathbase
+<<< @/samples/Bevel.Conference/Program.cs#pathbase title="Program.cs"
 
 When the variable is not set, the path base stays empty and `dotnet watch` serves at `/`.
 
@@ -68,9 +68,11 @@ The workflow exports into `dist` and uploads it. The deploy job publishes the ar
 
 The workflow above uses the repository name, which is right for project pages. For a user page or a custom domain, leave the variable empty:
 
-```yaml
-env:
-  BEVEL_PATH_BASE: ""
+```yaml title=".github/workflows/pages.yml (export step)" nocompile
+      - name: Export the site
+        run: dotnet run -c Release -- --bevel-build dist
+        env:
+          BEVEL_PATH_BASE: ""
 ```
 
 > [!TIP]
@@ -80,25 +82,39 @@ env:
 
 :since[0.3] If you use `MapSitemap`, set `SiteUrl` to the origin. A path is ignored, so keep the sub-path in `PathBase`:
 
-```csharp
-options.SiteUrl = "https://you.github.io";
-options.PathBase = "/repo";
+```csharp title="Program.cs" nocompile
+builder.AddBevel(options =>
+{
+    options.SiteUrl = "https://you.github.io";
+    options.PathBase = "/repo";
+});
+
+var app = builder.Build();
+app.UseStaticFiles();
+app.MapStatic<HomePage>("/");
+app.MapSitemap();
 ```
 
 ## Handle 404s
 
 GitHub Pages serves a root `404.html` for unknown URLs. Map one:
 
-```csharp
-app.MapStatic<NotFoundPage>("/404.html");
-```
+<<< @/docs/Bevel.Docs/DocsRoutes.cs#pages-not-found title="DocsRoutes.cs"
 
 > [!WARNING]
 > GitHub Pages serves `404.html` from the site root. Links on that page need the path base. Use `Links.To` and `Links.Asset`, not hand-written `/` links, or turn on `RewriteHtmlLinks`.
 
 ## See a real workflow
 
-This documentation site deploys with GitHub Pages. Read its workflow here: [`.github/workflows/docs.yml`](https://github.com/khalidabuhakmeh/bevel/blob/main/.github/workflows/docs.yml). It exports the docs under the `/bevel` path base. See <xref:deploy/sub-paths> for how the docs site sets its path base.
+This documentation site deploys with GitHub Pages under the `/bevel` path base. Its workflow is [`.github/workflows/docs.yml`](https://github.com/khalidabuhakmeh/bevel/blob/main/.github/workflows/docs.yml). The deploy job is the part that matches yours:
+
+<<< @/.github/workflows/docs.yml#deploy-job title=".github/workflows/docs.yml"
+
+Its options set the path base and the site origin:
+
+<<< @/docs/Bevel.Docs/DocsSiteOptions.cs#deploy-pathbase title="DocsSiteOptions.cs"
+
+See <xref:deploy/sub-paths> for the details.
 
 > [!NOTE]
 > **Why it works this way.** GitHub Pages serves static files. Bevel exports plain files, so the Actions workflow only has to run the export and upload the folder.

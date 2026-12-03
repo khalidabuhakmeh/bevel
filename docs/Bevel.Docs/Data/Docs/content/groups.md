@@ -23,7 +23,7 @@ Put a grouping attribute on a property. Bevel builds a dataset of groups from it
 
 Groups hang off the dataset they come from. Map one page per group like any other items:
 
-```csharp
+```csharp title="Program.cs"
 app.MapStatic<TagPage>(
     "/tags/{Slug}",
     (ISiteData data) => data.Posts.Tags);
@@ -32,9 +32,13 @@ app.MapStatic<CategoryPage>(
     (ISiteData data) => data.Posts.Categories);
 ```
 
-Each group has `Text`, `Slug`, `Count`, `Keys` and `Items`. `Items` are the same instances as `data.Posts`. A page takes the generated type, such as `BlogPostGroups.Tag`:
+Each group has `Text`, `Slug`, `Count`, `Keys` and `Items`. `Items` are the same instances as `data.Posts`. A page takes the generated type, such as `BlogPostGroups.Tag`. This is the blog sample's tag page, as compiled source:
 
-```razor
+<<< @/samples/Bevel.SampleBlog/Pages/TagPage.razor title="Pages/TagPage.razor"
+
+The `@code` block is the part that receives the group:
+
+```razor title="Pages/TagPage.razor"
 @code {
     [Parameter, EditorRequired]
     public BlogPostGroups.Tag Tag { get; set; } = default!;
@@ -47,7 +51,7 @@ Each group has `Text`, `Slug`, `Count`, `Keys` and `Items`. `Items` are the same
 
 Use `Links.To(group)`, so slugs and date formats always match. Do not build the URL from the text yourself.
 
-```razor
+```razor title="Pages/PostPage.razor"
 @foreach (var tag in Data.Posts.Tags
     .Where(t => Post.Tags.Contains(t.Text)))
 {
@@ -55,7 +59,14 @@ Use `Links.To(group)`, so slugs and date formats always match. Do not build the 
 }
 ```
 
-To go from a post to its category, find the group that holds it: `Links.To(Data.Posts.Categories.First(c => c.Items.Contains(Post)))`.
+To go from a post to its category, find the group that holds it:
+
+```razor title="Pages/PostPage.razor"
+<a href="@Links.To(
+    Data.Posts.Categories.First(c => c.Items.Contains(Post)))">
+    @Post.Category
+</a>
+```
 
 ## Pick an attribute
 

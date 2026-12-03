@@ -42,7 +42,17 @@ const find = q => posts.filter(p =>
     .join(" ").toLowerCase().includes(q.toLowerCase()));
 ```
 
-Here `indexUrl` is the value of `Links.Asset("/search-index.json")`, which you pass to the script in a `data-` attribute.
+Hand the URL to the script from your layout, so it carries the path base:
+
+```razor title="Components/Layout/MainLayout.razor" nocompile
+<script type="module" src="@Links.Asset("/js/search.js")"
+        data-index="@Links.Asset("/search-index.json")"></script>
+```
+
+```javascript title="wwwroot/js/search.js"
+const indexUrl = document
+  .querySelector("script[data-index]").dataset.index;
+```
 
 ### Keep it out of the sitemap
 If you generate a sitemap with `MapSitemap()`, it skips non-HTML routes such as `.json` for you.
@@ -86,7 +96,11 @@ builder.AddBevel(options =>
 });
 ```
 
-A step that throws fails the export, and `--bevel-build` exits with code 1. `context.OutputDirectory` is the folder that was just written. You can also register a class with `builder.Services.AddBevelExportStep<TStep>()`.
+A step that throws fails the export, and `--bevel-build` exits with code 1. `context.OutputDirectory` is the folder that was just written. For a step with its own dependencies, register a class instead:
+
+```csharp title="Program.cs" nocompile
+builder.Services.AddBevelExportStep<PagefindStep>();
+```
 
 ### In a script or CI
 Run Pagefind after the export in your build script. This site does it that way.
@@ -102,11 +116,29 @@ The `eng/pagefind.sh` script downloads a pinned Pagefind release, checks its SHA
 
 ### Mark what to index
 
-Pagefind indexes an element that has `data-pagefind-body`. Anything outside it is ignored. Add `data-pagefind-ignore` to a part inside, such as a breadcrumb, to skip it. This site puts `data-pagefind-body` on the article element and filters by section with `data-pagefind-filter`. See [`DocArticle.razor`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/Components/DocArticle.razor).
+Pagefind indexes only what sits inside `data-pagefind-body`. Mark the article, skip parts such as a breadcrumb, and add a filter:
+
+```razor title="Components/PostPage.razor" nocompile
+<article data-pagefind-body>
+  <nav data-pagefind-ignore>@Breadcrumb</nav>
+  <span data-pagefind-filter="section">Blog</span>
+  @ChildContent
+</article>
+```
+
+This site does the same in [`DocArticle.razor`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/Components/DocArticle.razor).
 
 ### Serve the index under a path base
 
-Pagefind writes to `pagefind/` at the root of the export. Your site is hosted under `PathBase`, so the browser must load `<PathBase>/pagefind/pagefind.js`. This site's search script finds its base from the page and loads the index from there. See [`search.js`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/js/search.js).
+Pagefind writes to `pagefind/` at the root of the export. Your site is hosted under `PathBase`, so the browser must load the index from there:
+
+```javascript title="wwwroot/js/search.js"
+const base = document.querySelector("script[data-index]")
+  .dataset.base; // e.g. "/repo"
+const pagefind = await import(`${base}/pagefind/pagefind.js`);
+```
+
+This site's search script finds its base from the page. See [`search.js`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/js/search.js).
 
 > [!NOTE]
 > **Why it works this way.** Bevel ships no search indexer. A static export is plain files, so any tool that reads files can index it. The export step gives you a place to run that tool, and a failed step fails the build.

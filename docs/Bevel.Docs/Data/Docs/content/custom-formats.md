@@ -5,7 +5,7 @@ order: 4
 since: "0.3"
 ---
 
-```csharp
+```csharp title="Data/KeyValueReader.cs"
 using System.Text.Json.Nodes;
 
 public sealed class KeyValueReader : IBevelFormatReader
@@ -27,7 +27,19 @@ public sealed class KeyValueReader : IBevelFormatReader
 }
 ```
 
-Put that class in `Data/` and `[DataSource("Site", "./site.kv")]` works like a JSON or YAML file. Bevel does the rest: binding, required values, `[Unique]`, `[Reference]`, processors, groups, globs and input tracking.
+Put that class in `Data/` and a `.kv` file works like a JSON or YAML file:
+
+```text title="Data/Site/site.kv"
+title = The Bevel Dispatch
+tagline = Essays on ASP.NET Core
+```
+
+```csharp title="Data/Site/SiteConfig.cs"
+[DataSource("Site", "./site.kv")]
+public sealed record SiteConfig(string Title, string Tagline);
+```
+
+Bevel does the rest: binding, required values, `[Unique]`, `[Reference]`, processors, groups, globs and input tracking.
 
 ## What a reader does
 
@@ -62,7 +74,7 @@ There are two ways. Pick one per reader.
 
 **Register it in your startup.** Use this when the reader lives in a package, or you want to replace a built-in reader. Reuse the startup from <xref:content/loaders>:
 
-```csharp nocompile
+```csharp title="Data/DataStartup.cs" nocompile
 public sealed class DataStartup : IBevelDataStartup
 {
     public void ConfigureServices(
@@ -78,9 +90,15 @@ Readers are singletons. They can take other registered services in their constru
 
 ## Example: TOML
 
-A TOML reader needs a TOML parser. This one uses [Tomlyn](https://github.com/xoofx/Tomlyn). Add `<PackageReference Include="Tomlyn" />` to the project that holds the reader. The data step compiles `Data/**/*.cs` against the project's package references, so a site can keep the reader in `Data/` and add the package to its `.csproj`.
+A TOML reader needs a TOML parser. This one uses [Tomlyn](https://github.com/xoofx/Tomlyn). Add the package to the project that holds the reader. The data step compiles `Data/**/*.cs` against the project's package references, so a site can keep the reader in `Data/` and add the package to its `.csproj`.
 
-```csharp nocompile
+```xml title="MySite.csproj" nocompile
+<ItemGroup>
+  <PackageReference Include="Tomlyn" Version="*" />
+</ItemGroup>
+```
+
+```csharp title="Data/TomlReader.cs" nocompile
 using Bevel;
 using System.Text.Json.Nodes;
 using Tomlyn;
@@ -134,7 +152,7 @@ name = "Ada Lovelace"
 links = ["https://example.com/ada"]
 ```
 
-```csharp
+```csharp title="Data/Speakers/Speaker.cs"
 [DataSource("Speakers", "./speakers/**/*.toml", OrderBy = "Name")]
 public sealed record Speaker(
     [property: Unique] string Slug,
@@ -148,7 +166,7 @@ Every file is one `Speaker`, in any folder below `speakers`. A missing `name` fa
 
 A CSV file is a list. The first row names the members.
 
-```csharp
+```csharp title="Data/SimpleCsvReader.cs"
 using System.Text.Json.Nodes;
 
 public sealed class SimpleCsvReader : IBevelFormatReader
@@ -187,7 +205,7 @@ public sealed class SimpleCsvReader : IBevelFormatReader
 
 This one does not handle quoted commas. For real CSV, call a library such as CsvHelper inside `Read` the same way the TOML reader calls Tomlyn.
 
-```csharp
+```csharp title="Data/Releases/Release.cs"
 [DataSource("Releases", "./releases.csv")]
 public sealed record Release(
     string Version,

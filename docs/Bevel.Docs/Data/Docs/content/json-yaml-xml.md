@@ -62,7 +62,9 @@ public sealed record NavItem(
 
 ## Read it in a page
 
-```razor
+```razor title="Components/Header.razor"
+@inject ISiteData Data
+
 @foreach (var link in Data.Navigation)
 {
     <a href="@link.Href">@link.Label</a>

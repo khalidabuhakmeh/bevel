@@ -2,10 +2,12 @@
 @inject ISiteData Data
 @inject ISiteLinks Links
 
+@* #region pages-head-content *@
 <SectionContent SectionName="head">
   <SocialCardMeta Route="/cards/home.png" Alt="@Data.Site.Title"/>
   <title>@Data.Site.Title — @Data.Site.Subtitle</title>
 </SectionContent>
+@* #endregion pages-head-content *@
 
 <section class="hero">
   <div class="hero-text">
@@ -34,6 +36,7 @@
     </li>
   }
 </ol>
+@* #region pages-pager *@
 @if (Page.TotalPages > 1)
 {
   <nav class="pager" aria-label="Pagination">
@@ -48,6 +51,7 @@
     }
   </nav>
 }
+@* #endregion pages-pager *@
 <p class="empty" id="no-results" role="status">No posts match that. Try a tag name.</p>
 
 <section class="topics" aria-labelledby="topics-heading">

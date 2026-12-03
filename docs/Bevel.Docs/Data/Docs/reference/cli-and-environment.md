@@ -34,7 +34,25 @@ Flags are case-insensitive. A relative `<dir>` resolves against the content root
 | `DOTNET_gcServer` | Set to `0` to cut peak memory during an export. |
 | `DOTNET_GCHeapHardLimit` | Cap the heap, such as `0x40000000` for 1 GB. |
 
-Configuration key `Bevel:RepoRoot` overrides how Bevel finds the repo root for `@/` paths in processors.
+Common invocations:
+
+```bash
+# export to ./wwwroot
+dotnet run -c Release -- --bevel-build
+# export to a folder
+dotnet run -c Release -- --bevel-build artifacts/site
+# the same, from the environment (CI)
+BEVEL_BUILD=1 BEVEL_OUT=artifacts/site \
+    dotnet run -c Release --no-launch-profile
+```
+
+Configuration key `Bevel:RepoRoot` overrides how Bevel finds the repo root for `@/` paths in processors. Set it in `appsettings.json`:
+
+```json title="appsettings.json"
+{
+  "Bevel": { "RepoRoot": "../.." }
+}
+```
 
 ## Which output folder wins
 

@@ -15,7 +15,7 @@ public sealed record BlogPost(
     string RawMarkdown);
 ```
 
-```markdown
+```markdown title="Data/Posts/hello.md"
 ---
 title: Hello
 date: 2026-01-05
@@ -54,8 +54,16 @@ Bevel does not render Markdown, and core has no Markdown dependency. You have tw
 - **Use `Bevel.Markdown`.** An optional package with an opinionated setup: Markdig, GitHub-style heading ids, build-time processors for excerpt, word count and reading time, and `<MarkdownContent>` and `<TableOfContents>` components. See <xref:extensions/bevel-markdown>.
 - **Bring your own.** Use Markdig or any other renderer in a component of your own. See <xref:recipes/markdown-extensions>.
 
-```razor
+```razor title="Pages/PostPage.razor"
+@using Bevel.Markdown
+
+<h1>@Post.Title</h1>
 <MarkdownContent Content="@Post.RawMarkdown" />
+
+@code {
+    [Parameter, EditorRequired]
+    public BlogPost Post { get; set; } = default!;
+}
 ```
 
 > [!NOTE]

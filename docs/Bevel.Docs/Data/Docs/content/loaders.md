@@ -23,9 +23,9 @@ Write a loader when a dataset does not come from a file. If it does come from a 
 
 ## Build-time services
 
-Loaders can take constructor dependencies. Write a `Data/DataStartup.cs` that implements `IBevelDataStartup`, register your services there, and call the same method from `Program.cs`:
+Loaders can take constructor dependencies. Put your registrations in one shared method:
 
-```csharp nocompile
+```csharp title="Data/SiteServices.cs" nocompile
 public static class SiteServices
 {
     public static IServiceCollection AddSiteServices(
@@ -37,7 +37,11 @@ public static class SiteServices
         return services;
     }
 }
+```
 
+Write a `DataStartup` that implements `IBevelDataStartup` and calls it for the build-time step:
+
+```csharp title="Data/DataStartup.cs" nocompile
 public sealed class DataStartup : IBevelDataStartup
 {
     public void ConfigureServices(
@@ -45,8 +49,11 @@ public sealed class DataStartup : IBevelDataStartup
         IConfiguration configuration)
         => services.AddSiteServices(configuration);
 }
+```
 
-// Program.cs
+Call the same method from `Program.cs` for the running app:
+
+```csharp title="Program.cs" nocompile
 builder.Services.AddSiteServices(builder.Configuration);
 ```
 

@@ -14,7 +14,7 @@ public sealed record BlogPost(
 
 `[Reference("Authors")]` links a member to an item in another dataset. It works on Markdown, JSON and YAML datasets. The target becomes a dependency automatically, so Bevel orders the datasets for you.
 
-```markdown
+```markdown title="Data/Posts/hello.md"
 ---
 title: Hello
 authorId: ada
@@ -43,7 +43,7 @@ public sealed record BlogPost(
     string[]? RelatedSlugs = null);
 ```
 
-```razor
+```razor title="Pages/PostPage.razor"
 @foreach (var related in Data.Posts.Where(p =>
     Post.RelatedSlugs?.Contains(p.Slug) == true))
 {

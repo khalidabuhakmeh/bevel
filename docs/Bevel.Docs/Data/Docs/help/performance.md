@@ -67,7 +67,14 @@ If several pages fail, Bevel throws the error of the first failing route in rout
 
 ### Use workstation GC
 
-The Web SDK turns on server GC. It suits a busy site, but an export is short-lived and the garbage piles up to gigabytes. Set `DOTNET_gcServer=0` for `dotnet run -- --bevel-build` and in CI. Or cap the heap with `DOTNET_GCHeapHardLimit=0x40000000` for 1 GB.
+The Web SDK turns on server GC. It suits a busy site, but an export is short-lived and the garbage piles up to gigabytes. Turn it off for the export and in CI, or cap the heap at 1 GB:
+
+```bash
+DOTNET_gcServer=0 dotnet run -c Release -- --bevel-build
+# or
+DOTNET_GCHeapHardLimit=0x40000000 \
+    dotnet run -c Release -- --bevel-build
+```
 
 The publish export (<xref:MSBuild.BevelExportOnPublish>) already starts its child process with `DOTNET_gcServer=0`, unless you set it. Your published site's GC does not change.
 

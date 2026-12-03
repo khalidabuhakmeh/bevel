@@ -110,6 +110,7 @@ jobs:
           path: artifacts/ui-test-results/
           if-no-files-found: ignore
 
+  # #region deploy-job
   deploy:
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -123,3 +124,4 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  # #endregion deploy-job

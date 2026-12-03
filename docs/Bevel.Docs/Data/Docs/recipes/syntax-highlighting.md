@@ -41,10 +41,21 @@ The `language-*` class on `<code>` tells MicroLighter which grammar to use. The 
 Copy MicroLighter into `wwwroot/vendor/microlighter/`. This site vendors version 2.2.0 from the npm package and lists every change it made in [`VENDORED.md`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/vendor/microlighter/VENDORED.md). Keep the `LICENSE` file with the code.
 
 ### Add a theme
-Include a theme CSS file, or write your own rules for the highlight names. This site styles them in `wwwroot/css/code-theme.css`.
+Style the highlight names with the CSS Custom Highlight API. This site does it in `wwwroot/css/code-theme.css`.
+
+```css title="wwwroot/css/code-theme.css"
+::highlight(keyword) { color: #d73a49; }
+::highlight(string)  { color: #032f62; }
+::highlight(comment) { color: #6a737d; }
+```
 
 ### Run it
-Load it as a module and call `highlightAll` after the page loads.
+Load it as a module from your layout, and call `highlightAll` after the page loads.
+
+```razor title="Components/Layout/MainLayout.razor" nocompile
+<link rel="stylesheet" href="@Links.Asset("/css/code-theme.css")" />
+<script type="module" src="@Links.Asset("/js/code.js")"></script>
+```
 
 ```javascript title="wwwroot/js/code.js"
 import { highlightAll } from "../vendor/microlighter/index.js";

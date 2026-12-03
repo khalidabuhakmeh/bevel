@@ -20,12 +20,12 @@ By the end of this step you have a home page that shows your conference name, da
 ### Write the settings file
 Bevel loads files under `Data/` at build time. Create `Data/Site/site.yaml`:
 
-<<< @/samples/Bevel.Conference/Data/Site/site.yaml
+<<< @/samples/Bevel.Conference/Data/Site/site.yaml title="Data/Site/site.yaml"
 
 ### Describe it with a record
 Create `Data/Site/SiteConfig.cs`. The attribute names the dataset (`Site`) and points at the file. The path is relative to this `.cs` file:
 
-<<< @/samples/Bevel.Conference/Data/Site/SiteConfig.cs
+<<< @/samples/Bevel.Conference/Data/Site/SiteConfig.cs title="Data/Site/SiteConfig.cs"
 
 When you build, Bevel generates `ISiteData` with a `Site` property of type `SiteConfig`. The compiler now knows every setting you have.
 
@@ -123,6 +123,27 @@ app.Run();
 ```
 
 `UseStaticFiles` serves your stylesheet while you run the site live.
+
+### Check your files
+Every file sits where Bevel and Razor look for it. Yours should match this:
+
+```text
+Bevel.Conference/
+├── Components/
+│   └── MainLayout.razor
+├── Data/
+│   └── Site/
+│       ├── SiteConfig.cs
+│       └── site.yaml
+├── Pages/
+│   └── HomePage.razor
+├── wwwroot/
+│   └── css/
+│       └── site.css
+├── Bevel.Conference.csproj
+├── Program.cs
+└── _Imports.razor
+```
 :::
 
 ## Run it

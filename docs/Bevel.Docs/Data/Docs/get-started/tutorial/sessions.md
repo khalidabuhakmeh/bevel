@@ -5,7 +5,7 @@ order: 3
 since: "0.1"
 ---
 
-<<< @/samples/Bevel.Conference/Data/Sessions/forty-seconds.md
+<<< @/samples/Bevel.Conference/Data/Sessions/forty-seconds.md title="Data/Sessions/forty-seconds.md"
 
 A talk is a document, so it gets a Markdown file. The block above is one real session. The `speakerId` line connects it to a speaker from step 2.
 
@@ -13,7 +13,7 @@ A talk is a document, so it gets a Markdown file. The block above is one real se
 ### Describe a session
 Create `Data/Sessions/Session.cs`:
 
-<<< @/samples/Bevel.Conference/Data/Sessions/Session.cs
+<<< @/samples/Bevel.Conference/Data/Sessions/Session.cs title="Data/Sessions/Session.cs"
 
 Here is what Bevel does with it:
 
@@ -29,9 +29,33 @@ The `[GroupByDate]` line on `Start` builds the `Days` group you use in step 4. I
 Create one `.md` file per session in `Data/Sessions/`. The sample has eight. Copy them from [`samples/Bevel.Conference/Data/Sessions`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference/Data/Sessions), or write your own. Make them funny. Make them yours.
 
 ### Prove it works
-Add this to the bottom of `Pages/HomePage.razor`. You will replace it in the next step:
+Add a sessions list to the bottom of `Pages/HomePage.razor`. You will replace it in the next step. The whole file now reads:
 
-```razor
+```razor title="Pages/HomePage.razor"
+@layout MainLayout
+@inject ISiteData Data
+
+<SectionContent SectionName="head">
+  <title>@Data.Site.Title</title>
+</SectionContent>
+
+<section class="hero">
+  <p class="eyebrow">May 12–13, 2027 · @Data.Site.City</p>
+  <h1>@Data.Site.Title</h1>
+  <p class="lead">@Data.Site.Tagline</p>
+</section>
+
+<h2>Speakers</h2>
+<ul class="speakers">
+  @foreach (var speaker in Data.Speakers)
+  {
+    <li>
+      <strong>@speaker.Name</strong>
+      <span>@speaker.Role</span>
+    </li>
+  }
+</ul>
+
 <h2>Sessions</h2>
 <ul>
   @foreach (var session in Data.Sessions)

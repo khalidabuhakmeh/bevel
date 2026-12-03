@@ -18,11 +18,34 @@ Two lines make thirteen pages: eight sessions and five speakers. Bevel renders o
 
 ::: steps
 ### Map the routes
-Add `using Bevel.Conference.Data;` to the top of `Program.cs`, because the handlers ask for `ISiteData`. Then add these routes after the schedule route:
+The handlers ask for `ISiteData`, so `Program.cs` needs a `using` for `Bevel.Conference.Data`. Add both routes after the schedule route. The file now reads:
 
-<<< @/samples/Bevel.Conference/Program.cs#session-route
+```csharp title="Program.cs" nocompile
+using Bevel.Conference.Data;
+using Bevel.Conference.Pages;
 
-<<< @/samples/Bevel.Conference/Program.cs#speaker-route
+var builder = WebApplication.CreateBuilder(args);
+builder.AddBevel();
+
+var app = builder.Build();
+
+app.UseStaticFiles();
+
+app.MapStatic<HomePage>("/");
+app.MapStatic<SchedulePage>("/schedule");
+
+// One page per item: {Slug} is filled from each
+// session's Slug property.
+app.MapStatic<SessionPage>(
+    "/sessions/{Slug}",
+    (ISiteData data) => data.Sessions);
+
+app.MapStatic<SpeakerPage>(
+    "/speakers/{Id}",
+    (ISiteData data) => data.Speakers);
+
+app.Run();
+```
 
 `{Slug}` is filled from each session's `Slug` property. `{Id}` is filled from each speaker's `Id`. The page receives the item as a typed parameter.
 
@@ -33,16 +56,38 @@ Bevel gives you the raw Markdown. The optional `Bevel.Markdown` package renders 
 dotnet add package Bevel.Markdown
 ```
 
-Call `services.AddBevelMarkdown()` in `Program.cs` (the sample does it through a shared `AddSiteMarkdown()` method, see <xref:extensions/bevel-markdown>), add `@using Bevel.Markdown` to `_Imports.razor`, and use the component:
+Configure it in one shared method, so the build and the running app use the same setup (see <xref:extensions/bevel-markdown>):
 
-```razor
-<MarkdownContent Content="@Session.RawMarkdown" />
+<<< @/samples/Bevel.Conference/Data/SiteMarkdown.cs title="Data/SiteMarkdown.cs"
+
+Call it from `Program.cs`, before `AddBevel`:
+
+```csharp title="Program.cs" nocompile
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSiteMarkdown();
+builder.AddBevel();
 ```
+
+Add the package namespace to the end of `_Imports.razor`, so every component can use `<MarkdownContent>`:
+
+```razor title="_Imports.razor"
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Sections
+@using Bevel
+@using Bevel.Conference
+@using Bevel.Conference.Data
+@using Bevel.Conference.Components
+@using Bevel.Conference.Pages
+@using Bevel.Markdown
+```
+
+The session page below renders the text with `<MarkdownContent Content="@Session.RawMarkdown" />`.
 
 ### Write the session page
 Create `Pages/SessionPage.razor`. This is the whole file. The `@code` block at the bottom is how the page receives its session:
 
-<<< @/samples/Bevel.Conference/Pages/SessionPage.razor
+<<< @/samples/Bevel.Conference/Pages/SessionPage.razor title="Pages/SessionPage.razor"
 
 > [!WARNING]
 > Keep the parentheses in `href="@(Links.To<SchedulePage>())"`. Without them Razor fails with CS8974. Calls with an argument, such as `@Links.To(speaker)`, need no parentheses.
@@ -50,22 +95,37 @@ Create `Pages/SessionPage.razor`. This is the whole file. The `@code` block at t
 ### Write the speaker page
 Create `Pages/SpeakerPage.razor` the same way. It receives a `Speaker` instead:
 
-<<< @/samples/Bevel.Conference/Pages/SpeakerPage.razor
+<<< @/samples/Bevel.Conference/Pages/SpeakerPage.razor title="Pages/SpeakerPage.razor"
 
 It lists the sessions that belong to this speaker with a plain LINQ `Where`.
 
 ### Link to the new pages
 Now you can link to them. Replace `Components/SessionCard.razor` with this version. It adds `@inject ISiteLinks Links` and two links:
 
-<<< @/samples/Bevel.Conference/Components/SessionCard.razor
+<<< @/samples/Bevel.Conference/Components/SessionCard.razor title="Components/SessionCard.razor"
 
-In `Pages/HomePage.razor`, make each speaker's name a link:
+In `Pages/HomePage.razor`, inject `ISiteLinks` and make each speaker's name a link. The top of the file and the speakers list now read:
 
-```razor
-<a href="@Links.To(speaker)"><strong>@speaker.Name</strong></a>
+```razor title="Pages/HomePage.razor"
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<h2>Speakers</h2>
+<ul class="speakers">
+  @foreach (var speaker in Data.Speakers)
+  {
+    <li>
+      <a href="@Links.To(speaker)">
+        <strong>@speaker.Name</strong>
+      </a>
+      <span>@speaker.Role</span>
+    </li>
+  }
+</ul>
 ```
 
-Add `@inject ISiteLinks Links` to the top of that file too.
+Keep the rest of the file (the `head` section, the hero and the sessions list) as it was.
 :::
 
 ## Run it

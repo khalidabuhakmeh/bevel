@@ -24,7 +24,7 @@ Export with `-c Release`. A Debug build runs build-time code as `Development`, w
 ### Add the path base
 A GitHub *project* site lives at `https://you.github.io/bevel-conf/`, not at the root. Every link has to start with `/bevel-conf`. The sample reads the prefix from an environment variable, so the same code works on your machine and in CI. It also sets `SiteUrl`, the origin of the published site, from `BEVEL_SITE_URL`. The calendar feed uses it to write absolute session links:
 
-<<< @/samples/Bevel.Conference/Program.cs#pathbase {5-7}
+<<< @/samples/Bevel.Conference/Program.cs#pathbase {5-7} title="Program.cs"
 
 Export with a path base:
 

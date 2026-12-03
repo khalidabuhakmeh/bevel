@@ -9,6 +9,7 @@ public static class DocsRoutes
 {
     public static WebApplication MapDocsPages(this WebApplication app)
     {
+        // #region pages-docs-routes
         // Home: Data/Docs/index.md
         app.MapStatic<HomePage>("/");
 
@@ -21,13 +22,16 @@ public static class DocsRoutes
         // /section/folder/page
         app.MapStatic<DocArticle>("/{Section}/{Folder}/{Slug}", (ISiteData data) => data.Docs.Where(IsNestedPage));
 
+        // #endregion pages-docs-routes
         return app;
     }
 
     /// <summary>Site-wide endpoints: the 404 page, sitemap and robots.txt.</summary>
     public static WebApplication MapDocsEndpoints(this WebApplication app)
     {
+        // #region pages-not-found
         app.MapStatic<NotFoundPage>("/404.html");
+        // #endregion pages-not-found
         // Directory pages are served (and canonical) at "/content/" on GitHub Pages, so the sitemap lists trailing-slash URLs.
         app.MapSitemap(trailingSlash: true);
         app.MapRobots();

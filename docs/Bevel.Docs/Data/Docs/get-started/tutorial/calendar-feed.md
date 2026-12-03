@@ -5,7 +5,7 @@ order: 6
 since: "0.1"
 ---
 
-<<< @/samples/Bevel.Conference/Program.cs#ics-route
+<<< @/samples/Bevel.Conference/Program.cs#ics-route title="Program.cs"
 
 Not every file is a web page. Calendar apps read `.ics` files. Bevel can export those too: `MapStatic` takes a handler that returns text, XML or JSON, and the file name in the route names the exported file.
 
@@ -16,7 +16,7 @@ Add the route above to `Program.cs`. `BevelResults.Text` returns plain text with
 ### Write the feed
 An iCalendar file is plain text with a few strict rules. Create `CalendarFeed.cs` in the project root. This is the whole file, so you can copy it as it is:
 
-<<< @/samples/Bevel.Conference/CalendarFeed.cs
+<<< @/samples/Bevel.Conference/CalendarFeed.cs title="CalendarFeed.cs"
 
 Here is what the parts do:
 
@@ -27,24 +27,18 @@ Here is what the parts do:
 - `Fold` splits lines longer than 75 bytes. It counts bytes, not characters, so a letter like "ã" stays whole. Both `Fold` and `Build` use the `NewLine` constant, because iCalendar lines end in `\r\n`.
 
 ### Add the using
-The route in `Program.cs` calls `CalendarFeed`. Your `Program.cs` needs `using Bevel.Conference;` at the top, next to the other `using` lines. `Program.cs` should now start like this:
+The route calls `CalendarFeed`, so `Program.cs` needs `using Bevel.Conference;` next to the other `using` lines. This is the finished `Program.cs` of the sample, with the Markdown setup from step 5 and the path base you add in step 7:
 
-```csharp title="Program.cs" nocompile
-using Bevel.Conference;
-using Bevel.Conference.Data;
-using Bevel.Conference.Pages;
-```
+<<< @/samples/Bevel.Conference/Program.cs title="Program.cs"
 
 ### Link to it
-Add a link in `Components/MainLayout.razor`, inside the `<nav>`. `Links.Route` links to a route that has no page behind it:
+Add a link inside the `<nav>` of `Components/MainLayout.razor`. `Links.Route` links to a route that has no page behind it:
 
-```razor
-<a href="@Links.Route("/calendar.ics")">Calendar</a>
-```
+<<< @/samples/Bevel.Conference/Components/MainLayout.razor#nav title="Components/MainLayout.razor"
 
 Add two buttons to the hero section of `Pages/HomePage.razor`, under the tagline:
 
-```razor
+```razor title="Pages/HomePage.razor"
 <p>
   <a class="button" href="@(Links.To<SchedulePage>())">
     See the schedule

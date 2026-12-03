@@ -5,7 +5,7 @@ order: 2
 since: "0.1"
 ---
 
-<<< @/samples/Bevel.Conference/Data/Speakers/Speaker.cs
+<<< @/samples/Bevel.Conference/Data/Speakers/Speaker.cs title="Data/Speakers/Speaker.cs"
 
 A conference needs people. Five speakers fit in one YAML file, so you load them as one dataset.
 
@@ -20,12 +20,25 @@ Create `Data/Speakers/Speaker.cs` with the file above. Three things happen here:
 ### Write the people
 Create `Data/Speakers/speakers.yaml`. A YAML list becomes a list of records. Keys match the record's members, ignoring case:
 
-<<< @/samples/Bevel.Conference/Data/Speakers/speakers.yaml#speakers-yaml
+<<< @/samples/Bevel.Conference/Data/Speakers/speakers.yaml#speakers-yaml title="Data/Speakers/speakers.yaml"
 
 ### List them on the home page
-Add this under the hero section in `Pages/HomePage.razor`:
+Add the speakers list under the hero section. `Pages/HomePage.razor` now reads:
 
-```razor
+```razor title="Pages/HomePage.razor"
+@layout MainLayout
+@inject ISiteData Data
+
+<SectionContent SectionName="head">
+  <title>@Data.Site.Title</title>
+</SectionContent>
+
+<section class="hero">
+  <p class="eyebrow">May 12–13, 2027 · @Data.Site.City</p>
+  <h1>@Data.Site.Title</h1>
+  <p class="lead">@Data.Site.Tagline</p>
+</section>
+
 <h2>Speakers</h2>
 <ul class="speakers">
   @foreach (var speaker in Data.Speakers)

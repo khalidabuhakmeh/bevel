@@ -5,7 +5,7 @@ order: 4
 since: "0.1"
 ---
 
-```razor title="Pages/SchedulePage.razor"
+```razor title="Pages/SchedulePage.razor" nocompile
 @layout MainLayout
 
 <h1>Schedule</h1>
@@ -27,49 +27,66 @@ Bevel adds `<!DOCTYPE html>` when the output starts with `<html` and has none. S
 ### One layout for every page
 Set a default once. Pages without `@layout` use it.
 
-```csharp title="Program.cs"
+```csharp title="Program.cs" nocompile
+using Bevel;
+using MyApp.Components;
+
+var builder = WebApplication.CreateBuilder(args);
 builder.AddBevel(options =>
-    options.DefaultLayout = typeof(MainLayout));
+{
+    options.DefaultLayout = typeof(MainLayout);
+});
 ```
 
 == Per page
 Add `@layout` to the top of each page, as the samples do.
 
-```razor
+```razor title="Pages/AboutPage.razor" nocompile
 @layout MainLayout
+
+<h1>About</h1>
 ```
 
 == Per folder
 Put `@layout` in a `_Imports.razor` file. Razor applies it to every component in that folder and below.
 
-```razor title="Pages/_Imports.razor"
+```razor title="Pages/_Imports.razor" nocompile
 @layout MainLayout
+```
+
+```text title="Project layout"
+Components/
+  MainLayout.razor
+Pages/
+  _Imports.razor     <- @layout applies to every page here
+  AboutPage.razor
+  SchedulePage.razor
 ```
 :::
 
-A page-level `@layout` wins over `DefaultLayout`. To render one page with no layout at all, add `@attribute [NoLayout]`. It beats `DefaultLayout` and any `@layout`, including one from `_Imports.razor`.
+A page-level `@layout` wins over `DefaultLayout`. To render one page with no layout at all, add `[NoLayout]`. It beats `DefaultLayout` and any `@layout`, including one from `_Imports.razor`.
+
+```razor title="Pages/PrintPage.razor" nocompile
+@attribute [NoLayout]
+
+<h1>Printable page</h1>
+```
 
 ## Put per-page content in the head
 
 Pages cannot edit the layout's `<head>` directly. Use a section. The layout declares an outlet and each page fills it.
 
-```razor title="MainLayout.razor"
-<head>
-  <SectionOutlet SectionName="head"/>
-</head>
-```
+<<< @/samples/Bevel.Conference/Components/MainLayout.razor#pages-head-outlet title="Components/MainLayout.razor"
 
-```razor title="Pages/SchedulePage.razor"
-<SectionContent SectionName="head">
-  <title>Schedule — @Data.Site.Title</title>
-</SectionContent>
-```
+<<< @/samples/Bevel.SampleBlog/Pages/HomePage.razor#pages-head-content title="Pages/HomePage.razor"
 
-Add `@using Microsoft.AspNetCore.Components.Sections` to `_Imports.razor`.
+The sections namespace must be imported once, in `_Imports.razor`:
+
+<<< @/samples/Bevel.Conference/_Imports.razor title="_Imports.razor"
 
 ## Use data and links in a layout
 
-Inject `ISiteData` and `ISiteLinks` in the layout, as any page does. Use `Links.Asset` for your CSS, and `Links.To` and `Links.Route` for navigation, so URLs follow your <xref:BevelOptions.PathBase>.
+The layout above injects `ISiteData` and `ISiteLinks` like any page. It uses `Links.Asset` for CSS and `Links.To` and `Links.Route` for navigation, so URLs follow your <xref:BevelOptions.PathBase>.
 
 > [!NOTE]
 > **Why it works this way.** A layout cannot receive the page's record. If your layout needs the page's data, wrap the content in a component that takes it as a parameter. This docs site does that with `DocsLayout`.

@@ -63,6 +63,13 @@ The app binds no port and exits when it is done. You find `index.html` in `wwwro
 | `--base-path /repo` | `bevel`, `bevel-blog` | Sets `BevelOptions.PathBase` for hosting under a sub-path such as GitHub project pages. |
 | `--no-sample-content` | `bevel-blog` | Only one `welcome.md` starter post instead of the sample posts. |
 
+```bash
+dotnet new bevel-blog -n MyBlog \
+    --site-title "My Blog" \
+    --base-path /my-blog \
+    --no-sample-content
+```
+
 Each template references the `Bevel` package version it shipped with (`bevel-blog` also references `Bevel.Markdown` at the same version). A GitHub Pages workflow option is planned. Until then, copy the workflow from <xref:get-started/tutorial/ship>.
 
 You can also pick options with the command builder:
@@ -71,7 +78,9 @@ You can also pick options with the command builder:
 
 ## Markdown out of the box :since[0.4]
 
-The `bevel-blog` template uses `Bevel.Markdown`, an optional package that gets you going quickly. It renders posts with `<MarkdownContent>`, builds a table of contents, and computes excerpts, word counts and reading time at build time. You set it up once in `Data/SiteMarkdown.cs`.
+The `bevel-blog` template uses `Bevel.Markdown`, an optional package that gets you going quickly. It renders posts with `<MarkdownContent>`, builds a table of contents, and computes excerpts, word counts and reading time at build time. You set it up once in `Data/SiteMarkdown.cs`. This is the blog sample's:
+
+<<< @/samples/Bevel.SampleBlog/Data/SiteMarkdown.cs#site-markdown title="Data/SiteMarkdown.cs"
 
 You don't need it. Bevel itself doesn't render Markdown: it hands you the body as `RawMarkdown`, so you can use any renderer you like. To add the package to another site:
 
@@ -143,6 +152,22 @@ app.MapStatic<HomePage>("/");
 app.Run();
 ```
 
+### Check your files
+Your project now looks like this:
+
+```text
+MySite/
+├── Data/
+│   └── Site/
+│       ├── SiteInfo.cs
+│       └── site.json
+├── Pages/
+│   └── HomePage.razor
+├── MySite.csproj
+├── Program.cs
+└── _Imports.razor
+```
+
 ### Run it
 ```bash
 dotnet run
@@ -162,7 +187,7 @@ Bevel renders every mapped page and writes `wwwroot/index.html`. The app binds n
 
 GitHub project sites live at `https://you.github.io/repo/`. Set `PathBase` and every link and asset follows. This is a real snippet from the conference sample:
 
-<<< @/samples/Bevel.Conference/Program.cs#pathbase {2-3} showLineNumbers
+<<< @/samples/Bevel.Conference/Program.cs#pathbase {2-3} showLineNumbers title="Program.cs"
 
 See <xref:BevelOptions.PathBase> for the rules.
 

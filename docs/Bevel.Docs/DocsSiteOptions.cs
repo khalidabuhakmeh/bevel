@@ -5,6 +5,7 @@ public static class DocsSiteOptions
 {
     public static WebApplicationBuilder AddDocsBevel(this WebApplicationBuilder builder)
     {
+        // #region deploy-pathbase
         builder.AddBevel(options =>
         {
             // Production export is hosted at https://khalidabuhakmeh.github.io/bevel/; `dotnet watch` serves at "/".
@@ -14,6 +15,7 @@ public static class DocsSiteOptions
             // Keep the source wwwroot clean: export (and copied static assets) go to artifacts/docs-site.
             options.OutputPath = "../../artifacts/docs-site";
         });
+        // #endregion deploy-pathbase
         return builder;
     }
 }
