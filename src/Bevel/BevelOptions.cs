@@ -214,7 +214,7 @@ public sealed class BevelOptions
 
     /// <summary>
     ///     URL prefix of the site when it is hosted under a sub-path (e.g. <c>/repo</c> on GitHub Pages). Default: empty
-    ///     (none). Normalised to <c>/segment[/segment]</c> with no trailing slash; <c>"/"</c> and empty mean none. Values
+    ///     (none). Normalized to <c>/segment[/segment]</c> with no trailing slash; <c>"/"</c> and empty mean none. Values
     ///     containing <c>?</c>, <c>#</c>, <c>{</c> or <c>}</c> are rejected.
     ///     <para>
     ///         Only <em>links</em> get the prefix (<see cref="ISiteLinks.To(object)" />, <see cref="ISiteLinks.Asset" />);

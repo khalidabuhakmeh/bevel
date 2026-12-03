@@ -269,7 +269,7 @@ public static class BevelLoaders
         }
 
         // The Markdown dataset path used to parse twice: a strict Dictionary<string, object?> parse (whose result was
-        // discarded) and then a lenient untyped one. Its effective behaviour is kept with a single parse: a root that is
+        // discarded) and then a lenient untyped one. Its effective behavior is kept with a single parse: a root that is
         // not a mapping (or a mapping with a non-scalar key) raises exactly what the strict parse raised.
         internal static JsonObject ParseFrontMatter(string yaml)
         {

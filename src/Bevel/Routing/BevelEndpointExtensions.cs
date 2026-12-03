@@ -134,6 +134,93 @@ public static class BevelEndpointExtensions
     }
 
     /// <summary>
+    ///     Maps one exportable non-page resource per item returned by <paramref name="items" />, e.g. generated images at
+    ///     <c>/og/{Slug}.png</c>. It is the item-per-route counterpart of
+    ///     <see cref="MapStatic(IEndpointRouteBuilder, string, Delegate)" />: <paramref name="items" /> follows the same rules
+    ///     as for <see cref="MapStatic{TPage}(IEndpointRouteBuilder, string, Delegate)" /> and route tokens bind to
+    ///     properties of <typeparamref name="TItem" />. <paramref name="render" /> returns any <see cref="IResult" />; binary
+    ///     payloads such as <c>Results.Bytes(content, "image/png")</c> are exported byte for byte. Routes go through the
+    ///     export manifest, hash de-duplication and atomic commit like any page. A route whose last segment has a file
+    ///     extension gets no <c>.html</c> alias.
+    ///     <para>
+    ///         To leave an item out (no live route, no exported file), return <c>false</c> from <paramref name="include" />;
+    ///         it runs per item in both the export and live requests. <paramref name="render" /> must always return a result.
+    ///         Items are not registered for <see cref="ISiteLinks.To(object)" />, so they never make page links ambiguous.
+    ///     </para>
+    /// </summary>
+    /// <typeparam name="TItem">The item type, which must match the items delegate's element type.</typeparam>
+    /// <param name="endpoints">The endpoint route builder.</param>
+    /// <param name="pattern">Route with at least one token, e.g. <c>/og/{Slug}.png</c>.</param>
+    /// <param name="items">Delegate returning the items; its parameters resolve from services.</param>
+    /// <param name="render">Produces the response for one item.</param>
+    /// <param name="include">Optional per-item filter; <c>null</c> includes every item.</param>
+    public static RouteHandlerBuilder MapStaticItems<TItem>(
+        this IEndpointRouteBuilder endpoints,
+        [StringSyntax("Route")] string pattern,
+        Delegate items,
+        Func<TItem, IServiceProvider, CancellationToken, Task<IResult>> render,
+        Func<TItem, bool>? include = null)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(render);
+
+        var template = new BevelRouteTemplate(pattern);
+        var what = $"MapStaticItems<{typeof(TItem).Name}>(\"{template.Pattern}\", items)";
+        RequireToken(template, what, "{Slug}");
+        var itemType = BevelModelMapping.DiscoverItemType(items, what);
+        if (!typeof(TItem).IsAssignableFrom(itemType))
+            throw new InvalidOperationException(
+                $"{what}: the items delegate returns {BevelModelMapping.Name(itemType)} items, which cannot be passed to a renderer taking {BevelModelMapping.Name(typeof(TItem))}.");
+        BevelModelMapping.ValidateTokens(what, itemType, template);
+
+        async Task<List<TItem>> LoadAsync(IServiceProvider sp, CancellationToken ct)
+        {
+            var loaded = await BevelDelegateInvoker.LoadItemsAsync(items, sp, ct);
+            var list = new List<TItem>(loaded.Count);
+            foreach (var item in loaded.Cast<TItem>())
+                if (include is null || include(item))
+                    list.Add(item);
+            return list;
+        }
+
+        BevelEndpointRegistration registration = null!;
+        registration = new BevelEndpointRegistration(
+            template.Pattern,
+            async (sp, ct) =>
+            {
+                var loaded = await LoadAsync(sp, ct);
+                var entries = new List<BevelStaticRouteEntry>(loaded.Count);
+                foreach (var item in loaded)
+                {
+                    var captured = item;
+                    entries.Add(new BevelStaticRouteEntry(registration.Template!.Bind(item),
+                        (esp, _, ect) => render(captured, esp, ect), captured));
+                }
+
+                return entries;
+            },
+            template: template)
+        {
+            Source = $"items: {BevelModelMapping.Name(itemType)} (resource)"
+        };
+
+        var builder = MapBevelGet(endpoints, template.LiveRoutePattern,
+            async Task<IResult> (HttpContext http, CancellationToken ct) =>
+            {
+                if (await ServedFile(http, registration) is { } served) return served;
+
+                foreach (var item in await LoadAsync(http.RequestServices, ct))
+                    if (template.Matches(item, http.Request.RouteValues))
+                        return await render(item, http.RequestServices, ct);
+
+                return Results.NotFound();
+            });
+
+        return Register(endpoints, registration, builder);
+    }
+
+    /// <summary>
     ///     Maps a single static endpoint using a Minimal API style <c>input → output</c> delegate
     ///     returning an <see cref="IResult" /> (such as <see cref="BevelResults.Razor{TComponent}(object?, int)" />,
     ///     <see cref="BevelResults.Xml" />, or <see cref="BevelResults.Json{T}" />).
@@ -442,7 +529,7 @@ public static class BevelEndpointExtensions
             // The exported file for "/" is index.html (both output styles).
             aliases.Add(LowerOrder(endpoints.MapMethods("/index.html", GetAndHead, handler)));
         }
-        else if (!hasExtension && last.Length > 0)
+        else if (!hasExtension && last.Length > 0 && !last.StartsWith("{*", StringComparison.Ordinal)) // a catch-all has no valid '/index.html' alias
         {
             if (options?.OutputStyle == BevelOutputStyle.FlatHtml)
                 aliases.Add(LowerOrder(endpoints.MapMethods(pattern + ".html", GetAndHead, handler)));

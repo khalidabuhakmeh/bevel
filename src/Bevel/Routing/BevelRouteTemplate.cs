@@ -25,6 +25,7 @@ internal partial class BevelRouteTemplate
         Pattern = NormalizeRoute(pattern);
         _tokens = ParseTokens(Pattern);
         LiveRoutePattern = BuildLiveRoutePattern(Pattern, _tokens);
+        ValidateLivePattern(Pattern, LiveRoutePattern);
         _tokenNames = _tokens.Select(static t => t.Name).ToArray();
         _tokenPaths = _tokens.Select(static t => t.Path).ToArray();
     }
@@ -241,11 +242,14 @@ internal partial class BevelRouteTemplate
         foreach (Match match in TokenRegex().Matches(pattern))
         {
             var raw = match.Groups[1].Value;
-            var colonIdx = raw.IndexOf(':');
-            var path = colonIdx >= 0 ? raw[..colonIdx] : raw;
-            var format = colonIdx >= 0 ? raw[(colonIdx + 1)..] : null;
+            // Catch-all markers ({*Path} / {**Path}) are routing syntax, not part of the property path.
+            var star = raw.StartsWith("**", StringComparison.Ordinal) ? "**" : raw.StartsWith('*') ? "*" : "";
+            var body = raw[star.Length..];
+            var colonIdx = body.IndexOf(':');
+            var path = colonIdx >= 0 ? body[..colonIdx] : body;
+            var format = colonIdx >= 0 ? body[(colonIdx + 1)..] : null;
             var paramName = path.Replace('.', '_');
-            tokens.Add(new RouteToken(raw, path, paramName, format));
+            tokens.Add(new RouteToken(raw, path, paramName, format, star));
         }
 
         return tokens;
@@ -255,14 +259,31 @@ internal partial class BevelRouteTemplate
     {
         var live = pattern;
         foreach (var token in tokens)
-            live = live.Replace($"{{{token.Raw}}}", $"{{{token.ParameterName}}}", StringComparison.Ordinal);
+            live = live.Replace($"{{{token.Raw}}}", $"{{{token.CatchAll}{token.ParameterName}}}", StringComparison.Ordinal);
         return live;
+    }
+
+    private static void ValidateLivePattern(string pattern, string live)
+    {
+        if (!pattern.Contains("{*", StringComparison.Ordinal)) return;
+        try
+        {
+            Microsoft.AspNetCore.Routing.Template.TemplateParser.Parse(live);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InvalidOperationException(
+                $"Route pattern '{pattern}' is not valid: {ex.Message.Split(" (Parameter", 2)[0]} " +
+                "ASP.NET Core routing requires a catch-all token ({*Path}) to be the whole last segment, so a suffix such as " +
+                "'{*Path}.png' is not supported. Use '/cards/{*Path}' where the item's Path value already ends with '.png', or a flat token like '/cards/{Slug}.png'.",
+                ex);
+        }
     }
 
     [GeneratedRegex(@"\{([^}]+)\}", RegexOptions.Compiled)]
     private static partial Regex TokenRegex();
 
-    private sealed record RouteToken(string Raw, string Path, string ParameterName, string? Format)
+    private sealed record RouteToken(string Raw, string Path, string ParameterName, string? Format, string CatchAll = "")
     {
         public string Name => Path;
 

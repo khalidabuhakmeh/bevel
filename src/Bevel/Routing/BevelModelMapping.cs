@@ -105,6 +105,12 @@ internal static class BevelModelMapping
                     "Mark the one that receives the item with [Model].");
         }
 
+        ValidateTokens(what, modelType, template);
+    }
+
+    /// <summary>Validates that every route token resolves on <paramref name="modelType" />.</summary>
+    public static void ValidateTokens(string what, Type modelType, BevelRouteTemplate template)
+    {
         foreach (var token in template.TokenPaths)
             if (!TokenResolves(modelType, token, template.TokenPaths.Count == 1))
             {
