@@ -11,6 +11,7 @@
     <PackageReference Include="CsvHelper" Version="34.1.0" />
     <ProjectReference Include="..\..\src\Bevel\Bevel.csproj" />
     <ProjectReference Include="..\..\src\Bevel.Markdown\Bevel.Markdown.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.SocialCards\Bevel.SocialCards.csproj" />
     <!-- Build-order only: ensures the prebuild tool is rebuilt before this project's BevelPrebuild target runs it. -->
     <ProjectReference Include="..\..\src\Bevel.Prebuild\Bevel.Prebuild.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>

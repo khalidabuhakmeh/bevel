@@ -2,6 +2,7 @@ using Bevel.SampleBlog;
 using Bevel.SampleBlog.Data;
 using Bevel.SampleBlog.Pages;
 using Bevel.SampleBlog.Services;
+using Bevel.SocialCards;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,8 +10,16 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSiteMarkdown();
 builder.Services.AddSingleton<IPostTaxonomy>(sp => new PostTaxonomy(() => sp.GetRequiredService<ISiteData>()));
 
+// Social cards: Open Graph / Twitter share images generated at export time (cards/*.png).
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.Style = SocialCardStyles.Mesh;
+    o.SiteName = "The Bevel Dispatch";
+});
+
 builder.AddBevel(options =>
 {
+    options.SiteUrl = "https://bevel-dispatch.example.dev"; // origin only; og:image must be absolute
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
     // Images next to posts: Data/Posts/<slug>/how-it-works.svg is served and exported at /posts/<slug>/how-it-works.svg.
     // Only these patterns are published, so index.md is never served.
@@ -47,6 +56,23 @@ app.MapStatic<CategoryPage>("/categories/{Slug}", (ISiteData data) => data.Posts
 app.MapStatic<ArchivePage>("/archive/{Slug}", (ISiteData data) => data.Posts.Archive);
 
 #endregion routes
+
+#region social-cards
+// One card per post (title, summary, date, tags + category). Taxonomy, archive and index pages share /cards/home.png.
+app.MapSocialCards<BlogPost>("/cards/{Slug}.png", (ISiteData data) => data.Posts,
+    post => new SocialCardData
+    {
+        Title = post.Title,
+        Description = post.Summary,
+        Date = post.Date.ToDateTime(TimeOnly.MinValue),
+        Tags = [.. new[] { post.Category }.Concat(post.Tags).Distinct(StringComparer.OrdinalIgnoreCase)]
+    });
+app.MapSocialCard("/cards/home.png", sp =>
+{
+    var site = sp.GetRequiredService<ISiteData>().Site;
+    return new SocialCardData { Title = site.Title, Description = site.Subtitle };
+});
+#endregion social-cards
 
 // 3. Non-HTML static endpoints using Minimal API style input -> output handlers
 app.MapStatic("/rss.xml", (ISiteData data, ISiteLinks links) =>

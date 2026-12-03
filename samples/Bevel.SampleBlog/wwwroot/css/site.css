@@ -94,7 +94,7 @@
     --line: #34343f;
     --graphite: #aaaab6;
     --citrine-light: #3d3414;
-    --shade: #4a4a58; /* a near-black shadow vanishes on dark, so use a lifted grey */
+    --shade: #4a4a58; /* a near-black shadow vanishes on dark, so use a lifted gray */
     --foot-bg: #0d0d12;
 }
 
@@ -106,7 +106,7 @@
         --line: #34343f;
         --graphite: #aaaab6;
         --citrine-light: #3d3414;
-        --shade: #4a4a58; /* a near-black shadow vanishes on dark, so use a lifted grey */
+        --shade: #4a4a58; /* a near-black shadow vanishes on dark, so use a lifted gray */
         --foot-bg: #0d0d12;
     }
 }
@@ -591,7 +591,7 @@ main.wrap {
     gap: 0.35em;
 }
 
-/* Icons in page titles scale with the heading and sit on its centre line (opsz follows the rendered size). */
+/* Icons in page titles scale with the heading and sit on its center line (opsz follows the rendered size). */
 .page-title .material-symbols-rounded {
     font-size: 0.8em;
     font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 48;
