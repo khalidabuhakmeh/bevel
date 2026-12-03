@@ -42,7 +42,7 @@
       <h1 class="doc-title">@diag.Title</h1>
       <p class="lede">@InlineCode.Render(Doc.Description)</p>
       <ul class="badges badges--meta" data-pagefind-ignore>
-        <li class="badge badge--@diag.Severity.ToLowerInvariant()"><span class="icon" aria-hidden="true">@(diag.Severity.Equals("Warning", StringComparison.OrdinalIgnoreCase) ? "warning" : "error")</span> @diag.Severity</li>
+        <li class="badge badge--@diag.Severity.ToLowerInvariant()"><span class="icon" aria-hidden="true">@(diag.Severity.Equals("Warning", StringComparison.OrdinalIgnoreCase) ? "warning" : diag.Severity.Equals("Info", StringComparison.OrdinalIgnoreCase) ? "info" : "error")</span> @diag.Severity</li>
         <li class="diag-code"><code>@diag.Code</code></li>
         @if (ShowSince(diag.Since))
         {

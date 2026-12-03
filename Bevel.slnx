@@ -5,6 +5,7 @@
     <Project Path="src/Bevel.Toml/Bevel.Toml.csproj" />
     <Project Path="src/Bevel.Formats/Bevel.Formats.csproj" />
     <Project Path="src/Bevel.Markdown/Bevel.Markdown.csproj" />
+    <Project Path="src/Bevel.SocialCards/Bevel.SocialCards.csproj" />
     <Project Path="src/Bevel.Prebuild/Bevel.Prebuild.csproj" />
     <Project Path="src/Bevel.Templates/Bevel.Templates.csproj" />
   </Folder>
@@ -15,6 +16,8 @@
     <Project Path="tests/Bevel.Toml.Tests/Bevel.Toml.Tests.csproj" />
     <Project Path="tests/Bevel.Formats.Tests/Bevel.Formats.Tests.csproj" />
     <Project Path="tests/Bevel.Markdown.Tests/Bevel.Markdown.Tests.csproj" />
+    <Project Path="tests/Bevel.SocialCards.Tests/Bevel.SocialCards.Tests.csproj" />
+    <Project Path="tests/Bevel.Docs.UiTests/Bevel.Docs.UiTests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Bevel.SampleBlog/Bevel.SampleBlog.csproj" />

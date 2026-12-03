@@ -1,0 +1,5 @@
+/* Arabic card: the Noto Sans Arabic @font-face is emitted by o.Fonts; this puts it in the font stack.
+   Inter stays first so Latin text ("ASP.NET Core") keeps the card's normal look; Arabic falls through to Noto Sans Arabic. */
+:root {
+  --card-font-family: Inter, "Noto Sans Arabic", Arimo, sans-serif;
+}

@@ -1,13 +1,13 @@
 /*
- * Bevel code theme: MicroLighter ::highlight() colours + .code-block component.
+ * Bevel code theme: MicroLighter ::highlight() colors + .code-block component.
  * Consumes the markup in .weave/notes/code-block-contract.md. Self-contained: all values are literals from
  * docs/Bevel.Docs/DESIGN.md, so it works before the layout stylesheet exists. Light default; dark via
  * :root[data-theme="dark"] or prefers-color-scheme when data-theme is not "light".
  *
- * Computed WCAG 2.x contrast of every token colour on every surface a line can have
+ * Computed WCAG 2.x contrast of every token color on every surface a line can have
  * (code surface / highlighted line / diff added / diff removed). All >= 4.5:1.
  *
- * LIGHT          colour    surface  hl    add   del
+ * LIGHT          color    surface  hl    add   del
  *  text          #16161D   15.1    15.1  15.5  14.2
  *  comment       #5B5B66    5.6     5.6   5.8   5.3
  *  keyword/tag   #8A2A9B    6.1     6.1   6.3   5.8
@@ -99,7 +99,7 @@
     }
 }
 
-/* ---- Token colours (MicroLighter ::highlight() names) ---- */
+/* ---- Token colors (MicroLighter ::highlight() names) ---- */
 ::highlight(comment), ::highlight(quote) {
     color: var(--cb-muted);
 }

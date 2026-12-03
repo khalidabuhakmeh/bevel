@@ -1,0 +1,57 @@
+# file: SocialCard.razor
+# social-card.css (builder block onwards)
+/* Builder settings: style "minimal-dark" plus your changes. */
+:root {
+  --card-bg: #0b1220;
+  --card-text: #f8fafc;
+  --card-muted: #b6c2d4;
+  --card-accent: #60a5fa;
+  --card-chip-bg: #1e3a5f;
+  --card-chip-text: #dbeafe;
+  --card-chip-radius: 999px;
+  --card-font-weight-title: 700;
+}
+
+# fontFace
+/* No extra font selected: no @font-face needed. */
+
+# program
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.Style = SocialCardStyles.MinimalDark;
+    o.Stylesheets.Add("cards/social-card.css");
+    o.UseTemplate<SocialCard>();
+    o.Defaults = new SocialCardData
+    {
+        Layout = new SocialCardLayout
+        {
+            LogoPosition = SocialCardLogoPosition.BottomRight,
+            ShowDate = false,
+            TitleMaxLines = 2,
+            DescriptionMaxLines = 3,
+        }
+    };
+});
+# mapping
+app.MapSocialCard("/cards/home.png", _ => new SocialCardData
+{
+    Title = "Shipping static sites with ASP.NET Core",
+    Description = "Bevel turns Razor components and Markdown into fast, deployable static sites.",
+    SiteName = "Bevel docs",
+    Date = new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero),
+    Tags = ["Guide", "Social cards"],
+    Dir = "ltr",
+});
+# meta
+<SocialCardMeta Route="/cards/home.png" />
+# yaml
+card:
+  title: "Shipping static sites with ASP.NET Core"
+  description: "Bevel turns Razor components and Markdown into fast, deployable static sites."
+  tags: ["Guide", "Social cards"]
+  dir: ltr
+  layout:
+    logoPosition: bottomRight
+    showDate: false
+    titleMaxLines: 2
+    descriptionMaxLines: 3

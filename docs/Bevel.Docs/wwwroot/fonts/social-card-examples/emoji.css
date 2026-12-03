@@ -1,0 +1,11 @@
+/* Emoji card. Inside a card stylesheet, files under wwwroot are addressed as /_card/assets/<path under wwwroot>. Twemoji Mozilla is a COLRv0 color font (supported; COLRv1 fonts such as Noto-COLRv1 are not).
+   It is listed FIRST and limited with unicode-range: Inter also contains some symbols (for example U+2764 heart), and without
+   the range/ordering Inter's monochrome glyph would win. Digits and # * are left out on purpose (they are emoji keycap bases). */
+@font-face {
+  font-family: "Twemoji Mozilla";
+  src: url("/_card/assets/fonts/social-card-examples/TwemojiMozilla-subset.woff2") format("woff2");
+  unicode-range: U+200D, U+FE0F, U+20E3, U+1F1E6-1F1FF, U+1F300-1FAFF, U+2600-27BF, U+2B00-2BFF;
+}
+:root {
+  --card-font-family: "Twemoji Mozilla", Inter, Arimo, sans-serif;
+}

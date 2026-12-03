@@ -1,0 +1,1 @@
+warning BEVEL104: Social card /cards/missing-glyphs.png contains characters no font covers: U+3067 (で), U+9759 (静), U+7684 (的), U+30B5 (サ), U+30A4 (イ), U+30C8 (ト), U+3092 (を), U+4F5C (作), U+308B (る), U+30B3 (コ) (+29 more). They render as empty boxes; add a font that covers them to Fonts. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel104/

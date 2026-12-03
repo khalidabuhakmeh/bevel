@@ -10,7 +10,7 @@
     font-style: normal;
     font-weight: 100 700;
     font-display: block;
-    src: url("../fonts/material-symbols-rounded.woff2") format("woff2");
+    src: url("../fonts/material-symbols-rounded.woff2?v=44ba51a913") format("woff2");
 }
 
 @font-face {
@@ -200,8 +200,10 @@ a {
     text-underline-offset: 3px;
 }
 
+/* background-color only: the shorthand would wipe background-image, which draws the bevel edge and fill on
+   link-styled bevels (icon buttons, prev/next, cards), so their corner looked cut off on hover. */
 a:hover {
-    background: var(--accent-tint);
+    background-color: var(--accent-tint);
 }
 
 :focus-visible {
@@ -274,7 +276,7 @@ a:hover {
  * Inputs: --cut (cut size), --bw (border width), --sh (shadow offset), --fill, --edge, --shade.
  * How it works: clip-path draws ONE silhouette that includes the shadow. Its diagonal is the cut line; because the
  * shadow offset runs along that same 45-degree line, the shadow, border and fill all share one bevelled outline, on
- * any background and in dark mode. No page-coloured patches. The diagonal border is a gradient tile in the corner. */
+ * any background and in dark mode. No page-colored patches. The diagonal border is a gradient tile in the corner. */
 :where(.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block) {
     --cut: 24px;
     --bw: 3px;
@@ -347,6 +349,7 @@ a:hover {
     color: var(--text);
     cursor: pointer;
     font: inherit;
+    text-decoration: none;
 }
 
 .icon-btn--flat {
@@ -484,6 +487,18 @@ a:hover {
     display: flex;
     gap: var(--s-3);
     align-items: center;
+}
+
+/* Sponsor heart: brick on the header button (non-text contrast >= 3:1 in both themes). */
+.sponsor-btn .icon {
+    color: var(--brick);
+}
+
+/* Phones: the header has no room for a fifth button; the footer keeps the Sponsor link. */
+@media (max-width: 767px) {
+    .sponsor-btn {
+        display: none;
+    }
 }
 
 .icon-btn.site-header__mobile {
@@ -1154,6 +1169,17 @@ a:hover {
 .site-footer a:hover {
     background: transparent;
     text-decoration-thickness: 4px;
+}
+
+.site-footer__sponsor {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+}
+
+.site-footer__sponsor .icon {
+    font-size: 18px;
+    text-decoration: none;
 }
 
 .site-footer :focus-visible {
@@ -1908,7 +1934,7 @@ a:hover {
     max-width: 920px;
 }
 
-/* The diagram uses fixed light colours; invert it in dark mode and keep the yellows yellow. */
+/* The diagram uses fixed light colors; invert it in dark mode and keep the yellows yellow. */
 :root[data-theme="dark"] .home-section img[src$="how-it-works.svg"] {
     filter: invert(1) hue-rotate(180deg);
 }
@@ -2154,4 +2180,167 @@ a:hover {
         width: 680px;
         max-width: none;
     }
+}
+
+/* ---------- Wide pages (front matter `layout: wide`) ----------
+   No rail; the article column fills the shell instead of the reading measure. Used by the social card builder. */
+@media (min-width: 1280px) {
+    .docs-shell--wide {
+        grid-template-columns: 320px minmax(0, 1fr);
+        column-gap: var(--s-10);
+        justify-content: stretch;
+    }
+
+    .docs-shell--wide .docs-main {
+        margin-left: 0;
+    }
+}
+
+.docs-shell--wide .docs-main .prose > :not(.scb):not(h2):not(h1) {
+    max-width: var(--measure);
+}
+
+/* ---------- Tool pages (front matter `layout: tool`) ----------
+   Like `wide`, but the sidebar stays in the slide-over drawer at every width (the menu button shows even on desktop),
+   so the tool gets nearly the whole page: ~1360px of content at 1440, up to 1736px on very wide screens. Below 1024px
+   the normal drawer rules already apply. */
+@media (min-width: 1024px) {
+    :root:has(.docs-shell--tool) {
+        --gutter: var(--s-8);
+    }
+
+    body:has(.docs-shell--tool) .site-header__inner {
+        max-width: 1800px;
+    }
+
+    body:has(.docs-shell--tool) .site-header .menu-btn {
+        display: inline-grid;
+    }
+
+    .docs-shell.docs-shell--tool {
+        max-width: 1800px;
+        grid-template-columns: minmax(0, 1fr);
+        column-gap: 0;
+    }
+
+    .docs-shell--tool .docs-main {
+        grid-column: 1;
+        margin-left: 0;
+        max-width: none;
+    }
+
+    .docs-shell--tool > .sidebar {
+        position: fixed;
+        z-index: 50;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(334px, 88vw);
+        height: 100dvh;
+        padding: 0;
+        background: var(--bg);
+        border: 3px solid var(--edge);
+        border-left: 0;
+        box-shadow: 6px 0 0 var(--shadow);
+        translate: -110% 0;
+        visibility: hidden;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .docs-shell--tool > .sidebar.is-open {
+        translate: 0 0;
+        visibility: visible;
+    }
+
+    .docs-shell--tool .drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 var(--s-5);
+        height: 68px;
+        border-bottom: 1px solid var(--line);
+        flex: none;
+    }
+
+    .docs-shell--tool .drawer-search {
+        display: block;
+        padding: var(--s-5) var(--s-5) var(--s-2);
+        flex: none;
+    }
+
+    .docs-shell--tool .drawer-search .search-trigger {
+        display: flex;
+        width: 100%;
+    }
+
+    .docs-shell--tool .sidebar .nav-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: var(--s-3) var(--s-5);
+    }
+
+    .docs-shell--tool .drawer-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--s-5);
+        border-top: 1px solid var(--line);
+        flex: none;
+        font-weight: 700;
+        font-size: 16px;
+    }
+
+    body:has(.docs-shell--tool) .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background: var(--scrim);
+        display: block !important;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    body:has(.docs-shell--tool) .scrim.is-open {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .docs-shell--tool > .sidebar {
+            transition: translate 0.18s ease-out, visibility 0s linear 0.18s;
+        }
+
+        .docs-shell--tool > .sidebar.is-open {
+            transition: translate 0.18s ease-out;
+        }
+
+        body:has(.docs-shell--tool) .scrim {
+            transition: opacity 0.18s;
+        }
+    }
+}
+
+/* A tool page spends its first screen on the tool: a compact title block (breadcrumb, title, one-line lead). */
+.docs-shell--tool .docs-main {
+    padding-top: var(--s-4);
+}
+
+.docs-shell--tool .doc-title {
+    font-size: 2rem;
+}
+
+.docs-shell--tool .lede {
+    max-width: none;
+    font-size: 1rem;
+    margin-top: var(--s-1);
+}
+
+.docs-shell--tool .badges {
+    margin-top: var(--s-2);
+}
+
+.docs-shell--tool .otp-disclosure {
+    display: none;
 }

@@ -1,0 +1,4 @@
+/* Simplified Chinese card: Noto Sans SC comes from o.Fonts; list it after Inter so Latin keeps Inter. */
+:root {
+  --card-font-family: Inter, "Noto Sans SC", Arimo, sans-serif;
+}

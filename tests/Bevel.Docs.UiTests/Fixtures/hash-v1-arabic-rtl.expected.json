@@ -1,0 +1,30 @@
+{
+  "style": "minimal-light",
+  "vars": {},
+  "font": "noto-sans-arabic",
+  "customFont": {
+    "family": "",
+    "file": ""
+  },
+  "layout": {
+    "logoPosition": "TopLeft",
+    "showFooter": true,
+    "showTags": true,
+    "showDate": true,
+    "titleMaxLines": 3,
+    "descriptionMaxLines": 2
+  },
+  "data": {
+    "title": "نشر المواقع",
+    "description": "وصف",
+    "siteName": "Bevel docs",
+    "date": "2026-12-03",
+    "tags": [
+      "دليل"
+    ],
+    "dir": "rtl"
+  },
+  "template": "",
+  "templateClass": "",
+  "mapping": "single"
+}

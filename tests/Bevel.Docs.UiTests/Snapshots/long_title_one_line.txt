@@ -1,0 +1,53 @@
+# file: SocialCard.razor
+# social-card.css (builder block onwards)
+/* Builder settings: style "minimal-light" plus your changes. */
+:root {
+  --card-bg: #ffffff;
+  --card-text: #0f172a;
+  --card-muted: #475569;
+  --card-accent: #2563eb;
+  --card-chip-bg: #e8effd;
+  --card-chip-text: #1d4ed8;
+  --card-chip-radius: 999px;
+  --card-font-weight-title: 700;
+}
+
+# fontFace
+/* No extra font selected: no @font-face needed. */
+
+# program
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.Style = SocialCardStyles.MinimalLight;
+    o.Stylesheets.Add("cards/social-card.css");
+    o.UseTemplate<SocialCard>();
+    o.Defaults = new SocialCardData
+    {
+        Layout = new SocialCardLayout
+        {
+            TitleMaxLines = 1,
+            DescriptionMaxLines = 1,
+        }
+    };
+});
+# mapping
+app.MapSocialCard("/cards/home.png", _ => new SocialCardData
+{
+    Title = "How we rebuilt our entire documentation pipeline around static output, Razor components and a very patient build server",
+    Description = "A long title is clamped to the number of lines you choose, then ends in an ellipsis. This description is long enough to need clamping too.",
+    SiteName = "Bevel docs",
+    Date = new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero),
+    Tags = ["Guide", "Social cards"],
+    Dir = "ltr",
+});
+# meta
+<SocialCardMeta Route="/cards/home.png" />
+# yaml
+card:
+  title: "How we rebuilt our entire documentation pipeline around static output, Razor components and a very patient build server"
+  description: "A long title is clamped to the number of lines you choose, then ends in an ellipsis. This description is long enough to need clamping too."
+  tags: ["Guide", "Social cards"]
+  dir: ltr
+  layout:
+    titleMaxLines: 1
+    descriptionMaxLines: 1

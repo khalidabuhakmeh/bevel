@@ -1,0 +1,53 @@
+# file: SocialCard.razor
+# social-card.css (builder block onwards)
+/* Builder settings: style "minimal-light" plus your changes. */
+:root {
+  --card-bg: #ffffff;
+  --card-text: #0f172a;
+  --card-muted: #475569;
+  --card-accent: #2563eb;
+  --card-chip-bg: #e8effd;
+  --card-chip-text: #1d4ed8;
+  --card-chip-radius: 999px;
+  --card-font-weight-title: 700;
+}
+
+# fontFace
+/* No extra font selected: no @font-face needed. */
+
+# program
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.Style = SocialCardStyles.MinimalLight;
+    o.Stylesheets.Add("cards/social-card.css");
+    o.UseTemplate<SocialCard>();
+    o.Defaults = new SocialCardData
+    {
+        Layout = new SocialCardLayout
+        {
+            LogoPosition = SocialCardLogoPosition.TopRight,
+            ShowTags = false,
+        }
+    };
+});
+# mapping
+app.MapSocialCard("/cards/home.png", _ => new SocialCardData
+{
+    Title = "Shipping static sites with ASP.NET Core",
+    Description = "Bevel turns Razor components and Markdown into fast, deployable static sites.",
+    SiteName = "Bevel docs",
+    Date = new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero),
+    Tags = ["Guide", "Social cards"],
+    Dir = "ltr",
+});
+# meta
+<SocialCardMeta Route="/cards/home.png" />
+# yaml
+card:
+  title: "Shipping static sites with ASP.NET Core"
+  description: "Bevel turns Razor components and Markdown into fast, deployable static sites."
+  tags: ["Guide", "Social cards"]
+  dir: ltr
+  layout:
+    logoPosition: topRight
+    showTags: false

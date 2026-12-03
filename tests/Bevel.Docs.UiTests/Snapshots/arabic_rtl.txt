@@ -1,0 +1,52 @@
+# file: SocialCard.razor
+# social-card.css (builder block onwards)
+/* Builder settings: style "minimal-light" plus your changes. */
+:root {
+  --card-bg: #ffffff;
+  --card-text: #0f172a;
+  --card-muted: #475569;
+  --card-accent: #2563eb;
+  --card-chip-bg: #e8effd;
+  --card-chip-text: #1d4ed8;
+  --card-chip-radius: 999px;
+  --card-font-weight-title: 700;
+  --card-font-family: Inter, "Noto Sans Arabic", Arimo, sans-serif;
+}
+
+# fontFace
+/* Copy the font file to wwwroot/fonts/social-card-examples/NotoSansArabic-subset.woff2 in your project. The @font-face url() points there. */
+@font-face {
+  font-family: "Noto Sans Arabic";
+  src: url("/_card/assets/fonts/social-card-examples/NotoSansArabic-subset.woff2") format("woff2");
+  font-weight: 400;
+}
+
+# program
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.Style = SocialCardStyles.MinimalLight;
+    o.Fonts.Add(new SocialCardFont(
+        "Noto Sans Arabic",
+        "wwwroot/fonts/social-card-examples/NotoSansArabic-subset.woff2",
+        Weight: "400"));
+    o.Stylesheets.Add("cards/social-card.css");
+    o.UseTemplate<SocialCard>();
+});
+# mapping
+app.MapSocialCard("/cards/home.png", _ => new SocialCardData
+{
+    Title = "نشر المواقع الثابتة باستخدام ASP.NET Core",
+    Description = "يحوّل Bevel مكوّنات Razor وملفات Markdown إلى مواقع سريعة جاهزة للنشر.",
+    SiteName = "Bevel docs",
+    Date = new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero),
+    Tags = ["دليل", "بطاقات"],
+    Dir = "rtl",
+});
+# meta
+<SocialCardMeta Route="/cards/home.png" />
+# yaml
+card:
+  title: "نشر المواقع الثابتة باستخدام ASP.NET Core"
+  description: "يحوّل Bevel مكوّنات Razor وملفات Markdown إلى مواقع سريعة جاهزة للنشر."
+  tags: ["دليل", "بطاقات"]
+  dir: rtl

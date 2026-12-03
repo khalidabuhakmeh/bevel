@@ -1,0 +1,17 @@
+@using Bevel.SocialCards
+@inherits SocialCardComponent
+@code { protected override bool IncludeBaseStyles => false; }
+@* Brand "hero" social card: the gem, a big title, and the tagline. Used for the home page and by pages that set `card: { template: hero }`.
+   Styled by wwwroot/cards/hero.css (registered in Program.cs). Standalone document: no scoped CSS. *@
+<div class="hero-card" dir="@Dir">
+  <img class="hero-card__gem" src="@Asset("img/bevel-gem.svg")" alt=""/>
+  <div class="hero-card__copy">
+    <p class="hero-card__eyebrow">Bevel docs</p>
+    <h1 class="hero-card__title">@Card.Title</h1>
+    @if (!string.IsNullOrWhiteSpace(Card.Description))
+    {
+      <p class="hero-card__desc">@Card.Description</p>
+    }
+  </div>
+  <div class="hero-card__stripe"></div>
+</div>

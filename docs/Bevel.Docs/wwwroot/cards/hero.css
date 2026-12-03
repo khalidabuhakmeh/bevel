@@ -1,0 +1,10 @@
+/* Social card "hero" template (Components/HeroCard.razor). Brand tokens from DESIGN.md. Not linked from any page. */
+html, body { margin: 0; padding: 0; }
+.hero-card { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #FBF6EE; color: #16161D; font-family: "Inter", sans-serif; }
+.hero-card__gem { position: absolute; right: 70px; top: 120px; width: 340px; height: 340px; }
+.hero-card__copy { position: absolute; left: 88px; top: 120px; width: 660px; }
+.hero-card__eyebrow { margin: 0 0 24px; font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 24px; letter-spacing: 2px; text-transform: uppercase; color: #5B5B66; }
+.hero-card__title { margin: 0; font-size: 84px; line-height: 1.04; font-weight: 800; letter-spacing: -2px; }
+.hero-card__desc { margin: 28px 0 0; font-size: 32px; line-height: 1.35; font-weight: 400; color: #5B5B66; }
+.hero-card__stripe { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: #FFC21A; border-top: 6px solid #16161D; }
+/* Engine notes: repeating-linear-gradient and overflow:hidden on html/body each broke styling; keep to flat fills. */

@@ -1,0 +1,31 @@
+{
+  "style": "minimal-light",
+  "vars": {},
+  "font": "custom",
+  "customFont": {
+    "family": "Noto Sans Thai",
+    "file": "NotoSansThai.woff2"
+  },
+  "layout": {
+    "logoPosition": "TopLeft",
+    "showFooter": true,
+    "showTags": true,
+    "showDate": true,
+    "titleMaxLines": 3,
+    "descriptionMaxLines": 2
+  },
+  "data": {
+    "title": "Tom & <Jerry> \"q\" 🚀",
+    "description": "Bevel turns Razor components and Markdown into fast, deployable static sites.",
+    "siteName": "",
+    "date": "2024-02-29",
+    "tags": [
+      "Guide",
+      "Social cards"
+    ],
+    "dir": "ltr"
+  },
+  "template": "",
+  "templateClass": "",
+  "mapping": "single"
+}

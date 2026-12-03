@@ -1,0 +1,55 @@
+# file: SocialCard.razor
+# social-card.css (builder block onwards)
+/* Builder settings: style "minimal-light" plus your changes. */
+:root {
+  --card-bg: #0b1020;
+  --card-text: #e6edf3;
+  --card-muted: #9fb0c3;
+  --card-accent: #22d3ee;
+  --card-chip-bg: #e8effd;
+  --card-chip-text: #1d4ed8;
+  --card-chip-radius: 999px;
+  --card-font-weight-title: 700;
+  --card-padding-inline: 120px;
+  --card-font-family: "JetBrains Mono", Inter, Arimo, monospace;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/_card/assets/fonts/JetBrainsMono-Bold.woff2") format("woff2");
+  font-weight: 700;
+}
+
+# fontFace
+/* Copy the font file to wwwroot/fonts/JetBrainsMono-Bold.woff2 in your project. The @font-face url() points there. */
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/_card/assets/fonts/JetBrainsMono-Bold.woff2") format("woff2");
+  font-weight: 700;
+}
+
+# program
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.Style = SocialCardStyles.MinimalLight;
+    o.Stylesheets.Add("cards/social-card.css");
+    o.UseTemplate<SocialCard>();
+});
+# mapping
+app.MapSocialCard("/cards/home.png", _ => new SocialCardData
+{
+    Title = "Shipping static sites with ASP.NET Core",
+    Description = "Bevel turns Razor components and Markdown into fast, deployable static sites.",
+    SiteName = "Bevel docs",
+    Date = new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero),
+    Tags = ["Guide", "Social cards"],
+    Dir = "ltr",
+});
+# meta
+<SocialCardMeta Route="/cards/home.png" />
+# yaml
+card:
+  title: "Shipping static sites with ASP.NET Core"
+  description: "Bevel turns Razor components and Markdown into fast, deployable static sites."
+  tags: ["Guide", "Social cards"]
+  dir: ltr

@@ -1,3 +1,5 @@
+using Bevel.SocialCards;
+
 namespace Bevel.Docs.Data;
 
 /// <summary>One h2/h3 for the "On this page" rail. <see cref="Id" /> is the same id the rendered heading carries.</summary>
@@ -40,7 +42,9 @@ public sealed record DocPage(
     int Order = 0,
     string? Since = null,
     string? OgImage = null,
+    SocialCardData? Card = null,
     string? Uid = null,
+    string? Layout = null,
     // ---- derived (DocsBuild) ----
     string Kind = DocKind.Page,
     string Section = "",
@@ -53,4 +57,8 @@ public sealed record DocPage(
     DocLink? Prev = null,
     DocLink? Next = null,
     IReadOnlyList<PageSegment>? Segments = null,
-    IReadOnlyList<DocHeading>? Anchors = null);
+    IReadOnlyList<DocHeading>? Anchors = null)
+{
+    /// <summary>Route token for the generated social card (<c>/cards/{CardSlug}.png</c>): the page URL with slashes turned into dashes, such as <c>content-rendering-foo</c>.</summary>
+    public string CardSlug => Url.Trim('/').Replace('/', '-');
+}

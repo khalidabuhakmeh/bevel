@@ -1,0 +1,47 @@
+# file: LaunchCard.razor
+# social-card.css (builder block onwards)
+/* Builder settings: style "gradient" plus your changes. */
+:root {
+  --card-bg: #4c1d95;
+  --card-bg-image: linear-gradient(135deg, #312e81 0%, #6d28d9 55%, #be185d 100%);
+  --card-text: #ffffff;
+  --card-muted: #f3e8ff;
+  --card-accent: #fde047;
+  --card-chip-bg: #ffffff;
+  --card-chip-text: #4c1d95;
+  --card-chip-radius: 999px;
+  --card-font-weight-title: 800;
+}
+
+# fontFace
+/* No extra font selected: no @font-face needed. */
+
+# program
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.Style = SocialCardStyles.Gradient;
+    o.Stylesheets.Add("cards/social-card.css");
+    o.AddTemplate<LaunchCard>("launch");
+});
+# mapping
+app.MapSocialCards<Post>(
+    "/cards/{Slug}.png",
+    (IPosts p) => p.Items,
+    post => post.Card ?? new SocialCardData
+    {
+        Title = post.Title,
+        Description = post.Description,
+        SiteName = "Bevel docs",
+        Date = post.Date,
+        Tags = post.Tags,
+        Dir = "ltr",
+    }).UseTemplate<LaunchCard>();
+# meta
+<SocialCardMeta Item="post" />
+# yaml
+card:
+  title: "Shipping static sites with ASP.NET Core"
+  description: "Bevel turns Razor components and Markdown into fast, deployable static sites."
+  template: launch
+  tags: ["Guide", "Social cards"]
+  dir: ltr

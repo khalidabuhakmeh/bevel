@@ -5,7 +5,7 @@ public sealed record DocsReference(IReadOnlyList<DiagnosticEntry> Diagnostics, I
 {
     public static DocsReference Empty { get; } = new([], []);
 
-    /// <summary>Marker for pages synthesised from <see cref="Diagnostics" /> (they have no .md file).</summary>
+    /// <summary>Marker for pages synthesized from <see cref="Diagnostics" /> (they have no .md file).</summary>
     public const string DiagnosticsDirectory = "reference/diagnostics/";
 
     /// <summary>One generated page per diagnostic code: <c>/reference/diagnostics/bevel012/</c>.</summary>

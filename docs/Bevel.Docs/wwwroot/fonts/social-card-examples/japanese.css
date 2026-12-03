@@ -1,0 +1,4 @@
+/* Japanese card: Noto Sans JP comes from o.Fonts; list it after Inter so Latin keeps Inter. */
+:root {
+  --card-font-family: Inter, "Noto Sans JP", Arimo, sans-serif;
+}

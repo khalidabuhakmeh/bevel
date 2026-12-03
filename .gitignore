@@ -442,3 +442,6 @@ obj/
 
 # Docs tooling (pinned Pagefind/lychee binaries) and export
 .tools/
+
+# Social card builder fixtures: emitted files written by tests/Bevel.Docs.UiTests
+tests/Bevel.SocialCards.BuilderFixtures/Generated/

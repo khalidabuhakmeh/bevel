@@ -1,0 +1,43 @@
+# file: SocialCard.razor
+# social-card.css (builder block onwards)
+/* Builder settings: style "gradient" plus your changes. */
+:root {
+  --card-bg: #4c1d95;
+  --card-bg-image: linear-gradient(135deg, #312e81 0%, #6d28d9 55%, #be185d 100%);
+  --card-text: #ffffff;
+  --card-muted: #f3e8ff;
+  --card-accent: #fde047;
+  --card-chip-bg: #ffffff;
+  --card-chip-text: #4c1d95;
+  --card-chip-radius: 999px;
+  --card-font-weight-title: 800;
+}
+
+# fontFace
+/* No extra font selected: no @font-face needed. */
+
+# program
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.Style = SocialCardStyles.Gradient;
+    o.Stylesheets.Add("cards/social-card.css");
+    o.UseTemplate<SocialCard>();
+});
+# mapping
+app.MapSocialCard("/cards/home.png", _ => new SocialCardData
+{
+    Title = "Shipping static sites with ASP.NET Core",
+    Description = "Bevel turns Razor components and Markdown into fast, deployable static sites.",
+    SiteName = "Bevel docs",
+    Date = new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero),
+    Tags = ["Guide", "Social cards"],
+    Dir = "ltr",
+});
+# meta
+<SocialCardMeta Route="/cards/home.png" />
+# yaml
+card:
+  title: "Shipping static sites with ASP.NET Core"
+  description: "Bevel turns Razor components and Markdown into fast, deployable static sites."
+  tags: ["Guide", "Social cards"]
+  dir: ltr

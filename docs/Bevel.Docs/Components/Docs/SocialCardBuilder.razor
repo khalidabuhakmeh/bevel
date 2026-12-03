@@ -1,0 +1,95 @@
+@using System.Text.Json
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+@* The social card builder. Without JavaScript the "fallback" section is all you get: the default template, stylesheet,
+   font example, Program.cs and front matter as normal code blocks (copy buttons come from code-blocks.js).
+   social-card-builder.js reads the JSON bundle below, un-hides the app and hides the fallback.
+   The bundle comes from the package files (Data/SocialCardBuilder), so the builder cannot drift from the package. *@
+<div class="scb" data-scb data-base="@Links.Asset("/")">
+  <script type="application/json" id="social-card-builder-data">@((MarkupString)BundleJson)</script>
+
+  <div class="scb__app" data-scb-app hidden></div>
+
+  <div class="scb__fallback" data-scb-fallback>
+    <figure class="shot">
+      <picture class="shot__light">
+        <img src="@Links.Asset("/img/social-card-styles/minimal-light.png")" width="1200" height="630" loading="lazy" decoding="async"
+             alt="The default social card: a white card with a blue accent bar, a title, a description and tag chips."/>
+      </picture>
+      <figcaption>The default card. Turn on JavaScript to change the style, colors, fonts and layout and watch the preview update.</figcaption>
+    </figure>
+    <p>These are the files for the default card. With JavaScript on, this page builds all of them for your own choices.</p>
+    @Block("Components/SocialCard.razor", "razor", Template)
+    @Block("wwwroot/cards/social-card.css", "css", Bundle.BaseCss)
+    @Block("wwwroot/cards/fonts.css", "css", FontFaceExample)
+    @Block("Program.cs", "csharp", ProgramExample)
+    @Block("Content/post.md", "yaml", FrontMatterExample)
+  </div>
+  <script type="module" src="@Links.Asset("/js/social-card-builder.js")"></script>
+</div>
+
+@code {
+  private SocialCardBuilderBundle Bundle => Data.SocialCardBuilder;
+
+  private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+  // System.Text.Json's default encoder escapes < > & ' so the text cannot close the script element.
+  private string BundleJson => JsonSerializer.Serialize(Bundle, Json);
+
+  // The emitted template is the package template with its namespace line turned into a using (keep in sync with JS emitTemplate).
+  private string Template => Bundle.Template.Replace("@namespace Bevel.SocialCards", "@using Bevel.SocialCards", StringComparison.Ordinal);
+
+  private string FontFaceExample =>
+    """
+    /* o.Fonts writes this @font-face for you; shown so you can see what it does. */
+    @font-face {
+      font-family: "Noto Sans JP";
+      src: url("/_card/assets/fonts/NotoSansJP.woff2") format("woff2");
+      font-weight: 400;
+    }
+    :root {
+      --card-font-family: Inter, "Noto Sans JP", Arimo, sans-serif;
+    }
+    """;
+
+  private const string ProgramExample =
+    """
+    builder.Services.AddBevelSocialCards(o =>
+    {
+        o.Style = SocialCardStyles.MinimalLight;
+        o.Stylesheets.Add("cards/social-card.css");
+        o.UseTemplate<SocialCard>();
+    });
+
+    app.MapSocialCards<Post>(
+        "/cards/{Slug}.png",
+        (IPosts p) => p.Items,
+        post => post.Card ?? new SocialCardData
+        {
+            Title = post.Title,
+            Description = post.Description
+        });
+    """;
+
+  private const string FrontMatterExample =
+    """
+    card:
+      title: "Shipping static sites"
+      layout:
+        showTags: false
+        titleMaxLines: 2
+    """;
+
+  private RenderFragment Block(string title, string lang, string text) => __builder =>
+  {
+    <figure class="code-block" data-lang="@lang">
+      <figcaption class="code-block__header">
+        <span class="code-block__title">@title</span>
+        <span class="code-block__lang">@lang</span>
+      </figcaption>
+      <pre class="code-block__pre"><code class="language-@lang">@text</code></pre>
+    </figure>
+  };
+
+}

@@ -42,7 +42,8 @@ public static class ComponentRegistry
             new("Caption", ComponentParamType.String),
             new("Dark", ComponentParamType.String)
         ]),
-        new("TemplatePicker", Ns + "TemplatePicker", [])
+        new("TemplatePicker", Ns + "TemplatePicker", []),
+        new("SocialCardBuilder", Ns + "SocialCardBuilder", [])
     ];
 
     public static string AllowedList => string.Join(", ", All.Select(static c => c.Name));

@@ -34,6 +34,7 @@ error
 event
 expand_more
 extension
+favorite
 folder
 folder_open
 format_list_numbered

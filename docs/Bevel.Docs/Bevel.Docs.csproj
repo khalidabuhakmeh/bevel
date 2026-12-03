@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <!-- ProjectReference does not import a package's buildTransitive files, so the in-repo docs site imports them explicitly. -->
+  <!-- ProjectReference does not import a package's buildTransitive files, so the in-repo docs site imports them explicitly (a NuGet consumer gets them automatically and needs neither Import). -->
   <Import Project="..\..\src\Bevel\buildTransitive\Bevel.props" />
 
   <PropertyGroup>
@@ -10,6 +10,7 @@
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.2.0" />
     <ProjectReference Include="..\..\src\Bevel\Bevel.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.SocialCards\Bevel.SocialCards.csproj" />
     <ProjectReference Include="..\..\src\Bevel.Markdown\Bevel.Markdown.csproj" />
     <!-- Build-order only: ensures the prebuild tool is rebuilt before this project's BevelPrebuild target runs it. -->
     <ProjectReference Include="..\..\src\Bevel.Prebuild\Bevel.Prebuild.csproj" ReferenceOutputAssembly="false" Private="false" />
@@ -22,6 +23,7 @@
     <None Include="CONTRIBUTING-DOCS.md" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
+  <!-- Same as above: in-repo only. -->
   <Import Project="..\..\src\Bevel\buildTransitive\Bevel.targets" />
 
 </Project>

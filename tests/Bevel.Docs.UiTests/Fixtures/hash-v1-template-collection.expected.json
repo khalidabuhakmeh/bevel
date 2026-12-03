@@ -1,0 +1,31 @@
+{
+  "style": "minimal-light",
+  "vars": {},
+  "font": "",
+  "customFont": {
+    "family": "",
+    "file": ""
+  },
+  "layout": {
+    "logoPosition": "TopRight",
+    "showFooter": true,
+    "showTags": false,
+    "showDate": true,
+    "titleMaxLines": 2,
+    "descriptionMaxLines": 2
+  },
+  "data": {
+    "title": "Shipping static sites with ASP.NET Core",
+    "description": "Bevel turns Razor components and Markdown into fast, deployable static sites.",
+    "siteName": "Bevel docs",
+    "date": "2026-12-03",
+    "tags": [
+      "Guide",
+      "Social cards"
+    ],
+    "dir": "ltr"
+  },
+  "template": "launch",
+  "templateClass": "LaunchCard",
+  "mapping": "collection"
+}

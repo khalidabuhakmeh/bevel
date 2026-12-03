@@ -85,7 +85,7 @@
 
     function inertDrawer() {
         if (drawer) {
-            if (small.matches && !drawer.classList.contains("is-open")) drawer.setAttribute("inert", ""); else drawer.removeAttribute("inert");
+            if ((small.matches || document.querySelector(".docs-shell--tool")) && !drawer.classList.contains("is-open")) drawer.setAttribute("inert", ""); else drawer.removeAttribute("inert");
         }
     }
 

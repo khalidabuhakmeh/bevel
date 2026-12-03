@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="Helvetica, Arial, sans-serif">
+  <title>Bevel social card safe-area overlay (1200x630)</title>
+  <rect width="1200" height="630" fill="#ffffff"/>
+  <!-- decoration-only region: everything outside the 72px padding -->
+  <path fill="#94a3b8" fill-opacity="0.18" fill-rule="evenodd" d="M0 0H1200V630H0Z M72 72H1128V558H72Z"/>
+  <!-- top accent bar -->
+  <rect x="0" y="0" width="1200" height="12" fill="#2563eb" fill-opacity="0.5"/>
+  <!-- title zone: x72-1128, y96-390 -->
+  <rect x="72" y="96" width="1056" height="294" fill="#2563eb" fill-opacity="0.18" stroke="#2563eb" stroke-opacity="0.5" stroke-width="2"/>
+  <text x="84" y="128" font-size="22" font-weight="700" fill="#1e3a8a">TITLE  x72-1128  y96-390  (max 3 lines)</text>
+  <!-- description zone: y400-500 -->
+  <rect x="72" y="400" width="1056" height="100" fill="#16a34a" fill-opacity="0.18" stroke="#16a34a" stroke-opacity="0.5" stroke-width="2"/>
+  <text x="84" y="432" font-size="22" font-weight="700" fill="#14532d">DESCRIPTION  x72-1128  y400-500  (max 2 lines)</text>
+  <!-- footer zone: y530-576 -->
+  <rect x="72" y="530" width="1056" height="46" fill="#ea580c" fill-opacity="0.18" stroke="#ea580c" stroke-opacity="0.5" stroke-width="2"/>
+  <text x="84" y="560" font-size="20" font-weight="700" fill="#7c2d12">FOOTER  x72-1128  y530-576  (site, date, tags; content ends x1056 with bottom-right logo)</text>
+  <!-- reserved footer area next to the bottom-right (inline-end) logo: logo 48 + 24 gap = 72px; chips end at x1056 -->
+  <rect x="1056" y="530" width="72" height="46" fill="#9333ea" fill-opacity="0.12" stroke="#9333ea" stroke-opacity="0.5" stroke-dasharray="6 4"/>
+  <!-- logo slots 48x48 -->
+  <rect x="72" y="28" width="48" height="48" fill="#9333ea" fill-opacity="0.3" stroke="#9333ea" stroke-opacity="0.7" stroke-width="2"/>
+  <text x="128" y="58" font-size="16" font-weight="700" fill="#581c87">logo top-left  72,28 48x48</text>
+  <rect x="1080" y="28" width="48" height="48" fill="#9333ea" fill-opacity="0.3" stroke="#9333ea" stroke-opacity="0.7" stroke-width="2"/>
+  <text x="1072" y="58" font-size="16" font-weight="700" fill="#581c87" text-anchor="end">logo top-right  1080,28 48x48</text>
+  <rect x="1080" y="542" width="48" height="48" fill="#9333ea" fill-opacity="0.3" stroke="#9333ea" stroke-opacity="0.7" stroke-width="2"/>
+  <text x="1072" y="608" font-size="16" font-weight="700" fill="#581c87" text-anchor="end">logo bottom-right  1080,542 48x48 (RTL: 72,542)</text>
+  <text x="8" y="620" font-size="14" fill="#475569">decoration only: outside 72px padding (shaded)</text>
+</svg>

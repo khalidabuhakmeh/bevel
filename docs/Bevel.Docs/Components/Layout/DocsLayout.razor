@@ -6,11 +6,13 @@
    Pages (which use the `App` html layout) wrap their content in <DocsLayout Doc="..."> because a layout cannot receive the page record. *@
 <a class="skip-link" href="#content">Skip to content</a>
 <Header Section="@Doc.Section"/>
-<div class="docs-shell">
+<div class="@ShellClass">
   <Sidebar Section="@Doc.Section" Url="@Doc.Url"/>
   <main class="docs-main" id="content" tabindex="-1">
     @ChildContent
   </main>
+  @if (!Wide)
+  {
   <div class="rail">
     <OnThisPage Toc="Doc.Toc"/>
     @if (Doc.EditUrl.Length > 0)
@@ -20,10 +22,16 @@
       </div>
     }
   </div>
+  }
 </div>
 <Footer/>
 
 @code {
   [Parameter, EditorRequired] public DocPage Doc { get; set; } = default!;
+  /// <summary>Front matter <c>layout: wide</c>: no "On this page" rail, and the article column fills the shell.</summary>
+  private bool Wide => Tool || string.Equals(Doc.Layout, "wide", StringComparison.OrdinalIgnoreCase);
+  /// <summary>Front matter <c>layout: tool</c>: like wide, and the sidebar stays in the slide-over drawer at every width (menu button always shown) so the tool gets nearly the full page.</summary>
+  private string ShellClass => "docs-shell" + (Wide ? " docs-shell--wide" : "") + (Tool ? " docs-shell--tool" : "");
+  private bool Tool => string.Equals(Doc.Layout, "tool", StringComparison.OrdinalIgnoreCase);
   [Parameter] public RenderFragment? ChildContent { get; set; }
 }

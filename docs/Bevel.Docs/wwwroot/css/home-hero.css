@@ -2,7 +2,7 @@
  * Home hero visual: "Razor in. Plain HTML out." as HTML + CSS (no raster).
  * in (two source cards) -> gem prism (dotnet build) -> out (mini browser showing the Conference sample).
  * Uses site.css tokens (--surface, --text, --edge, --shadow, --accent, --s-*) and the shared bevel inputs
- * (--cut, --bw, --sh) set per element. Token colours are the literals from code-theme.css (all >= 4.5:1 on --surface).
+ * (--cut, --bw, --sh) set per element. Token colors are the literals from code-theme.css (all >= 4.5:1 on --surface).
  * The browser page is deliberately fixed light: the Conference sample has no dark mode.
  */
 .hh {

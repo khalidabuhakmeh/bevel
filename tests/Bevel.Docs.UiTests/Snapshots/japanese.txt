@@ -1,0 +1,52 @@
+# file: SocialCard.razor
+# social-card.css (builder block onwards)
+/* Builder settings: style "minimal-light" plus your changes. */
+:root {
+  --card-bg: #ffffff;
+  --card-text: #0f172a;
+  --card-muted: #475569;
+  --card-accent: #2563eb;
+  --card-chip-bg: #e8effd;
+  --card-chip-text: #1d4ed8;
+  --card-chip-radius: 999px;
+  --card-font-weight-title: 700;
+  --card-font-family: Inter, "Noto Sans JP", Arimo, sans-serif;
+}
+
+# fontFace
+/* Copy the font file to wwwroot/fonts/social-card-examples/NotoSansJP-subset.woff2 in your project. The @font-face url() points there. */
+@font-face {
+  font-family: "Noto Sans JP";
+  src: url("/_card/assets/fonts/social-card-examples/NotoSansJP-subset.woff2") format("woff2");
+  font-weight: 400;
+}
+
+# program
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.Style = SocialCardStyles.MinimalLight;
+    o.Fonts.Add(new SocialCardFont(
+        "Noto Sans JP",
+        "wwwroot/fonts/social-card-examples/NotoSansJP-subset.woff2",
+        Weight: "400"));
+    o.Stylesheets.Add("cards/social-card.css");
+    o.UseTemplate<SocialCard>();
+});
+# mapping
+app.MapSocialCard("/cards/home.png", _ => new SocialCardData
+{
+    Title = "ASP.NET Core で静的サイトを公開する",
+    Description = "Bevel は Razor コンポーネントと Markdown から、高速な静的サイトを作ります。",
+    SiteName = "Bevel docs",
+    Date = new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero),
+    Tags = ["ガイド", "ソーシャルカード"],
+    Dir = "ltr",
+});
+# meta
+<SocialCardMeta Route="/cards/home.png" />
+# yaml
+card:
+  title: "ASP.NET Core で静的サイトを公開する"
+  description: "Bevel は Razor コンポーネントと Markdown から、高速な静的サイトを作ります。"
+  tags: ["ガイド", "ソーシャルカード"]
+  dir: ltr

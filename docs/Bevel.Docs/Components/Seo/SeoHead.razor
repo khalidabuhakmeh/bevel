@@ -1,7 +1,9 @@
 @using System.Text.Json
+@using Bevel.SocialCards
 @using Bevel.Docs.Data
 @inject ISiteLinks Links
 @inject ISiteData Data
+@inject SocialCardUrls CardUrls
 
 @* Per-page <head>: title, description, canonical, Open Graph/Twitter, JSON-LD. Rendered into the layout's "head" section by DocArticle. *@
 <title>@Title</title>
@@ -12,11 +14,18 @@
 <meta property="og:title" content="@Title"/>
 <meta property="og:description" content="@Description"/>
 <meta property="og:url" content="@Canonical"/>
-<meta property="og:image" content="@Image"/>
+@* og:image / twitter:image: generated card (or the shared home/section card), else hand-made `ogImage`, else DefaultImage. *@
+@if (Doc.Kind is DocKind.Home or DocKind.Section)
+{
+  <SocialCardMeta Route="@CardRoute" Alt="@Title"/>
+}
+else
+{
+  <SocialCardMeta Item="Doc" Src="@Doc.OgImage" Alt="@Title"/>
+}
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="@Title"/>
 <meta name="twitter:description" content="@Description"/>
-<meta name="twitter:image" content="@Image"/>
 <script type="application/ld+json">@((MarkupString)JsonLd)</script>
 
 @code {
@@ -28,10 +37,20 @@
   private string Title => Doc.Kind == DocKind.Home ? Doc.Title : $"{Doc.Title} — Bevel docs";
   private string Canonical => Links.AbsoluteUrl(Links.Asset(Doc.Url));
 
-  /// <summary>Front matter `ogImage` (site-relative asset path or absolute URL) or the brand social card.</summary>
-  private string Image => string.IsNullOrWhiteSpace(Doc.OgImage) ? Links.AbsoluteUrl(Links.Asset("/img/github-social-card.png"))
-    : Doc.OgImage.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? Doc.OgImage
-    : Links.AbsoluteUrl(Links.Asset(Doc.OgImage.StartsWith('/') ? Doc.OgImage : "/" + Doc.OgImage));
+  /// <summary>Single shared card route for the home page and section index pages (see Program.cs).</summary>
+  private string CardRoute => Doc.Kind == DocKind.Home ? "/cards/home.png" : "/cards/docs.png";
+
+  /// <summary>Absolute URL of the page's share image for JSON-LD: same resolution as <c>SocialCardMeta</c>.</summary>
+  private string Image
+  {
+    get
+    {
+      var path = Doc.Kind is DocKind.Home or DocKind.Section ? CardRoute
+        : CardUrls.ForItem(Doc) ?? (string.IsNullOrWhiteSpace(Doc.OgImage) ? "/img/github-social-card.png" : Doc.OgImage);
+      if (path.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return path;
+      return Links.AbsoluteUrl(Links.Asset(path.StartsWith('/') ? path : "/" + path));
+    }
+  }
 
   // Serialized with System.Text.Json's default encoder: < > & ' and non-ASCII become \uXXXX, so "</script>" cannot appear.
   private string JsonLd

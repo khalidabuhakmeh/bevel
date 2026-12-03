@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Browser UI tests (Playwright + axe) against the exported docs site. Skipped (not failed) when Chromium is not
+       installed, unless BEVEL_UI_TESTS_REQUIRED=1 (CI). See tests/Bevel.Docs.UiTests/README.md. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit.v3" Version="3.0.1" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageReference Include="Microsoft.Playwright.Xunit.v3" Version="1.65.2" />
+    <PackageReference Include="Deque.AxeCore.Playwright" Version="4.14.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bevel.SocialCards\Bevel.SocialCards.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The golden-image comparer is shared with the engine tests (exact SHA, then tolerance; writes diff images). -->
+    <Compile Include="..\Bevel.SocialCards.Tests\GoldenImage.cs" Link="Shared\GoldenImage.cs" />
+    <None Include="Fixtures\**;Snapshots\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

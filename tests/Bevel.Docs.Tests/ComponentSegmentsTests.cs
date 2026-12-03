@@ -47,7 +47,7 @@ public sealed class ComponentSegmentsTests
         var e = Assert.Single(d.Items);
         Assert.Equal("DOCS030", e.Code);
         Assert.Equal(3, e.Line);
-        Assert.Contains("Allowed: Since, DiagnosticTable, OptionsTable, Screenshot, TemplatePicker", e.Message);
+        Assert.Contains("Allowed: Since, DiagnosticTable, OptionsTable, Screenshot, TemplatePicker, SocialCardBuilder", e.Message);
     }
 
     [Theory]
@@ -73,7 +73,7 @@ public sealed class ComponentSegmentsTests
     }
 
     [Fact]
-    public void Registry_knows_the_five_components()
-        => Assert.Equal("Since, DiagnosticTable, OptionsTable, Screenshot, TemplatePicker",
+    public void Registry_knows_the_components()
+        => Assert.Equal("Since, DiagnosticTable, OptionsTable, Screenshot, TemplatePicker, SocialCardBuilder",
             ComponentRegistry.AllowedList);
 }

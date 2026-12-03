@@ -22,6 +22,10 @@
     color: var(--brick);
 }
 
+.badge--info {
+    background: var(--accent-tint);
+}
+
 .badge--warning {
     background: var(--accent-tint);
 }
@@ -117,6 +121,7 @@
     background: var(--brick-tint);
 }
 
+.diag-index__sev--info,
 .diag-index__sev--warning {
     background: var(--accent-tint);
 }
