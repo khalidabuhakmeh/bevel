@@ -1,0 +1,4 @@
+/* Recipe example: PostCard. Adds a byline row for the extra data. */
+.post-card__byline { margin-top: auto; height: 46px; display: flex; align-items: center; font-size: 28px; }
+.post-card__author { font-weight: 700; color: var(--card-text); }
+.post-card__minutes { margin-inline-start: 24px; color: var(--card-muted); }

@@ -1,0 +1,44 @@
+/* IncludeBaseStyles is false, so this file is the whole design. */
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.hero-card {
+  position: relative;
+  width: 1200px;
+  height: 630px;
+  box-sizing: border-box;
+  padding: 120px 96px;
+  background: #14213d;
+  color: #ffffff;
+  font-family: Inter, sans-serif;
+}
+.hero-card__eyebrow {
+  margin: 0 0 24px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #fca311;
+}
+.hero-card__title {
+  margin: 0;
+  font-size: 96px;
+  line-height: 1.05;
+  font-weight: 800;
+}
+.hero-card__desc {
+  margin: 28px 0 0;
+  font-size: 34px;
+  line-height: 1.35;
+  color: #e5e5e5;
+}
+.hero-card__stripe {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  background: #fca311;
+}

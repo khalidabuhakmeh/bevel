@@ -23,10 +23,12 @@ echo "==> Packing Bevel"
 rm -rf "$ARTIFACTS"
 dotnet pack "$ROOT/src/Bevel" -c Release -o "$ARTIFACTS" --nologo -v q
 dotnet pack "$ROOT/src/Bevel.Markdown" -c Release -o "$ARTIFACTS" --nologo -v q
+dotnet pack "$ROOT/src/Bevel.SocialCards" -c Release -o "$ARTIFACTS" --nologo -v q
+dotnet pack "$ROOT/src/Bevel.Templates" -c Release -o "$ARTIFACTS" --nologo -v q
 
 # Make sure the freshly packed version is used, not a stale copy from the global packages cache.
 GLOBAL="$(dotnet nuget locals global-packages --list | sed 's/^global-packages: //')"
-rm -rf "${GLOBAL%/}/bevel" "${GLOBAL%/}/bevel.markdown"
+rm -rf "${GLOBAL%/}/bevel" "${GLOBAL%/}/bevel.markdown" "${GLOBAL%/}/bevel.socialcards"
 
 echo "==> Creating a fresh app in $WORK/app"
 mkdir -p "$WORK/app" && cd "$WORK/app"
@@ -42,7 +44,7 @@ cat > nuget.config <<XML
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
-    <packageSource key="local"><package pattern="Bevel" /><package pattern="Bevel.Markdown" /></packageSource>
+    <packageSource key="local"><package pattern="Bevel" /><package pattern="Bevel.Markdown" /><package pattern="Bevel.SocialCards" /></packageSource>
     <packageSource key="nuget.org"><package pattern="*" /></packageSource>
   </packageSourceMapping>
 </configuration>
@@ -61,7 +63,7 @@ public sealed record SiteInfo(string Title);
 CS
 echo '{ "title": "Smoke Test Site" }' > Data/Site/site.json
 # No using directives on purpose: IServiceCollection and IConfiguration come from the app's implicit global usings,
-# which prebuild must honour when it compiles Data/**.
+# which prebuild must honor when it compiles Data/**.
 cat > Data/Site/SiteStartup.cs <<'CS'
 namespace SmokeApp.Data.Site;
 
@@ -309,5 +311,145 @@ fi
 grep -q BEVELMD001 "$WORK/md-neg.log" || { echo "FAIL: BEVELMD001 not reported"; cat "$WORK/md-neg.log"; exit 1; }
 cp "$WORK/DataStartup.cs.bak" Data/DataStartup.cs
 dotnet build -c Release --no-restore --nologo -v q
+
+
+echo "==> dotnet new bevel-socialcard (item template into a bevel project with Bevel.SocialCards)"
+SC_PKG=$(ls "$ARTIFACTS"/Bevel.Templates.*.nupkg | head -1)
+HIVE="$WORK/hive"
+dotnet new install "$SC_PKG" --debug:custom-hive "$HIVE" >/dev/null
+mkdir -p "$WORK/sc" && cd "$WORK/sc"
+write_global_json
+cp ../app/nuget.config nuget.config
+dotnet new web -n ScApp -f "$SMOKE_TFM" -o . --no-restore >/dev/null
+dotnet add package Bevel --prerelease --no-restore >/dev/null
+dotnet add package Bevel.SocialCards --prerelease --no-restore >/dev/null
+# -n is required: without it the CLI names the file after the current folder.
+dotnet new bevel-socialcard -n SocialCard --debug:custom-hive "$HIVE" >/dev/null
+[[ -f Components/SocialCard.razor && -f wwwroot/cards/social-card.css && -f social-card-README.md ]] \
+  || { echo "FAIL: bevel-socialcard did not generate its files"; exit 1; }
+# Single source: the css is copied from the package at pack time; the razor body must equal the package default.
+cmp -s wwwroot/cards/social-card.css "$ROOT/src/Bevel.SocialCards/Components/social-card.css" \
+  || { echo "FAIL: template social-card.css differs from the package source"; exit 1; }
+diff <(sed -n '/^@{/,$p' Components/SocialCard.razor) <(sed -n '/^@{/,$p' "$ROOT/src/Bevel.SocialCards/Components/DefaultSocialCard.razor") >/dev/null \
+  || { echo "FAIL: template SocialCard.razor markup drifted from the package default"; exit 1; }
+printf '@using Microsoft.AspNetCore.Components.Web\n' > _Imports.razor
+cat > Program.cs <<'CS'
+using Bevel;
+using Bevel.SocialCards;
+using ScApp.Components;   // the user's SocialCard; unambiguous next to Bevel.SocialCards (package default is DefaultSocialCard)
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddBevel();
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.UseTemplate<SocialCard>();   // the user's copy, proving it resolves and derives SocialCardComponent
+    o.Stylesheets.Add("cards/social-card.css");
+});
+var app = builder.Build();
+app.MapSocialCard("/cards/home.png", _ => new SocialCardData { Title = "Smoke card", Description = "Rendered by the smoke test" });
+app.MapSocialCards<Item>("/cards/{Slug}.png", () => new[] { new Item("one", "First card"), new Item("two", "Second card") },
+    i => new SocialCardData { Title = i.Title });
+app.Run();
+
+record Item(string Slug, string Title);
+CS
+dotnet restore --nologo -v q || dotnet restore --nologo -v q --source "$ARTIFACTS" --source "$GLOBAL"
+dotnet build -c Release --no-restore --nologo -v q
+echo "==> Social cards: static export renders PNGs"
+dotnet run -c Release --no-build -- --bevel-build
+for f in wwwroot/cards/home.png wwwroot/cards/one.png wwwroot/cards/two.png; do
+  [[ -f "$f" ]] || { echo "FAIL: $f not exported"; find wwwroot | head -30; exit 1; }
+  [[ "$(head -c 8 "$f" | xxd -p)" == "89504e470d0a1a0a" ]] || { echo "FAIL: $f is not a PNG"; exit 1; }
+  [[ "$(wc -c < "$f")" -gt 2000 ]] || { echo "FAIL: $f is suspiciously small"; exit 1; }
+done
+
+echo "==> dotnet new bevel-socialcard --style (editable copy of a package style)"
+cp "$WORK/sc/wwwroot/cards/home.png" "$WORK/home-minimal-light.png"
+style_case() {  # style_case <style> <image|css>
+  local style="$1" kind="$2"
+  mkdir -p "$WORK/sc-$style" && cd "$WORK/sc-$style"
+  write_global_json
+  cp ../app/nuget.config nuget.config
+  dotnet new web -n ScApp -f "$SMOKE_TFM" -o . --no-restore >/dev/null
+  dotnet add package Bevel --prerelease --no-restore >/dev/null
+  dotnet add package Bevel.SocialCards --prerelease --no-restore >/dev/null
+  dotnet new bevel-socialcard -n SocialCard --style "$style" --debug:custom-hive "$HIVE" >/dev/null
+  [[ -f wwwroot/cards/style.css && -f wwwroot/cards/social-card-safe-area.svg && -f wwwroot/cards/social-card-safe-area.png ]] \
+    || { echo "FAIL: --style $style did not copy style.css and the safe-area overlay"; exit 1; }
+  grep -q "'$style'" wwwroot/cards/style.css || { echo "FAIL: style.css is not the $style copy"; exit 1; }
+  ! grep -q '/_card/bevel/styles' wwwroot/cards/style.css || { echo "FAIL: copied style.css still points at the packaged background"; exit 1; }
+  ! grep -rq BEVEL_STYLE_NAME . || { echo "FAIL: BEVEL_STYLE_NAME left in generated files"; exit 1; }
+  grep -q "\*\*$style\*\*" social-card-README.md || { echo "FAIL: README does not name the $style style"; exit 1; }
+  [[ ! -d wwwroot/cards/_styles ]] || { echo "FAIL: staging folder leaked into the generated project"; exit 1; }
+  if [[ "$kind" == image ]]; then
+    [[ -f wwwroot/cards/background.png && -f wwwroot/cards/background@2x.png ]] || { echo "FAIL: --style $style did not copy its background"; exit 1; }
+    cmp -s wwwroot/cards/background.png "$ROOT/src/Bevel.SocialCards/Assets/styles/$style/background.png" \
+      || { echo "FAIL: copied background.png differs from the package's"; exit 1; }
+  else
+    [[ ! -e wwwroot/cards/background.png ]] || { echo "FAIL: css-only style $style copied a background"; exit 1; }
+  fi
+  printf '@using Microsoft.AspNetCore.Components.Web\n' > _Imports.razor
+  cat > Program.cs <<CS
+using Bevel;
+using Bevel.SocialCards;
+using ScApp.Components;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddBevel();
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.UseTemplate<SocialCard>();
+    o.Stylesheets.Add("cards/social-card.css");
+    o.Stylesheets.Add("cards/style.css");
+});
+var app = builder.Build();
+app.MapSocialCard("/cards/home.png", _ => new SocialCardData { Title = "Smoke card", Description = "Rendered by the smoke test" });
+app.Run();
+CS
+  dotnet restore --nologo -v q || dotnet restore --nologo -v q --source "$ARTIFACTS" --source "$GLOBAL"
+  dotnet build -c Release --no-restore --nologo -v q
+  dotnet run -c Release --no-build -- --bevel-build
+  local f=wwwroot/cards/home.png
+  [[ -f "$f" && "$(head -c 8 "$f" | xxd -p)" == "89504e470d0a1a0a" ]] || { echo "FAIL: $style card is not a PNG"; exit 1; }
+  # The style (and for image styles the copied background) must actually be applied: the card differs from the minimal-light render.
+  ! cmp -s "$f" "$WORK/home-minimal-light.png" || { echo "FAIL: $style card is identical to the minimal-light card (style not applied)"; exit 1; }
+  cp "$f" "$WORK/home-$style.png"
+  if [[ "$kind" == image ]]; then
+    # Swapping the copied background must change the card: proves the user's copy (not the package preset) is what renders.
+    cp "$ROOT/src/Bevel.SocialCards/Assets/styles/mesh/background.png" wwwroot/cards/background.png
+    [[ "$style" != mesh ]] || cp "$ROOT/src/Bevel.SocialCards/Assets/styles/bevel/background.png" wwwroot/cards/background.png
+    rm -f wwwroot/cards/home.png
+    dotnet build -c Release --no-restore --nologo -v q
+    dotnet run -c Release --no-build -- --bevel-build
+    ! cmp -s wwwroot/cards/home.png "$WORK/home-$style.png" || { echo "FAIL: editing cards/background.png did not change the $style card"; exit 1; }
+  fi
+}
+style_case bevel image
+style_case gradient css
+
+echo "==> dotnet new bevel-blog --social-cards (cards generated, og:image in the exported head)"
+mkdir -p "$WORK/blog" && cd "$WORK/blog"
+write_global_json
+cp ../app/nuget.config nuget.config
+dotnet new bevel-blog -n BlogApp -o . --social-cards --debug:custom-hive "$HIVE" >/dev/null
+grep -q 'Bevel.SocialCards' BlogApp.csproj || { echo "FAIL: --social-cards did not add the package reference"; exit 1; }
+! grep -rq 'socialCards' --include='*.cs' --include='*.razor' --include='*.csproj' . || { echo "FAIL: template conditional left in generated files"; exit 1; }
+dotnet restore --nologo -v q || dotnet restore --nologo -v q --source "$ARTIFACTS" --source "$GLOBAL"
+dotnet build -c Release --no-restore --nologo -v q
+dotnet run -c Release --no-build -- --bevel-build
+for f in wwwroot/cards/home.png wwwroot/cards/hello-world.png; do
+  [[ -f "$f" && "$(head -c 8 "$f" | xxd -p)" == "89504e470d0a1a0a" && "$(wc -c < "$f")" -gt 2000 ]] || { echo "FAIL: blog card $f missing or not a PNG"; exit 1; }
+done
+grep -q 'property="og:image" content="https://example.com/cards/hello-world.png"' wwwroot/posts/hello-world/index.html \
+  || { echo "FAIL: post head missing og:image"; exit 1; }
+grep -q 'property="og:image" content="https://example.com/cards/home.png"' wwwroot/index.html \
+  || { echo "FAIL: home head missing og:image"; exit 1; }
+
+echo "==> dotnet new bevel-blog (default: no social cards)"
+mkdir -p "$WORK/blog0" && cd "$WORK/blog0"
+write_global_json
+cp ../app/nuget.config nuget.config
+dotnet new bevel-blog -n BlogApp -o . --debug:custom-hive "$HIVE" >/dev/null
+! grep -rq 'SocialCard' --include='*.cs' --include='*.razor' --include='*.csproj' . || { echo "FAIL: default bevel-blog references social cards"; exit 1; }
 
 echo "==> Smoke test passed"

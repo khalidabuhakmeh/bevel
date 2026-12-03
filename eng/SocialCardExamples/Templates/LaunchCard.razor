@@ -1,0 +1,11 @@
+@inherits SocialCardComponent
+@* Keeps the base styles (the default) and adds its own classes. *@
+<div class="social-card launch-card" dir="@Dir">
+    <div class="social-card__accent"></div>
+    <p class="launch-card__badge">Launch day</p>
+    <h1 class="social-card__title">@Card.Title</h1>
+    @if (!string.IsNullOrWhiteSpace(Card.Description))
+    {
+        <p class="social-card__description">@Card.Description</p>
+    }
+</div>

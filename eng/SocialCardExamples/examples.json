@@ -1,0 +1,38 @@
+[
+  {
+    "name": "arabic",
+    "title": "كيف تبني موقعاً ثابتاً باستخدام ASP.NET Core",
+    "description": "دليل خطوة بخطوة لإنشاء مدونة سريعة وآمنة وسهلة الصيانة.",
+    "siteName": "مدونة بيفل",
+    "tags": ["ASP.NET Core", "دليل"],
+    "dir": "rtl"
+  },
+  {
+    "name": "japanese",
+    "title": "ASP.NET Core で静的サイトを作る",
+    "description": "Razor コンポーネントだけで、高速で安全なブログを公開する方法を紹介します。",
+    "siteName": "ベベル ブログ",
+    "tags": ["入門", "静的サイト"]
+  },
+  {
+    "name": "chinese",
+    "title": "使用 ASP.NET Core 构建静态网站",
+    "description": "只用 Razor 组件，就能发布快速、安全、易于维护的博客。",
+    "siteName": "Bevel 博客",
+    "tags": ["入门", "静态网站"]
+  },
+  {
+    "name": "emoji",
+    "title": "Ship it! 🚀 Launch day ❤️",
+    "description": "Color emoji 🎉 👩‍💻 🇯🇵 👍🏽 render through a COLR font, ZWJ sequences, flags and skin tones included.",
+    "siteName": "Bevel blog",
+    "tags": ["🎉 release", "❤️ thanks"]
+  },
+  {
+    "name": "missing-glyphs",
+    "title": "ASP.NET Core で静的サイトを作る",
+    "description": "Razor コンポーネントだけで、高速で安全なブログを公開する方法を紹介します。",
+    "siteName": "ベベル ブログ",
+    "tags": ["入門", "静的サイト"]
+  }
+]

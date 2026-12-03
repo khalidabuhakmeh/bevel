@@ -1,8 +1,8 @@
-for p in Csv Toml Formats; do
+for p in Csv Toml Formats SocialCards; do
   [[ -f "$ARTIFACTS/Bevel.$p.$VER.nupkg" ]] || fail "Bevel.$p.$VER.nupkg missing: Bevel.$p version differs"
 done
 #!/usr/bin/env bash
-# Packs Bevel, Bevel.Markdown, Bevel.Csv, Bevel.Toml, Bevel.Formats and Bevel.Templates, installs the template pack into an ISOLATED template hive (the user's global
+# Packs Bevel, Bevel.Markdown, Bevel.Csv, Bevel.Toml, Bevel.Formats, Bevel.SocialCards and Bevel.Templates, installs the template pack into an ISOLATED template hive (the user's global
 # `dotnet new` installs are never touched), and for every template/option combination runs
 # new -> restore -> build -> `dotnet run -- --bevel-build`, then checks the exported files and the template .gitignore.
 # SKIP_PACK=1 reuses the nupkgs already in artifacts/ (never deletes them).
@@ -33,6 +33,7 @@ if [[ -z "${SKIP_PACK:-}" ]]; then
   dotnet pack "$ROOT/src/Bevel.Csv" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Toml" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Formats" -c Release -o "$ARTIFACTS" --nologo -v q
+  dotnet pack "$ROOT/src/Bevel.SocialCards" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Templates" -c Release -o "$ARTIFACTS" --nologo -v q
 fi
 
@@ -43,7 +44,7 @@ TPKG="${TPKGS[0]}"
 VER="$(basename "$TPKG" .nupkg)"; VER="${VER#Bevel.Templates.}"
 [[ -f "$ARTIFACTS/Bevel.$VER.nupkg" ]] || fail "Bevel.$VER.nupkg missing: Bevel and Bevel.Templates versions differ"
 [[ -f "$ARTIFACTS/Bevel.Markdown.$VER.nupkg" ]] || fail "Bevel.Markdown.$VER.nupkg missing: Bevel.Markdown version differs"
-for p in Csv Toml Formats; do
+for p in Csv Toml Formats SocialCards; do
   [[ -f "$ARTIFACTS/Bevel.$p.$VER.nupkg" ]] || fail "Bevel.$p.$VER.nupkg missing: Bevel.$p version differs"
 done
 echo "==> Version $VER"
@@ -51,7 +52,7 @@ shopt -u nullglob
 
 # Make sure freshly packed versions are used, not stale copies from the global packages cache.
 GLOBAL="$(dotnet nuget locals global-packages --list | sed 's/^global-packages: //')"
-rm -rf "${GLOBAL%/}/bevel" "${GLOBAL%/}/bevel.markdown" "${GLOBAL%/}/bevel.templates"
+rm -rf "${GLOBAL%/}/bevel" "${GLOBAL%/}/bevel.markdown" "${GLOBAL%/}/bevel.socialcards" "${GLOBAL%/}/bevel.csv" "${GLOBAL%/}/bevel.toml" "${GLOBAL%/}/bevel.formats" "${GLOBAL%/}/bevel.templates"
 
 echo "==> Installing Bevel.Templates into isolated hive"
 dotnet new install "$TPKG" --debug:custom-hive "$HIVE" >/dev/null
@@ -71,7 +72,7 @@ run_case() {  # run_case <dir-name> <template> <new-args...>
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
-    <packageSource key="local"><package pattern="Bevel" /><package pattern="Bevel.Markdown" /></packageSource>
+    <packageSource key="local"><package pattern="Bevel" /><package pattern="Bevel.Markdown" /><package pattern="Bevel.SocialCards" /></packageSource>
     <packageSource key="nuget.org"><package pattern="*" /></packageSource>
   </packageSourceMapping>
 </configuration>
@@ -139,6 +140,43 @@ contains rss.xml "<link>https://example.com/repo/</link>"
 contains rss.xml "https://example.com/repo/posts/hello-world"
 contains sitemap.xml "https://example.com/repo/about"
 contains posts/folder-post/index.html 'src="/repo/posts/folder-post/diagram.svg"'
+
+# --- bevel-blog --social-cards: Bevel.SocialCards restores from the freshly packed local feed
+run_case blogcards bevel-blog --social-cards
+has index.html; has cards/home.png; has cards/hello-world.png
+for f in wwwroot/cards/*.png; do
+  [[ "$(head -c 8 "$f" | xxd -p)" == "89504e470d0a1a0a" ]] || fail "$f is not a PNG"
+done
+grep -q "Include=\"Bevel.SocialCards\" Version=\"$VER\"" Fooblogcards.csproj || fail "csproj does not pin Bevel.SocialCards $VER"
+contains index.html 'property="og:image"'; contains index.html '/cards/home.png'
+contains posts/hello-world/index.html 'og:image'; contains posts/hello-world/index.html '/cards/hello-world.png'
+hasnot posts/draft-post/index.html
+! ls wwwroot/cards | grep -q draft || fail "draft post got a social card in a Release export"
+
+# --- bevel + bevel-socialcard item template (editable card + style copy)
+run_case card bevel
+dotnet add Foocard.csproj package Bevel.SocialCards --version "$VER" --no-restore >/dev/null
+dotnet new bevel-socialcard -n SocialCard --style bevel --debug:custom-hive "$HIVE" >/dev/null
+[[ -f Components/SocialCard.razor && -f wwwroot/cards/style.css ]] || fail "bevel-socialcard did not generate its files"
+python3 - <<'PY'
+p = "Program.cs"
+t = open(p).read()
+t = "using Bevel.SocialCards;\nusing Foocard.Components;\n" + t
+t = t.replace("var app = builder.Build();", """builder.Services.AddBevelSocialCards(o =>
+{
+    o.UseTemplate<SocialCard>();
+    o.Stylesheets.Add("cards/social-card.css");
+    o.Stylesheets.Add("cards/style.css");
+});
+var app = builder.Build();""")
+t = t.replace("app.Run();", """app.MapSocialCard("/cards/home.png", _ => new SocialCardData { Title = "Template card", Description = "From the local feed" });
+app.Run();""")
+open(p, "w").write(t)
+PY
+dotnet restore --nologo -v q
+dotnet build -c Release --no-restore --nologo -v q
+dotnet run -c Release --no-build -- --bevel-build
+[[ "$(head -c 8 wwwroot/cards/home.png | xxd -p)" == "89504e470d0a1a0a" ]] || fail "bevel-socialcard card is not a PNG"
 
 cd "$WORK"
 echo "==> Uninstalling templates from the isolated hive"

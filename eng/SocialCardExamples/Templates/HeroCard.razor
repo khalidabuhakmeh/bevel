@@ -1,0 +1,12 @@
+@inherits SocialCardComponent
+@code { protected override bool IncludeBaseStyles => false; }
+@* A fully custom card. Plain CSS in wwwroot/cards/hero.css. *@
+<div class="hero-card" dir="@Dir">
+    <p class="hero-card__eyebrow">@Card.SiteName</p>
+    <h1 class="hero-card__title">@Card.Title</h1>
+    @if (!string.IsNullOrWhiteSpace(Card.Description))
+    {
+        <p class="hero-card__desc">@Card.Description</p>
+    }
+    <div class="hero-card__stripe"></div>
+</div>

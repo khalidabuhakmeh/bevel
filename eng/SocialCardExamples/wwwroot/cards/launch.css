@@ -1,0 +1,20 @@
+/* Loaded after the base CSS: set variables, add your classes. */
+:root {
+  --card-bg: #fff7e6;
+  --card-text: #3b1d00;
+  --card-muted: #7a4a14;
+  --card-accent: #e85d04;
+  --card-title-size: 76px;
+}
+.launch-card__badge {
+  align-self: flex-start;
+  margin: 0 0 24px;
+  padding: 6px 22px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: #e85d04;
+  border-radius: 999px;
+}

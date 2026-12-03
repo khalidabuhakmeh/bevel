@@ -1,0 +1,14 @@
+@inherits SocialCardComponent<PostCardData>
+@* Recipe example: typed card data. Card.Author and Card.ReadingMinutes come from PostCardData. *@
+<div class="social-card post-card" dir="@Dir">
+    <div class="social-card__accent"></div>
+    <h1 class="social-card__title">@Card.Title</h1>
+    @if (!string.IsNullOrWhiteSpace(Card.Description))
+    {
+        <p class="social-card__description">@Card.Description</p>
+    }
+    <div class="post-card__byline">
+        <span class="post-card__author">@Card.Author</span>
+        <span class="post-card__minutes">@Card.ReadingMinutes min read</span>
+    </div>
+</div>
