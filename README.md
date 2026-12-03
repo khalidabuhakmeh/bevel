@@ -68,7 +68,19 @@ dotnet test Bevel.slnx
 ./eng/smoke-test.sh      # packs Bevel and installs it into a fresh app
 ```
 
-Source is in `src/Bevel` (runtime and MSBuild targets) and `src/Bevel.Prebuild` (the build-time data step). Tests are in `tests/Bevel.Tests`.
+Source is in `src/Bevel` (runtime and MSBuild targets) and `src/Bevel.Prebuild` (the build-time data step). Tests are in `tests/Bevel.Tests`. Browser UI tests (`tests/Bevel.Docs.UiTests`, Playwright) skip unless Chromium is installed; see that folder's README.
+
+### Documenting an extension
+
+Every optional package (`Bevel.Markdown`, `Bevel.SocialCards`, and so on) gets **one** place in the docs, so the sidebar stays short:
+
+- One entry under `docs/Bevel.Docs/Data/Docs/extensions/`, named after the package: `Bevel.Foo` becomes `extensions/bevel-foo.md`, or a folder `extensions/bevel-foo/` once it needs more than one page.
+- The folder's `_index.md` is titled with the package name (`Bevel.Foo`) and covers what it does, install and a quick start.
+- At most six sub-pages, with short titles that don't repeat the package name: for example "Set it up", "Use it", "Design", "Reference". Prefer a longer page with clear headings over another page.
+- Guides, recipes, galleries, tools and reference for the package all live inside that folder. Other sections (Recipes, Reference, and so on) may link to it, but never host the package's pages.
+- One card for the package on `extensions/_index.md`.
+
+`ExtensionsStructureTests` in `tests/Bevel.Docs.Tests` fails the build when a change breaks these rules. The full guide is in [CONTRIBUTING-DOCS.md](docs/Bevel.Docs/CONTRIBUTING-DOCS.md) under "One extension = one group".
 
 ## Releasing
 
@@ -90,6 +102,10 @@ Built a site with Bevel? Say so.
 </p>
 
 See all the [badges and copy-paste snippets](https://khalidabuhakmeh.github.io/bevel/help/badges/).
+
+## Sponsor
+
+Bevel is free and MIT-licensed. If it saves you time, you can support its development through [GitHub Sponsors](https://github.com/sponsors/khalidabuhakmeh).
 
 ## License
 

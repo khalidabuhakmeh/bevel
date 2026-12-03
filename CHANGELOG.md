@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+### Added
+
+- `Bevel.SocialCards`, an optional package (preview) that generates Open Graph / Twitter share images (1200x630 PNG) from Razor card components, rendered by a managed HTML/CSS engine (Meziantou.Framework.WebPlatform.Imaging), with no browser or native dependency. `AddBevelSocialCards(o => ...)` registers it; `app.MapSocialCards<TItem>(...)` and `app.MapSocialCard(...)` serve one card per item or a single card at build time through core's static-item mapping, and `SocialCardUrls` produces the matching `og:image` URLs. Name a mapping with `WithName("...")` when an item has more than one. See [Bevel.SocialCards](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-socialcards/) and the [recipes](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-socialcards/usage/#recipes).
+  - Pages: `<SocialCardMeta Item="..." />` (or `Route`, `Src`, `Mapping`, `Width`, `Height`, `Alt`) writes the `og:image` and Twitter tags for a page.
+  - Cards: derive from `SocialCardComponent` or `SocialCardComponent<TData>` (`SocialCardData` carries title, description, site name, tags, `Dir` and more), or use the built-in `DefaultSocialCard` layout; `SocialCardLayout` and `SocialCardLogoPosition` tune it. Customize with plain CSS (`o.Stylesheets`), fonts (`o.Fonts` and `SocialCardFont`) and `o.UseTemplate<T>()`; override `IncludeBaseStyles` to `false` for a fully custom design.
+  - Seven starter styles, `SocialCardStyles.Bevel`, `Blueprint`, `Geometric`, `Mesh`, `Gradient`, `MinimalLight` and `MinimalDark`, as variables-only CSS (the image styles carry a generated background). Backgrounds and styles are original work.
+  - Output is deterministic and cached on disk by content hash (`CacheEnabled`, `CachePath`); `MaxParallelism` bounds concurrent renders (default `min(4, ProcessorCount)`, about 150 MB plus about 30 MB per card in flight).
+  - Default font Inter (Latin and Latin Extended subset, OFL 1.1, license shipped in the package). Non-Latin text needs a font you supply: right-to-left and shaped Arabic, Noto Sans JP and SC for CJK, and color emoji through a COLRv0 font such as Twemoji Mozilla. Glyphs the fonts lack are reported (`BEVEL104`) instead of failing silently.
+  - Diagnostics `BEVEL101` to `BEVEL110`: file not found, asset not found, render failure, missing glyphs, invalid options, unreadable cache entry, unknown template, ignored stylesheet, ambiguous mapping and a disallowed card asset path.
+  - Security: a card's own `Background` and `Stylesheets` (front matter, selector results) resolve inside `wwwroot` only, use a strict relative-path syntax, and fail with `BEVEL110` otherwise. Asset URLs are percent-encoded and CSS values escaped, so card data cannot name files outside `wwwroot` or inject markup into the render document. Options and mapping-builder paths still fall back to the content root. Known limitation: a stylesheet that card data selects can still reference `/_card/assets/...` in its own `url()`, which reaches those code-configured fallbacks; keep card-selectable stylesheets free of such references (see the Reference page).
+  - Meziantou.Framework packages (MIT) are pinned exactly and never appear in the public API. Third-party licenses are listed in `THIRD-PARTY-NOTICES.md`, which the package also carries under `licenses/`.
+- Core: `MapStaticItems<TItem>(pattern, items)` maps one static endpoint per item (used by the social card mapping and usable for any generated file). `BevelRouteTemplate` accepts catch-all tokens (`{*Path}`, `{**Path}`); a catch-all must be the whole last segment (`/cards/{*Path}`, not `/cards/{*Path}.png`), and a catch-all route gets no `/index.html` alias.
+- Template `dotnet new bevel-socialcard`: an editable `SocialCard.razor`, plain CSS and a README. `--style` copies one of the starter styles (with its background for image styles) into `wwwroot/cards/` so you edit your own copy.
+- Template option `dotnet new bevel-blog --social-cards` adds `Bevel.SocialCards`, a card per post and one for the home page, and the `og:image` tags.
+- The sample blog generates a card for every post, and the docs site builds its own cards, including non-Latin and emoji examples with their fonts.
+
+### Changed
+
+- Docs: a GitHub Sponsors link in the footer and on the FAQ page, and `.github/FUNDING.yml`.
+- Docs: a Bevel.SocialCards group (setup, usage, design, builder, reference), including a [browser card builder](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-socialcards/builder/) that produces the Razor template, CSS and `Program.cs`. New front matter `layout: wide` (no "On this page" rail) and `layout: tool` (full-width page for tools). Each extension owns one docs group; a test enforces it.
+- Docs: a test keeps the docs and the code in American spelling.
+- CI and release: the social card golden tests run on Windows, macOS and Linux, the docs UI tests (Playwright) run in CI and skip when no browser is installed, and the release workflow and template test pack and restore `Bevel.SocialCards` from the local feed.
+
 ## 0.5.0 (2026-12-02)
 
 ### Added
@@ -119,7 +144,7 @@ First release. Bevel is pre-1.0, so APIs may change between minor versions.
 - Recursive data source paths log each skipped symbolic link or reparse point as a build message. Hidden entries are still skipped silently (documented).
 - The prebuild step now sees your package references. The reference list was written before it existed, so it was always empty.
 - SDK 11: builds work. The "no component types" failure was the SDK 11.0.100 Razor generator losing the folder from namespaces when the project is reached through a symlinked path (macOS `/var` to `/private/var`). It also happens without Bevel. Build from the real path. A `global.json` pin is no longer needed.
-- Prebuild honours the project's global usings, `LangVersion`, `Nullable` and `DefineConstants` when it compiles `Data/**/*.cs`. Types from the SDK's implicit usings (`IServiceCollection`, `IConfiguration`) work in Data code without a `using` directive, and `#if` blocks match the real build. Static and alias usings are supported. A using whose namespace prebuild cannot resolve (for example one declared outside `Data/`) is skipped and logged instead of failing the build.
+- Prebuild honors the project's global usings, `LangVersion`, `Nullable` and `DefineConstants` when it compiles `Data/**/*.cs`. Types from the SDK's implicit usings (`IServiceCollection`, `IConfiguration`) work in Data code without a `using` directive, and `#if` blocks match the real build. Static and alias usings are supported. A using whose namespace prebuild cannot resolve (for example one declared outside `Data/`) is skipped and logged instead of failing the build.
 
 ### Changed
 
