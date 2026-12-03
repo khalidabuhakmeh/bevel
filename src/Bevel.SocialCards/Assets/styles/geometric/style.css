@@ -1,0 +1,15 @@
+/* geometric — IMAGE-BACKED (bold shapes in the edges, Task 22/23: /_card/bevel/styles/geometric/background.png).
+   The solid --card-bg below is the fallback while the image loads or if it is overridden. */
+:root {
+  --card-bg-image: url("/_card/bevel/styles/geometric/background.png");
+  --card-padding-inline: 112px;
+  --card-bg: #fff7ed;
+  --card-text: #1c1917;
+  --card-muted: #57534e;
+  --card-accent: #ea580c;
+  --card-chip-bg: #ffedd5;
+  --card-chip-text: #9a3412;
+  --card-chip-border: #fdba74;
+  --card-chip-radius: 8px;
+  --card-font-weight-title: 800;
+}

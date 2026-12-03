@@ -1,0 +1,160 @@
+/*
+ * social-card.css — default stylesheet of the built-in DefaultSocialCard (Bevel.SocialCards).
+ *
+ * This is a plain stylesheet on purpose. Scoped `.razor.css` files are compiled into the app's `{App}.styles.css`
+ * bundle and only apply through `b-xxxx` attributes when that bundle is linked into a page. An OG card is a
+ * standalone HTML document rendered by HtmlRenderer and the managed HTML/CSS engine, which never loads that bundle,
+ * so a scoped stylesheet would leave the card unstyled. The document builder inlines this file, so its hash enters
+ * the cache key (served at /_card/bevel/social-card.css).
+ *
+ * Style presets and your own stylesheets only need to set the custom properties below. Engine-safe features only:
+ * flexbox, -webkit-line-clamp, @font-face WOFF2, gradients, border-radius, custom properties.
+ *
+ * Zones (1200x630, outer padding 72px):
+ *   title       y  96-390  (max lines: --card-title-lines, default 3)
+ *   description y 400-500  (max lines: --card-desc-lines, default 2)
+ *   footer      y 530-576  (site name, date, tag chips)
+ *   decoration  everything outside the 72px padding (corners/edges), plus the logo slot
+ */
+:root {
+  --card-width: 1200px;
+  --card-height: 630px;
+  --card-padding: 72px;
+  --card-padding-inline: var(--card-padding); /* left/right only; styles may inset further (never below 72px) */
+  --card-font-family: Inter, Arimo, "Helvetica Neue", Arial, sans-serif;
+  --card-bg: #ffffff;
+  --card-bg-image: none;
+  --card-text: #0f172a;
+  --card-muted: #475569;
+  --card-accent: #2563eb;
+  --card-accent-bar: 12px;
+  --card-chip-bg: #e8effd;
+  --card-chip-text: #1d4ed8;
+  --card-chip-border: transparent;
+  --card-chip-radius: 999px;
+  --card-font-weight-title: 700;
+  --card-title-size: 68px;
+  --card-title-line-height: 1.12;
+  --card-desc-size: 30px;
+  --card-desc-line-height: 1.4;
+  --card-logo-image: none;
+  --card-logo-size: 48px;
+  /* Frozen safe-area zones (documentation tokens; see design/social-cards/SAFE-AREA.md). Not consumed by layout. */
+  --card-zone-title-top: 96px;
+  --card-zone-title-bottom: 390px;
+  --card-zone-description-top: 400px;
+  --card-zone-description-bottom: 500px;
+  --card-zone-footer-top: 530px;
+  --card-zone-footer-bottom: 576px;
+}
+
+html, body { margin: 0; padding: 0; overflow: hidden; }
+
+.social-card {
+  position: relative;
+  width: var(--card-width);
+  height: var(--card-height);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 96px var(--card-padding-inline) 54px var(--card-padding-inline);
+  font-family: var(--card-font-family);
+  color: var(--card-text);
+  background-color: var(--card-bg);
+  background-image: var(--card-bg-image);
+  background-size: cover;
+  background-position: center;
+}
+
+.social-card__accent {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: var(--card-accent-bar);
+  background-color: var(--card-accent);
+}
+
+.social-card__logo {
+  position: absolute;
+  top: 28px;
+  width: var(--card-logo-size);
+  height: var(--card-logo-size);
+  background-image: var(--card-logo-image);
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+}
+.social-card--logo-top-left .social-card__logo { left: var(--card-padding); }
+.social-card--logo-top-right .social-card__logo { right: var(--card-padding); }
+/* Bottom-right = the inline-END bottom corner: bottom-LEFT when dir=rtl. The footer reserves logo size + 24px gap
+   on that same side, so chips/site/date never enter the logo slot (1080,542 48x48 in LTR; 72,542 in RTL). */
+.social-card--logo-bottom-right .social-card__logo { inset-inline-end: var(--card-padding); top: auto; bottom: 40px; }
+.social-card--logo-bottom-right .social-card__footer { padding-inline-end: calc(var(--card-logo-size) + 24px); }
+
+.social-card__title {
+  margin: 0;
+  font-size: var(--card-title-size);
+  line-height: var(--card-title-line-height);
+  font-weight: var(--card-font-weight-title);
+  letter-spacing: -0.01em;
+  text-align: start;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--card-title-lines, 3);
+  line-clamp: var(--card-title-lines, 3);
+  overflow: hidden;
+}
+
+.social-card__description {
+  margin: 24px 0 0 0;
+  font-size: var(--card-desc-size);
+  line-height: var(--card-desc-line-height);
+  color: var(--card-muted);
+  text-align: start;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--card-desc-lines, 2);
+  line-clamp: var(--card-desc-lines, 2);
+  overflow: hidden;
+}
+
+.social-card__footer {
+  margin-top: auto;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  font-size: 26px;
+  overflow: hidden;
+}
+
+.social-card__site {
+  font-weight: 700;
+  color: var(--card-text);
+  white-space: nowrap;
+}
+
+.social-card__date {
+  color: var(--card-muted);
+  white-space: nowrap;
+}
+.social-card__site + .social-card__date { margin-inline-start: 20px; }
+
+.social-card__tags {
+  display: flex;
+  margin-inline-start: auto;
+  overflow: hidden;
+}
+
+.social-card__tag {
+  margin-inline-start: 10px;
+  padding: 5px 18px;
+  font-size: 22px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--card-chip-text);
+  background-color: var(--card-chip-bg);
+  border-radius: var(--card-chip-radius);
+  box-shadow: inset 0 0 0 1px var(--card-chip-border);
+}

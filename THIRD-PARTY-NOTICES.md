@@ -1,6 +1,6 @@
 # Third-party notices
 
-These apply to the sample site in `samples/Bevel.SampleBlog` and the documentation site in `docs/Bevel.Docs`, not to the Bevel library. Each entry says where the asset is used.
+These apply to the sample site in `samples/Bevel.SampleBlog`, the documentation site in `docs/Bevel.Docs`, the test assets, and the `Bevel.SocialCards` package (see the last sections), not to the other Bevel library packages. Each entry says where the asset is used.
 
 ## Material Symbols Rounded
 
@@ -49,3 +49,46 @@ These apply to the sample site in `samples/Bevel.SampleBlog` and the documentati
 - Creator: Microsoft Corporation (VS Code, `extensions/xml/syntaxes/xml.tmLanguage.json`), converted from https://github.com/atom/language-xml
 - License: MIT, https://github.com/microsoft/vscode/blob/main/LICENSE.txt (atom/language-xml is also MIT)
 - Used in: `docs/Bevel.Docs/wwwroot/vendor/microlighter/grammars/xml.js`, a port with the JSP/Java embeds removed.
+
+## Inter (Bevel.SocialCards package)
+
+- Creator: The Inter Project Authors (Rasmus Andersson), https://github.com/rsms/inter
+- License: SIL Open Font License 1.1, https://openfontlicense.org (full text shipped as `licenses/Inter-OFL.txt` in the `Bevel.SocialCards` NuGet package; source `src/Bevel.SocialCards/Assets/fonts/Inter-OFL.txt`)
+- Used in: the package's default card font, a Latin and Latin Extended subset embedded as `src/Bevel.SocialCards/Assets/fonts/Inter.woff2` (see `Assets/fonts/README.md`). The family name is unchanged, so the OFL reserved-name rules are not triggered. The font is embedded in the assembly and is not sold on its own.
+
+## Meziantou.Framework packages (Bevel.SocialCards package)
+
+- Creator: Gérald Barré (meziantou), https://github.com/meziantou/Meziantou.Framework
+- License: MIT, https://licenses.nuget.org/MIT (each package ships its own `LICENSE.txt` and, where it bundles data, a `THIRD-PARTY-NOTICES.md`)
+- Used in: `Bevel.SocialCards` renders cards with the managed HTML/CSS engine in these packages. Direct references: `Meziantou.Framework.WebPlatform.Imaging` 1.0.21 and `Meziantou.Framework.Fonts` 1.0.15 (both pinned exactly). Resolved transitively (all MIT): `Meziantou.Framework.WebPlatform` 1.0.22, `Meziantou.Framework.Imaging` 1.2.23, `Meziantou.Framework.Hashing` 1.0.4, `Meziantou.Framework.MsQuic` 1.0.0, `Meziantou.Framework.Unicode` 2.0.18, `Meziantou.Framework.Unicode.Dictionaries` 1.0.6 and `Meziantou.Framework.WebTransport` 1.0.0. They bring third-party data and code under their own notices, which travel with those NuGet packages: Unicode Character Database and CLDR (Unicode License), ICU, Adobe Glyph List and Core14 AFM files, ImageProcessor (Apache-2.0), libjxl, libdeflate, OpenEXR, PixiJS, jixel, chardetng (MPL-2.0 or its listed terms), hyph-utf8, Public Suffix List (MPL-2.0), and W3C/WHATWG specification data. Read each package's `THIRD-PARTY-NOTICES.md` for the exact terms.
+
+## System.IO.Hashing (Bevel.SocialCards package)
+
+- Creator: Microsoft Corporation and the .NET Foundation, https://github.com/dotnet/runtime
+- License: MIT, https://licenses.nuget.org/MIT (the package carries `THIRD-PARTY-NOTICES.TXT`)
+- Used in: transitive dependency 11.0.0 of the Meziantou packages.
+
+## YamlDotNet (Bevel.SocialCards package)
+
+- Creator: Antoine Aubry and contributors, https://github.com/aaubry/YamlDotNet
+- License: MIT, https://licenses.nuget.org/MIT
+- Used in: transitive dependency 18.1.0 of the Meziantou packages (NuGet package `YamlDotNet`).
+
+## Starter card backgrounds and styles (Bevel.SocialCards package)
+
+- Creator: the Bevel authors
+- License: the Bevel repository license (MIT), https://github.com/khalidabuhakmeh/bevel/blob/main/LICENSE
+- Used in: the starter card styles under `src/Bevel.SocialCards/Assets/styles/` (CSS and the generated `background.png` files; `eng/social-card-assets.sh`). They are original work, so no separate notice is needed.
+
+## Noto Sans Arabic, Noto Sans JP, Noto Sans SC
+
+- Creator: Noto Project Authors; Noto Sans JP and SC are © 2014-2021 Adobe (http://www.adobe.com/, Reserved Font Name "Source", not used); Noto Sans Arabic is © 2022 The Noto Project Authors, https://github.com/notofonts/arabic
+- License: SIL Open Font License 1.1, https://openfontlicense.org (texts beside the fonts: `OFL-NotoSansArabic.txt`, `OFL-NotoSansJP.txt`, `OFL-NotoSansSC.txt`)
+- Used in: the docs site's non-Latin social card examples, as subsets `docs/Bevel.Docs/wwwroot/fonts/social-card-examples/NotoSansArabic-subset.woff2`, `NotoSansJP-subset.woff2` and `NotoSansSC-subset.woff2` (from https://github.com/google/fonts/tree/main/ofl, versions 2.012, 2.004 and 2.004; rebuilt by `eng/subset-social-card-example-fonts.sh`). Family names are unchanged. Not part of the `Bevel.SocialCards` package. The test project ships tiny subsets of Noto Sans JP and Noto Sans Arabic (`tests/Bevel.SocialCards.Tests/Assets/`, see `TEST-FONTS-LICENSE.txt`).
+
+## Twemoji Mozilla
+
+- Creator: Graphics © Twitter, Inc and other contributors (https://github.com/twitter/twemoji); COLR font build © Mozilla (https://github.com/mozilla/twemoji-colr), release v0.7.0
+- License: graphics CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/; build code Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0 (`docs/Bevel.Docs/wwwroot/fonts/social-card-examples/TwemojiMozilla-LICENSE.md`)
+- Attribution: Twemoji graphics © Twitter, Inc and other contributors, licensed CC-BY 4.0; Twemoji Mozilla build © Mozilla, Apache-2.0. The subset was changed from the original (only the glyphs used by the examples are kept).
+- Used in: the docs site's emoji card example, as the subset `docs/Bevel.Docs/wwwroot/fonts/social-card-examples/TwemojiMozilla-subset.woff2`, and a test subset in `tests/Bevel.SocialCards.Tests/Assets/`. It is not bundled in the `Bevel.SocialCards` package; the package's docs tell users to bring their own emoji font.

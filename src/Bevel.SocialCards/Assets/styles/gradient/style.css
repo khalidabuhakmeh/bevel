@@ -1,0 +1,12 @@
+/* gradient — CSS-only indigo → violet → magenta diagonal gradient, white text. No image. */
+:root {
+  --card-bg: #4c1d95;
+  --card-bg-image: linear-gradient(135deg, #312e81 0%, #6d28d9 55%, #be185d 100%);
+  --card-text: #ffffff;
+  --card-muted: #f3e8ff;
+  --card-accent: #fde047;
+  --card-chip-bg: #ffffff;
+  --card-chip-text: #4c1d95;
+  --card-chip-radius: 999px;
+  --card-font-weight-title: 800;
+}

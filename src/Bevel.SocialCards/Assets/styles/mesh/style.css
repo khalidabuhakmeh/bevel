@@ -1,0 +1,15 @@
+/* mesh — IMAGE-BACKED (gradient-mesh background, Task 22/23: /_card/bevel/styles/mesh/background.png).
+   The solid --card-bg below is the fallback while the image loads or if it is overridden; the image must keep
+   >= 4.5:1 with --card-text under the text band (see design/social-cards/SAFE-AREA.md). */
+:root {
+  --card-bg-image: url("/_card/bevel/styles/mesh/background.png");
+  --card-bg: #1e1b4b;
+  --card-text: #ffffff;
+  --card-muted: #c7d2fe;
+  --card-accent: #a78bfa;
+  --card-chip-bg: #312e81;
+  --card-chip-border: #a5b4fc;
+  --card-chip-text: #e0e7ff;
+  --card-chip-radius: 999px;
+  --card-font-weight-title: 800;
+}

@@ -1,0 +1,11 @@
+/* minimal-light — default look. Plain white, slate text, blue accent. CSS-only. */
+:root {
+  --card-bg: #ffffff;
+  --card-text: #0f172a;
+  --card-muted: #475569;
+  --card-accent: #2563eb;
+  --card-chip-bg: #e8effd;
+  --card-chip-text: #1d4ed8;
+  --card-chip-radius: 999px;
+  --card-font-weight-title: 700;
+}

@@ -1,0 +1,52 @@
+@namespace Bevel.SocialCards
+@inherits SocialCardComponent
+@* The built-in card. Styled by social-card.css, a PLAIN stylesheet: scoped .razor.css is compiled into the app's
+   {App}.styles.css bundle and applied through b-xxxx attributes only when that bundle is linked into a page; an OG
+   card is a standalone document rendered by HtmlRenderer + the managed engine, which never loads that bundle.
+   The pipeline wraps this fragment in <html><head><style>…</style></head><body>; templates render only the card. *@
+@{
+    var logo = Layout.LogoPosition switch
+    {
+        SocialCardLogoPosition.TopLeft => "social-card--logo-top-left",
+        SocialCardLogoPosition.TopRight => "social-card--logo-top-right",
+        SocialCardLogoPosition.BottomRight => "social-card--logo-bottom-right",
+        _ => "social-card--logo-none",
+    };
+    var showSite = !string.IsNullOrWhiteSpace(Card.SiteName);
+    var dateText = Layout.ShowDate && Card.Date is not null ? FormatDate(Card.Date) : "";
+    var tags = Layout.ShowTags ? Card.Tags : [];
+}
+<div class="social-card @logo" dir="@Dir" style="--card-title-lines:@Layout.TitleMaxLines;--card-desc-lines:@Layout.DescriptionMaxLines">
+    <div class="social-card__accent"></div>
+    @if (Layout.LogoPosition != SocialCardLogoPosition.None)
+    {
+        <div class="social-card__logo"></div>
+    }
+    <h1 class="social-card__title" dir="@Dir">@Card.Title</h1>
+    @if (!string.IsNullOrWhiteSpace(Card.Description))
+    {
+        <p class="social-card__description" dir="@Dir">@Card.Description</p>
+    }
+    @if (Layout.ShowFooter)
+    {
+        <div class="social-card__footer">
+            @if (showSite)
+            {
+                <span class="social-card__site">@Card.SiteName</span>
+            }
+            @if (dateText.Length > 0)
+            {
+                <span class="social-card__date">@dateText</span>
+            }
+            @if (tags.Length > 0)
+            {
+                <div class="social-card__tags">
+                    @foreach (var tag in tags)
+                    {
+                        <span class="social-card__tag">@tag</span>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>

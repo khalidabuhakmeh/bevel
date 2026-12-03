@@ -1,0 +1,16 @@
+/* bevel — IMAGE-BACKED branded look (Task 22/23: /_card/bevel/styles/bevel/background.png).
+   Brand tokens from design.sketch / docs DESIGN.md: Paper #FBF6EE, Ink #16161D, Graphite #5B5B66, Citrine #FFC21A, Citrine Light #FFEAA6.
+   The solid --card-bg below is the fallback while the image loads or if it is overridden. */
+:root {
+  --card-bg-image: url("/_card/bevel/styles/bevel/background.png");
+  --card-padding-inline: 112px;
+  --card-bg: #fbf6ee;
+  --card-text: #16161d;
+  --card-muted: #5b5b66;
+  --card-accent: #ffc21a;
+  --card-chip-bg: #ffeaa6;
+  --card-chip-text: #16161d;
+  --card-chip-border: #c77a00;
+  --card-chip-radius: 6px;
+  --card-font-weight-title: 800;
+}

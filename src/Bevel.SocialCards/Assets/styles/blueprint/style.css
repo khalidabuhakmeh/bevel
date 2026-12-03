@@ -1,0 +1,15 @@
+/* blueprint — IMAGE-BACKED (grid/blueprint background, Task 22/23: /_card/bevel/styles/blueprint/background.png).
+   The solid --card-bg below is the fallback while the image loads or if it is overridden. */
+:root {
+  --card-bg-image: url("/_card/bevel/styles/blueprint/background.png");
+  --card-padding-inline: 112px; /* compass arcs reach x70 / x1130 at y245-385: text clears them by 42px */
+  --card-bg: #0b3d91;
+  --card-text: #ffffff;
+  --card-muted: #bfdbfe;
+  --card-accent: #7dd3fc;
+  --card-chip-bg: #0c2f6b;
+  --card-chip-text: #e0f2fe;
+  --card-chip-border: #7dd3fc;
+  --card-chip-radius: 4px;
+  --card-font-weight-title: 700;
+}

@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <PackageId>Bevel.SocialCards</PackageId>
+    <Description>Opt-in Open Graph social card (1200x630 PNG) generation for Bevel: Razor card components rendered by a managed HTML/CSS engine (preview).</Description>
+    <PackageTags>opengraph;og-image;twitter-card;social-card</PackageTags>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Bevel\Bevel.csproj" />
+    <PackageReference Include="Meziantou.Framework.WebPlatform.Imaging" Version="[1.0.21]" />
+    <PackageReference Include="Meziantou.Framework.Fonts" Version="[1.0.15]" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bevel.SocialCards.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Package assets served to the engine at /_card/bevel/... (logical name = loader path, so hashes enter the cache key). -->
+    <EmbeddedResource Include="Components\social-card.css" LogicalName="/_card/bevel/social-card.css" />
+    <EmbeddedResource Include="Assets\fonts\Inter.woff2" LogicalName="/_card/bevel/fonts/Inter.woff2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Starter style presets (variables only) served at /_card/bevel/styles/{name}/style.css; 1x background PNGs (eng/social-card-assets.sh) at .../background.png. -->
+    <EmbeddedResource Include="Assets\styles\*\style.css" LogicalName="/_card/bevel/styles/%(RecursiveDir)style.css" />
+    <EmbeddedResource Include="Assets\styles\*\background.png" LogicalName="/_card/bevel/styles/%(RecursiveDir)background.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Assets\fonts\Inter-OFL.txt" Pack="true" PackagePath="licenses\Inter-OFL.txt" />
+    <None Include="$(MSBuildThisFileDirectory)..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="licenses\THIRD-PARTY-NOTICES.md" Visible="false" />
+    <None Include="Assets\fonts\README.md" Pack="false" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="$(MSBuildThisFileDirectory)..\..\assets\brand\bevel-icon-128.png" Pack="true" PackagePath="icon.png" Visible="false" />
+  </ItemGroup>
+
+</Project>
