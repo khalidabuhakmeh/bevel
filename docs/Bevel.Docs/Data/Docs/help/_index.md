@@ -12,6 +12,7 @@ Something broke, or you have a question. Start with the page that matches.
 - [Performance](/help/performance/){icon=speed} — Faster rebuilds and faster exports.
 - [What Bevel processed](/help/what-bevel-processed/){icon=analytics} — Read the stats table and `GetBevelStatsAsync`.
 - [Changelog](/help/changelog/){icon=history} — What changed in each release.
+- [Badges](/help/badges/){icon=new_releases} — Show off your site with Built with Bevel badges.
 :::
 
 Build errors have their own pages. Look up a code in <xref:reference/diagnostics>.

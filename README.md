@@ -50,7 +50,7 @@ The docs live at https://khalidabuhakmeh.github.io/bevel/.
 - [Deploy](https://khalidabuhakmeh.github.io/bevel/deploy/): export, sub-paths, GitHub Pages and other hosts.
 - [Recipes](https://khalidabuhakmeh.github.io/bevel/recipes/): a blog, tags and archives, a docs site, a search index.
 - [Reference](https://khalidabuhakmeh.github.io/bevel/reference/): options, attributes, MSBuild properties, the Bevel.Markdown API and every `BEVELnnn` diagnostic.
-- [Help](https://khalidabuhakmeh.github.io/bevel/help/): FAQ, troubleshooting, performance and the changelog.
+- [Help](https://khalidabuhakmeh.github.io/bevel/help/): FAQ, troubleshooting, performance, badges and the changelog.
 
 ## Features
 
@@ -73,6 +73,23 @@ Source is in `src/Bevel` (runtime and MSBuild targets) and `src/Bevel.Prebuild` 
 ## Releasing
 
 See [RELEASING.md](https://github.com/khalidabuhakmeh/bevel/blob/main/RELEASING.md).
+
+## Show it off
+
+Built a site with Bevel? Say so.
+
+<p>
+  <a href="https://khalidabuhakmeh.github.io/bevel/"><img src="https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/footer-light.gif" width="232" height="64" alt="Built with Bevel"></a>
+</p>
+<p>
+  <a href="https://khalidabuhakmeh.github.io/bevel/"><img src="https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/built-with.gif" width="88" height="31" alt="Built with Bevel"></a>
+  <a href="https://khalidabuhakmeh.github.io/bevel/"><img src="https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/hot-off-the-build.gif" width="88" height="31" alt="Hot off the build!"></a>
+</p>
+<p>
+  <a href="https://khalidabuhakmeh.github.io/bevel/"><img src="https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/never-under-construction.gif" width="468" height="60" alt="Never under construction. It's static."></a>
+</p>
+
+See all the [badges and copy-paste snippets](https://khalidabuhakmeh.github.io/bevel/help/badges/).
 
 ## License
 
