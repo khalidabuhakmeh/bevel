@@ -7,7 +7,10 @@ ogImage: /img/badges-social-card.png
 ---
 
 ```html
-<a href="https://khalidabuhakmeh.github.io/bevel/"><img src="/img/badges/built-with.gif" width="88" height="31" alt="Built with Bevel"></a>
+<a href="https://khalidabuhakmeh.github.io/bevel/">
+  <img src="/img/badges/built-with.gif"
+       width="88" height="31" alt="Built with Bevel">
+</a>
 ```
 
 You built a site and it works. Put a badge on it. Bevel has 14 badges in the style of the old web: 88x31 buttons, a banner, a webring and a Navigator throbber. They use Bevel's paper, ink and citrine colors.
@@ -91,7 +94,8 @@ A static badge has a 1x and a 2x PNG. Use `srcset` so sharp screens get the shar
 ```html
 <a href="https://khalidabuhakmeh.github.io/bevel/">
   <img src="/img/badges/build-ok.png"
-       srcset="/img/badges/build-ok.png 1x, /img/badges/build-ok@2x.png 2x"
+       srcset="/img/badges/build-ok.png 1x,
+               /img/badges/build-ok@2x.png 2x"
        width="88" height="31" alt="dotnet build: build ok">
 </a>
 ```
@@ -100,7 +104,8 @@ An animated badge uses the GIF. The GIF is drawn at 2x pixel size, so always set
 
 ```html
 <a href="https://khalidabuhakmeh.github.io/bevel/">
-  <img src="/img/badges/footer-light.gif" width="232" height="64" alt="Built with Bevel">
+  <img src="/img/badges/footer-light.gif"
+       width="232" height="64" alt="Built with Bevel">
 </a>
 ```
 
@@ -109,7 +114,10 @@ An animated badge uses the GIF. The GIF is drawn at 2x pixel size, so always set
 Markdown images cannot set a size. Use the HTML above when the size matters, or this for a quick link:
 
 ```markdown
-[![Built with Bevel](/img/badges/built-with.png)](https://khalidabuhakmeh.github.io/bevel/)
+[![Built with Bevel][badge]][bevel]
+
+[badge]: /img/badges/built-with.png
+[bevel]: https://khalidabuhakmeh.github.io/bevel/
 ```
 
 ### Razor
@@ -118,7 +126,8 @@ In a Bevel site, save the file as `wwwroot/img/badges/built-with.gif` and use `L
 
 ```razor
 <a href="https://khalidabuhakmeh.github.io/bevel/">
-  <img src="@Links.Asset("/img/badges/built-with.gif")" width="88" height="31" alt="Built with Bevel">
+  <img src="@Links.Asset("/img/badges/built-with.gif")"
+       width="88" height="31" alt="Built with Bevel">
 </a>
 ```
 
