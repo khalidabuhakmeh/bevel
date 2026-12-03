@@ -1,0 +1,55 @@
+@* Your editable social card. Registered with o.UseTemplate<SocialCard>() (see social-card-README.md).
+   Card: merged SocialCardData. Layout: resolved SocialCardLayout. Dir: auto|ltr|rtl.
+   Asset("cards/x.svg"): tracked, hashed web-root URL. FormatDate(date): invariant-culture date text.
+   Use `@inherits SocialCardComponent<MyData>` for a typed Card (MyData : SocialCardData).
+   Styled by wwwroot/cards/social-card.css, a PLAIN stylesheet: scoped .razor.css is NOT applied, because the card is
+   rendered as a standalone document without the app's *.styles.css bundle. Register it in o.Stylesheets.
+   Render only the card fragment; the pipeline wraps it in <html><head><style>…. *@
+@using Bevel.SocialCards
+@inherits SocialCardComponent
+@{
+    var logo = Layout.LogoPosition switch
+    {
+        SocialCardLogoPosition.TopLeft => "social-card--logo-top-left",
+        SocialCardLogoPosition.TopRight => "social-card--logo-top-right",
+        SocialCardLogoPosition.BottomRight => "social-card--logo-bottom-right",
+        _ => "social-card--logo-none",
+    };
+    var showSite = !string.IsNullOrWhiteSpace(Card.SiteName);
+    var dateText = Layout.ShowDate && Card.Date is not null ? FormatDate(Card.Date) : "";
+    var tags = Layout.ShowTags ? Card.Tags : [];
+}
+<div class="social-card @logo" dir="@Dir" style="--card-title-lines:@Layout.TitleMaxLines;--card-desc-lines:@Layout.DescriptionMaxLines">
+    <div class="social-card__accent"></div>
+    @if (Layout.LogoPosition != SocialCardLogoPosition.None)
+    {
+        <div class="social-card__logo"></div>
+    }
+    <h1 class="social-card__title" dir="@Dir">@Card.Title</h1>
+    @if (!string.IsNullOrWhiteSpace(Card.Description))
+    {
+        <p class="social-card__description" dir="@Dir">@Card.Description</p>
+    }
+    @if (Layout.ShowFooter)
+    {
+        <div class="social-card__footer">
+            @if (showSite)
+            {
+                <span class="social-card__site">@Card.SiteName</span>
+            }
+            @if (dateText.Length > 0)
+            {
+                <span class="social-card__date">@dateText</span>
+            }
+            @if (tags.Length > 0)
+            {
+                <div class="social-card__tags">
+                    @foreach (var tag in tags)
+                    {
+                        <span class="social-card__tag">@tag</span>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>

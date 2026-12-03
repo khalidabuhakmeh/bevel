@@ -4,6 +4,9 @@
 
 <SectionContent SectionName="head">
   <title>@Data.Site.Title</title>
+  @*#if (socialCards)*@
+  <SocialCardMeta Route="/cards/home.png" Alt="@Data.Site.Title"/>
+  @*#endif*@
 </SectionContent>
 
 <h1>@Data.Site.Title</h1>

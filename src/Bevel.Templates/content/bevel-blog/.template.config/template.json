@@ -35,6 +35,12 @@
       "type": "computed",
       "value": "(basePath != \"\")"
     },
+    "socialCards": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Generate Open Graph / Twitter share images (cards/*.png) for posts and the home page (adds the Bevel.SocialCards package)."
+    },
     "noSampleContent": {
       "type": "parameter",
       "datatype": "bool",

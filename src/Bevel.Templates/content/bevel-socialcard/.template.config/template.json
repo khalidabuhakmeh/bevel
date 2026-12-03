@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Khalid Abuhakmeh",
+  "classifications": ["Web", "Bevel", "Social Card"],
+  "identity": "Bevel.Templates.SocialCard",
+  "name": "Bevel social card",
+  "description": "An editable Open Graph card template (SocialCard.razor + plain CSS + an optional starter style) for Bevel.SocialCards.",
+  "shortName": "bevel-socialcard",
+  "sourceName": "BevelSocialCardItem",
+  "defaultName": "SocialCard",
+  "preferNameDirectory": false,
+  "tags": { "language": "C#", "type": "item" },
+  "symbols": {
+    "style": {
+      "type": "parameter",
+      "datatype": "choice",
+      "defaultValue": "minimal-light",
+      "description": "Starter style copied into wwwroot/cards/ as an editable style.css (+ background for image styles).",
+      "replaces": "BEVEL_STYLE_NAME",
+      "choices": [
+        { "choice": "minimal-light", "description": "Clean white card, dark text, blue accent (CSS only)" },
+        { "choice": "minimal-dark", "description": "Dark navy card, light text (CSS only)" },
+        { "choice": "gradient", "description": "Indigo to magenta gradient, white text (CSS only)" },
+        { "choice": "mesh", "description": "Soft blurred color mesh background (image)" },
+        { "choice": "blueprint", "description": "Blue engineering-drawing grid with rulers and arcs (image)" },
+        { "choice": "geometric", "description": "Warm paper with bold geometric shapes (image)" },
+        { "choice": "bevel", "description": "The Bevel brand look: paper, ink and citrine (image)" }
+      ]
+    },
+    "imageStyle": {
+      "type": "computed",
+      "value": "(style == \"mesh\" || style == \"blueprint\" || style == \"geometric\" || style == \"bevel\")"
+    }
+  },
+  "sources": [
+    {
+      "source": "./",
+      "target": "./",
+      "modifiers": [ { "exclude": [ "wwwroot/cards/_styles/**" ] } ]
+    },
+    { "source": "wwwroot/cards/_styles/minimal-light/", "target": "wwwroot/cards/", "condition": "(style == \"minimal-light\")" },
+    { "source": "wwwroot/cards/_styles/minimal-dark/", "target": "wwwroot/cards/", "condition": "(style == \"minimal-dark\")" },
+    { "source": "wwwroot/cards/_styles/gradient/", "target": "wwwroot/cards/", "condition": "(style == \"gradient\")" },
+    { "source": "wwwroot/cards/_styles/mesh/", "target": "wwwroot/cards/", "condition": "(style == \"mesh\")" },
+    { "source": "wwwroot/cards/_styles/blueprint/", "target": "wwwroot/cards/", "condition": "(style == \"blueprint\")" },
+    { "source": "wwwroot/cards/_styles/geometric/", "target": "wwwroot/cards/", "condition": "(style == \"geometric\")" },
+    { "source": "wwwroot/cards/_styles/bevel/", "target": "wwwroot/cards/", "condition": "(style == \"bevel\")" }
+  ],
+  "primaryOutputs": [ { "path": "Components/BevelSocialCardItem.razor" } ],
+  "postActions": [
+    {
+      "id": "bevel-socialcard-register",
+      "description": "Register the card in Program.cs",
+      "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",
+      "manualInstructions": [
+        {
+          "condition": "(!imageStyle)",
+          "text": "Name your card with -n (without it the file is named after the current folder): dotnet new bevel-socialcard -n SocialCard.\n\nRegister your card with your own editable copy of the style you chose with --style:\n\n  builder.Services.AddBevelSocialCards(o =>\n  {\n      o.UseTemplate<SocialCard>();\n      o.Stylesheets.Add(\"cards/social-card.css\");\n      o.Stylesheets.Add(\"cards/style.css\");\n  });\n\n(Alternative: skip cards/style.css and use the package preset with o.Style = SocialCardStyles.X; then you cannot edit it.)\n\nThen map cards with app.MapSocialCards(...). See social-card-README.md."
+        },
+        {
+          "condition": "(imageStyle)",
+          "text": "Name your card with -n (without it the file is named after the current folder): dotnet new bevel-socialcard -n SocialCard.\n\nRegister your card with your own editable copy of the style you chose with --style and its background image (cards/style.css points at cards/background.png):\n\n  builder.Services.AddBevelSocialCards(o =>\n  {\n      o.UseTemplate<SocialCard>();\n      o.Stylesheets.Add(\"cards/social-card.css\");\n      o.Stylesheets.Add(\"cards/style.css\");\n  });\n\n(Alternative: skip cards/style.css and use the package preset with o.Style = SocialCardStyles.X; then you cannot edit it.)\n\nThen map cards with app.MapSocialCards(...). See social-card-README.md."
+        }
+      ],
+      "continueOnError": true
+    }
+  ]
+}

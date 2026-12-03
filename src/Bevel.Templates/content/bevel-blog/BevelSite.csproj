@@ -9,6 +9,9 @@
   <ItemGroup>
     <PackageReference Include="Bevel" Version="BEVEL_PACKAGE_VERSION" />
     <PackageReference Include="Bevel.Markdown" Version="BEVEL_PACKAGE_VERSION" />
+    <!--#if (socialCards)-->
+    <PackageReference Include="Bevel.SocialCards" Version="BEVEL_PACKAGE_VERSION" />
+    <!--#endif-->
   </ItemGroup>
 
 </Project>

@@ -9,6 +9,10 @@
       "longName": "base-path",
       "shortName": ""
     },
+    "socialCards": {
+      "longName": "social-cards",
+      "shortName": ""
+    },
     "noSampleContent": {
       "longName": "no-sample-content",
       "shortName": ""

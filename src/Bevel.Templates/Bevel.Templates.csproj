@@ -6,7 +6,7 @@
     <PackageType>Template</PackageType>
     <PackageId>Bevel.Templates</PackageId>
     <IsPackable>true</IsPackable>
-    <Description>Starter templates for Bevel: dotnet new bevel (minimal site) and dotnet new bevel-blog (blog).</Description>
+    <Description>Starter templates for Bevel: dotnet new bevel (minimal site) and dotnet new bevel-blog (blog), dotnet new bevel-socialcard (social card item).</Description>
     <PackageTags>dotnet-new;templates;bevel;static-site</PackageTags>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <IncludeContentInPack>true</IncludeContentInPack>
@@ -63,6 +63,32 @@
     </Task>
   </UsingTask>
 
+  <!-- Turns a package preset style.css into the editable copy: points the background url at the user's wwwroot/cards/background.png and drops the internal header comment. -->
+  <UsingTask TaskName="BevelEditableStyle" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Source Required="true" />
+      <Destination Required="true" />
+      <StyleName Required="true" />
+      <ImageBacked ParameterType="System.Boolean" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var css = File.ReadAllText(Source).Replace("\r\n", "\n");
+        css = Regex.Replace(css, @"^\s*/\*.*?\*/\s*", "", RegexOptions.Singleline);
+        css = Regex.Replace(css, @"/_card/bevel/styles/[a-z-]+/background\.png", "/_card/assets/cards/background.png");
+        var head = "/* Editable copy of the '" + StyleName + "' Bevel social card style. Edit freely; plain CSS variables (see social-card.css).\n" +
+                   "   Register: o.Stylesheets.Add(\"cards/social-card.css\"); o.Stylesheets.Add(\"cards/style.css\");" +
+                   (ImageBacked ? "\n   Background: wwwroot/cards/background.png (1200x630; background@2x.png / background.svg are editing sources). --card-bg below is the fallback color." : "") +
+                   "\n   Safe-area rules for text and decoration: cards/social-card-safe-area.svg. */\n";
+        Directory.CreateDirectory(Path.GetDirectoryName(Destination));
+        File.WriteAllText(Destination, head + css, new UTF8Encoding(false));
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
   <!--
     Version pinning: templates hold the literal token BEVEL_PACKAGE_VERSION. At pack time the content is copied to
     obj/templates/ with the token replaced by this package's MinVer version, and the staged copy is what gets packed.
@@ -77,6 +103,25 @@
       <_TemplateFile Include="content/**/*" Exclude="content/**/bin/**;content/**/obj/**" />
     </ItemGroup>
     <Copy SourceFiles="@(_TemplateFile)" DestinationFiles="@(_TemplateFile->'$(_StageDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+    <!-- Single source: the card stylesheet is copied from the package at pack time, never duplicated in the repo. -->
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)../Bevel.SocialCards/Components/social-card.css" DestinationFiles="$(_StageDir)bevel-socialcard/wwwroot/cards/social-card.css" />
+    <!-- Style choices: editable copies staged per style under wwwroot/cards/_styles/NAME/; template.json copies only the chosen one to wwwroot/cards/. -->
+    <ItemGroup>
+      <_CssStyle Include="minimal-light;minimal-dark;gradient" />
+      <_ImgStyle Include="mesh;blueprint;geometric;bevel" />
+      <_SvgStyle Include="blueprint;geometric;bevel" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_Styles>$(MSBuildThisFileDirectory)../Bevel.SocialCards/Assets/styles/</_Styles>
+      <_Design>$(MSBuildThisFileDirectory)../../design/social-cards/</_Design>
+      <_StyleStage>$(_StageDir)bevel-socialcard/wwwroot/cards/_styles/</_StyleStage>
+    </PropertyGroup>
+    <BevelEditableStyle Source="$(_Styles)%(_CssStyle.Identity)/style.css" Destination="$(_StyleStage)%(_CssStyle.Identity)/style.css" StyleName="%(_CssStyle.Identity)" ImageBacked="false" />
+    <BevelEditableStyle Source="$(_Styles)%(_ImgStyle.Identity)/style.css" Destination="$(_StyleStage)%(_ImgStyle.Identity)/style.css" StyleName="%(_ImgStyle.Identity)" ImageBacked="true" />
+    <Copy SourceFiles="$(_Styles)%(_ImgStyle.Identity)/background.png" DestinationFiles="$(_StyleStage)%(_ImgStyle.Identity)/background.png" />
+    <Copy SourceFiles="$(_Design)backgrounds/%(_ImgStyle.Identity)@2x.png" DestinationFiles="$(_StyleStage)%(_ImgStyle.Identity)/background@2x.png" />
+    <Copy SourceFiles="$(_Design)backgrounds/%(_SvgStyle.Identity).svg" DestinationFiles="$(_StyleStage)%(_SvgStyle.Identity)/background.svg" />
+    <Copy SourceFiles="$(_Design)social-card-safe-area.svg;$(_Design)social-card-safe-area.png" DestinationFolder="$(_StageDir)bevel-socialcard/wwwroot/cards/" />
     <ItemGroup>
       <_StagedProj Include="$(_StageDir)**/*.csproj" />
     </ItemGroup>
