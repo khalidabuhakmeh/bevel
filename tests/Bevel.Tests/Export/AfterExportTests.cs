@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Bevel.Tests;
 
+[Collection(ExitCodeCollection.Name)]
 public sealed class AfterExportTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"bevel-afterexport-{Guid.NewGuid():N}");

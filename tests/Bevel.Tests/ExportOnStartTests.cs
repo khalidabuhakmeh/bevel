@@ -14,6 +14,7 @@ using Xunit;
 
 namespace Bevel.Tests;
 
+[Collection(ExitCodeCollection.Name)]
 public sealed class ExportOnStartTests : IDisposable
 {
     private readonly string _root;
