@@ -15,25 +15,27 @@ jobs:
       contents: write
       id-token: write   # GitHub OIDC token for NuGet trusted publishing
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Bevel.slnx
       - run: dotnet build Bevel.slnx -c Release --no-restore
+      # Bevel.Docs.UiTests (Playwright) skips cleanly here: browsers are not installed on this runner and BEVEL_UI_TESTS_REQUIRED is unset. CI runs them.
       - run: dotnet test Bevel.slnx -c Release --no-build
       - run: dotnet pack src/Bevel -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Markdown -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Csv -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Toml -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Formats -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.SocialCards -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Templates -c Release --no-build -o artifacts
-      # smoke-test.sh wipes and repacks artifacts/ (Bevel + Bevel.Markdown), so it runs first.
+      # smoke-test.sh wipes and repacks artifacts/ (Bevel + Bevel.Markdown + Bevel.SocialCards), so it runs first.
       - run: ./eng/smoke-test.sh
       # template-test.sh repacks ALL packages into a clean artifacts/, so artifacts/ ends with
-      # Bevel + Bevel.Markdown + Bevel.Csv + Bevel.Toml + Bevel.Formats + Bevel.Templates (same MinVer version) plus Bevel's snupkg. Keep it after the smoke test.
+      # Bevel + Bevel.Markdown + Bevel.Csv + Bevel.Toml + Bevel.Formats + Bevel.SocialCards + Bevel.Templates (same MinVer version) plus Bevel's snupkg. Keep it after the smoke test.
       - run: ./eng/template-test.sh
       - name: List packages to publish
         run: ls -l artifacts
@@ -43,7 +45,7 @@ jobs:
       - name: NuGet login (OIDC)
         if: ${{ vars.NUGET_USER != '' }}
         id: nuget-login
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: ${{ vars.NUGET_USER }}
 

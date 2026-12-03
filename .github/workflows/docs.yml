@@ -64,6 +64,52 @@ jobs:
         with:
           path: artifacts/docs-site
 
+  docs-ui:
+    # Playwright browser tests against the exported docs site (Linux only; Chromium cached by Playwright version).
+    runs-on: ubuntu-latest
+    env:
+      BEVEL_UI_TESTS_REQUIRED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Export the docs site (the UI tests serve artifacts/docs-site)
+        run: |
+          dotnet build docs/Bevel.Docs -c Release --nologo -v q
+          ASPNETCORE_ENVIRONMENT=Production dotnet run --project docs/Bevel.Docs -c Release --no-build --no-launch-profile -- --bevel-build
+      - name: Build UI tests
+        run: dotnet build tests/Bevel.Docs.UiTests -c Release --nologo -v q
+      - name: Read Playwright version
+        id: pw
+        run: echo "version=$(grep -o 'Microsoft.Playwright.Xunit.v3" Version="[^"]*' tests/Bevel.Docs.UiTests/Bevel.Docs.UiTests.csproj | sed 's/.*Version="//')" >> "$GITHUB_OUTPUT"
+      - id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install Chromium and OS dependencies
+        run: pwsh tests/Bevel.Docs.UiTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+      - name: Run UI tests
+        run: dotnet test tests/Bevel.Docs.UiTests -c Release --no-build
+        env:
+          BEVEL_DOCS_NO_BUILD: "1"
+          BEVEL_DOCS_SITE: ${{ github.workspace }}/artifacts/docs-site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: ui-test-traces
+          path: artifacts/ui-test-results/
+          if-no-files-found: ignore
+
   deploy:
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
