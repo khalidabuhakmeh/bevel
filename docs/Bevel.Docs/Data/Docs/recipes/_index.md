@@ -13,6 +13,7 @@ Recipes are complete setups you can copy. Each one links to real code in the rep
 - [Search your site](/recipes/search-index/){icon=search} — A JSON search index, or full-text search with Pagefind.
 - [Highlight code](/recipes/syntax-highlighting/){icon=code} — Use MicroLighter and add your own Razor grammar.
 - [Markdown extensions](/recipes/markdown-extensions/){icon=extension} — Run Markdig in a processor, with alerts and custom containers.
+- [Social card recipes](/extensions/bevel-socialcards/usage/#recipes){icon=image} — Cards for a blog, special pages and your own backgrounds, in the Bevel.SocialCards docs.
 :::
 
 Starting from nothing? Run `dotnet new bevel-blog` for a ready blog, or begin with <xref:get-started/quickstart>.

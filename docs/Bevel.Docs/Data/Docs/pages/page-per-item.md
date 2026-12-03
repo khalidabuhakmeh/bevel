@@ -41,7 +41,7 @@ If more than one parameter could take the item, mark the right one with `[Model]
 
 ## Format tokens and walk properties
 
-`{Date:yyyy}` formats a token. `{Author.Handle}` walks nested properties. In Development, Bevel logs one line per mapping at startup.
+`{Date:yyyy}` formats a token. `{Author.Handle}` walks nested properties. A format that produces a `/`, such as `{Date:yyyy/MM}`, is not supported in a single token. Use separate tokens, such as `{Year}/{Month}`. In Development, Bevel logs one line per mapping at startup.
 
 ## Fix routing errors
 

@@ -4,11 +4,11 @@ The look of the Bevel docs site. It extends the Bevel brand system ([`design.ske
 
 Mock-ups live on the **Docs** page of [`design.sketch`](../../design.sketch) (open it in Sketch). Artboards: Home (desktop, light and dark), Article (desktop, three columns, light and dark), Article and nav drawer (mobile, light and dark), and a Component sheet (light and dark).
 
-Copy in every mock speaks to the reader in the second person ("You add a post…"). Citrine is never used as text colour on paper.
+Copy in every mock speaks to the reader in the second person ("You add a post…"). Citrine is never used as text color on paper.
 
 ## Colors
 
-Every colour is a Sketch Color Variable (swatch). Mocks never use raw hex. Dark values are the sample blog's dark palette plus the extra surfaces the docs need (alert tints, warning/caution accents).
+Every color is a Sketch Color Variable (swatch). Mocks never use raw hex. Dark values are the sample blog's dark palette plus the extra surfaces the docs need (alert tints, warning/caution accents).
 
 | CSS custom property | Role | Light | Dark | Sketch swatch (light / dark; groups `Bevel` and `Bevel Dark`) |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ Every colour is a Sketch Color Variable (swatch). Mocks never use raw hex. Dark 
 | `--surface-raised` | Search box, header buttons, WARNING body | `#FFFFFF` | `#22222B` | White / dark Surface |
 | `--line` | Hairlines, tree guides, sidebar rule | `#E4DACA` | `#34343F` | Line / dark Line |
 | `--muted` | Secondary text, line numbers, meta | `#5B5B66` | `#AAAAB6` | Graphite / dark Muted |
-| `--edge` | Bevel border colour | `#16161D` | `#FBF6EE` | Ink / dark Text |
+| `--edge` | Bevel border color | `#16161D` | `#FBF6EE` | Ink / dark Text |
 | `--shadow` | Hard bevel shadow | `#16161D` | `#4A4A58` | Ink / dark Shadow |
 | `--accent` | Citrine: buttons, underlines, active bars, chips | `#FFC21A` | `#FFC21A` | Citrine (both) |
 | `--accent-tint` | Highlighted lines, active rows, TL;DR panel, IMPORTANT body | `#FFEAA6` | `#3D3414` | Citrine Light / dark Citrine Tint |
@@ -154,7 +154,7 @@ How it works:
 2. The shadow is a plain `box-shadow: sh sh 0 shade`. Because the shadow offset runs along the same 45-degree line as the cut, the clip's diagonal is the cut edge of the box and of its shadow. Border, fill and shadow therefore share one bevelled outline.
 3. The diagonal border is a corner gradient tile (`--edge`, `--bw` wide) at the cut line.
 
-Do not paint a page-coloured triangle over the corner. It breaks on other backgrounds and in dark mode, and the shadow shows as a bar beside the cut. While keyboard-focused, drop the clip so the focus ring is visible.
+Do not paint a page-colored triangle over the corner. It breaks on other backgrounds and in dark mode, and the shadow shows as a bar beside the cut. While keyboard-focused, drop the clip so the focus ring is visible.
 
 | Element | Cut | Border | Hard shadow | Fill |
 |---|---|---|---|---|
@@ -174,7 +174,7 @@ Do not paint a page-coloured triangle over the corner. It breaks on other backgr
 | Card icon tile | 10 | 2 | 0 | `--accent` |
 | Tag / badge | none in the mock (square, 2px border); production uses an 8 cut with no shadow | 2 | 0 | per badge |
 
-Border and edge colour is `--edge` (ink in light, paper in dark). Shadow colour is `--shadow`.
+Border and edge color is `--edge` (ink in light, paper in dark). Shadow color is `--shadow`.
 
 Interaction (production, `prefers-reduced-motion: no-preference` only): hover lifts -2px/-2px and grows the shadow by 1-2px. Press moves +3px/+3px and shrinks the shadow to 2px. Focus: 3px `--text` outline, 3px offset, plus an `--accent` ring (the search input in the sheet shows the focused state).
 
@@ -182,22 +182,22 @@ No blur shadows, no gradients, no rounded corners. The only radius in the system
 
 ## Components
 
-- **Header**: gem + `Bevel` wordmark (Inter 900 24) + `DOCS` citrine chip, nav (`Guides`, `Recipes`, `Reference`, `GitHub`; active link has a 3px citrine underline), search input (260 wide, shows a `⌘ K` key hint), theme toggle button. 1px `--line` bottom rule. Dark mode: the gem's ink outline disappears on `--bg`, so the production site should use `Logo/Gem Line` or put the gem on a small paper chip.
+- **Header**: gem + `Bevel` wordmark (Inter 900 24) + `DOCS` citrine chip, nav (`Guides`, `Recipes`, `Reference`, `GitHub`; active link has a 3px citrine underline), search input (260 wide, shows a `⌘ K` key hint), a sponsor icon button (`favorite` heart in `--brick`, links to GitHub Sponsors, accessible name "Sponsor Bevel on GitHub"; hidden below 768 where the footer link remains), theme toggle button. 1px `--line` bottom rule. Dark mode: the gem's ink outline disappears on `--bg`, so the production site should use `Logo/Gem Line` or put the gem on a small paper chip.
 - **Sidebar**: 7 sections in this order: Get started, Content & data, Pages & routing, Build & deploy, Recipes, Reference, Help. Each has an icon and a chevron. The open section gets a `--surface` row, a 2px `--line` guide for its children, and the active child has a 4px `--accent` bar plus an `--accent-tint` row with weight 700.
 - **Article**: quiet mono breadcrumb, h1 (reading scale, no underline bar), lead, meta row only when meaningful (Since > 0.1, Experimental; diagnostics: severity · code · Since), **TL;DR panel** first, then content, then a single muted footer row ("Edit this page on GitHub", "Report a problem"), then prev/next, then footer.
 - **"On this page" rail**: title with a `toc` icon, a 2px `--line` rule, the active item has a 4px `--accent` bar and weight 700, others are `--muted`. Below it one muted "Edit this page" link (no divider). Mobile: a plain disclosure row with hairline borders, no bevel.
-- **Footer**: `--snippet-bg` band, gem, "Bevel docs", mono tagline "Razor in. Plain HTML out. Built with Bevel.", links with citrine underlines.
+- **Footer**: `--snippet-bg` band, gem, "Bevel docs", mono tagline "Razor in. Plain HTML out. Built with Bevel.", links with citrine underlines; the last link is "Sponsor" with a small `favorite` heart.
 - **Nav drawer** (mobile): 334 wide, `--bg`, 3px edge border and a 6px hard `--shadow` on the right, scrim over the rest, close button top right, search input, the same sidebar list, theme toggle pinned at the bottom.
-- **Code block**: 48px title bar (file icon, filename in Mono 700 14, language label in `--muted`, copy button), a 1px `--line` rule under it, then a line-number gutter (52 wide, `--muted`, right-aligned, 1px `--line` rule). Lines are 26px tall. Highlighted lines: `--accent-tint` fill plus a 4px `--accent` bar. Diff lines: `+` on `--mint-tint` with a `--mint` bar, `-` on `--brick-tint` with a `--brick` bar. The `+` and `-` signs are real characters (Mono 700), so diffs never rely on colour alone. Code text stays `--text`; only comments use `--muted`. The token palette for syntax highlighting is chosen in the highlighting task and must keep 4.5:1 on `--surface`.
+- **Code block**: 48px title bar (file icon, filename in Mono 700 14, language label in `--muted`, copy button), a 1px `--line` rule under it, then a line-number gutter (52 wide, `--muted`, right-aligned, 1px `--line` rule). Lines are 26px tall. Highlighted lines: `--accent-tint` fill plus a 4px `--accent` bar. Diff lines: `+` on `--mint-tint` with a `--mint` bar, `-` on `--brick-tint` with a `--brick` bar. The `+` and `-` signs are real characters (Mono 700), so diffs never rely on color alone. Code text stays `--text`; only comments use `--muted`. The token palette for syntax highlighting is chosen in the highlighting task and must keep 4.5:1 on `--surface`.
 - **Tabs**: 46px bar, 2px `--line` rule; the active tab has a `--surface` fill, a 5px `--accent` bottom bar and weight 800; inactive tabs are `--muted`. The panel is a titleless code block.
 - **Steps**: 44px `--accent` bevel tile with `01`, `02`… in Mono 700, a 2px `--line` connector, title in `h3`, text in `body-sm`.
 - **File tree**: Mono 15 on `--surface`, 32px rows, 24px indent, 1px guides, the highlighted row uses `--accent-tint` plus a 4px `--accent` bar, with an optional right-aligned mono note.
 - **Search**: focused input shows a 6px `--accent` ring behind the bevel. Results panel: breadcrumb in Mono 12 `--muted`, title in Inter 700 17 with the matched prefix on an `--accent` mark (ink text), excerpt in 14 `--muted`. The active row has an `--accent-tint` fill and a 5px `--accent` bar. Footer row shows `↑ ↓ move  ↵ open  esc close`.
-- **Badges**: `Since 1.2` (`--surface`, icon `history`), `Experimental` (`--accent-tint`, icon `science`), `New` (`--mint`, icon `new_releases`), `Deprecated` (`--brick-tint`, icon `block`). Mono 700 13, 2px edge, icon plus text, never colour alone.
+- **Badges**: `Since 1.2` (`--surface`, icon `history`), `Experimental` (`--accent-tint`, icon `science`), `New` (`--mint`, icon `new_releases`), `Deprecated` (`--brick-tint`, icon `block`). Mono 700 13, 2px edge, icon plus text, never color alone.
 
 ## Alert mapping
 
-Five alert kinds. Every alert has a coloured icon rail, an icon, and an uppercase mono **text label**, so meaning never depends on colour alone. The label and body text always use `--text`.
+Five alert kinds. Every alert has a colored icon rail, an icon, and an uppercase mono **text label**, so meaning never depends on color alone. The label and body text always use `--text`.
 
 | Kind | Icon (Material Symbols Rounded) | Rail, light | Rail icon, light | Body, light | Rail, dark | Rail icon, dark | Body, dark |
 |---|---|---|---|---|---|---|---|
@@ -232,7 +232,7 @@ All gated by `prefers-reduced-motion: no-preference`. Hover lift on cards and bu
 ## Accessibility checklist
 
 - Body text and labels meet 4.5:1 in both themes (table above).
-- Alerts carry an icon and a text label, diffs carry `+` / `-` characters, active nav carries a bar and weight, never colour alone.
+- Alerts carry an icon and a text label, diffs carry `+` / `-` characters, active nav carries a bar and weight, never color alone.
 - Focus is a 3px outline with a 3px offset plus the citrine ring. The bevel clip is removed while focused.
 - Icon-only buttons (`menu`, `search`, theme toggle, `close`, copy) need an accessible name.
 - The theme toggle works without JS: the OS scheme applies and the button stays hidden.

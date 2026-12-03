@@ -9,7 +9,7 @@ since: "0.1"
 builder.AddBevel(options => options.PathBase = "/repo");
 ```
 
-Set <xref:BevelOptions.PathBase> when the site lives under a sub-path, such as `https://you.github.io/repo/`. Bevel normalises it to `/segment[/segment]` with no trailing slash. `"/"` and empty mean none. `?`, `#`, `{` and `}` throw.
+Set <xref:BevelOptions.PathBase> when the site lives under a sub-path, such as `https://you.github.io/repo/`. Bevel normalizes it to `/segment[/segment]` with no trailing slash. `"/"` and empty mean none. `?`, `#`, `{` and `}` throw.
 
 ## What changes, and what does not
 

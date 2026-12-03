@@ -1111,3 +1111,190 @@
   related:
     - extensions/bevel-markdown/setup
     - BEVELMD001
+
+- code: BEVEL101
+  severity: Error
+  since: "0.6"
+  title: "A card font, background or stylesheet file was not found"
+  summary: "Bevel.SocialCards could not find a file named in its options."
+  meaning: |-
+    A font in `Fonts`, the site `Background` or a stylesheet in `Stylesheets` points at a file that does not exist. Relative paths resolve against the content root. The app fails at startup so a typo never reaches a published card.
+  example: |-
+    error BEVEL101: font file for 'Brand' not found: /app/fonts/brand.woff2 Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel101/
+  fix: |-
+    Fix the path or add the file. Fonts are looked up relative to the content root; backgrounds and stylesheets are looked up in `wwwroot` first, then relative to the content root.
+
+    ```csharp diff
+      builder.Services.AddBevelSocialCards(o =>
+      {
+    -     o.Fonts.Add(new() { Family = "Brand",
+    -         Path = "fonts/brand.woff2" });
+    +     o.Fonts.Add(new() { Family = "Brand",
+    +         Path = "wwwroot/fonts/Brand.woff2" });
+      });
+    ```
+  related:
+    - BEVEL102
+    - BEVEL105
+
+- code: BEVEL102
+  severity: Warning
+  since: "0.6"
+  title: "A card asked for an asset that was not found"
+  summary: "A card references an image, font or stylesheet that Bevel.SocialCards could not load."
+  meaning: |-
+    While rendering a card, the engine requested an asset (a background image, a logo, a font file referenced from CSS) that the card renderer could not serve: it does not exist under `wwwroot` or the content root, or it is on another host. Cards never fetch from the network. The card still renders, without the asset.
+  example: |-
+    warning BEVEL102: Social card /cards/launch.png asked for '/_card/assets/cards/logo.svg', which was not found; it renders without it. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel102/
+  fix: |-
+    Put the file where the template expects it (`Asset("cards/logo.svg")` reads `wwwroot/cards/logo.svg`), or copy remote images into the project. The warning appears when the card is rendered, not when it is served from the cache.
+  related:
+    - BEVEL101
+    - BEVEL104
+
+- code: BEVEL103
+  severity: Error
+  since: "0.6"
+  title: "A social card failed to render"
+  summary: "Bevel.SocialCards could not turn a card into a PNG."
+  meaning: |-
+    The card title is blank, the selector of `MapSocialCard` returned `null`, the data passed to a `SocialCardComponent<TData>` template is not a `TData`, or the HTML engine failed. A static export fails with this code, naming the route. In development the request returns a 500 whose message (and the developer exception page) shows the code and the reason; the error is also logged.
+  example: |-
+    error BEVEL103: Template LaunchCard expects card data of type LaunchData, but received SocialCardData. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel103/
+  fix: |-
+    Return the data type the template expects from the selector, give the card a title, and read the inner exception for engine errors.
+  related:
+    - BEVEL107
+    - BEVEL104
+
+- code: BEVEL104
+  severity: Warning
+  since: "0.6"
+  title: "A card contains characters no font covers"
+  summary: "Some characters in a card have no glyph in the loaded fonts and render as boxes."
+  meaning: |-
+    Bevel.SocialCards ships Inter (Latin and Latin Extended) and an emoji font. Text in another script, for example Japanese, has no glyphs and renders as empty boxes. The warning names the code points. Set `FailOnMissingGlyphs` to make this an error that fails the export.
+  example: |-
+    warning BEVEL104: Social card /cards/hello.png contains characters no font covers: U+65E5 (日), U+672C (本). They render as empty boxes; add a font that covers them to Fonts. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel104/
+  fix: |-
+    Add a font that covers the script with `Fonts`; the font is registered with an `@font-face` rule for you.
+
+    ```csharp diff
+      builder.Services.AddBevelSocialCards(o =>
+      {
+    +     o.Fonts.Add(new() {
+    +         Family = "Noto Sans JP",
+    +         Path = "wwwroot/fonts/NotoSansJP.woff2" });
+      });
+    ```
+  related:
+    - BEVEL101
+    - BEVEL102
+
+- code: BEVEL105
+  severity: Error
+  since: "0.6"
+  title: "Invalid social card options"
+  summary: "`BevelSocialCardOptions` has an invalid value, or a template name is reserved or duplicated."
+  meaning: |-
+    Sizes must be greater than zero, `MaxParallelism` at least 1, and template names non-empty, unique (case-insensitive) and not the reserved name `default`. Options are validated at startup.
+  example: |-
+    error BEVEL105: A template named 'launch' is already registered (LaunchCard); names are case-insensitive. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel105/
+  fix: |-
+    Correct the option or rename the template.
+  related:
+    - BEVEL101
+    - BEVEL107
+
+- code: BEVEL106
+  severity: Info
+  since: "0.6"
+  title: "The social card cache could not be used"
+  summary: "The persistent card cache could not be read or written, so cards are rendered without it."
+  meaning: |-
+    The cache folder (`obj/bevel/social-card-cache` by default) has an unreadable index, an unreadable image or cannot be written, for example because of permissions or a full disk. This is logged at Debug level and never fails the build; cards render every time until the cache works again.
+  example: |-
+    info BEVEL106: Social card cache: index unreadable, rebuilding (Unexpected end of JSON); rendering without it. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel106/
+  fix: |-
+    Delete the cache folder, check that the process can write to it, or set `CachePath` to a writable location. Set `CacheEnabled = false` to turn the cache off.
+  related:
+    - BEVEL103
+
+- code: BEVEL107
+  severity: Error
+  since: "0.6"
+  title: "Unknown social card template name"
+  summary: "A card asked for a template name that is not registered."
+  meaning: |-
+    The `template` value on a card must match a name passed to `AddTemplate` (case-insensitive) or be `default`. A typo fails the export instead of silently using the default design.
+  example: |-
+    error BEVEL107: Route /og/a.png asks for template 'lunch'. Registered: launch. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel107/
+  fix: |-
+    Fix the name or register the template with `o.AddTemplate<T>("name")`.
+  related:
+    - BEVEL103
+    - BEVEL105
+
+- code: BEVEL108
+  severity: Warning
+  since: "0.6"
+  title: "A social card stylesheet was partly or wholly ignored"
+  summary: "The HTML engine dropped whole rules (or a whole stylesheet) it could not parse, so the card renders without them."
+  meaning: |-
+    Cards render with a managed HTML engine, not a full browser. As in any browser, a declaration it cannot parse is dropped silently, which looks like a design that "does nothing". Bevel compares the number of top-level rules in each `<style data-card>` with the rules the engine kept after a fresh render, and names the stylesheet when rules are missing or none were parsed. Single dropped declarations (including vendor-prefixed ones) are not reported. Cached cards are not re-checked.
+  example: |-
+    warning BEVEL108: Social card /cards/hello.png: stylesheet 'cards/social-card.css': the engine dropped 2 of 9 rule(s) (unsupported or invalid CSS). The card renders without it; see the known unsupported CSS list in the Bevel.SocialCards README. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel108/
+  fix: |-
+    Check the named stylesheet for an unterminated block or a construct the engine cannot parse, and keep the card design to plain layout, gradients, images and custom properties.
+  related:
+    - BEVEL102
+    - BEVEL104
+
+- code: BEVEL109
+  severity: Error
+  since: "0.6"
+  title: "Ambiguous social card mapping for an item"
+  summary: "An item is generated by more than one `MapSocialCards` mapping and no mapping name was given."
+  meaning: |-
+    `SocialCardMeta` and `SocialCardUrls.ForItem` look for the mappings whose items include the item and whose selector returns data for it. When exactly one does, its URL is used. When several do, Bevel cannot know which card the page should share, so it fails instead of guessing.
+  example: |-
+    error BEVEL109: Post is generated by 2 MapSocialCards mappings ('hero' /cards/hero/{Slug}.png, 'plain' /cards/plain/{Slug}.png). Name the mappings with WithName("...") and pass the name (<SocialCardMeta Mapping="..." /> or ForItem(item, name)). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel109/
+  fix: |-
+    Name each mapping and choose one on the page.
+
+    ```csharp
+    app.MapSocialCards<Post>("/cards/hero/{Slug}.png", ...)
+        .WithName("hero");
+    ```
+
+    ```razor
+    <SocialCardMeta Item="post" Mapping="hero" />
+    ```
+  related:
+    - BEVEL103
+
+- code: BEVEL110
+  severity: Error
+  since: "0.6"
+  title: "Card asset path is not allowed"
+  summary: "A card's `Background` or `Stylesheets` path is unsafe, or a stylesheet contains `</style`."
+  meaning: |-
+    Values that come from card data (front matter, or what a mapping selector returns) are untrusted, so Bevel only accepts a plain relative path under `wwwroot` made of letters, digits, `-`, `_`, `.`, `/`, `@` and spaces. Parent segments (`..`, also percent-encoded), a leading `/`, drive letters, schemes (`https:`, `file:`), backslashes, quotes, parentheses, angle brackets, semicolons, braces and control characters are refused, and the message shows only a sanitized, shortened copy of the value. The same code is raised when an inlined stylesheet contains `</style`, which could close the style element. Paths you set in code (`o.Background`, `o.Stylesheets`) are not limited to this character set and may also live under the content root.
+  example: |-
+    error BEVEL110: Social card route '/cards/hello.png': the card's Background path '../appsettings.json' is not allowed. Card data may only name a relative path under the web root using letters, digits and - _ . / @ (no '..', no leading '/', no scheme, quotes, parentheses or markup). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel110/
+  fix: |-
+    Put the file under `wwwroot` and use a relative path such as `cards/bg.png`.
+
+    ```yaml
+    background: cards/bg.png
+    ```
+
+    To use a file outside `wwwroot`, set it in code instead.
+
+    ```csharp
+    builder.Services.AddBevelSocialCards(o =>
+        o.Background = "assets/bg.png");
+    ```
+  related:
+    - BEVEL101
+    - BEVEL102

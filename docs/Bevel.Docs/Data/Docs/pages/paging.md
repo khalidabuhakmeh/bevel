@@ -1,6 +1,6 @@
 ---
 title: Split a list into pages
-description: Use MapStaticPaged to split a list over several pages, with page 1 at the root and links to the neighbours.
+description: Use MapStaticPaged to split a list over several pages, with page 1 at the root and links to the neighbors.
 order: 3
 since: "0.1"
 ---
@@ -22,7 +22,7 @@ Call `MapStaticPaged<TPage>` with a route that has a `{PageNumber}` token, the i
 ### Receive a paged result
 Your page takes a `BevelPagedResult<T>`. It has `Items`, `PageNumber`, `TotalPages`, `PreviousPage` and `NextPage`.
 
-### Link to the neighbours
+### Link to the neighbors
 Pass the page number to `Links.To<TPage>`.
 
 ```razor title="Pages/HomePage.razor"

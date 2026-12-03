@@ -21,8 +21,12 @@ Use `AddBevel` on the `WebApplicationBuilder`, not on `IServiceCollection`. The 
 > [!NOTE]
 > **Why it works this way.** Bevel decides export mode lazily, from your options plus the command line. It never runs your callback early, so the values you set are the values it uses.
 
+> [!NOTE]
+> Social card options (`BevelSocialCardOptions`) are on <xref:extensions/bevel-socialcards/reference#options>. They are set in `AddBevelSocialCards`, not here.
+
 ## Related
 
+- <xref:extensions/bevel-socialcards/reference>
 - <xref:reference/msbuild-properties>
 - <xref:reference/cli-and-environment>
 - <xref:reference/attributes>

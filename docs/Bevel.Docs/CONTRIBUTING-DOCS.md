@@ -25,6 +25,12 @@ You call `UsePathBase` before `MapStatic`.
 
 Preview it with `dotnet watch --project docs/Bevel.Docs`.
 
+Optional front matter: `layout: wide` drops the "On this page" rail and lets the article fill the space beside the sidebar. Use it only for interactive pages.
+
+Optional front matter: `layout: tool` is `wide` plus a full-width page: the sidebar stays in the slide-over drawer at every width (the menu button is always shown) and the content grows to about 1800px. Use it only for a full-screen tool such as the social card builder. Put the tool right under the title and lead paragraph, and the longer explanation below it.
+
+Text that must appear on more than one page lives once in `docs/Bevel.Docs/Snippets/*.md` inside a `<!-- #region name -->` block. Include it with `<<< @/docs/Bevel.Docs/Snippets/file.md#name render` (see Snippet include).
+
 ## Voice rules
 
 Bevel's tone is plain and direct. You talk to the reader. You tell them what to do.
@@ -35,6 +41,37 @@ Bevel's tone is plain and direct. You talk to the reader. You tell them what to 
 4. **Name the task.** Titles say what the reader wants to do, not how Bevel works inside.
 5. **Show the snippet first.** Put the shortest working code at the top, then explain it.
 6. **Do not compare Bevel to other tools.** Describe what Bevel does. Stop there.
+7. **Show, don't describe.** See below.
+
+### Show, don't describe
+
+When prose tells the reader to write, register, configure or put something somewhere, show it as a complete, titled code block they can paste (whole file or whole method with its context). Keep the prose to the why. Inline code is for naming things, not for assembling code in a sentence.
+
+Prefer including real compiled source (`<<< @/path/File.razor title="..."`) over retyping it, so the docs cannot drift. Wrap lines at 68 columns.
+
+Before (prose assembles the code):
+
+> `IncludeBaseStyles => false` drops the package CSS, so hero.css is the whole design. Register it as a plain stylesheet (`o.Stylesheets.Add("cards/hero.css")`) and reset the page in it: `html, body { margin: 0; padding: 0; overflow: hidden }`.
+
+After (one sentence of why, then files):
+
+````markdown
+The template drops the package CSS, so its stylesheet is the whole
+design. It resets the page itself.
+
+<<< @/eng/SocialCardExamples/Templates/HeroCard.razor title="Components/HeroCard.razor"
+
+<<< @/eng/SocialCardExamples/wwwroot/cards/hero.css title="wwwroot/cards/hero.css"
+
+```csharp title="Program.cs" nocompile
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.Stylesheets.Add("cards/hero.css");
+});
+```
+````
+
+Use American English spelling: color, behavior, license (noun and verb), catalog, center, gray, -ize (customize, normalize). `AmericanSpellingTests` fails the build on common British spellings. Add `<!-- spelling: allow -->` to a line that must keep one, for example a quoted license text. Fenced code blocks are skipped.
 
 Also: use active voice. Put "why" in an aside, not a separate concepts page.
 
@@ -96,7 +133,8 @@ Front matter is YAML between two `---` lines at the top of the file.
 | `description` | Yes | One sentence for search results and link previews. **160 characters or fewer.** Longer fails or warns at build. |
 | `order` | Yes | Number that sorts the page inside its section. Lower comes first. |
 | `since` | No | Bevel version that added the feature, such as `0.5`. Shows a badge. |
-| `ogImage` | No | Path to a social card image. Defaults to the site card. |
+| `ogImage` | No | Path to a hand-made social card image. When set, Bevel does not generate a card for the page. Leave it out to get a generated card. |
+| `card` | No | Tweaks the generated social card, for example `card:` with `title`, `description`, `tags` or `template: hero` (the big gem layout). Ignored when `ogImage` is set. |
 
 You do not set `slug` or `section`. Bevel takes the slug from the file name and the section from the folder.
 
@@ -129,6 +167,20 @@ Data/Docs/
 > Syntax may be refined during Phase 3. Check the Markdown tests in `tests/Bevel.Docs.Tests` for the final form.
 
 An unknown alert kind, container name, or component fails the build. That is on purpose.
+
+### One extension = one group
+
+Each optional package gets exactly one entry under `extensions/`. Social cards, Markdown and every future package follow the same rule, so the Extensions page stays a short list instead of a sprawl.
+
+- A package `Bevel.Foo` maps to the slug `bevel-foo`.
+- A package with more than one page is a folder, `extensions/bevel-foo/`, with an `_index.md` (overview, install, a quick start of about five lines, and a `::: cards` grid to the subpages). Model it on `extensions/bevel-markdown/` or `extensions/bevel-socialcards/`.
+- The group's `_index.md` title is the package name, for example `Bevel.SocialCards`. Subpage titles are short and never repeat the package or feature name: "Set it up", "Use it", "Design", "Reference".
+- Aim for six subpages or fewer. Merge into a longer page with H2 sections before you add a page. The usual shape is Set it up, Use it, Design (or Components), Reference, plus a tool page if you have one.
+- Every guide, reference page, recipe, gallery and tool for the package is a subpage in that folder, or a section inside one. Keep URLs short (`/extensions/bevel-foo/usage/`).
+- A small package may stay a single file, `extensions/bevel-foo.md`, until it needs subpages. Then turn it into a folder.
+- `extensions/_index.md` has exactly one card per package.
+- Other sections, such as Recipes, may link into the group (one card or an `<xref:>`) but never host extension pages. No page outside `extensions/` has a slug that starts with a package slug.
+- The rule is enforced by `ExtensionsStructureTests` in `tests/Bevel.Docs.Tests`.
 
 ### Alerts
 
@@ -166,7 +218,7 @@ One list. Each item is `[Title](link) — description`. Add an icon (a Material 
 
 ### Adding an icon
 
-The icon font is a subset, so a name only works if it is in the manifest. To add one: (1) find the name on https://fonts.google.com/icons (Rounded style); (2) add it to `docs/Bevel.Docs/wwwroot/fonts/material-symbols.icons.txt`; (3) run `eng/fetch-icons.sh`, which sorts the manifest, fetches the subset from the Google Fonts API and rewrites `wwwroot/fonts/material-symbols-rounded.woff2`. Commit the manifest and the font. Reuse existing names for the same concept (for example `publish` for deploying, `bolt` for quickstart, `account_tree` for how it works). `IconManifestTests` fails if Razor, C#, JS or Markdown uses an icon that is not in the manifest.
+The icon font is a subset, so a name only works if it is in the manifest. To add one: (1) find the name on https://fonts.google.com/icons (Rounded style); (2) add it to `docs/Bevel.Docs/wwwroot/fonts/material-symbols.icons.txt`; (3) run `eng/fetch-icons.sh`, which sorts the manifest, fetches the subset from the Google Fonts API and rewrites `wwwroot/fonts/material-symbols-rounded.woff2`. It also stamps the font's content hash (`?v=…`) onto the font URL in `wwwroot/css/site.css` and the preload in `Components/App.razor`, so browsers never keep an old subset (a missing icon renders as its name, such as "favorite" showing as "F"). Commit the manifest, the font and those two files. Reuse existing names for the same concept (for example `publish` for deploying, `bolt` for quickstart, `account_tree` for how it works). `IconManifestTests` fails if Razor, C#, JS or Markdown uses an icon that is not in the manifest.
 
 ### Tabs
 
@@ -253,6 +305,7 @@ Only these components are allowed. Put each on its own line, outside code fences
 | `<OptionsTable For="BevelOptions" />` | `For`: `BevelOptions` or `MSBuild` (required) | The options or MSBuild properties table. |
 | `<Screenshot Src="/img/a.png" Alt="..." Caption="..." Dark="/img/a-dark.png" />` | `Src`, `Alt` (required); `Caption`, `Dark` | A screenshot with an optional dark-mode image. |
 | `<TemplatePicker />` | none | A `dotnet new` command builder with a copy button. |
+| `<SocialCardBuilder />` | none | The social card builder (`wwwroot/js/social-card-builder.js`). Only on `extensions/bevel-socialcards/builder`. |
 
 Any other tag, an unknown parameter, a missing required parameter or a bad value fails the build (DOCS030, DOCS031, DOCS032) with the file and line. An unknown tag lists the allowed names. To add a component, add it to `Data/Markdown/ComponentRegistry.cs` and create the Razor file in `Components/Docs/`.
 
@@ -304,3 +357,15 @@ Fix every build error and warning before you open a pull request. Bad cross-refe
 - [ ] No comparisons to other tools.
 - [ ] Links use `[[CODE]]` or `<xref:...>`.
 - [ ] The build passes with no warnings.
+- [ ] A new package has one `extensions/bevel-*` entry and one card (see "One extension = one group").
+
+## Social cards (link preview images)
+
+Every page gets a 1200×630 Open Graph image, generated at export time by `Bevel.SocialCards`. Home uses the gem "hero" card, section index pages share `cards/docs.png`, and every other page gets its own card from its `title` and `description`.
+
+- **Default:** write nothing. The card uses `title`, `description` and the section name.
+- **Tweak a card:** add `card:` front matter. Example: `card:` then `  template: hero` for a standout page, or `  title:` to shorten a long title.
+- **Use your own image:** set `ogImage`. The page is skipped by the generator and links to your PNG.
+- **Preview:** run `dotnet watch --project docs/Bevel.Docs`, then open `/cards/{section}-{page}.png`. The URL is the page URL with slashes turned into dashes, so `/get-started/quickstart/` is `/cards/get-started-quickstart.png`. `/cards/home.png` and `/cards/docs.png` are the shared cards.
+- **Fonts:** cards use Inter (bundled) and JetBrains Mono. Characters outside Latin log a `BEVEL104` warning. Fix them with a font in `Program.cs`.
+- **Hero template CSS:** `wwwroot/cards/hero.css` styles `Components/HeroCard.razor`. The card engine ignores `repeating-linear-gradient` (it drops the whole sheet) and `overflow: hidden` on `html` or `body`; keep to flat fills.

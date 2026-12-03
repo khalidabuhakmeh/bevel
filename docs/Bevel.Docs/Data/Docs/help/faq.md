@@ -65,6 +65,10 @@ Yes. Set `OutputPath`, or pass a folder to `--bevel-build`. See <xref:reference/
 
 Bevel is MIT licensed. See [LICENSE](https://github.com/khalidabuhakmeh/bevel/blob/main/LICENSE).
 
+## How can I support Bevel?
+
+Bevel is free and MIT-licensed. If it saves you time, you can sponsor its development through [GitHub Sponsors](https://github.com/sponsors/khalidabuhakmeh). Bug reports, docs fixes and showing off your site with a [badge](xref:help/badges) help too.
+
 ## Related
 
 - <xref:help/troubleshooting>

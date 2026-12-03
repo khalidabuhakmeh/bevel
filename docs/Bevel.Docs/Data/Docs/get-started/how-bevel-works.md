@@ -3,6 +3,10 @@ title: How Bevel works
 description: How files under Data/ become typed C# data, how pages read it, and how an export writes static HTML.
 order: 4
 since: "0.1"
+card:
+  title: How Bevel works
+  description: Files in, typed C# out, plain HTML on disk.
+  template: hero
 ---
 
 Files go in. Typed C# comes out. Your pages render it live, or Bevel writes it to disk as HTML.
