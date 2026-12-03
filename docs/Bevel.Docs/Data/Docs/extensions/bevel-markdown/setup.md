@@ -5,41 +5,35 @@ order: 2
 since: "0.4"
 ---
 
-Register the package in two places, with one shared method.
+Register the package in two places, with one shared method. Create it under `Data/` and call it from both.
 
 ## Set it up once
 
-Create one extension method under `Data/` and call it from two places.
+The shared method holds the configuration. The sample blog's one is real, compiled source:
 
-```csharp title="Data/SiteMarkdown.cs" nocompile
-using Bevel.Markdown;
+<<< @/samples/Bevel.SampleBlog/Data/SiteMarkdown.cs#site-markdown title="Data/SiteMarkdown.cs"
 
-public static class SiteMarkdown
-{
-    public static IServiceCollection AddSiteMarkdown(
-        this IServiceCollection services)
-        => services.AddBevelMarkdown(o =>
-        {
-            o.WordsPerMinute = 220;
-        });
-}
-```
+`DataStartup` calls it for the build-time step:
 
 ```csharp title="Data/DataStartup.cs" nocompile
 using Bevel.Markdown;
+
+namespace MyBlog.Data;
 
 public sealed class DataStartup : IBevelDataStartup
 {
     public void ConfigureServices(
         IServiceCollection services,
         IConfiguration configuration)
-        => services.AddSiteMarkdown();
+    {
+        services.AddSiteMarkdown();
+    }
 }
 ```
 
-```csharp title="Program.cs" nocompile
-builder.Services.AddSiteMarkdown();
-```
+`Program.cs` calls it for the running app:
+
+<<< @/samples/Bevel.SampleBlog/Program.cs#markdown-register title="Program.cs"
 
 > [!WARNING]
 > Add `using Bevel.Markdown;` to every `Data/*.cs` file that uses the package. The build-time step compiles `Data/**/*.cs` on its own and does not see the `using` lines in `_Imports.razor`. Without it the build fails with [[BEVEL074]].
@@ -52,28 +46,56 @@ Bevel does not run `DataStartup` for the running app, and you may register diffe
 
 ### Options from configuration
 
-`AddBevelMarkdown` takes a callback, so you can bind values from configuration. Pass `IConfiguration` into your method:
+The callback can bind values from configuration. Pass `IConfiguration` into the shared method and hand it in from both callers.
 
-```csharp nocompile
-public static IServiceCollection AddSiteMarkdown(
-    this IServiceCollection services,
-    IConfiguration config)
-    => services.AddBevelMarkdown(o =>
-    {
-        o.WordsPerMinute =
-            config.GetValue("Markdown:WordsPerMinute", 200);
-    });
+```csharp title="Data/SiteMarkdown.cs" nocompile
+using Bevel.Markdown;
+
+public static class SiteMarkdown
+{
+    public static IServiceCollection AddSiteMarkdown(
+        this IServiceCollection services,
+        IConfiguration config)
+        => services.AddBevelMarkdown(o =>
+        {
+            o.WordsPerMinute =
+                config.GetValue("Markdown:WordsPerMinute", 200);
+        });
+}
 ```
 
-Call it with `configuration` from `DataStartup` and `builder.Configuration` from `Program.cs`.
+```csharp title="Data/DataStartup.cs" nocompile
+public void ConfigureServices(
+    IServiceCollection services,
+    IConfiguration configuration)
+    => services.AddSiteMarkdown(configuration);
+```
+
+```csharp title="Program.cs" nocompile
+builder.Services.AddSiteMarkdown(builder.Configuration);
+```
 
 ## Options
 
 <OptionsTable For="BevelMarkdownOptions" />
 
-```csharp nocompile
-services.AddBevelMarkdown(o =>
-    o.Pipeline(b => b.UseEmojiAndSmiley()));
+Set any of them, and add Markdig extensions, in the same callback:
+
+```csharp title="Data/SiteMarkdown.cs" nocompile
+using Bevel.Markdown;
+
+public static class SiteMarkdown
+{
+    public static IServiceCollection AddSiteMarkdown(
+        this IServiceCollection services)
+        => services.AddBevelMarkdown(o =>
+        {
+            o.WordsPerMinute = 220;
+            o.ExcerptMaxLength = 160;
+            o.AllowRawHtml = false;
+            o.Pipeline(b => b.UseEmojiAndSmiley());
+        });
+}
 ```
 
 Calling `AddBevelMarkdown` twice is safe. Every callback is applied. Each option is documented, with its checks, on <xref:extensions/bevel-markdown/service#bevelmarkdownoptions>.

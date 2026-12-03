@@ -5,12 +5,9 @@ order: 5
 since: "0.4"
 ---
 
-```csharp nocompile
-[Process<ExcerptProcessor>(nameof(RawMarkdown))]
-string Excerpt = "",
-```
+Each processor is a member-level processor. Put it on a member and name the member that holds the Markdown. The setup is in <xref:extensions/bevel-markdown>. `Data/` files need `using Bevel.Markdown;`.
 
-Each processor is a member-level processor (`IProcessor<string, TResult>`). Put it on a member and name the member that holds the Markdown. The setup is in <xref:extensions/bevel-markdown>. The namespace is `Bevel.Markdown`, and `Data/` files need `using Bevel.Markdown;`.
+<<< @/samples/Bevel.SampleBlog/Data/Posts/BlogPost.cs#post-record title="Data/Posts/BlogPost.cs"
 
 <OptionsTable For="BevelMarkdownProcessors" />
 
@@ -40,8 +37,17 @@ public sealed class ShortExcerpt(IBevelMarkdown markdown)
 }
 ```
 
-```csharp nocompile
-[Process<ShortExcerpt>(nameof(RawMarkdown))] string Summary = "",
+Put it on a member like any built-in processor:
+
+```csharp title="Data/Posts/Post.cs" nocompile
+using Bevel.Markdown;
+
+[DataSource("Posts", "./**/*.md")]
+public sealed record Post(
+    string Title,
+    string RawMarkdown,
+    [Process<ShortExcerpt>(nameof(RawMarkdown))]
+    string Summary = "");
 ```
 
 <xref:IBevelMarkdown.Render>, <xref:IBevelMarkdown.PlainText>, <xref:IBevelMarkdown.WordCount>, <xref:IBevelMarkdown.ReadingMinutes>, <xref:IBevelMarkdown.Headings>, <xref:IBevelMarkdown.Excerpt> and <xref:IBevelMarkdown.FirstImage> are on the service. See <xref:extensions/bevel-markdown/service>. If `AddBevelMarkdown` is missing at build time, a custom processor fails with the usual [[BEVEL086]] ("requires a service"). The built-in ones fail with [[BEVELMD001]].

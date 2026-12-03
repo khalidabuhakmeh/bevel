@@ -5,11 +5,16 @@ order: 4
 since: "0.4"
 ---
 
-```csharp nocompile
+```razor title="Pages/PostPage.razor" nocompile
+@using Bevel.Markdown
 @inject IBevelMarkdown Md
 
-var rendered = Md.Render(post.RawMarkdown, assetBase);
-var minutes = Md.ReadingMinutes(post.RawMarkdown);
+@code {
+    [Parameter] public Post Post { get; set; } = default!;
+
+    string Html => Md.Render(Post.RawMarkdown, "/posts").Html;
+    int Minutes => Md.ReadingMinutes(Post.RawMarkdown);
+}
 ```
 
 `IBevelMarkdown` is the service behind the processors and components of the optional `Bevel.Markdown` package. Bevel core does not use it. You use it when you want Markdown work in your own code: a component, a processor or a route. Setup is in <xref:extensions/bevel-markdown>. The namespace is `Bevel.Markdown`.
@@ -18,9 +23,13 @@ All methods use the pipeline you configure with `AddBevelMarkdown`. A `null` Mar
 
 ## Register it
 
-```csharp nocompile
-services.AddBevelMarkdown(o => o.WordsPerMinute = 220);
-```
+<<< @/samples/Bevel.SampleBlog/Data/SiteMarkdown.cs#site-markdown title="Data/SiteMarkdown.cs"
+
+Call it from both containers:
+
+<<< @/samples/Bevel.SampleBlog/Data/DataStartup.cs#data-startup title="Data/DataStartup.cs"
+
+<<< @/samples/Bevel.SampleBlog/Program.cs#markdown-register title="Program.cs"
 
 `AddBevelMarkdown(this IServiceCollection services, Action<BevelMarkdownOptions>? configure = null)` returns the same `IServiceCollection`.
 
@@ -40,9 +49,19 @@ Options are read when the service is first resolved. A change after that has no 
 
 When `assetBase` is not empty, relative link and image URLs get it as a prefix. A trailing `/` on the base is ignored. Absolute URLs, `/rooted` paths, `#anchors` and URLs with a scheme are left alone. The exact rules are on <xref:extensions/bevel-markdown/components#assetbase>.
 
-```csharp nocompile
-var rendered = Md.Render("![Logo](logo.png)", "/posts/hello");
-// rendered.Html contains <img src="/posts/hello/logo.png" ...>
+```csharp title="Services/Example.cs" nocompile
+using Bevel.Markdown;
+
+public sealed class Example(IBevelMarkdown md)
+{
+    public string Logo()
+    {
+        var rendered = md.Render(
+            "![Logo](logo.png)", "/posts/hello");
+        // Html contains <img src="/posts/hello/logo.png" ...>
+        return rendered.Html;
+    }
+}
 ```
 
 `Render` returns a <xref:RenderedMarkdown.Html> and <xref:RenderedMarkdown.Headings> pair. Empty input gives empty HTML and no headings.
@@ -59,8 +78,14 @@ The limit is the `maxLength` you pass, or `ExcerptMaxLength` when you call the o
 
 An overload with its own limit is handy in a custom processor or a template that wants a shorter teaser than the default:
 
-```csharp nocompile
-var teaser = Md.Excerpt(post.RawMarkdown, 120);
+```csharp title="Data/Posts/ShortExcerpt.cs" nocompile
+using Bevel.Markdown;
+
+public sealed class ShortExcerpt(IBevelMarkdown md)
+    : IProcessor<string, string>
+{
+    public string Process(string body) => md.Excerpt(body, 120);
+}
 ```
 
 ### WordCount and ReadingMinutes
@@ -69,9 +94,15 @@ var teaser = Md.Excerpt(post.RawMarkdown, 120);
 
 `ReadingMinutes` is `max(1, ceil(words / WordsPerMinute))`. An empty body still gives `1`. The `int` overload skips the parse when you already have a count. A negative count acts as `0`.
 
-```csharp nocompile
-var words = Md.WordCount(post.RawMarkdown);
-var minutes = Md.ReadingMinutes(words);
+```razor title="Pages/PostPage.razor" nocompile
+@inject IBevelMarkdown Md
+
+@code {
+    [Parameter] public Post Post { get; set; } = default!;
+
+    int Minutes =>
+        Md.ReadingMinutes(Md.WordCount(Post.RawMarkdown));
+}
 ```
 
 ### Headings and PlainText
@@ -90,9 +121,17 @@ With `AllowRawHtml = false`, images with an unsafe URL (`javascript:`, `vbscript
 
 `Pipeline` is the Markdig `MarkdownPipeline` the service uses. Use it when you need Markdig itself and want the same extensions and heading ids as the rest of the site:
 
-```csharp nocompile
-var document = Markdig.Markdown.Parse(body, Md.Pipeline);
-var html = Markdig.Markdown.ToHtml(body, Md.Pipeline);
+```csharp title="Services/MarkdigExample.cs" nocompile
+using Bevel.Markdown;
+
+public sealed class MarkdigExample(IBevelMarkdown md)
+{
+    public string Html(string body)
+    {
+        var document = Markdig.Markdown.Parse(body, md.Pipeline);
+        return Markdig.Markdown.ToHtml(body, md.Pipeline);
+    }
+}
 ```
 
 Do not mutate the pipeline. It is shared. To add extensions, use <xref:BevelMarkdownOptions.Pipeline> when you register.
@@ -153,13 +192,20 @@ You set these in the callback you pass to `AddBevelMarkdown`.
 
 Setting `WordsPerMinute` or `ExcerptMaxLength` to zero or less throws `ArgumentOutOfRangeException` right away, in your callback. `ExcerptMaxLength = null` is allowed.
 
-```csharp nocompile
-services.AddBevelMarkdown(o =>
+```csharp title="Data/SiteMarkdown.cs" nocompile
+using Bevel.Markdown;
+
+public static class SiteMarkdown
 {
-    o.WordsPerMinute = 220;
-    o.ExcerptMaxLength = 160;
-    o.Pipeline(b => b.UseEmojiAndSmiley());
-});
+    public static IServiceCollection AddSiteMarkdown(
+        this IServiceCollection services)
+        => services.AddBevelMarkdown(o =>
+        {
+            o.WordsPerMinute = 220;
+            o.ExcerptMaxLength = 160;
+            o.Pipeline(b => b.UseEmojiAndSmiley());
+        });
+}
 ```
 
 `Pipeline` callbacks run in the order you add them, after `UseDefaults`. `AllowRawHtml = false` is applied last, so no callback can turn raw HTML back on.

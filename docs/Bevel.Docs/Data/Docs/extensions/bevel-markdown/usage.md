@@ -17,23 +17,44 @@ Each processor parses the body with your pipeline. See <xref:extensions/bevel-ma
 
 ## Render in a page
 
-Render once, then give the same result to the table of contents and the content:
+Render once and give the same result to the table of contents and the content, so their heading ids match. Import the namespace once:
 
-```razor
-@inject IBevelMarkdown Md
-
-@{ var rendered = Md.Render(Post.RawMarkdown, AssetBase); }
-<TableOfContents Rendered="rendered" />
-<MarkdownContent Rendered="rendered" />
+```razor title="_Imports.razor"
+@using Bevel.Markdown
 ```
+
+This is the markup from `PostPage.razor` in the sample blog:
+
+<<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor#render title="Pages/PostPage.razor"
 
 <Screenshot Src="/img/bevel-markdown/blog-post.png" Dark="/img/bevel-markdown/blog-post-dark.png" Alt="A blog post page. The header shows the date, one minute read, 173 words and the title. Below it a box titled On this page lists two heading links, followed by the post text." Caption="The sample blog post page. The reading time and word count come from processors, the box is TableOfContents and the text is MarkdownContent." />
 
-Add `@using Bevel.Markdown` to `_Imports.razor`. This sample is `PostPage.razor` in `samples/Bevel.SampleBlog`. For a body with no table of contents, `<MarkdownContent Content="@Post.RawMarkdown" AssetBase="@AssetBase" />` is enough. See <xref:extensions/bevel-markdown/components>.
+For a body with no table of contents, one component is enough. See <xref:extensions/bevel-markdown/components>.
+
+```razor title="Pages/PostPage.razor" nocompile
+<MarkdownContent Content="@Post.RawMarkdown"
+                 AssetBase="@AssetBase" />
+```
 
 ## Raw HTML and untrusted content
 
 Raw HTML in Markdown passes through by default. That suits content you wrote.
+
+Turn it off in the shared registration method:
+
+```csharp title="Data/SiteMarkdown.cs" nocompile
+using Bevel.Markdown;
+
+public static class SiteMarkdown
+{
+    public static IServiceCollection AddSiteMarkdown(
+        this IServiceCollection services)
+        => services.AddBevelMarkdown(o =>
+        {
+            o.AllowRawHtml = false;
+        });
+}
+```
 
 `AllowRawHtml = false` removes raw HTML and replaces `javascript:`, `vbscript:` and unsafe `data:` URLs in links, images and autolinks with `#` (`data:image/*` stays for images, except SVG). It is **not** a full HTML sanitizer. For content from untrusted people, also run the output through a dedicated HTML sanitizer with a URL-scheme allowlist (for example HtmlSanitizer or Ganss.Xss) before you emit it.
 

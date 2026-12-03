@@ -5,12 +5,20 @@ order: 6
 since: "0.4"
 ---
 
-```razor
+```razor title="Pages/PostPage.razor"
+@using Bevel.Markdown
+@inject IBevelMarkdown Md
+
+@{ var rendered = Md.Render(Post.RawMarkdown, AssetBase); }
 <TableOfContents Rendered="rendered" />
 <MarkdownContent Rendered="rendered" />
 ```
 
-Both components are in the `Bevel.Markdown` namespace and need `AddBevelMarkdown` in `Program.cs` ([[BEVELMD002]] if it is missing). They ship no CSS. The class names below are stable, so you can style them.
+Both components need `AddBevelMarkdown` in `Program.cs` ([[BEVELMD002]] if it is missing).
+
+<<< @/samples/Bevel.SampleBlog/Program.cs#markdown-register title="Program.cs"
+
+They ship no CSS. The class names below are stable, so you can style them.
 
 ## MarkdownContent
 
@@ -48,25 +56,26 @@ It renders this, and nothing at all when no heading is in range:
 
 ## Share one parse
 
-Call `Render` once and pass the result to both components. The links then match the ids in the HTML.
+Call `Render` once and pass the result to both components, so the links match the ids in the HTML. This is the sample blog's post page:
 
-```razor
-@inject IBevelMarkdown Md
-
-@{ var rendered = Md.Render(Post.RawMarkdown, assetBase); }
-<TableOfContents Rendered="rendered" />
-<MarkdownContent Rendered="rendered" />
-```
+<<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor#render title="Pages/PostPage.razor"
 
 You can also put the table of contents inside `MarkdownContent`. It picks up the cascading result:
 
-```razor
+```razor title="Pages/PostPage.razor"
 <MarkdownContent Content="@Post.RawMarkdown">
     <TableOfContents />
 </MarkdownContent>
 ```
 
 ## AssetBase
+
+Pass the folder your post's pictures are served from:
+
+```razor title="Pages/PostPage.razor"
+<MarkdownContent Content="@Post.RawMarkdown"
+                 AssetBase="/posts/hello" />
+```
 
 `AssetBase` is joined to a relative URL with exactly one `/`. It applies to images and links, including reference-style ones. The query and fragment stay.
 
@@ -83,7 +92,7 @@ A null or empty `AssetBase` changes nothing. Windows-style `..\` paths are not s
 
 ## Raw HTML
 
-Raw HTML passes through by default, which suits content you wrote. `AllowRawHtml = false` removes raw HTML and replaces `javascript:`, `vbscript:` and unsafe `data:` URLs in links, images and autolinks with `#` (`data:image/*` stays for images, except SVG). It is **not** a full HTML sanitizer. For content from untrusted people, also run the output through a dedicated HTML sanitizer with a URL-scheme allowlist (for example HtmlSanitizer or Ganss.Xss) before you emit it. See <xref:extensions/bevel-markdown>.
+Raw HTML passes through by default, which suits content you wrote. Turn it off when registering (the block is in <xref:extensions/bevel-markdown/usage#raw-html-and-untrusted-content>). `AllowRawHtml = false` removes raw HTML and replaces `javascript:`, `vbscript:` and unsafe `data:` URLs in links, images and autolinks with `#` (`data:image/*` stays for images, except SVG). It is **not** a full HTML sanitizer. For content from untrusted people, also run the output through a dedicated HTML sanitizer with a URL-scheme allowlist (for example HtmlSanitizer or Ganss.Xss) before you emit it. See <xref:extensions/bevel-markdown>.
 
 ## Related
 

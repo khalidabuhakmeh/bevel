@@ -1,3 +1,4 @@
+#region data-startup
 namespace Bevel.SampleBlog.Data;
 
 public sealed class DataStartup : IBevelDataStartup
@@ -8,3 +9,4 @@ public sealed class DataStartup : IBevelDataStartup
         services.AddSiteMarkdown();
     }
 }
+#endregion data-startup

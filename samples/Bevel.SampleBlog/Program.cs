@@ -6,8 +6,10 @@ using Bevel.SocialCards;
 
 var builder = WebApplication.CreateBuilder(args);
 
+#region markdown-register
 // Render time: <MarkdownContent> needs IBevelMarkdown. DataStartup calls the same method for build time.
 builder.Services.AddSiteMarkdown();
+#endregion markdown-register
 builder.Services.AddSingleton<IPostTaxonomy>(sp => new PostTaxonomy(() => sp.GetRequiredService<ISiteData>()));
 
 // Social cards: Open Graph / Twitter share images generated at export time (cards/*.png).

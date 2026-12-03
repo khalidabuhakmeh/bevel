@@ -11,6 +11,16 @@ dotnet add package Bevel.Markdown
 
 Bevel core does not render Markdown, and you do not need this package. `Bevel.Markdown` is an optional fast start. It is [Markdig](https://github.com/xoofx/markdig) with a sensible setup, a few build-time processors and two small components, so a blog or docs site works in minutes. If you prefer your own renderer, see <xref:recipes/markdown-extensions>.
 
+## Try it
+
+Register it once, then render a post:
+
+<<< @/samples/Bevel.SampleBlog/Data/SiteMarkdown.cs#site-markdown title="Data/SiteMarkdown.cs"
+
+<<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor#render title="Pages/PostPage.razor"
+
+<xref:extensions/bevel-markdown/setup> shows where to call the method.
+
 ## What you get
 
 - **Processors** for excerpt, word count, reading time, headings, plain text and the first image. They run during `dotnet build`, so the values are plain data on your record.
