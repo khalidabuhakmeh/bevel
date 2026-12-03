@@ -74,7 +74,7 @@ builder.Services.AddBevelSocialCards(o =>
 }
 ```
 
-Bevel.SocialCards bundles Inter, and the engine has fallbacks for Latin, Greek and Cyrillic. Other scripts need a font you supply. You register the font once and add its family name to the card's font stack. The examples below are real cards drawn by the package; `eng/generate-social-card-examples.sh` rebuilds them.
+Bevel.SocialCards bundles Inter, and the engine has fallbacks for Latin, Greek and Cyrillic. Other scripts need a font you supply. You register the font once and add its family name to the card's font stack. The examples below are real cards drawn by the package.
 
 ::: steps
 ### Register the font

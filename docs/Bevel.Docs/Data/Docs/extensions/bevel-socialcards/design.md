@@ -252,7 +252,7 @@ A background is one image behind the card text. Make it 1200 by 630 pixels, keep
 
 ::: steps
 ### Start with the right canvas
-Make a 1200 by 630 pixel artboard in Figma, Inkscape, Affinity, Sketch or any tool that exports PNG. Cards render at 1× scale, so export a 1× PNG for the card. A 2× export (2400 by 1260) is handy for editing and high-density previews, but the card does not need it.
+Make a 1200 by 630 pixel artboard in Figma, Inkscape, Affinity or any tool that exports PNG. Cards render at 1× scale, so export a 1× PNG for the card. A 2× export (2400 by 1260) is handy for editing and high-density previews, but the card does not need it.
 
 ### Lay the safe area over it
 Download the overlay: [PNG](/img/social-card-safe-area/social-card-safe-area.png) or [SVG](/img/social-card-safe-area/social-card-safe-area.svg). Put it on top of your artboard while you draw, then hide it before exporting.
@@ -276,9 +276,6 @@ Treat x72 to 1128 and y96 to 576 as one text band. Avoid anything in the outer 2
 Text must stay readable on the **worst** pixel behind it, not the average. Aim for the title at 4.5:1 or more and the muted text (description, footer) at 3:1 or more.
 
 To check: pick the lightest and darkest color inside the text band with an eyedropper (or your browser devtools color picker, which shows a contrast ratio) and compare each with your `--card-text` and `--card-muted` colors. Busy art makes this hard, which is a good reason to keep the band flat.
-
-> [!NOTE]
-> Maintainers of Bevel itself run `eng/social-card-assets.sh --check` to verify the built-in styles. It is repo tooling and not something your site needs.
 
 ### Export small
 - Color space sRGB. Remove the ICC profile and metadata.
@@ -346,7 +343,5 @@ The `blueprint`, `geometric` and `bevel` styles use 112px for this reason.
 
 ### Edit the SVG source
 
-Open the SVG in Figma, Inkscape or Affinity, change shapes and colors, then export a 1× PNG again. Keep shapes as vectors and put no text in the background: the card draws the text, and an image would not follow your fonts or languages.
-
-Bevel's own backgrounds are also kept in a Sketch file, `design/social-cards/social-card-backgrounds.sketch`. Sketch runs on macOS only, so treat it as a convenience for contributors. The SVG and PNG files in `design/social-cards/backgrounds/` are the primary artifacts.
+Open the SVG in any editor that handles SVG, such as Inkscape (free), Figma or Boxy SVG, change shapes and colors, then export a 1× PNG again. Keep shapes as vectors and put no text in the background: the card draws the text, and an image would not follow your fonts or languages.
 
