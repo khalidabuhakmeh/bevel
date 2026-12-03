@@ -18,6 +18,8 @@ public sealed class EmittedConfig
     public string[] LogLines { get; set; } = [];
     public string? Error { get; set; }
     public byte[]? EnginePng { get; set; }
+    /// <summary>The "Download all (.zip)" bytes for this config; the fixture project is built from its contents.</summary>
+    public required byte[] Zip { get; init; }
 }
 
 public sealed class EmittedSet
@@ -146,7 +148,7 @@ public sealed class EmittedFixtureSet : IAsyncLifetime
             result[config.Id] = new EmittedConfig
             {
                 Config = config, Hash = hash, Outputs = outputs, RazorFileName = doc.RootElement.GetProperty("razorFile").GetString()!,
-                SrcDoc = srcdoc, BrowserPng = await ScreenshotAsync(shotPage, srcdoc),
+                Zip = (await builder.DownloadZipAsync()).Bytes, SrcDoc = srcdoc, BrowserPng = await ScreenshotAsync(shotPage, srcdoc),
             };
         }
 
@@ -177,18 +179,21 @@ public sealed class EmittedFixtureSet : IAsyncLifetime
         var id = c.Config.Id;
         var dir = Path.Combine(generated, id);
         Directory.CreateDirectory(Path.Combine(dir, "wwwroot", "cards"));
-        File.WriteAllText(Path.Combine(dir, c.RazorFileName), c.Outputs["razor"]);
-        File.WriteAllText(Path.Combine(dir, "wwwroot", "cards", "social-card.css"), c.Outputs["css"]);
-
-        // Fonts referenced by Program.cs ("wwwroot/<path>"): copy the docs site's files so the engine can load them.
-        foreach (Match m in Regex.Matches(c.Outputs["program"] + c.Outputs["css"], "\"wwwroot/([^\"]+)\"|/_card/assets/([^\")]+)"))
+        // The project files come from the unzipped "Download all" export, so the compile and render tests prove the zip works.
+        // The template goes at the config's root (not Components/) only so its generated namespace matches Config.cs.
+        using (var zip = new System.IO.Compression.ZipArchive(new MemoryStream(c.Zip)))
         {
-            var rel = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
-            var source = Path.Combine(DocsSiteFixture.RepoRoot, "docs", "Bevel.Docs", "wwwroot", rel);
-            if (!File.Exists(source)) continue; // a mention in a comment, not a file the user must copy
-            var target = Path.Combine(dir, "wwwroot", rel);
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(source, target, true);
+            foreach (var entry in zip.Entries)
+            {
+                var rel = entry.FullName["social-card/".Length..];
+                if (rel == "README.md" || rel.StartsWith("licenses/", StringComparison.Ordinal)) continue;
+                if (rel.StartsWith("Components/", StringComparison.Ordinal)) rel = rel["Components/".Length..];
+                var target = Path.Combine(dir, rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                using var input = entry.Open();
+                using var output = File.Create(target);
+                input.CopyTo(output);
+            }
         }
 
         var data = JsonSerializer.SerializeToElement(c.Config.Settings, new JsonSerializerOptions(JsonSerializerDefaults.Web));

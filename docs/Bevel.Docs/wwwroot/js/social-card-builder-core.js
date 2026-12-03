@@ -2,7 +2,7 @@
 // and callable from tests through window.socialCardBuilder (set up by the UI module).
 //
 // Contents: escaping and color math, the settings model with hash encode/decode, the preview document, the emitted files
-// (emit), and contrast math.
+// (emit), the complete-export bundle plan and zip writer (planExport, createZip), and contrast math.
 //
 // Controls change only --card-* custom properties and SocialCardLayout members, never markup.
 //
@@ -563,4 +563,168 @@ export function worstPixelContrast(textRgb, imageData, step = 3) {
     if (!ratios.length) return null;
     ratios.sort((a, b) => a - b);
     return ratios[Math.floor(ratios.length * 0.01)];
+}
+
+// ---------------------------------------------------------------- complete export (zip)
+
+const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        t[n] = c >>> 0;
+    }
+    return t;
+})();
+
+/** CRC-32 (IEEE) of a Uint8Array, as an unsigned 32-bit number. */
+export function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+}
+
+// Fixed DOS timestamp 1980-01-01 00:00:00, so the same entries always give the same bytes.
+const DOS_TIME = 0, DOS_DATE = (0 << 9) | (1 << 5) | 1;
+
+/**
+ * A ZIP archive (method 0, "store") as a Uint8Array. `entries` is [{path, data}] where data is a string (UTF-8 encoded) or a
+ * Uint8Array. Paths use "/" and must be relative; names are UTF-8 (general purpose bit 11). Entries are written in the given
+ * order. Pure and deterministic. Throws on an empty, absolute, "..", backslash or duplicate path, or a part over 4 GiB.
+ */
+export function createZip(entries) {
+    const enc = new TextEncoder();
+    const seen = new Set();
+    const items = entries.map((e) => {
+        const path = String(e.path);
+        if (!path || path.startsWith("/") || path.includes("\\") || path.split("/").some((p) => p === "" || p === "." || p === "..")) throw new Error(`Invalid zip path: ${path}`);
+        if (seen.has(path)) throw new Error(`Duplicate zip path: ${path}`);
+        seen.add(path);
+        const data = typeof e.data === "string" ? enc.encode(e.data) : e.data;
+        if (!(data instanceof Uint8Array)) throw new Error(`Zip entry has no data: ${path}`);
+        return {name: enc.encode(path), data, crc: crc32(data), offset: 0};
+    });
+    if (items.length > 0xffff) throw new Error("Too many zip entries.");
+    let size = 22;
+    for (const i of items) size += 30 + i.name.length + i.data.length + 46 + i.name.length;
+    if (size > 0xffffffff) throw new Error("Zip too large.");
+    const out = new Uint8Array(size), view = new DataView(out.buffer);
+    let pos = 0;
+    for (const i of items) {
+        i.offset = pos;
+        view.setUint32(pos, 0x04034b50, true);
+        view.setUint16(pos + 4, 20, true); // version needed
+        view.setUint16(pos + 6, 0x0800, true); // UTF-8 names
+        view.setUint16(pos + 8, 0, true); // store
+        view.setUint16(pos + 10, DOS_TIME, true);
+        view.setUint16(pos + 12, DOS_DATE, true);
+        view.setUint32(pos + 14, i.crc, true);
+        view.setUint32(pos + 18, i.data.length, true);
+        view.setUint32(pos + 22, i.data.length, true);
+        view.setUint16(pos + 26, i.name.length, true);
+        view.setUint16(pos + 28, 0, true);
+        out.set(i.name, pos + 30);
+        out.set(i.data, pos + 30 + i.name.length);
+        pos += 30 + i.name.length + i.data.length;
+    }
+    const dirStart = pos;
+    for (const i of items) {
+        view.setUint32(pos, 0x02014b50, true);
+        view.setUint16(pos + 4, 20, true); // made by
+        view.setUint16(pos + 6, 20, true); // version needed
+        view.setUint16(pos + 8, 0x0800, true);
+        view.setUint16(pos + 10, 0, true);
+        view.setUint16(pos + 12, DOS_TIME, true);
+        view.setUint16(pos + 14, DOS_DATE, true);
+        view.setUint32(pos + 16, i.crc, true);
+        view.setUint32(pos + 20, i.data.length, true);
+        view.setUint32(pos + 24, i.data.length, true);
+        view.setUint16(pos + 28, i.name.length, true);
+        // extra, comment, disk, internal attrs (2 bytes each) and external attrs stay 0
+        view.setUint32(pos + 42, i.offset, true);
+        out.set(i.name, pos + 46);
+        pos += 46 + i.name.length;
+    }
+    view.setUint32(pos, 0x06054b50, true);
+    view.setUint16(pos + 8, items.length, true);
+    view.setUint16(pos + 10, items.length, true);
+    view.setUint32(pos + 12, pos - dirStart, true);
+    view.setUint32(pos + 16, dirStart, true);
+    return out;
+}
+
+export const EXPORT_FOLDER = "social-card";
+
+/** File name of the complete export: "social-card.zip", or "<template>-social-card.zip" for a named template. */
+export function exportFileName(settings) {
+    return (settings.template ? settings.template + "-" : "") + "social-card.zip";
+}
+
+const fence = (lang, text) => "```" + lang + "\n" + text.replace(/\s+$/, "") + "\n```\n";
+
+/**
+ * What goes into the complete export, without touching the network. Returns {fileName, folder, entries, notes}. Each entry is
+ * {path, text} (generated), {path, url} (a same-origin docs-site file; url is root-relative, no PathBase) or {path, upload: true}
+ * (the uploaded background, from memory). The layout mirrors a Bevel project, so every path the emitted code references
+ * (o.Background, o.Fonts, the @font-face url()) exists in the zip, except a custom font file, which the builder only knows by name.
+ */
+export function planExport(settings, bundle, opts = {}) {
+    const out = emit(settings, bundle);
+    const f = fontInfo(settings, bundle);
+    const folder = EXPORT_FOLDER;
+    const entries = [];
+    const text = (path, body) => entries.push({path: `${folder}/${path}`, text: body});
+    text(`Components/${out.razor.fileName}`, out.razor.text);
+    text("wwwroot/cards/social-card.css", out.css.text);
+    const notes = [];
+    const licenses = [];
+    if (settings.bgName) {
+        entries.push({path: `${folder}/wwwroot/cards/${settings.bgName}`, upload: true});
+        notes.push(`Your background image \`${settings.bgName}\` is in wwwroot/cards/. You supplied it, so check that you may use and share it.`);
+    } else if (getStyle(bundle, settings.style).imageBacked) {
+        notes.push(`The "${settings.style}" style's background image is built into Bevel.SocialCards, so it is not in this folder.`);
+    }
+    if (f && !f.bundled) {
+        if (f.id === "custom") {
+            const file = settings.customFont.file ? `wwwroot/fonts/${settings.customFont.file}` : "(none named)";
+            notes.push(`Custom font "${f.family}": the builder only knows its name, so the font file is not in this folder. Copy it to ${file} yourself and check its license.`);
+        } else {
+            for (const file of f.files) if (file.cardAssetPath) entries.push({path: `${folder}/wwwroot/${file.cardAssetPath}`, url: file.url});
+            const preset = getFont(bundle, f.id);
+            if (preset && preset.licenseUrl && !licenses.includes(preset.licenseUrl)) {
+                licenses.push(preset.licenseUrl);
+                entries.push({path: `${folder}/licenses/${preset.licenseUrl.split("/").pop()}`, url: preset.licenseUrl});
+                notes.push(`${preset.label}: license text in licenses/${preset.licenseUrl.split("/").pop()}. Keep it with the font file.`);
+            } else if (preset) {
+                notes.push(`${preset.label} is licensed under the SIL Open Font License 1.1. Keep its license with the font file.`);
+            }
+            if (f.id === "twemoji") notes.push("Twemoji art is licensed CC-BY 4.0: give attribution (for example \"Emoji art: Twemoji, CC-BY 4.0\") wherever you publish cards that use it.");
+        }
+    }
+    if (f && f.bundled) notes.push("Inter is bundled with Bevel.SocialCards (SIL Open Font License 1.1), so no font file is needed.");
+
+    const steps = [
+        "1. Copy the contents of this folder into your project (`Components/` and `wwwroot/` keep their places).",
+        "2. Add the package: `dotnet add package Bevel.SocialCards`.",
+        `3. Paste the registration into \`Program.cs\` (add \`using Bevel.SocialCards;\` at the top).`,
+        "4. Paste the mapping below it, and adjust the route and data to your site.",
+        "5. Add the meta tag to your page head so `og:image` and `twitter:image` point at the card.",
+    ];
+    const readme = [
+        "# Social card", "",
+        `Generated by the Bevel.SocialCards builder. Template class: \`${templateClassName(settings)}\`.`, "",
+        "## Steps", "", ...steps, "",
+        "## Program.cs registration", "", fence("csharp", out.program.text),
+        "## Card mapping", "", fence("csharp", out.mapping.text),
+        "## Page head", "", fence("razor", out.meta.text),
+        "## Optional front matter", "",
+        "Only if you follow the per-page overrides recipe (a `Card` property filled from front matter):", "", fence("yaml", out.yaml.text),
+        "## Re-open this design", "",
+        opts.shareUrl ? opts.shareUrl : "Open the builder and use \"Copy share link\" to get a link that restores these settings.", "",
+        "An uploaded background is not part of the link.", "",
+        "## Licenses and notes", "",
+        ...(notes.length ? notes.map((n) => `- ${n}`) : ["- This card uses only built-in fonts and images."]), "",
+    ].join("\n");
+    text("README.md", readme);
+    return {fileName: exportFileName(settings), folder, entries, notes};
 }

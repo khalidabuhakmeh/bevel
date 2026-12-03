@@ -1,6 +1,6 @@
 ---
 title: Builder
-description: Design a Bevel.SocialCards card in your browser, then copy the Razor template, CSS, fonts and Program.cs it produces. Nothing leaves your machine.
+description: Design a Bevel.SocialCards card in your browser, then download everything as one zip, or copy the Razor template, CSS, fonts and Program.cs it produces. Nothing leaves your machine.
 order: 4
 layout: tool
 since: "0.6"
@@ -10,24 +10,27 @@ since: "0.6"
 
 ## About the builder
 
-Pick a style, change colors, fonts and layout, and watch the card update. The builder writes the template, the stylesheet, the font registration and the `Program.cs` lines for you. It runs in your browser, makes no network calls, and never uploads a background image you choose. Setup and options are in [Bevel.SocialCards](/extensions/bevel-socialcards/) and [Use it](/extensions/bevel-socialcards/usage/).
+Pick a style, change colors, fonts and layout, and watch the card update. The builder writes the template, the stylesheet, the font registration and the `Program.cs` lines for you. It runs in your browser, makes no network calls beyond loading its own preview and font files from this site, and never uploads a background image you choose. Setup and options are in [Bevel.SocialCards](/extensions/bevel-socialcards/) and [Use it](/extensions/bevel-socialcards/usage/).
 
 ## How to use the result
 
 ::: steps
-### Copy the files
-Save each file where the layout below shows. The font and background only exist if you picked them. For a font, copy the file or files to the exact path the Fonts tab shows (the tab's note lists it, for example `wwwroot/fonts/…`), because the `@font-face` `url()` points there.
+### Download everything
+Choose **Download all (.zip)** above the settings. The zip holds a `social-card/` folder laid out like a Bevel project: the Razor template, the stylesheet, your uploaded background and the font files and licenses of the font you picked, plus a `README.md` with the steps, every code snippet and a link that reopens your design. It is built in your browser, and nothing is uploaded. Copy the folder's contents into your project.
 
 ```text
-MyApp/
+social-card/
+├── README.md
 ├── Components/SocialCard.razor
+├── licenses/                 (font licenses, if you picked a font)
 └── wwwroot/
     ├── cards/
     │   ├── social-card.css
-    │   └── background.png     (your own background)
-    └── fonts/
-        └── Inter.woff2        (the font file you picked; take the name from the Fonts tab)
+    │   └── background.png    (your own background, if you chose one)
+    └── fonts/                (font files, if you picked a font)
 ```
+
+Prefer pieces? Each tab under **Your code** has its own Copy and Download buttons. Copy a font file to the exact path the Fonts tab shows, because the `@font-face` `url()` points there. A custom font is the exception: the builder only knows its name, so the zip cannot hold the file and you copy it yourself.
 
 ### Register the card
 Paste the `Program.cs` lines into your app. Use the single-page mapping for one card, or the collection mapping for one card per item.

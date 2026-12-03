@@ -26,6 +26,16 @@ public sealed class BuilderPage(IPage page, string url)
         await Frame.WaitForAsync();
     }
 
+    public ILocator ZipButton => Page.GetByRole(AriaRole.Button, new() { Name = "Download all files as a zip" });
+
+    /// <summary>Clicks "Download all (.zip)" and returns the suggested file name and the zip bytes.</summary>
+    public async Task<(string FileName, byte[] Bytes)> DownloadZipAsync()
+    {
+        var download = await Page.RunAndWaitForDownloadAsync(() => ZipButton.ClickAsync());
+        var path = await download.PathAsync();
+        return (download.SuggestedFilename, await File.ReadAllBytesAsync(path));
+    }
+
     public Task<string> OutputTextAsync(string name) => Output(name).TextContentAsync().ContinueWith(t => t.Result ?? "");
 
     /// <summary>Current normalized settings via the page's public test hook (window.socialCardBuilder).</summary>

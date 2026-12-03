@@ -18,7 +18,7 @@ These apply to the sample site in `samples/Bevel.SampleBlog`, the documentation 
 
 - Creator: The JetBrains Mono Project Authors, https://github.com/JetBrains/JetBrainsMono
 - License: SIL Open Font License 1.1, https://github.com/JetBrains/JetBrainsMono/blob/master/OFL.txt
-- Used in: the sample's code, meta text, tags and eyebrow labels, as `samples/Bevel.SampleBlog/wwwroot/fonts/JetBrainsMono-Regular.woff2` and `JetBrainsMono-Bold.woff2` (from the v2.304 release, https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304); the docs site ships the same files under `docs/Bevel.Docs/wwwroot/fonts/`.
+- Used in: the sample's code, meta text, tags and eyebrow labels, as `samples/Bevel.SampleBlog/wwwroot/fonts/JetBrainsMono-Regular.woff2` and `JetBrainsMono-Bold.woff2` (from the v2.304 release, https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304); the docs site ships the same files under `docs/Bevel.Docs/wwwroot/fonts/`, with the license text next to them as `JetBrainsMono-OFL.txt` (a verbatim copy of the file linked above, included in the builder's zip export).
 
 ## CsvHelper
 

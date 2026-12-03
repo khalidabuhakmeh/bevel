@@ -344,11 +344,20 @@
 
 /* Action bar: top of the settings panel. Sticky inside the scrolling panel (>= 1280px), plain at the top elsewhere. */
 .scb__actions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
     padding: 2px 0 10px;
     background: var(--bg);
+}
+
+.scb__actions .scb__btn {
+    padding: 8px 12px;
+    text-align: center;
+}
+
+.scb__actions .scb__btn--wide {
+    grid-column: 1 / -1;
 }
 
 @media (min-width: 1280px) {
@@ -536,6 +545,11 @@
 .scb__btn:hover {
     background: var(--accent-tint);
     color: var(--text);
+}
+
+.scb__btn[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: progress;
 }
 
 .scb__btn--quiet, .scb__btn--ghost {

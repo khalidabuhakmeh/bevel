@@ -9,7 +9,7 @@
 import {
     CLASS_RE, COLOR_RE, DATE_RE, MAX_TEXT, MUTED_MIN, SAMPLE_PRESETS, TEMPLATE_NAME_RE, TITLE_MIN,
     backgroundColors, buildPreviewDoc, fontCopyNote, colorContrast, csString, decodeHash, defaultSettings, emit, encodeHash,
-    escapeHtml, getFont, getStyle, normalize, dataDefaults, parseColor, resolvedDecls, templateClassName, worstPixelContrast, yamlString,
+    createZip, crc32, exportFileName, planExport, escapeHtml, getFont, getStyle, normalize, dataDefaults, parseColor, resolvedDecls, templateClassName, worstPixelContrast, yamlString,
 } from "./social-card-builder-core.js";
 
 // ---------------------------------------------------------------- DOM helpers
@@ -70,8 +70,8 @@ function toHex6(value) {
     return c ? "#" + c.slice(0, 3).map((n) => Math.round(n).toString(16).padStart(2, "0")).join("") : "#000000";
 }
 
-function download(fileName, text) {
-    const url = URL.createObjectURL(new Blob([text], {type: "text/plain;charset=utf-8"}));
+function download(fileName, content, type = "text/plain;charset=utf-8") {
+    const url = URL.createObjectURL(new Blob([content], {type}));
     const a = el("a", {href: url, download: fileName});
     document.body.append(a);
     a.click();
@@ -149,6 +149,7 @@ function mount(root) {
     const base = (root.dataset.base || "/").replace(/\/$/, ""); // site path base, e.g. "/bevel"
     let settings = decodeHash(location.hash, bundle);
     let uploadUrl = "";
+    let uploadFile = null;
     let current = emit(settings, bundle);
     let contrastToken = 0;
     const refs = {vars: {}, layout: {}, data: {}, out: {}};
@@ -165,8 +166,9 @@ function mount(root) {
     const contrastTitle = el("p", {class: "scb__contrast", "data-contrast": "title"});
     const contrastMuted = el("p", {class: "scb__contrast", "data-contrast": "muted"});
     const presetRow = el("div", {class: "scb__presets", role: "group", "aria-label": "Sample text presets"});
+    const zipBtn = el("button", {type: "button", class: "scb__btn scb__btn--wide", "data-download-all": "", "aria-label": "Download all files as a zip", text: "Download all (.zip)"});
     const resetBtn = el("button", {type: "button", class: "scb__btn scb__btn--quiet", text: "Reset all"});
-    const shareBtn = el("button", {type: "button", class: "scb__btn", "data-share": "", text: "Copy share link"});
+    const shareBtn = el("button", {type: "button", class: "scb__btn scb__btn--quiet", "data-share": "", text: "Copy share link"});
     const strip = el("div", {class: "scb__strip"},
         el("div", {class: "scb__readout"}, contrastTitle, contrastMuted),
         safeToggle, presetRow, status);
@@ -183,7 +185,7 @@ function mount(root) {
 
     // ---- controls: collapsible sections in a side panel
     // Action bar at the top of the panel: sticky while the sections scroll on desktop.
-    const actions = el("div", {class: "scb__actions", role: "group", "aria-label": "Settings actions"}, shareBtn, resetBtn);
+    const actions = el("div", {class: "scb__actions", role: "group", "aria-label": "Settings actions"}, zipBtn, shareBtn, resetBtn);
     const controls = el("section", {class: "scb__controls", "aria-label": "Card settings"}, actions);
     const sections = {};
     const addSection = (id, title, open) => {
@@ -216,6 +218,7 @@ function mount(root) {
     function setUpload(file) {
         if (uploadUrl) URL.revokeObjectURL(uploadUrl);
         uploadUrl = file ? URL.createObjectURL(file) : "";
+        uploadFile = file || null;
         settings.bgName = file ? file.name.replace(/[^A-Za-z0-9 _.-]/g, "_") : "";
         refs.bgNote.hidden = refs.bgClear.hidden = !file;
         update();
@@ -406,6 +409,42 @@ function mount(root) {
         setTimeout(() => {
             shareBtn.textContent = "Copy share link";
         }, 1500);
+    });
+
+    // Complete export: every file of the project layout in one zip, built here in the browser (same-origin fetches only).
+    async function fetchBytes(url) {
+        const res = await fetch(base + url, {credentials: "omit"});
+        if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+        return new Uint8Array(await res.arrayBuffer());
+    }
+
+    async function buildZip() {
+        const plan = planExport(settings, bundle, {shareUrl: location.origin + location.pathname + location.search + "#" + encodeHash(settings, bundle)});
+        const entries = await Promise.all(plan.entries.map(async (e) => ({
+            path: e.path,
+            data: e.text !== undefined ? e.text : e.upload ? new Uint8Array(await uploadFile.arrayBuffer()) : await fetchBytes(e.url),
+        })));
+        return {fileName: plan.fileName, bytes: createZip(entries)};
+    }
+
+    let zipBusy = false;
+    zipBtn.addEventListener("click", async () => {
+        if (zipBusy) return;
+        zipBusy = true;
+        zipBtn.setAttribute("aria-disabled", "true");
+        zipBtn.textContent = "Preparing zip\u2026";
+        status.textContent = `Preparing ${exportFileName(settings)}\u2026`;
+        try {
+            const {fileName, bytes} = await buildZip();
+            download(fileName, bytes, "application/zip");
+            status.textContent = `Downloaded ${fileName}`;
+        } catch (err) {
+            status.textContent = `Could not create the zip: ${err && err.message ? err.message : "unknown error"}. Use Copy or Download on each file instead.`;
+        } finally {
+            zipBusy = false;
+            zipBtn.removeAttribute("aria-disabled");
+            zipBtn.textContent = "Download all (.zip)";
+        }
     });
 
     // ---- outputs: one tabbed code viewer (copy + download per file)
@@ -603,7 +642,8 @@ window.socialCardBuilder = {
     encodeHash: (settings, bundle = loadedBundle) => encodeHash(normalize(settings, bundle), bundle),
     decodeHash: (hash, bundle = loadedBundle) => decodeHash(hash, bundle),
     normalize: (raw, bundle = loadedBundle) => normalize(raw, bundle),
-    escapeHtml, csString, yamlString,
+    escapeHtml, csString, yamlString, crc32, createZip, exportFileName,
+    planExport: (settings, opts, bundle = loadedBundle) => planExport(normalize(settings, bundle), bundle, opts),
 };
 
 function boot() {

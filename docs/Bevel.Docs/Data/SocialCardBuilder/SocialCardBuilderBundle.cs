@@ -244,6 +244,12 @@ public sealed class SocialCardBuilderLoader : IBevelDataLoader<SocialCardBuilder
             return "/fonts/social-card-examples/" + name;
         }
 
+        string LicenseAtFonts(string name)
+        {
+            ctx.RegisterInputFile("@/docs/Bevel.Docs/wwwroot/fonts/" + name);
+            return "/fonts/" + name;
+        }
+
         var examples = "social-card-examples/";
         return
         [
@@ -252,7 +258,7 @@ public sealed class SocialCardBuilderLoader : IBevelDataLoader<SocialCardBuilder
             new("jetbrains-mono", "JetBrains Mono", "JetBrains Mono", "\"JetBrains Mono\", Inter, Arimo, monospace", false,
                 [File("JetBrainsMono-Bold.woff2", "700")],
                 "@font-face {\n  font-family: \"JetBrains Mono\";\n  src: url(\"/_card/assets/fonts/JetBrainsMono-Bold.woff2\") format(\"woff2\");\n  font-weight: 700;\n}\n:root {\n  --card-font-family: \"JetBrains Mono\", Inter, Arimo, monospace;\n}\n",
-                false, null),
+                false, LicenseAtFonts("JetBrainsMono-OFL.txt")),
             new("noto-sans-arabic", "Noto Sans Arabic", "Noto Sans Arabic", "Inter, \"Noto Sans Arabic\", Arimo, sans-serif", false,
                 [File(examples + "NotoSansArabic-subset.woff2")], Css("arabic.css"), true, License("OFL-NotoSansArabic.txt")),
             new("noto-sans-jp", "Noto Sans JP", "Noto Sans JP", "Inter, \"Noto Sans JP\", Arimo, sans-serif", false,
