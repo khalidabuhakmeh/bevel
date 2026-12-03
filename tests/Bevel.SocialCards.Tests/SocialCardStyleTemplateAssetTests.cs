@@ -20,7 +20,7 @@ public sealed partial class SocialCardStyleTemplateAssetTests
     private static partial Regex VarRegex();
 
     private static string? Design() =>
-        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../design/social-cards")) is var d && Directory.Exists(d) ? d : null;
+        RepoPaths.Combine("design", "social-cards") is var d && Directory.Exists(d) ? d : null;
 
     private static string Dir() => Design() ?? throw new InvalidOperationException("design/social-cards not found");
 

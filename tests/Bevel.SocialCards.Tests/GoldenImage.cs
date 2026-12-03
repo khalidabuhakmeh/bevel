@@ -23,7 +23,7 @@ public static class GoldenImage
     public static string FailureDirectory => Path.Combine(AppContext.BaseDirectory, "golden-failures");
 
     public static string GoldenPath(string name, [CallerFilePath] string callerFile = "") =>
-        Path.Combine(Path.GetDirectoryName(callerFile)!, "Goldens", name + ".png");
+        Path.Combine(RepoPaths.Root, "tests", "Bevel.SocialCards.Tests", "Goldens", name + ".png");
 
     /// <summary>Asserts <paramref name="actualPng"/> matches golden <paramref name="name"/>. Returns the comparison for reporting.</summary>
     public static GoldenComparison AssertMatches(string name, byte[] actualPng, int maxChannelDelta = DefaultMaxChannelDelta, double maxDifferingFraction = DefaultMaxDifferingFraction, [CallerFilePath] string callerFile = "")

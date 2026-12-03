@@ -16,7 +16,6 @@ public sealed class NoBaseCard : SocialCardComponent
 
 public sealed class SocialCardDocumentBuilderTests
 {
-    private static readonly string OutDir = "/private/var/folders/kc/zstn767j3sg48bbtr_4fbtww0000gn/T/opencode/social-card-task6";
 
     private static readonly SocialCardData Sample = new()
     {
@@ -50,8 +49,7 @@ public sealed class SocialCardDocumentBuilderTests
 
     private static void Save(string name, byte[] png)
     {
-        Directory.CreateDirectory(OutDir);
-        File.WriteAllBytes(Path.Combine(OutDir, name + ".png"), png);
+        SampleOutput.Write("builder", name + ".png", png);
     }
 
     [Fact]
@@ -207,10 +205,9 @@ public sealed class SocialCardDocumentBuilderTests
     [Fact]
     public async Task Rtl_arabic_with_user_font_and_logo_renders()
     {
-        const string fontFile = "/private/var/folders/kc/zstn767j3sg48bbtr_4fbtww0000gn/T/opencode/social-card-phase0/assets/fonts/NotoSansArabic.ttf";
-        if (!File.Exists(fontFile)) return; // phase-0 artefact, only on the authoring machine
-        var font = new SocialCardFont("Noto Sans Arabic", "fonts/NotoSansArabic.ttf", "100 900");
-        var files = new FileSocialCardAssetSource(null).Map(SocialCardAssetUrls.ForFont(font), fontFile);
+        var fontFile = Path.Combine(AppContext.BaseDirectory, "Assets", "NotoSansArabic-test-subset.woff2");
+        var font = new SocialCardFont("Noto Sans Arabic", "fonts/NotoSansArabic.woff2", "100 900");
+        var files = new InMemorySocialCardAssetSource().Add(SocialCardAssetUrls.ForFont(font), File.ReadAllBytes(fontFile));
         var src = new CompositeSocialCardAssetSource(files, Source());
         var card = new SocialCardData
         {

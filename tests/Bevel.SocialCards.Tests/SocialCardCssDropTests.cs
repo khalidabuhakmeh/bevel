@@ -43,7 +43,7 @@ public sealed class SocialCardCssDropTests
     [Fact]
     public async Task Package_base_css_and_every_bundled_style_parse_without_drops()
     {
-        var root = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Bevel.SocialCards", "Assets", "styles");
+        var root = RepoPaths.Combine("src", "Bevel.SocialCards", "Assets", "styles");
         var styles = Directory.GetDirectories(root).Select(Path.GetFileName).ToArray();
         Assert.NotEmpty(styles);
         var services = new ServiceCollection().AddLogging().BuildServiceProvider();

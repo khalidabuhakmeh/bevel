@@ -32,8 +32,8 @@
 
   <ItemGroup>
     <!-- Starter style presets (variables only) served at /_card/bevel/styles/{name}/style.css; 1x background PNGs (eng/social-card-assets.sh) at .../background.png. -->
-    <EmbeddedResource Include="Assets\styles\*\style.css" LogicalName="/_card/bevel/styles/%(RecursiveDir)style.css" />
-    <EmbeddedResource Include="Assets\styles\*\background.png" LogicalName="/_card/bevel/styles/%(RecursiveDir)background.png" />
+    <EmbeddedResource Include="Assets\styles\*\style.css" LogicalName="/_card/bevel/styles/$([System.String]::new('%(RecursiveDir)').Replace('\','/'))style.css" />
+    <EmbeddedResource Include="Assets\styles\*\background.png" LogicalName="/_card/bevel/styles/$([System.String]::new('%(RecursiveDir)').Replace('\','/'))background.png" />
   </ItemGroup>
 
   <ItemGroup>

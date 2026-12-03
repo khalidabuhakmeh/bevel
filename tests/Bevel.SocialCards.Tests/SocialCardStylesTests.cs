@@ -8,7 +8,6 @@ namespace Bevel.SocialCards.Tests;
 
 public sealed partial class SocialCardStylesTests
 {
-    private static readonly string OutDir = "/private/var/folders/kc/zstn767j3sg48bbtr_4fbtww0000gn/T/opencode/social-card-task23";
 
     private static readonly SocialCardData Sample = new()
     {
@@ -140,8 +139,7 @@ public sealed partial class SocialCardStylesTests
         Assert.Equal(630, BinaryPrimitives.ReadInt32BigEndian(o.Png.AsSpan(20)));
         Assert.Empty(o.Misses);
         Assert.True(o.Png.Length > 15_000, $"png only {o.Png.Length} bytes");
-        Directory.CreateDirectory(OutDir);
-        await File.WriteAllBytesAsync(Path.Combine(OutDir, name + ".png"), o.Png, ct);
+        SampleOutput.Write("styles", name + ".png", o.Png);
     }
 
     [Theory]
@@ -151,15 +149,14 @@ public sealed partial class SocialCardStylesTests
     public async Task Exported_svg_rasterises_like_the_png(string name)
     {
         var ct = TestContext.Current.CancellationToken;
-        var dir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../design/social-cards/backgrounds"));
+        var dir = RepoPaths.Combine("design", "social-cards", "backgrounds");
         var svg = Path.Combine(dir, name + ".svg");
         if (!File.Exists(svg)) Assert.Skip("design/ assets not found next to the test binaries");
         var mem = new InMemorySocialCardAssetSource().Add("/_card/assets/bg.svg", await File.ReadAllBytesAsync(svg, ct));
         var src = new CompositeSocialCardAssetSource(mem, EmbeddedSocialCardAssetSource.Instance);
         const string html = "<!doctype html><html><body style=\"margin:0\"><img src=\"/_card/assets/bg.svg\" width=\"1200\" height=\"630\" style=\"display:block\"></body></html>";
         var o = await new SocialCardHtmlEngine().RenderAsync(html, src, new SocialCardViewport(1200, 630), ct);
-        Directory.CreateDirectory(OutDir);
-        await File.WriteAllBytesAsync(Path.Combine(OutDir, name + "-svg.png"), o.Png, ct);
+        SampleOutput.Write("styles", name + "-svg.png", o.Png);
         Assert.Empty(o.Misses);
         var a = TinyPng.Decode(o.Png);
         var b = TinyPng.Decode(await File.ReadAllBytesAsync(Path.Combine(dir, name + ".png"), ct));
@@ -190,7 +187,6 @@ public sealed partial class SocialCardStylesTests
 
 public sealed class SocialCardLogoSlotTests
 {
-    private static readonly string OutDir = "/private/var/folders/kc/zstn767j3sg48bbtr_4fbtww0000gn/T/opencode/social-card-task21";
 
     private static async Task<byte[]> RenderAsync(string dir, string? logoCss, CancellationToken ct)
     {
@@ -222,8 +218,7 @@ public sealed class SocialCardLogoSlotTests
     {
         var ct = TestContext.Current.CancellationToken;
         var png = await RenderAsync(dir, MagentaLogo, ct);
-        Directory.CreateDirectory(OutDir);
-        await File.WriteAllBytesAsync(Path.Combine(OutDir, file + ".png"), png, ct);
+        SampleOutput.Write("styles-image", file + ".png", png);
 
         var img = TinyPng.Decode(png);
         int magenta = 0, other = 0;

@@ -29,7 +29,7 @@ public sealed class ExtensionsStructureTests
         var errors = new List<string>();
         var ext = Path.Combine(docsRoot, "extensions");
         var owners = new Dictionary<string, string>();
-        foreach (var entry in Directory.GetFileSystemEntries(ext))
+        foreach (var entry in Directory.GetFileSystemEntries(ext).OrderBy(e => e, StringComparer.Ordinal))
         {
             var name = Path.GetFileName(entry);
             if (name == "_index.md") continue;
