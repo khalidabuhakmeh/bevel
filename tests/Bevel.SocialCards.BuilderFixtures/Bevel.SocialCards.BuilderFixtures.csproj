@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Receives the files the social card builder emits (Generated/, gitignored) so Task 29's tests can prove they compile
+       against Bevel.SocialCards and render with the real engine. Built and run by tests/Bevel.Docs.UiTests
+       (SocialCardBuilderEmitTests); deliberately NOT part of Bevel.slnx so a stale Generated/ folder can never break the solution build. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>BuilderFixtures</RootNamespace>
+    <AssemblyName>BuilderFixtures</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.14" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bevel\Bevel.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.SocialCards\Bevel.SocialCards.csproj" />
+  </ItemGroup>
+
+</Project>

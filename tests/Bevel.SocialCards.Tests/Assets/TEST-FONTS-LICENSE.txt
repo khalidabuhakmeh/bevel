@@ -1,0 +1,12 @@
+Test-only font subsets (a handful of glyphs each), used to check missing-glyph detection.
+
+NotoSansJP-test-subset.woff2 - subset of Noto Sans JP, Copyright 2014-2021 Adobe (http://www.adobe.com/),
+  licensed under the SIL Open Font License 1.1 (https://openfontlicense.org). The family name is unchanged.
+
+Twemoji-test-subset.woff2 - subset of Twemoji Mozilla (Mozilla's COLR build of Twitter's Twemoji).
+  Graphics: Copyright Twitter, Inc and other contributors, CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  Code: Apache License 2.0.
+
+NotoSansArabic-test-subset.woff2 - subset of Noto Sans Arabic (Google / Noto Project Authors,
+  https://github.com/notofonts/arabic), licensed under the SIL Open Font License 1.1
+  (https://openfontlicense.org). The family name is unchanged. Contains only the glyphs for the golden-image test string.
