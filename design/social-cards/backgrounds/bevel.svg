@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1200px" height="630px" viewBox="0 0 1200 630" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>bevel</title>
+    <defs>
+        <path d="M0,0 L1200,0 L1200,630 L0,630 Z" id="path-1"></path>
+    </defs>
+    <g id="bevel" stroke="none" fill="none" xlink:href="#path-1" fill-rule="evenodd">
+        <use fill="#FBF6EE" xlink:href="#path-1"></use>
+        <g id="Gem-right" stroke-width="1" transform="translate(8, 0)" stroke="#16161D" stroke-linejoin="bevel">
+            <polygon id="Facet-1" stroke-width="12" fill="#FFEAA6" points="1176 70 1264 70 1246 110 1194 110"></polygon>
+            <polygon id="Facet-5" stroke-width="12" fill="#C77A00" points="1264 286 1176 286 1194 246 1246 246"></polygon>
+            <polygon id="Facet-6" stroke-width="12" fill="#FFC21A" points="1176 286 1132 242 1172 224 1194 246"></polygon>
+            <polygon id="Facet-7" stroke-width="12" fill="#FFEAA6" points="1132 242 1132 114 1172 132 1172 224"></polygon>
+            <polygon id="Facet-8" stroke-width="12" fill="#FFEAA6" points="1132 114 1176 70 1194 110 1172 132"></polygon>
+            <polygon id="Table" stroke-width="12" fill="#FFC21A" points="1194 110 1246 110 1268 132 1268 224 1246 246 1194 246 1172 224 1172 132"></polygon>
+        </g>
+        <g id="Gem-left" stroke-width="1" stroke="#16161D" stroke-linejoin="bevel">
+            <polygon id="Facet-1" stroke-width="8.4" fill="#FFEAA6" points="-35.2 380 26.4 380 13.8 408 -22.6 408"></polygon>
+            <polygon id="Facet-2" stroke-width="8.4" fill="#FFC21A" points="26.4 380 57.2 410.8 29.2 423.4 13.8 408"></polygon>
+            <polygon id="Facet-3" stroke-width="8.4" fill="#C77A00" points="57.2 410.8 57.2 500.4 29.2 487.8 29.2 423.4"></polygon>
+            <polygon id="Facet-4" stroke-width="8.4" fill="#C77A00" points="57.2 500.4 26.4 531.2 13.8 503.2 29.2 487.8"></polygon>
+            <polygon id="Facet-5" stroke-width="8.4" fill="#C77A00" points="26.4 531.2 -35.2 531.2 -22.6 503.2 13.8 503.2"></polygon>
+            <polygon id="Table" stroke-width="8.4" fill="#FFC21A" points="-22.6 408 13.8 408 29.2 423.4 29.2 487.8 13.8 503.2 -22.6 503.2 -38 487.8 -38 423.4"></polygon>
+        </g>
+        <g id="Gem-small-1" stroke-width="1" stroke="#16161D" stroke-linejoin="bevel">
+            <polygon id="Facet-1" stroke-width="2.64" fill="#FFEAA6" points="1147.68 470 1167.04 470 1163.08 478.8 1151.64 478.8"></polygon>
+            <polygon id="Facet-2" stroke-width="2.64" fill="#FFC21A" points="1167.04 470 1176.72 479.68 1167.92 483.64 1163.08 478.8"></polygon>
+            <polygon id="Facet-3" stroke-width="2.64" fill="#C77A00" points="1176.72 479.68 1176.72 507.84 1167.92 503.88 1167.92 483.64"></polygon>
+            <polygon id="Facet-4" stroke-width="2.64" fill="#C77A00" points="1176.72 507.84 1167.04 517.52 1163.08 508.72 1167.92 503.88"></polygon>
+            <polygon id="Facet-5" stroke-width="2.64" fill="#C77A00" points="1167.04 517.52 1147.68 517.52 1151.64 508.72 1163.08 508.72"></polygon>
+            <polygon id="Facet-6" stroke-width="2.64" fill="#FFC21A" points="1147.68 517.52 1138 507.84 1146.8 503.88 1151.64 508.72"></polygon>
+            <polygon id="Facet-7" stroke-width="2.64" fill="#FFEAA6" points="1138 507.84 1138 479.68 1146.8 483.64 1146.8 503.88"></polygon>
+            <polygon id="Facet-8" stroke-width="2.64" fill="#FFEAA6" points="1138 479.68 1147.68 470 1151.64 478.8 1146.8 483.64"></polygon>
+            <polygon id="Table" stroke-width="2.64" fill="#FFC21A" points="1151.64 478.8 1163.08 478.8 1167.92 483.64 1167.92 503.88 1163.08 508.72 1151.64 508.72 1146.8 503.88 1146.8 483.64"></polygon>
+        </g>
+        <g id="Gem-small-2" stroke-width="1" stroke="#16161D" stroke-linejoin="bevel">
+            <polygon id="Facet-1" stroke-width="1.92" fill="#FFEAA6" points="21.04 90 35.12 90 32.24 96.4 23.92 96.4"></polygon>
+            <polygon id="Facet-2" stroke-width="1.92" fill="#FFC21A" points="35.12 90 42.16 97.04 35.76 99.92 32.24 96.4"></polygon>
+            <polygon id="Facet-3" stroke-width="1.92" fill="#C77A00" points="42.16 97.04 42.16 117.52 35.76 114.64 35.76 99.92"></polygon>
+            <polygon id="Facet-4" stroke-width="1.92" fill="#C77A00" points="42.16 117.52 35.12 124.56 32.24 118.16 35.76 114.64"></polygon>
+            <polygon id="Facet-5" stroke-width="1.92" fill="#C77A00" points="35.12 124.56 21.04 124.56 23.92 118.16 32.24 118.16"></polygon>
+            <polygon id="Facet-6" stroke-width="1.92" fill="#FFC21A" points="21.04 124.56 14 117.52 20.4 114.64 23.92 118.16"></polygon>
+            <polygon id="Facet-7" stroke-width="1.92" fill="#FFEAA6" points="14 117.52 14 97.04 20.4 99.92 20.4 114.64"></polygon>
+            <polygon id="Facet-8" stroke-width="1.92" fill="#FFEAA6" points="14 97.04 21.04 90 23.92 96.4 20.4 99.92"></polygon>
+            <polygon id="Table" stroke-width="1.92" fill="#FFC21A" points="23.92 96.4 32.24 96.4 35.76 99.92 35.76 114.64 32.24 118.16 23.92 118.16 20.4 114.64 20.4 99.92"></polygon>
+        </g>
+        <polygon id="Hazard-base" fill="#16161D" points="0 596 1200 596 1200 620 0 620"></polygon>
+        <path d="M-20,620 L-8,620 L4,596 L-8,596 L-20,620 Z M4,620 L16,620 L28,596 L16,596 L4,620 Z M28,620 L40,620 L52,596 L40,596 L28,620 Z M52,620 L64,620 L76,596 L64,596 L52,620 Z M76,620 L88,620 L100,596 L88,596 L76,620 Z M100,620 L112,620 L124,596 L112,596 L100,620 Z M124,620 L136,620 L148,596 L136,596 L124,620 Z M148,620 L160,620 L172,596 L160,596 L148,620 Z M172,620 L184,620 L196,596 L184,596 L172,620 Z M196,620 L208,620 L220,596 L208,596 L196,620 Z M220,620 L232,620 L244,596 L232,596 L220,620 Z M244,620 L256,620 L268,596 L256,596 L244,620 Z M268,620 L280,620 L292,596 L280,596 L268,620 Z M292,620 L304,620 L316,596 L304,596 L292,620 Z M316,620 L328,620 L340,596 L328,596 L316,620 Z M340,620 L352,620 L364,596 L352,596 L340,620 Z M364,620 L376,620 L388,596 L376,596 L364,620 Z M388,620 L400,620 L412,596 L400,596 L388,620 Z M412,620 L424,620 L436,596 L424,596 L412,620 Z M436,620 L448,620 L460,596 L448,596 L436,620 Z M460,620 L472,620 L484,596 L472,596 L460,620 Z M484,620 L496,620 L508,596 L496,596 L484,620 Z M508,620 L520,620 L532,596 L520,596 L508,620 Z M532,620 L544,620 L556,596 L544,596 L532,620 Z M556,620 L568,620 L580,596 L568,596 L556,620 Z M580,620 L592,620 L604,596 L592,596 L580,620 Z M604,620 L616,620 L628,596 L616,596 L604,620 Z M628,620 L640,620 L652,596 L640,596 L628,620 Z M652,620 L664,620 L676,596 L664,596 L652,620 Z M676,620 L688,620 L700,596 L688,596 L676,620 Z M700,620 L712,620 L724,596 L712,596 L700,620 Z M724,620 L736,620 L748,596 L736,596 L724,620 Z M748,620 L760,620 L772,596 L760,596 L748,620 Z M772,620 L784,620 L796,596 L784,596 L772,620 Z M796,620 L808,620 L820,596 L808,596 L796,620 Z M820,620 L832,620 L844,596 L832,596 L820,620 Z M844,620 L856,620 L868,596 L856,596 L844,620 Z M868,620 L880,620 L892,596 L880,596 L868,620 Z M892,620 L904,620 L916,596 L904,596 L892,620 Z M916,620 L928,620 L940,596 L928,596 L916,620 Z M940,620 L952,620 L964,596 L952,596 L940,620 Z M964,620 L976,620 L988,596 L976,596 L964,620 Z M988,620 L1000,620 L1012,596 L1000,596 L988,620 Z M1012,620 L1024,620 L1036,596 L1024,596 L1012,620 Z M1036,620 L1048,620 L1060,596 L1048,596 L1036,620 Z M1060,620 L1072,620 L1084,596 L1072,596 L1060,620 Z M1084,620 L1096,620 L1108,596 L1096,596 L1084,620 Z M1108,620 L1120,620 L1132,596 L1120,596 L1108,620 Z M1132,620 L1144,620 L1156,596 L1144,596 L1132,620 Z M1156,620 L1168,620 L1180,596 L1168,596 L1156,620 Z M1180,620 L1192,620 L1204,596 L1192,596 L1180,620 Z M1204,620 L1216,620 L1228,596 L1216,596 L1204,620 Z" id="Hazard-stripes" fill="#FFC21A"></path>
+    </g>
+</svg>
