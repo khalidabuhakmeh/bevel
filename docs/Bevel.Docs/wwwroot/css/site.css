@@ -536,7 +536,8 @@ a:hover {
     padding: 0 var(--gutter);
     display: grid;
     grid-template-columns: 320px minmax(0, var(--measure)) var(--rail);
-    column-gap: 0;
+    /* A real gap, so the article never runs into the rail when space-between has no free space left (1280–1360px). */
+    column-gap: var(--s-12);
     justify-content: space-between;
 }
 
@@ -561,6 +562,13 @@ a:hover {
 
     .docs-main {
         margin-left: calc(var(--col-gap) - 40px);
+    }
+}
+
+/* Between 1280px and 1440px a slimmer rail keeps the reading column comfortable now that the gap is fixed. */
+@media (min-width: 1280px) and (max-width: 1439px) {
+    :root {
+        --rail: 248px;
     }
 }
 
