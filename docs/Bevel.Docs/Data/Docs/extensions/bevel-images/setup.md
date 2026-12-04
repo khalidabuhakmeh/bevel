@@ -1,0 +1,187 @@
+---
+title: Set it up
+description: Register Bevel.Images, use the BevelImage component, tune options and rules, and see where variants, the dev behavior and the cache live.
+order: 2
+since: "0.8"
+---
+
+```csharp title="Program.cs" nocompile
+using Bevel.Images;
+
+builder.Services.AddBevelImages(o =>
+{
+    o.Widths = [480, 960, 1600];
+    o.Quality = 80;
+    o.Rules.Add("/photos/**", r => r.Quality = 90);
+});
+```
+
+```razor title="Pages/Home.razor" nocompile
+<BevelImage Src="/images/hero.jpg"
+            Alt="A mountain at dawn"
+            Sizes="(min-width: 800px) 800px, 100vw"
+            Priority="true" />
+```
+
+::: steps
+### Install the package
+```bash
+dotnet add package Bevel.Images
+```
+
+### Register the package
+You call `AddBevelImages`. Calling it twice keeps one registration and applies each callback in order. Options are checked at startup, and an invalid value fails with [[BEVEL130]].
+
+### Add the component
+You use `<BevelImage>` where you would write an `<img>`. Add `@using Bevel.Images` to your `_Imports.razor` if the component does not resolve.
+:::
+
+## Use the component
+
+`<BevelImage>` renders a `<picture>` with one WebP `<source>` and an `<img>` that points to your original file. Every parameter except `Src` and `Alt` is optional.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `Src` | `string` | required | Site-relative path to the image, such as `/images/hero.jpg`. |
+| `Alt` | `string` | required | Alternative text. Use `""` for a decorative image. |
+| `Widths` | `IReadOnlyList<int>?` | from options | Candidate widths for this image. Overrides options and rules. |
+| `Quality` | `int?` | from options | WebP quality, 1 to 100, for this image. |
+| `Lossless` | `bool?` | from options | Encode lossless WebP for this image. |
+| `Sizes` | `string?` | from options | The `sizes` attribute for this image. |
+| `Priority` | `bool` | `false` | For an image above the fold: `loading="eager"` and `fetchpriority="high"`. Otherwise `loading="lazy"`. |
+| `Class` | `string?` | `null` | CSS class on the `<img>`. |
+
+Any other attribute, such as `id` or `data-*`, is passed to the `<img>`. The `<img>` also gets `width` and `height` (the size of the original, so the page does not jump while loading) and `decoding="async"`. Attribute values are HTML-encoded, but attribute names are written as given, so do not build the attribute names from content you do not trust.
+
+```html
+<picture>
+  <source type="image/webp" sizes="100vw"
+    srcset="/images/hero.480w.1a2b3c4d.webp 480w,
+            /images/hero.960w.5e6f7a8b.webp 960w">
+  <img src="/images/hero.jpg"
+    width="1600" height="900"
+    alt="A mountain at dawn"
+    loading="lazy" decoding="async">
+</picture>
+```
+
+### What `srcset` lists
+
+`srcset` lists only variants that exist, in development and in an export alike.
+
+- Widths larger than the original are skipped, so nothing is upscaled. The original's own width is added, so a 1200-pixel image with the default widths lists 480, 960 and 1200.
+- A variant that would not be smaller than the original is dropped.
+- If no variant is left, the component renders a plain `<img>` with no `<picture>`.
+
+### Images that stay as they are
+
+These render a plain `<img>` pointing to the original, and no variants are written: SVG, animated images (GIF, PNG or WebP), files that are already WebP, formats the package does not handle, and images skipped by a [rule](#rules). A source that is too large or cannot be read also stays as it is, with a warning ([[BEVEL132]], [[BEVEL133]]).
+
+## Which images qualify
+
+`Src` must be a site-relative path that starts with `/`, and Bevel must already serve the file:
+
+- from `wwwroot`, or
+- from an [asset folder](xref:pages/images) whose patterns match the file.
+
+The path does not include `PathBase`. External URLs, `data:` URLs, files that do not exist and files reached through a symbolic link are not processed. An export fails with [[BEVEL131]] so a broken image cannot ship.
+
+Only images rendered through `<BevelImage>` get variants.
+
+## Options
+
+Set these in `AddBevelImages`.
+
+| Option | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `Widths` | `IList<int>` | `480, 960, 1600` | Candidate widths in pixels. Each must be greater than zero. Sorted and de-duplicated. |
+| `Quality` | `int` | `80` | WebP quality, 1 to 100. |
+| `Lossless` | `bool` | `false` | Encode lossless WebP. |
+| `Sizes` | `string` | `100vw` | The default `sizes` attribute. It cannot be empty. |
+| `MaxSourcePixels` | `long` | `40000000` | A source with more pixels (width times height) is not optimized and is served as it is ([[BEVEL132]]). |
+| `Rules` | `BevelImageRuleCollection` | empty | Per-image overrides, below. |
+
+## Rules
+
+A rule changes the settings for the images whose URL path matches a glob. Use it to give photos a higher quality, a different set of widths, or to skip an image.
+
+```csharp title="Program.cs" nocompile
+builder.Services.AddBevelImages(o =>
+{
+    o.Rules.Add("/photos/**", r => r.Quality = 90);
+    o.Rules.Add("/photos/raw/**", r => r.Skip = true);
+    o.Rules.Add("/posts/**/diagram.png", r => r.Lossless = true);
+});
+```
+
+| Rule property | Type | What it does |
+| --- | --- | --- |
+| `Skip` | `bool?` | `true` renders a plain `<img>` and writes no variants. |
+| `Lossless` | `bool?` | Overrides `Lossless`. |
+| `Quality` | `int?` | Overrides `Quality`. |
+| `Widths` | `IList<int>?` | Overrides `Widths`. |
+
+The glob matches the site-relative URL path, such as `/posts/my-post/hero.jpg`, ignoring case. A leading `/` is optional. Rules run in the order you add them, and for each property the last matching rule that sets it wins. A property a rule leaves unset keeps its earlier value.
+
+A `<BevelImage>` parameter wins over every rule. There is no include list: images are opt-in because they use the component, and rules only adjust them. A bad glob fails at startup with [[BEVEL130]].
+
+## Variant files
+
+A variant is written next to its source, named `{name}.{width}w.{hash8}.webp`. For `/posts/my-post/hero.jpg` at 960 pixels:
+
+```text
+/posts/my-post/hero.jpg
+/posts/my-post/hero.960w.a1b2c3d4.webp
+```
+
+`hash8` is the first eight characters of a hash of the source bytes, the encoder version and the settings (width, quality, lossless). Change the image or a setting and the name changes, so a name never changes meaning. The original keeps its own name.
+
+Variants are written only by the export. `PathBase` is added to the URLs in `srcset` but never to the file path, like any asset.
+
+The export writes into `wwwroot` by default, so the variants of an image in `wwwroot` land next to the file you keep in git. They are build output, like the exported pages. Keep them out of git with one line in `.gitignore`:
+
+```text
+wwwroot/**/*.[0-9]*w.*.webp
+```
+
+### Caching on your host
+
+Because the name changes with the content, a variant file can be cached for a year. If your host lets you set headers, serve files that match `*.webp` with the hashed pattern with:
+
+```text
+Cache-Control: public, max-age=31536000, immutable
+```
+
+Leave the original `hero.jpg` on normal caching: its name does not change when you replace it, so it must be revalidated. Bevel does not set headers for an exported site; that is your host's job. See [Deploy](xref:deploy/exporting).
+
+### Name collisions
+
+Variants go through the same export checks as pages and assets. If a variant path matches a page route, an asset or another contributed file, the export fails before it writes anything ([[BEVEL135]]). If two different images or settings would produce the same variant path, it fails with [[BEVEL134]]. The hash makes both rare.
+
+## In development
+
+Under `dotnet watch` (the Development environment) nothing is written to your output folder. The first time a page renders `<BevelImage>`, Bevel encodes the variants through the cache and serves them at the URLs the page uses.
+
+- Only URLs that a rendered `<BevelImage>` registered are answered. Other `.webp` requests fall through to static files or a normal 404, and the URL never picks the source file.
+- Variants are sent with `Cache-Control: no-cache`.
+- If you change the image after a page rendered, the old URL answers `404`. Reload the page and it renders the new URL.
+- If a variant cannot be encoded, Bevel logs [[BEVEL133]] and redirects the request to the original image.
+- A `Src` that cannot be used logs a [[BEVEL131]] warning and renders a plain `<img>`. In an export, it is an error.
+
+## The cache
+
+Encoding is slow, so Bevel keeps every encoded variant under `obj/bevel-images` in the content root. The cache is keyed by the source bytes and the settings, so a changed image is encoded again and an unchanged one is not. A rebuild and an export reuse it.
+
+To clear it, delete the folder. The next run encodes everything again.
+
+```bash
+rm -rf obj/bevel-images
+```
+
+`obj/` is ignored by the default `.gitignore`. The export log shows one line with the number of variants, cache hits and encodes, and how many bytes the variants save compared with serving the originals. The cache is trusted build output; see [the symlink policy](xref:deploy/exporting#symlinks-are-scoped-not-globally-banned). Variants are written by the export, so the [export trust boundary](xref:deploy/exporting#trust-boundary-use-a-trusted-output-tree) applies to them too.
+
+## Related
+
+- <xref:extensions/bevel-images>
+- <xref:extensions/bevel-images/troubleshooting>
+- <xref:pages/images>

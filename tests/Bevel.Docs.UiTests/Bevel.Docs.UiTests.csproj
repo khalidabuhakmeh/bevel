@@ -24,17 +24,18 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bevel.SocialCards\Bevel.SocialCards.csproj" />
+    <ProjectReference Include="..\Bevel.Testing.Imaging\Bevel.Testing.Imaging.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The golden-image comparer is shared with the engine tests (exact SHA, then tolerance; writes diff images). -->
-    <Compile Include="..\Bevel.SocialCards.Tests\GoldenImage.cs" Link="Shared\GoldenImage.cs" />
+    <!-- The golden-image comparer lives in Bevel.Testing.Imaging (shared with the engine tests) (exact SHA, then tolerance; writes diff images). -->
     <Compile Include="..\Bevel.SocialCards.Tests\RepoPaths.cs" Link="Shared\RepoPaths.cs" />
     <None Include="Fixtures\**;Snapshots\**" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Bevel.Testing.Imaging" />
   </ItemGroup>
 
 </Project>

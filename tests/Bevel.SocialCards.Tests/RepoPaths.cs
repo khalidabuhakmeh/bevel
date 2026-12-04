@@ -5,6 +5,9 @@ internal static class RepoPaths
 {
     public static string Root { get; } = Find();
 
+    /// <summary>Repo-relative directory of the SocialCards golden PNGs.</summary>
+    public const string GoldensDirectory = "tests/Bevel.SocialCards.Tests/Goldens";
+
     public static string Combine(params string[] parts) => Path.Combine([Root, .. parts]);
 
     private static string Find()

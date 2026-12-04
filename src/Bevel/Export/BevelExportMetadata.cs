@@ -22,15 +22,28 @@ internal sealed class BevelExportState
 {
     public bool Active { get; private set; }
 
+    /// <summary>
+    ///     Identity of the export run this scope belongs to: a small token that is the same instance for every scope of one export (render scopes
+    ///     and the contributor scope), a different one for the next export. Lets scoped helpers tell runs apart.
+    /// </summary>
+    internal object? Run { get; private set; }
+
+    /// <summary>Marks a scope (without activating link validation) as part of an export run.</summary>
+    internal void AttachRun(object run)
+    {
+        Run = run;
+    }
+
     public IReadOnlyDictionary<BevelEndpointRegistration, HashSet<string>>? KnownRoutes { get; private set; }
 
     /// <summary>Registrations excluded from export, computed once per export; null falls back to a live lookup.</summary>
     public IReadOnlySet<BevelEndpointRegistration>? Excluded { get; private set; }
 
     public void Activate(IReadOnlyDictionary<BevelEndpointRegistration, HashSet<string>> knownRoutes,
-        IReadOnlySet<BevelEndpointRegistration>? excluded = null)
+        IReadOnlySet<BevelEndpointRegistration>? excluded = null, object? run = null)
     {
         Active = true;
+        Run = run;
         KnownRoutes = knownRoutes;
         Excluded = excluded;
     }

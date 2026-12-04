@@ -17,12 +17,15 @@ dotnet pack src/Bevel.Csv -c Release -o artifacts        # Bevel.Csv.<version>.n
 dotnet pack src/Bevel.Toml -c Release -o artifacts       # Bevel.Toml.<version>.nupkg (+ .snupkg)
 dotnet pack src/Bevel.Formats -c Release -o artifacts    # Bevel.Formats.<version>.nupkg (+ .snupkg)
 dotnet pack src/Bevel.SocialCards -c Release -o artifacts # Bevel.SocialCards.<version>.nupkg (+ .snupkg)
+dotnet pack src/Bevel.Pagefind -c Release -o artifacts   # Bevel.Pagefind.<version>.nupkg (+ .snupkg)
+dotnet pack src/Bevel.StructuredData -c Release -o artifacts # Bevel.StructuredData.<version>.nupkg (+ .snupkg)
+dotnet pack src/Bevel.Images -c Release -o artifacts     # Bevel.Images.<version>.nupkg (+ .snupkg)
 dotnet pack src/Bevel.Templates -c Release -o artifacts  # Bevel.Templates.<version>.nupkg (no symbols package)
-./eng/smoke-test.sh                                      # installs the package into a fresh `dotnet new web` app (packs Bevel + Bevel.Markdown + Bevel.SocialCards, wipes artifacts/)
+./eng/smoke-test.sh                                      # installs the package into a fresh `dotnet new web` app (packs Bevel + Bevel.Markdown + Bevel.SocialCards + Bevel.Images, wipes artifacts/)
 ./eng/template-test.sh                                   # repacks all packages, installs templates into an isolated hive, builds and exports each
 ```
 
-Seven packages are released together at the same version: `Bevel`, `Bevel.Markdown` (opt-in Markdown processors and components), `Bevel.Csv`, `Bevel.Toml`, `Bevel.Formats` (opt-in data formats), `Bevel.SocialCards` (opt-in Open Graph card images) and `Bevel.Templates` (`dotnet new bevel`, `dotnet new bevel-blog`, `dotnet new bevel-socialcard`).
+Ten packages are released together at the same version: `Bevel`, `Bevel.Markdown` (opt-in Markdown processors and components), `Bevel.Csv`, `Bevel.Toml`, `Bevel.Formats` (opt-in data formats), `Bevel.SocialCards` (opt-in Open Graph card images), `Bevel.Pagefind` (opt-in full-text search), `Bevel.StructuredData` (opt-in schema.org JSON-LD), `Bevel.Images` (opt-in responsive WebP images) and `Bevel.Templates` (`dotnet new bevel`, `dotnet new bevel-blog`, `dotnet new bevel-socialcard`).
 The templates pin their `Bevel` reference to the pack version at pack time (the literal `BEVEL_PACKAGE_VERSION` in the template
 `.csproj` files is replaced while staging), so a template always restores the Bevel it was released with.
 
@@ -38,22 +41,24 @@ A new optional package also needs one docs entry: `docs/Bevel.Docs/Data/Docs/ext
 Bevel publishes with [NuGet trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): GitHub Actions exchanges a short-lived OIDC token for a one-hour NuGet API key. No long-lived secret is stored.
 
 1. On nuget.org, open **Trusted Publishing** and add a policy: Repository Owner `khalidabuhakmeh`, Repository `bevel`, Workflow File `release.yml`, Environment empty.
-   The policy is a repo-wide wildcard, so it also covers `Bevel.Markdown`, `Bevel.Csv`, `Bevel.Toml`, `Bevel.Formats` and `Bevel.SocialCards`; no per-package policy is needed.
+   The policy is a repo-wide wildcard, so it also covers `Bevel.Markdown`, `Bevel.Csv`, `Bevel.Toml`, `Bevel.Formats`, `Bevel.SocialCards`, `Bevel.Pagefind`, `Bevel.StructuredData` and `Bevel.Images`; no per-package policy is needed.
 2. Set the repository variable `NUGET_USER` to your nuget.org profile name (not your email): `gh variable set NUGET_USER -R khalidabuhakmeh/bevel`.
 3. Until `NUGET_USER` is set, the release workflow builds, tests and creates the GitHub Release but skips the NuGet push (with a notice).
 
 ## Cutting a release
 
+The next release is `v0.8.0` (it adds `Bevel.Images` and the `IBevelExportFileContributor` core API). `v0.7.0` is already tagged and stays as it is.
+
 ```sh
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.8.0
+git push origin v0.8.0
 ```
 
 `release.yml` builds, tests, packs, runs the smoke test and the template test (which repacks all packages into `artifacts/`, so it must run after the smoke test and before the push), pushes all `.nupkg` files to NuGet (`--skip-duplicate`) and attaches the `.nupkg`/`.snupkg` files to a GitHub Release.
 
 ## Social card checks
 
-CI runs the `Bevel.SocialCards` golden image tests on Windows, macOS and Linux (`tests/Bevel.SocialCards.Tests`), and also runs the docs UI tests. `eng/social-card-assets.sh --check` verifies the committed starter style backgrounds and their size budgets (runs anywhere); `eng/social-card-assets.sh --export` regenerates them and needs Sketch (macOS, maintainers only). The release job skips the UI tests cleanly because no browsers are installed.
+CI runs the `Bevel.SocialCards` golden image tests on Windows, macOS and Linux (`tests/Bevel.SocialCards.Tests`), runs the `Bevel.Images` WebP goldens (`tests/Bevel.Images.Tests/Golden`) on the same three operating systems, and also runs the docs UI tests. `eng/social-card-assets.sh --check` verifies the committed starter style backgrounds and their size budgets (runs anywhere); `eng/social-card-assets.sh --export` regenerates them and needs Sketch (macOS, maintainers only). The release job skips the UI tests cleanly because no browsers are installed.
 
 ## SDK pin
 

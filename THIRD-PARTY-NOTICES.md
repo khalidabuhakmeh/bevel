@@ -1,6 +1,6 @@
 # Third-party notices
 
-These apply to the sample site in `samples/Bevel.SampleBlog`, the documentation site in `docs/Bevel.Docs`, the test assets, the `Bevel.SocialCards` package and the `Bevel.Pagefind` package (see the last sections), not to the other Bevel library packages. Each entry says where the asset is used.
+These apply to the sample site in `samples/Bevel.SampleBlog`, the documentation site in `docs/Bevel.Docs`, the test assets, the `Bevel.SocialCards` package, the `Bevel.Images` package and the `Bevel.Pagefind` package (see the last sections), not to the other Bevel library packages. Each entry says where the asset is used.
 
 ## Material Symbols Rounded
 
@@ -56,11 +56,12 @@ These apply to the sample site in `samples/Bevel.SampleBlog`, the documentation 
 - License: SIL Open Font License 1.1, https://openfontlicense.org (full text shipped as `licenses/Inter-OFL.txt` in the `Bevel.SocialCards` NuGet package; source `src/Bevel.SocialCards/Assets/fonts/Inter-OFL.txt`)
 - Used in: the package's default card font, a Latin and Latin Extended subset embedded as `src/Bevel.SocialCards/Assets/fonts/Inter.woff2` (see `Assets/fonts/README.md`). The family name is unchanged, so the OFL reserved-name rules are not triggered. The font is embedded in the assembly and is not sold on its own.
 
-## Meziantou.Framework packages (Bevel.SocialCards package)
+## Meziantou.Framework packages (Bevel.SocialCards and Bevel.Images packages)
 
 - Creator: Gérald Barré (meziantou), https://github.com/meziantou/Meziantou.Framework
 - License: MIT, https://licenses.nuget.org/MIT (each package ships its own `LICENSE.txt` and, where it bundles data, a `THIRD-PARTY-NOTICES.md`)
-- Used in: `Bevel.SocialCards` renders cards with the managed HTML/CSS engine in these packages. Direct references: `Meziantou.Framework.WebPlatform.Imaging` 1.0.21 and `Meziantou.Framework.Fonts` 1.0.15 (both pinned exactly). Resolved transitively (all MIT): `Meziantou.Framework.WebPlatform` 1.0.22, `Meziantou.Framework.Imaging` 1.2.23, `Meziantou.Framework.Hashing` 1.0.4, `Meziantou.Framework.MsQuic` 1.0.0, `Meziantou.Framework.Unicode` 2.0.18, `Meziantou.Framework.Unicode.Dictionaries` 1.0.6 and `Meziantou.Framework.WebTransport` 1.0.0. They bring third-party data and code under their own notices, which travel with those NuGet packages: Unicode Character Database and CLDR (Unicode License), ICU, Adobe Glyph List and Core14 AFM files, ImageProcessor (Apache-2.0), libjxl, libdeflate, OpenEXR, PixiJS, jixel, chardetng (MPL-2.0 or its listed terms), hyph-utf8, Public Suffix List (MPL-2.0), and W3C/WHATWG specification data. Read each package's `THIRD-PARTY-NOTICES.md` for the exact terms.
+- Used in: `Bevel.Images` references `Meziantou.Framework.Imaging` directly (decode and WebP encode of image variants). `Bevel.SocialCards` renders cards with the managed HTML/CSS engine in these packages. Direct references of `Bevel.SocialCards`: `Meziantou.Framework.WebPlatform.Imaging` 1.0.21 and `Meziantou.Framework.Fonts` 1.0.15 (both pinned exactly). Resolved transitively (all MIT): `Meziantou.Framework.WebPlatform` 1.0.22, `Meziantou.Framework.Imaging` 1.2.23, `Meziantou.Framework.Hashing` 1.0.4, `Meziantou.Framework.MsQuic` 1.0.0, `Meziantou.Framework.Unicode` 2.0.18, `Meziantou.Framework.Unicode.Dictionaries` 1.0.6 and `Meziantou.Framework.WebTransport` 1.0.0. They bring third-party data and code under their own notices, which travel with those NuGet packages: Unicode Character Database and CLDR (Unicode License), ICU, Adobe Glyph List and Core14 AFM files, ImageProcessor (Apache-2.0), libjxl, libdeflate, OpenEXR, PixiJS, jixel, chardetng (MPL-2.0 or its listed terms), hyph-utf8, Public Suffix List (MPL-2.0), and W3C/WHATWG specification data. Read each package's `THIRD-PARTY-NOTICES.md` for the exact terms.
+- Lockstep rule: `Meziantou.Framework.Imaging` is pinned once as `$(MeziantouImagingVersion)` (`[1.2.23]`) in `Directory.Build.props` and used by both `Bevel.Images` and `Bevel.SocialCards`. Upgrade it together with SocialCards, never separately.
 
 ## System.IO.Hashing (Bevel.SocialCards package)
 

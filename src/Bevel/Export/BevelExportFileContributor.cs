@@ -49,15 +49,29 @@ public sealed class BevelExportContributionContext
     /// <param name="relativeOutputPath">Output path relative to the output directory.</param>
     /// <param name="sourceFilePath">Existing file on disk to copy.</param>
     /// <param name="contentType">Optional content type recorded in the manifest.</param>
-    public void Add(string relativeOutputPath, string sourceFilePath, string? contentType = null)
+    /// <param name="onCollision">
+    ///     Optional. When this file's output path collides with a route, an asset or another contributed file (including
+    ///     as a file-versus-directory conflict), core still detects the collision and fails the export before anything is
+    ///     written, but throws the exception returned by this callback instead of the raw
+    ///     <see cref="BevelExportCollisionException" />, so a contributor can report the failure in its own terms (for
+    ///     example with its own diagnostic code, keeping the core exception as the inner exception). The callback is
+    ///     called at most once per collision, on the exporting thread, with core's exception. If the callback returns
+    ///     <see langword="null" />, throws, or is absent, core's original exception is thrown. When both colliding files
+    ///     have a callback, the callback of the file added later (the one core validates second: later contributors
+    ///     after earlier ones, and later <c>Add</c> calls after earlier ones within one contributor) is used and the
+    ///     earlier file's callback is not called; if the later file has none, the earlier file's callback is used.
+    /// </param>
+    public void Add(string relativeOutputPath, string sourceFilePath, string? contentType = null,
+        Func<BevelExportCollisionException, Exception?>? onCollision = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(relativeOutputPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceFilePath);
-        _files.Add(new BevelContributedFile(relativeOutputPath, sourceFilePath, contentType, CurrentOwner));
+        _files.Add(new BevelContributedFile(relativeOutputPath, sourceFilePath, contentType, CurrentOwner, onCollision));
     }
 }
 
-internal sealed record BevelContributedFile(string RelativePath, string SourcePath, string? ContentType, string Owner);
+internal sealed record BevelContributedFile(string RelativePath, string SourcePath, string? ContentType, string Owner,
+    Func<BevelExportCollisionException, Exception?>? OnCollision = null);
 
 /// <summary>
 ///     A contributed file's output path is already produced by a route, an asset or another contributor. Fails the
@@ -69,6 +83,14 @@ public sealed class BevelExportCollisionException : InvalidOperationException
     public BevelExportCollisionException(string path, string firstOwner, string secondOwner)
         : base(
             $"Output path '{path}' is produced by both {firstOwner} and {secondOwner}. Rename one of them, or change the contributor's output path.")
+    {
+        Path = path;
+        FirstOwner = firstOwner;
+        SecondOwner = secondOwner;
+    }
+
+    internal BevelExportCollisionException(string path, string firstOwner, string secondOwner, string message)
+        : base(message)
     {
         Path = path;
         FirstOwner = firstOwner;

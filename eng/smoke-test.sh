@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs Bevel and Bevel.Markdown and proves it installs into a brand-new ASP.NET Core app from the produced .nupkg:
+# Packs Bevel, Bevel.Markdown, Bevel.SocialCards, Bevel.Images (and the templates) and proves it installs into a brand-new ASP.NET Core app from the produced .nupkg:
 # add package -> build (prebuild generates typed data) -> static export -> run in Production.
 set -euo pipefail
 
@@ -24,11 +24,12 @@ rm -rf "$ARTIFACTS"
 dotnet pack "$ROOT/src/Bevel" -c Release -o "$ARTIFACTS" --nologo -v q
 dotnet pack "$ROOT/src/Bevel.Markdown" -c Release -o "$ARTIFACTS" --nologo -v q
 dotnet pack "$ROOT/src/Bevel.SocialCards" -c Release -o "$ARTIFACTS" --nologo -v q
+dotnet pack "$ROOT/src/Bevel.Images" -c Release -o "$ARTIFACTS" --nologo -v q
 dotnet pack "$ROOT/src/Bevel.Templates" -c Release -o "$ARTIFACTS" --nologo -v q
 
 # Make sure the freshly packed version is used, not a stale copy from the global packages cache.
 GLOBAL="$(dotnet nuget locals global-packages --list | sed 's/^global-packages: //')"
-rm -rf "${GLOBAL%/}/bevel" "${GLOBAL%/}/bevel.markdown" "${GLOBAL%/}/bevel.socialcards"
+rm -rf "${GLOBAL%/}/bevel" "${GLOBAL%/}/bevel.markdown" "${GLOBAL%/}/bevel.socialcards" "${GLOBAL%/}/bevel.images"
 
 echo "==> Creating a fresh app in $WORK/app"
 mkdir -p "$WORK/app" && cd "$WORK/app"
@@ -44,7 +45,7 @@ cat > nuget.config <<XML
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
-    <packageSource key="local"><package pattern="Bevel" /><package pattern="Bevel.Markdown" /><package pattern="Bevel.SocialCards" /></packageSource>
+    <packageSource key="local"><package pattern="Bevel" /><package pattern="Bevel.Markdown" /><package pattern="Bevel.SocialCards" /><package pattern="Bevel.Images" /></packageSource>
     <packageSource key="nuget.org"><package pattern="*" /></packageSource>
   </packageSourceMapping>
 </configuration>
@@ -324,6 +325,62 @@ grep -q BEVELMD001 "$WORK/md-neg.log" || { echo "FAIL: BEVELMD001 not reported";
 cp "$WORK/DataStartup.cs.bak" Data/DataStartup.cs
 dotnet build -c Release --no-restore --nologo -v q
 
+
+echo "==> Bevel.Images (WebP variants next to the source, manifest-owned, warm cache on re-export)"
+mkdir -p "$WORK/img" && cd "$WORK/img"
+write_global_json
+cp ../app/nuget.config nuget.config
+dotnet new web -n ImgApp -f "$SMOKE_TFM" -o . --no-restore >/dev/null
+dotnet add package Bevel --prerelease --no-restore >/dev/null
+dotnet add package Bevel.Images --prerelease --no-restore >/dev/null
+dotnet restore --nologo -v q || dotnet restore --nologo -v q --source "$ARTIFACTS" --source "$GLOBAL"
+mkdir -p Pages wwwroot/img
+cp "$ROOT/tests/Fixtures/Images/baseline.jpg" wwwroot/img/hero.jpg   # 640x480: gets the 480w variant (and 640w), never upscaled
+printf '@using Microsoft.AspNetCore.Components.Web\n@using Bevel\n@using Bevel.Images\n' > _Imports.razor
+cat > Pages/ImagePage.razor <<'RZ'
+<html><head><title>Images</title></head>
+<body><BevelImage Src="/img/hero.jpg" Alt="Hero" /></body></html>
+RZ
+cat > Program.cs <<'CS'
+using Bevel.Images;
+using ImgApp.Pages;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddBevel();
+builder.Services.AddBevelImages();
+var app = builder.Build();
+app.MapStatic<ImagePage>("/");
+app.Run();
+CS
+dotnet build -c Release --no-restore --nologo -v q
+dotnet run -c Release --no-build -- --bevel-build 2>&1 | tee "$WORK/img-run1.log"
+# Match the stable part of the summary line only: "Bevel.Images: N variants exported (H cache hits, E encodes this process)".
+SUMMARY1=$(grep -o 'Bevel\.Images: [0-9]* variants exported ([0-9]* cache hits, [0-9]* encodes this process)' "$WORK/img-run1.log" || true)
+[[ -n "$SUMMARY1" ]] || { echo "FAIL: first export logged no Bevel.Images summary line"; exit 1; }
+echo "    first export:  $SUMMARY1"
+ENC1=$(sed -E 's/.*, ([0-9]+) encodes this process.*/\1/' <<<"$SUMMARY1")
+[[ "$ENC1" -gt 0 ]] || { echo "FAIL: first export (cold cache) performed no encodes: $SUMMARY1"; exit 1; }
+VARIANTS=$(find wwwroot/img -name 'hero.*w.*.webp')
+[[ -n "$VARIANTS" ]] || { echo "FAIL: no hero.<width>w.<hash>.webp next to the source in wwwroot/img"; find wwwroot; exit 1; }
+for v in $VARIANTS; do
+  [[ "$(head -c 4 "$v")" == "RIFF" && "$(head -c 12 "$v" | tail -c 4)" == "WEBP" ]] || { echo "FAIL: $v is not a WebP file"; exit 1; }
+  [[ "$(wc -c < "$v")" -lt "$(wc -c < wwwroot/img/hero.jpg)" ]] || { echo "FAIL: $v is not smaller than the original"; exit 1; }
+  grep -q "img/$(basename "$v")" wwwroot/.bevel-output.json || { echo "FAIL: $(basename "$v") is not listed in .bevel-output.json"; cat wwwroot/.bevel-output.json; exit 1; }
+done
+grep -q '<picture>' wwwroot/index.html || { echo "FAIL: exported HTML has no <picture>"; exit 1; }
+SRCSET=$(grep -o 'srcset="[^"]*"' wwwroot/index.html | head -1 | sed 's/^srcset="//; s/"$//')
+[[ -n "$SRCSET" ]] || { echo "FAIL: <picture> has no srcset"; exit 1; }
+while IFS= read -r url; do
+  [[ -f "wwwroot${url}" ]] || { echo "FAIL: srcset URL $url does not exist in the output"; exit 1; }
+done < <(tr ',' '\n' <<<"$SRCSET" | awk '{print $1}')
+echo "==> Bevel.Images: second export succeeds with no encodes"
+dotnet run -c Release --no-build -- --bevel-build 2>&1 | tee "$WORK/img-run2.log"
+SUMMARY2=$(grep -o 'Bevel\.Images: [0-9]* variants exported ([0-9]* cache hits, [0-9]* encodes this process)' "$WORK/img-run2.log" || true)
+[[ -n "$SUMMARY2" ]] || { echo "FAIL: second export failed or logged no Bevel.Images summary line"; exit 1; }
+echo "    second export: $SUMMARY2"
+grep -q ', 0 encodes this process)' <<<"$SUMMARY2" || { echo "FAIL: second export performed encodes: $SUMMARY2"; exit 1; }
+find wwwroot/img -name 'hero.*w.*.webp' | grep -q . || { echo "FAIL: variants missing after the second export"; exit 1; }
+grep -q 'img/hero\.' wwwroot/.bevel-output.json || { echo "FAIL: manifest lost the variants after the second export"; exit 1; }
 
 echo "==> dotnet new bevel-socialcard (item template into a bevel project with Bevel.SocialCards)"
 SC_PKG=$(ls "$ARTIFACTS"/Bevel.Templates.*.nupkg | head -1)

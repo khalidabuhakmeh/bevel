@@ -2,7 +2,7 @@ namespace Bevel.SocialCards.Tests;
 
 public sealed class GoldenImageTests
 {
-    private static byte[] Golden(string n) => File.ReadAllBytes(GoldenImage.GoldenPath(n));
+    private static byte[] Golden(string n) => File.ReadAllBytes(GoldenImage.GoldenPath(RepoPaths.GoldensDirectory, n));
 
     [Fact]
     public void Identical_bytes_are_exact_match()

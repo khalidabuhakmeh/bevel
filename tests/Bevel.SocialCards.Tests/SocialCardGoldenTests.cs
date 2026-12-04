@@ -46,7 +46,7 @@ public sealed class SocialCardGoldenTests
         var ct = TestContext.Current.CancellationToken;
         var o = await new SocialCardHtmlEngine().RenderAsync(html, Assets(), Vp, ct);
         Assert.Empty(o.Misses);
-        var r = GoldenImage.AssertMatches("card-" + name, o.Png);
+        var r = GoldenImage.AssertMatches(RepoPaths.GoldensDirectory, "card-" + name, o.Png);
         var line = $"[golden] {name} on {System.Runtime.InteropServices.RuntimeInformation.OSDescription}/{System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}: {r.Summary}";
         Console.WriteLine(line);
         lock (ResultsLock) File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "golden-results.txt"), line + Environment.NewLine);

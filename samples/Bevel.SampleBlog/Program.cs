@@ -2,6 +2,7 @@ using Bevel.SampleBlog;
 using Bevel.SampleBlog.Data;
 using Bevel.SampleBlog.Pages;
 using Bevel.SampleBlog.Services;
+using Bevel.Images;
 using Bevel.Pagefind;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
@@ -20,6 +21,11 @@ builder.Services.AddBevelSocialCards(o =>
     o.Style = SocialCardStyles.Mesh;
     o.SiteName = "The Bevel Dispatch";
 });
+
+#region images
+// Images: <BevelImage> renders responsive WebP variants, encoded at export time (cached under obj/bevel-images).
+builder.Services.AddBevelImages();
+#endregion images
 
 #region pagefind
 // Pagefind: indexes the exported HTML at export time (downloads the pagefind binary on first use).

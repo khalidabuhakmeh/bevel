@@ -1,12 +1,11 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using Meziantou.Framework.Imaging;
 
-namespace Bevel.SocialCards.Tests;
+namespace Bevel.Testing.Imaging;
 
-/// <summary>Result of comparing a rendered PNG to a golden.</summary>
+/// <summary>Result of comparing a rendered image (PNG or WebP) to a golden.</summary>
 public sealed record GoldenComparison(bool ExactMatch, bool WithinTolerance, int Width, int Height, int MaxChannelDelta, double DifferingPixelFraction, string Summary);
 
 /// <summary>
@@ -22,13 +21,24 @@ public static class GoldenImage
 
     public static string FailureDirectory => Path.Combine(AppContext.BaseDirectory, "golden-failures");
 
-    public static string GoldenPath(string name, [CallerFilePath] string callerFile = "") =>
-        Path.Combine(RepoPaths.Root, "tests", "Bevel.SocialCards.Tests", "Goldens", name + ".png");
+    /// <summary>Golden file path: <c>{repo}/{goldenDirectory}/{name}{extension}</c>. <paramref name="goldenDirectory"/> is repo-relative (e.g. <c>tests/Bevel.SocialCards.Tests/Goldens</c>).</summary>
+    public static string GoldenPath(string goldenDirectory, string name, string extension = ".png") =>
+        Path.Combine(RepoRoot, goldenDirectory, name + extension);
 
-    /// <summary>Asserts <paramref name="actualPng"/> matches golden <paramref name="name"/>. Returns the comparison for reporting.</summary>
-    public static GoldenComparison AssertMatches(string name, byte[] actualPng, int maxChannelDelta = DefaultMaxChannelDelta, double maxDifferingFraction = DefaultMaxDifferingFraction, [CallerFilePath] string callerFile = "")
+    private static readonly Lazy<string> RepoRootLazy = new(FindRepoRoot);
+    public static string RepoRoot => RepoRootLazy.Value;
+
+    private static string FindRepoRoot()
     {
-        var path = GoldenPath(name, callerFile);
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
+            if (File.Exists(Path.Combine(d.FullName, "Bevel.slnx"))) return d.FullName;
+        throw new InvalidOperationException("Bevel.slnx not found above " + AppContext.BaseDirectory + "; tests need the repository checkout.");
+    }
+
+    /// <summary>Asserts <paramref name="actualPng"/> (PNG or WebP bytes) matches golden <paramref name="name"/>. Returns the comparison for reporting.</summary>
+    public static GoldenComparison AssertMatches(string goldenDirectory, string name, byte[] actualPng, int maxChannelDelta = DefaultMaxChannelDelta, double maxDifferingFraction = DefaultMaxDifferingFraction, string extension = ".png")
+    {
+        var path = GoldenPath(goldenDirectory, name, extension);
         if (Environment.GetEnvironmentVariable(UpdateEnvVar) == "1")
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -42,8 +52,8 @@ public static class GoldenImage
         if (!result.WithinTolerance)
         {
             Directory.CreateDirectory(FailureDirectory);
-            File.WriteAllBytes(Path.Combine(FailureDirectory, name + ".actual.png"), actualPng);
-            File.WriteAllBytes(Path.Combine(FailureDirectory, name + ".expected.png"), expectedPng);
+            File.WriteAllBytes(Path.Combine(FailureDirectory, name + ".actual" + extension), actualPng);
+            File.WriteAllBytes(Path.Combine(FailureDirectory, name + ".expected" + extension), expectedPng);
             var diff = Diff(expectedPng, actualPng, maxChannelDelta);
             if (diff is not null) File.WriteAllBytes(Path.Combine(FailureDirectory, name + ".diff.png"), diff);
         }
@@ -78,10 +88,10 @@ public static class GoldenImage
             $"{name}: not byte-identical; max channel delta {maxDelta}; {fraction:P4} of pixels exceed delta {maxChannelDelta} (allowed {maxDifferingFraction:P4}) => {(ok ? "within tolerance" : "FAIL")}");
     }
 
-    /// <summary>Decodes a PNG to RGBA bytes using Meziantou.Framework.Imaging.</summary>
-    public static (int Width, int Height, byte[] Rgba) Decode(byte[] png)
+    /// <summary>Decodes a PNG or WebP (format sniffed) to RGBA bytes using Meziantou.Framework.Imaging.</summary>
+    public static (int Width, int Height, byte[] Rgba) Decode(byte[] encoded)
     {
-        using var image = Image.Load<Rgba32>(png);
+        using var image = Image.Load<Rgba32>(encoded);
         var frame = image.Frames[0];
         var buffer = new byte[frame.Width * frame.Height * 4];
         frame.CopyPixelBytesTo(buffer, frame.Width * 4);

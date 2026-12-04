@@ -73,7 +73,9 @@ internal sealed class BevelExportStaging : IDisposable
             System.IO.Path.AltDirectorySeparatorChar)) ?? targetRoot;
         while (!Directory.Exists(candidate) && System.IO.Path.GetDirectoryName(candidate) is { } up) candidate = up;
         // Never somewhere that is served (web root) or copied as assets: walk up out of those.
-        while (avoid.Any(a => BevelOutputSafety.IsSameOrUnder(a, candidate)) &&
+        while (avoid.Any(a => BevelOutputSafety.IsSameOrUnder(a, candidate) ||
+                              BevelOutputSafety.IsSameOrUnder(BevelOutputSafety.ResolvePhysical(a),
+                                  BevelOutputSafety.ResolvePhysical(candidate))) &&
                System.IO.Path.GetDirectoryName(candidate) is { } up) candidate = up;
         return candidate;
     }

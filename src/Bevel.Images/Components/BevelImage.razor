@@ -1,0 +1,12 @@
+@namespace Bevel.Images
+@if (_variants.Count == 0)
+{
+    <img src="@_fallbackSrc" width="@_width" height="@_height" alt="@Alt" loading="@_loading" decoding="async" fetchpriority="@_fetchPriority" class="@Class" @attributes="AdditionalAttributes" />
+}
+else
+{
+    <picture>
+        <source type="image/webp" srcset="@_srcset" sizes="@_sizes" />
+        <img src="@_fallbackSrc" width="@_width" height="@_height" alt="@Alt" loading="@_loading" decoding="async" fetchpriority="@_fetchPriority" class="@Class" @attributes="AdditionalAttributes" />
+    </picture>
+}

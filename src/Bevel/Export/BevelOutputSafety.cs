@@ -31,6 +31,39 @@ internal static class BevelOutputSafety
         return p.StartsWith(prefix, Comparison);
     }
 
+    /// <summary>
+    ///     The physical location of <paramref name="path" />: every existing component that is a symbolic link or
+    ///     reparse point is replaced by its target (recursively); components that do not exist yet are kept as is.
+    /// </summary>
+    public static string ResolvePhysical(string path, int depth = 0)
+    {
+        var full = Normalize(path);
+        var root = Path.GetPathRoot(full) ?? "";
+        var current = root;
+        foreach (var segment in full[root.Length..].Split(
+                     [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            current = Path.Combine(current, segment);
+            if (!Directory.Exists(current) && !File.Exists(current)) continue;
+            try
+            {
+                FileSystemInfo info = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
+                if (info.LinkTarget is null && !info.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
+                if (depth > 32)
+                    throw new InvalidOperationException($"Too many levels of symbolic links resolving '{path}'.");
+                var target = info.ResolveLinkTarget(true);
+                if (target is not null) current = ResolvePhysical(target.FullName, depth + 1);
+            }
+            catch (IOException)
+            {
+                // unresolvable link: keep the lexical component; the destination checks still apply
+            }
+        }
+
+        return Normalize(current);
+    }
+
     public static bool IsLink(string path)
     {
         FileSystemInfo info = Directory.Exists(path) ? new DirectoryInfo(path) : new FileInfo(path);
@@ -54,6 +87,24 @@ internal static class BevelOutputSafety
 
         if (Directory.Exists(full) && IsLink(full))
             throw new InvalidOperationException(Refuse("it is a symbolic link"));
+
+        // A linked ancestor can make a lexically distant directory physically live inside a protected one.
+        var physical = ResolvePhysical(full);
+        var linkedAncestor = !string.Equals(physical, full, Comparison);
+        if (linkedAncestor && !isWebRoot)
+        {
+            foreach (var web in webRoots)
+                if (IsSameOrUnder(ResolvePhysical(web), physical) || IsSameOrUnder(physical, ResolvePhysical(web)))
+                    throw new InvalidOperationException(Refuse(
+                        $"it resolves through a symbolic link to '{physical}', which is the web root or static assets directory (or one of their parents or children)"));
+            if (IsSameOrUnder(physical, ResolvePhysical(contentRoot)))
+                throw new InvalidOperationException(Refuse(
+                    $"it resolves through a symbolic link to '{physical}', the application content root (or one of its parents)"));
+            var homePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!string.IsNullOrEmpty(homePath) && IsSameOrUnder(physical, ResolvePhysical(homePath)))
+                throw new InvalidOperationException(Refuse(
+                    $"it resolves through a symbolic link to '{physical}', your home directory (or one of its parents)"));
+        }
 
         // The web root is the supported default and is managed through the manifest; the rules below guard custom directories.
         if (isWebRoot) return;

@@ -4,7 +4,15 @@
 
 ### Added
 
-- `IBevelExportFileContributor` and `AddBevelExportFileContributor<T>()`: add files to the export after pages render and before it commits. Contributed files are checked for collisions with routes, assets and other contributors (`BevelExportCollisionException` names both owners and the path), recorded in `.bevel-output.json`, removed when no longer contributed and never overwrite hand edits.
+- `IBevelExportFileContributor` and `AddBevelExportFileContributor<T>()`: add files to the export after pages render and before it commits. Contributed files are checked for collisions with routes, assets and other contributors (`BevelExportCollisionException` names both owners and the path; `Add` takes an optional `onCollision` callback so a contributor can throw its own exception instead), recorded in `.bevel-output.json`, removed when no longer contributed and never overwrite hand edits.
+- `Bevel.Images`, an optional package (preview) that turns an image into responsive WebP variants. `AddBevelImages(o => ...)` registers it, and `<BevelImage Src="..." Alt="..." />` renders a `<picture>` with a `srcset`. See [Bevel.Images](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/).
+  - Opt-in by use: only images rendered through `<BevelImage>` get variants, from `wwwroot` and `AssetFolders` files. The original is always the `<img>` fallback and source files are never modified.
+  - Variants: WebP only, named `{name}.{width}w.{hash8}.webp` next to the source (for example `/posts/x/hero.960w.a1b2c3d4.webp`). The hash covers the source content and the encode settings, so a name never changes meaning.
+  - Honest `srcset`: it lists only variants that exist. There is no upscaling and no variant is larger than the original. SVG, animated images (GIF, PNG or WebP) and images that are already WebP are served as they are.
+  - Export: variants are written through the new export file contributor, so they get the collision checks, the `.bevel-output.json` record and stale cleanup. Encoded variants are cached by content hash under `obj/bevel-images`, so an unchanged image is not encoded again.
+  - Development: `dotnet run` serves the same variants.
+  - Options: `Widths` (default 480, 960, 1600), `Quality` (default 80), `Lossless`, `Sizes` (default `100vw`), `MaxSourcePixels` and `Rules`. `Rules.Add("glob", r => ...)` overrides `Skip`, `Lossless`, `Quality` or `Widths` for matching images. `<BevelImage>` also takes `Widths`, `Quality`, `Lossless`, `Sizes`, `Priority` and `Class`.
+  - Diagnostics `BEVEL130` to `BEVEL135`: invalid options, an unresolved source, a source over `MaxSourcePixels`, a decode or encode failure, a variant path recorded twice with different settings, and a variant path that collides with a route or asset.
 
 ## 0.7.0 (2026-12-04)
 

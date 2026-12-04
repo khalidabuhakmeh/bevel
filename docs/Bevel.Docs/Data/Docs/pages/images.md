@@ -23,7 +23,7 @@ Data/Posts/my-post/index.md      -> page at /posts/my-post     (the folder is th
 Data/Posts/my-post/diagram.svg   -> file at /posts/my-post/diagram.svg
 ```
 
-Put images in the post's folder and register the folder once.
+Put images in the post's folder and register the folder once. To serve responsive WebP versions of them, see <xref:extensions/bevel-images>.
 
 ## How asset folders work
 
@@ -52,7 +52,7 @@ A collision fails the export before anything is written. The message names both 
 
 Paths that differ only by case follow the same rule as routes.
 
-Bevel never follows symbolic links (or Windows reparse points), whether a file or any directory below the source. Linked files get `404`, are not exported, and the export logs each skipped link once. The source folder itself may be a link.
+Bevel never follows symbolic links (or Windows reparse points), whether a file or any directory below the source. Linked files get `404`, are not exported, and the export logs each skipped link once. The source folder itself may be a link. This rule is specific to asset folders, not a blanket ban across the project; see the [symlink policy and export trust boundary](xref:deploy/exporting#symlinks-are-scoped-not-globally-banned).
 
 ## Rewrite relative image URLs
 

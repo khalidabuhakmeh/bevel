@@ -5,3 +5,5 @@ wwwroot/*
 !wwwroot/css/
 !wwwroot/fonts/
 !wwwroot/img/
+# Bevel.Images writes WebP variants next to their source (img/about-hero.480w.<hash>.webp). They are export output.
+wwwroot/**/*.[0-9]*w.*.webp

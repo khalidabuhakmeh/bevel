@@ -1655,3 +1655,128 @@
     - BEVEL127
     - help/dev-tools
     - deploy/dev-vs-production
+
+- code: BEVEL130
+  severity: Error
+  since: "0.8"
+  title: "Invalid Bevel.Images option"
+  summary: "A Bevel.Images option, image rule or <BevelImage> parameter has a value that cannot be used."
+  meaning: |-
+    Bevel.Images checks its options when the app starts and stops with this error if one is out of range: `Widths` (and any rule's `Widths`) must be a non-empty list of positive numbers, `Quality` must be between 1 and 100, `Sizes` cannot be empty, and `MaxSourcePixels` must be greater than zero. A rule glob must be a site-relative URL path pattern such as `/posts/**/hero.png`; an empty glob, an absolute URL or a glob containing `..` is rejected. The same range checks apply to the `Widths` and `Quality` parameters of a `<BevelImage>`, which fail the page that uses them.
+  example: |-
+    error BEVEL130: Rules[0] ('../hero.png'): glob must be a site-relative URL path pattern such as /posts/**/x.png and must not contain '..'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel130/
+  fix: |-
+    Change the value named in the message to one that is allowed.
+
+    ```csharp
+    builder.Services.AddBevelImages(o =>
+    {
+        o.Quality = 80;
+        o.Widths = [480, 960, 1600];
+        o.Rules.Add("/photos/**", r => r.Quality = 90);
+    });
+    ```
+  related:
+    - extensions/bevel-images/troubleshooting
+    - BEVEL131
+    - BEVEL132
+    - BEVEL133
+
+- code: BEVEL131
+  severity: Error
+  since: "0.8"
+  title: "Image source cannot be used"
+  summary: "A <BevelImage> Src does not resolve to a file Bevel serves from wwwroot or an asset folder."
+  meaning: |-
+    `Src` must be a site-relative path that starts with `/`, such as `/images/hero.jpg`, and must point to a real file that Bevel serves from `wwwroot` or from a folder in `AssetFolders` whose patterns include it. External URLs, protocol-relative URLs, `data:` URLs, files that do not exist, and files reached through a symbolic link below the served folder are not processed. An export stops with this error so a broken image cannot ship. In the Development environment the same problem is logged as a warning with the same code, and the page renders a plain `<img>` with the `Src` you gave.
+  example: |-
+    error BEVEL131: Cannot use image source '/images/missing.jpg': no file with that URL is served from an asset folder (matching its patterns) or wwwroot. Use a site-relative path such as '/images/photo.jpg' that Bevel serves. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel131/
+  fix: |-
+    Use a site-relative path to a file under `wwwroot` or a matching asset folder.
+
+    ```razor
+    <BevelImage Src="/images/hero.jpg" Alt="A mountain at dawn" />
+    ```
+  related:
+    - extensions/bevel-images/troubleshooting
+    - BEVEL130
+    - BEVEL135
+
+- code: BEVEL132
+  severity: Warning
+  since: "0.8"
+  title: "Image is too large to optimize"
+  summary: "The source image is over MaxSourcePixels or the decoder limits, so the original is served as it is."
+  meaning: |-
+    Bevel.Images refuses to decode very large images so one file cannot use all the memory of the build. A source with more pixels than `MaxSourcePixels` (40,000,000 by default), or one that goes over the decoder resource limits, for example an animated image with many frames, is not resized. The page renders a plain `<img>` that points to the original and no variants are written. The build still succeeds.
+  example: |-
+    warning BEVEL132: '/images/panorama.png' is served as-is. Source is 12000x8000 (96000000 pixels), over MaxSourcePixels 40000000. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel132/
+  fix: |-
+    Resize the source to a smaller image, or raise the limit if you have the memory for it. To stop the warning for one image, skip it with a rule.
+
+    ```csharp
+    builder.Services.AddBevelImages(o =>
+    {
+        o.MaxSourcePixels = 80_000_000;
+        o.Rules.Add("/images/panorama.png", r => r.Skip = true);
+    });
+    ```
+  related:
+    - extensions/bevel-images/troubleshooting
+    - BEVEL133
+    - BEVEL130
+
+- code: BEVEL133
+  severity: Warning
+  since: "0.8"
+  title: "Image could not be decoded or encoded"
+  summary: "The image could not be read or converted to WebP, so the original is served as it is."
+  meaning: |-
+    The file is damaged, is not really the image type its extension says, or the encoder failed while writing a variant. Bevel.Images does not fail the build for this: the page renders a plain `<img>` that points to the original and no variants are written for that image. The message names the exception type. Files that are already WebP, SVG files and animated images are passed through on purpose and do not produce this warning.
+
+    There is one case where this code is an error and the export stops: a variant that was encoded while the pages rendered is deleted from `obj/bevel-images` before the export writes it. The message says so. Run the export again, and do not clear the cache while an export is running.
+  example: |-
+    warning BEVEL133: '/images/broken.jpg' is served as-is. ImageFormatException: The image data could not be decoded. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel133/
+  fix: |-
+    Open the file in an image editor and save it again, or replace it. If you want to keep the file as it is, skip it with a rule.
+
+    ```csharp
+    builder.Services.AddBevelImages(o =>
+        o.Rules.Add("/images/broken.jpg", r => r.Skip = true));
+    ```
+  related:
+    - extensions/bevel-images/troubleshooting
+    - BEVEL132
+    - BEVEL131
+
+- code: BEVEL134
+  severity: Error
+  since: "0.8"
+  title: "Conflicting image variants"
+  summary: "Two different images or settings would write the same variant file during export."
+  meaning: |-
+    A variant is written next to its source as `{name}.{width}w.{hash8}.webp`. If the same path is requested with two different cache keys, Bevel cannot know which file to write, so the export stops. This happens when two sources differ only in a way that the file name does not show, for example the same image reached under two spellings of its path that resolve to different files. Fixing it means making the output names different.
+  example: |-
+    error BEVEL134: Variant path 'images/hero.960w.1a2b3c4d.webp' was recorded with cache key 'aaaa' but 'images/hero.960w.1a2b3c4d.webp' already has key 'bbbb'. Two different images or settings produce the same output path; rename one of the sources. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel134/
+  fix: |-
+    Rename one of the source files so that each image has its own name, then export again.
+  related:
+    - extensions/bevel-images/troubleshooting
+    - BEVEL135
+    - BEVEL131
+
+- code: BEVEL135
+  severity: Error
+  since: "0.8"
+  title: "Image variant path collides"
+  summary: "A generated image variant would overwrite a page, an asset or another file in the export."
+  meaning: |-
+    Variants are written next to their source as `{name}.{width}w.{hash8}.webp`. Before it writes anything, the export checks every variant path against the page routes, the assets and the other files that extensions contribute. If one matches, the export stops with this error and writes nothing, so no existing file is replaced. This is rare because of the hash in the name. It usually means a file that was already named like a variant, or a route that was given such a path on purpose.
+  example: |-
+    error BEVEL135: Image variant path 'images/hero.960w.1a2b3c4d.webp' collides with the route '/images/hero.960w.1a2b3c4d.webp'. Rename the source image or the colliding file. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel135/
+  fix: |-
+    Rename the file, asset or route that uses the variant path. If the name belongs to a source image, rename that image.
+  related:
+    - extensions/bevel-images/troubleshooting
+    - BEVEL134
+    - BEVEL131

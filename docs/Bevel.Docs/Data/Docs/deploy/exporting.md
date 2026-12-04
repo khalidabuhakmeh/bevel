@@ -155,7 +155,7 @@ Bevel never deletes recursively. It keeps `.bevel-output.json` in the output dir
 - New files are written. Files from the previous manifest that this export no longer produces are deleted, along with directories left empty. Set <xref:BevelOptions.CleanOutputDirectory> to `false` to keep them.
 - If an export would overwrite a file that is not in the previous manifest (a hand-written `wwwroot/index.html`), it fails before it writes anything and lists the conflicts. Rename the route or the file, or use `.ExcludeFromStaticExport()`. A file with identical content is adopted.
 - If you edited a file the manifest lists, the export fails and lists it. Restore, delete or move the file.
-- Bevel refuses a custom output directory when it is a filesystem root, your home directory, the content root or one of its ancestors, an ancestor of the web root, a symbolic link, or anything containing a `*.csproj`, `*.sln`, `*.slnx` or `.git` entry. `--bevel-build .` fails without touching anything.
+- Bevel refuses a custom output directory when it is a filesystem root, your home directory, the content root or one of its ancestors, an ancestor of the web root, a symbolic link, a directory that resolves through a symbolic link or reparse point into the web root, static assets directory, content root or home directory, or anything containing a `*.csproj`, `*.sln`, `*.slnx` or `.git` entry. `--bevel-build .` fails without touching anything.
 - Two routes with the same output path fail the export.
 - Two routes that differ only by case (`/Foo` and `/foo`) depend on the output directory. Bevel probes it with a temporary file. On a case-insensitive file system (Windows, macOS by default) the export fails before writing and names both routes. On a case-sensitive one, Bevel writes both files and logs a warning, because the site breaks when you copy it to a case-insensitive host. Use `[Unique(IgnoreCase = true)]` on slugs to catch this at build time.
 - Route segments are URL-decoded and checked. `..`, empty segments, separators, `:`, `*`, `?` and Windows device names (`con`, `nul`, `com1`) are rejected.
@@ -163,11 +163,25 @@ Bevel never deletes recursively. It keeps `.bevel-output.json` in the output dir
 ### How the export stays safe
 
 - Bevel renders each page straight into a staging directory (`.bevel-staging-<id>`) next to the output directory. Memory stays bounded by one page instead of the whole site. Bevel keeps only the path, hash and size of each file.
-- Bevel checks all paths and links, and reports every conflict, before it touches the output directory. If anything fails or you cancel the export, Bevel deletes the staging directory and leaves the old output alone.
+- Bevel validates the planned output paths, resolves the output directory's physical location (following symbolic links and reparse points), and reports every conflict it finds before it writes to the output directory. It repeats the physical-location check before it creates the directory, after it takes the lock, before it writes the journal and before it commits, and refuses to continue if the location changed. If anything fails or you cancel the export, Bevel deletes the staging directory and leaves the old output alone.
 - Then Bevel moves changed files from staging into place (a rename on the same volume) and removes stale files. Unchanged files are not touched. The manifest is written last. Assets are copied directly from their source.
 - The staging directory is never inside the output directory, the web root or an asset folder. When you export into `wwwroot`, it sits beside it. The next export removes a directory left by a crashed export, but only if it holds Bevel's marker file and no running export holds it.
 - Before the first change, Bevel writes `.bevel-output.pending.json` (temp file, then move). It holds the old manifest's hashes plus the planned ones, per path. If the export dies midway, the next one accepts any hash listed there as Bevel's own, so a half-replaced output repairs itself. A hash in neither the manifest nor the journal is still a user edit and is refused. Bevel deletes the journal after the final manifest. While it exists, Production serving treats exported files as unverified and falls back to live rendering (with the usual warning).
 - A lock file (`.bevel-output.lock`) makes a second export fail fast.
+
+### Trust boundary: use a trusted output tree
+
+Bevel does not defend against another process that replaces the output directory, or one of its ancestors (for example by swapping a directory for a symbolic link), while an export runs. The rechecks above narrow that window and catch a swap that happens during rendering. They cannot close it, because the .NET file APIs work on paths and a swap between a check and the next file operation can redirect that operation. Closing it would need handle-relative file operations that are specific to each operating system, which Bevel does not use.
+
+Export only into a directory tree that no untrusted user or process can write to while the export runs, and keep untrusted code away from the output directory and every parent of it. Bevel never needs elevated rights, so run exports as an ordinary user.
+
+### Symlinks are scoped, not globally banned
+
+Symlinks and reparse points have legitimate uses: macOS commonly aliases `/tmp` and `/var` into `/private`, teams may place build output on another volume, and Windows junctions serve similar purposes. Bevel does not reject every symlink in every path; it applies different rules at different boundaries:
+
+- **Asset folders:** links below the configured source folder are not followed, so a linked file cannot publish content from outside the folder. The source folder itself may be a link. See [Add images next to content](xref:pages/images).
+- **Static export:** the output directory itself cannot be a link, and Bevel checks physical paths so an export cannot target protected directories. Safe linked ancestors may be used, but the output tree must remain trusted while the export runs (see the trust boundary above).
+- **Image cache:** `obj/bevel-images` is treated as trusted build output; Bevel does not inspect every cache path component for links. If you redirect `obj` or the cache elsewhere, make sure the target is trusted and not writable by untrusted processes during a build.
 
 ## Related
 

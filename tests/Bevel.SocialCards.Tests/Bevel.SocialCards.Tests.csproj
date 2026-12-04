@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Bevel.Testing.Imaging" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +29,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bevel.SocialCards\Bevel.SocialCards.csproj" />
+    <ProjectReference Include="..\Bevel.Testing.Imaging\Bevel.Testing.Imaging.csproj" />
   </ItemGroup>
 
 </Project>
