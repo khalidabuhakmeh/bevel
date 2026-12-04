@@ -4,6 +4,7 @@ using Bevel.SampleBlog.Pages;
 using Bevel.SampleBlog.Services;
 using Bevel.Pagefind;
 using Bevel.SocialCards;
+using Bevel.StructuredData;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +27,16 @@ builder.Services.AddBevelSocialCards(o =>
 builder.Services.AddBevelPagefind(o =>
     o.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
 #endregion pagefind
+
+#region structured-data
+// JSON-LD (schema.org) per page: WebSite on every page, BlogPosting + BreadcrumbList on posts.
+// No Organization is configured: the sample has no publisher data to describe.
+builder.Services.AddBevelStructuredData(o =>
+{
+    o.SiteName = "The Bevel Dispatch";
+    o.Language = "en";
+});
+#endregion structured-data
 
 builder.AddBevel(options =>
 {

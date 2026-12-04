@@ -59,6 +59,12 @@ app.MapStatic<PrivatePage>("/private").ExcludeFromSitemap();
 
 If you need a different format, write your own handler. See <xref:pages/route-metadata> for a sitemap built by hand.
 
+## Structured data
+
+<Since Version="0.7" />
+
+A sitemap lists your pages. To describe what each page is (an article, an event, a breadcrumb trail), add the opt-in `Bevel.StructuredData` package. See <xref:extensions/bevel-structureddata>.
+
 ## Export a calendar or other non-HTML file
 
 The file name in the route decides the exported file:

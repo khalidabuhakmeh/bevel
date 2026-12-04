@@ -167,6 +167,12 @@ The browser does the coloring with MicroLighter. See <xref:recipes/syntax-highli
 
 [Pagefind](https://pagefind.app) indexes the exported HTML. The article element carries `data-pagefind-body`, and the breadcrumb and other chrome carry `data-pagefind-ignore`. A search modal in `wwwroot/js/search.js` loads the index on demand. See <xref:recipes/search-index>.
 
+## Structured data
+
+<Since Version="0.7" />
+
+The Bevel docs site uses `Bevel.StructuredData` to describe each page as a `TechArticle` with a breadcrumb trail. See <xref:extensions/bevel-structureddata>.
+
 ## The build pipeline
 
 <Since Version="0.7" />

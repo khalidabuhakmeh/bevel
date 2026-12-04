@@ -1,0 +1,23 @@
+@* Raw JSON-LD primitive: serializes Value through JsonLdSerializer. Needs no SiteUrl.
+   The whole element is emitted as one markup string so the type attribute is the literal application/ld+json. *@
+@if (Value is not null)
+{
+    @((MarkupString)Build())
+}
+
+@code {
+    /// <summary>The value to serialize (object, dictionary, record, JsonNode or JsonElement). <c>null</c> renders nothing. A string is emitted as a JSON string literal, never as raw JSON.</summary>
+    [Parameter] public object? Value { get; set; }
+
+    /// <summary>Optional CSP nonce for the script element (HTML-encoded when written).</summary>
+    [Parameter] public string? Nonce { get; set; }
+
+    /// <summary>Internal: marks the script as the package's single merged graph (<c>data-bevel-structured-data</c>).</summary>
+    [Parameter] public bool Marked { get; set; }
+
+    private string Build()
+    {
+        var nonce = string.IsNullOrEmpty(Nonce) ? "" : " nonce=\"" + System.Net.WebUtility.HtmlEncode(Nonce) + "\"";
+        return "<script type=\"application/ld+json\"" + (Marked ? " data-bevel-structured-data" : "") + nonce + ">" + JsonLdSerializer.Serialize(Value) + "</script>";
+    }
+}

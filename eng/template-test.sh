@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs Bevel, Bevel.Markdown, Bevel.Csv, Bevel.Toml, Bevel.Formats, Bevel.SocialCards, Bevel.Pagefind and Bevel.Templates, installs the template pack into an ISOLATED template hive (the user's global
+# Packs Bevel, Bevel.Markdown, Bevel.Csv, Bevel.Toml, Bevel.Formats, Bevel.SocialCards, Bevel.Pagefind, Bevel.StructuredData and Bevel.Templates, installs the template pack into an ISOLATED template hive (the user's global
 # `dotnet new` installs are never touched), and for every template/option combination runs
 # new -> restore -> build -> `dotnet run -- --bevel-build`, then checks the exported files and the template .gitignore.
 # SKIP_PACK=1 reuses the nupkgs already in artifacts/ (never deletes them).
@@ -32,6 +32,7 @@ if [[ -z "${SKIP_PACK:-}" ]]; then
   dotnet pack "$ROOT/src/Bevel.Formats" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.SocialCards" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Pagefind" -c Release -o "$ARTIFACTS" --nologo -v q
+  dotnet pack "$ROOT/src/Bevel.StructuredData" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Templates" -c Release -o "$ARTIFACTS" --nologo -v q
 fi
 
@@ -42,7 +43,7 @@ TPKG="${TPKGS[0]}"
 VER="$(basename "$TPKG" .nupkg)"; VER="${VER#Bevel.Templates.}"
 [[ -f "$ARTIFACTS/Bevel.$VER.nupkg" ]] || fail "Bevel.$VER.nupkg missing: Bevel and Bevel.Templates versions differ"
 [[ -f "$ARTIFACTS/Bevel.Markdown.$VER.nupkg" ]] || fail "Bevel.Markdown.$VER.nupkg missing: Bevel.Markdown version differs"
-for p in Csv Toml Formats SocialCards Pagefind; do
+for p in Csv Toml Formats SocialCards Pagefind StructuredData; do
   [[ -f "$ARTIFACTS/Bevel.$p.$VER.nupkg" ]] || fail "Bevel.$p.$VER.nupkg missing: Bevel.$p version differs"
 done
 echo "==> Version $VER"
@@ -50,7 +51,7 @@ shopt -u nullglob
 
 # Make sure freshly packed versions are used, not stale copies from the global packages cache.
 GLOBAL="$(dotnet nuget locals global-packages --list | sed 's/^global-packages: //')"
-rm -rf "${GLOBAL%/}/bevel" "${GLOBAL%/}/bevel.markdown" "${GLOBAL%/}/bevel.socialcards" "${GLOBAL%/}/bevel.csv" "${GLOBAL%/}/bevel.toml" "${GLOBAL%/}/bevel.formats" "${GLOBAL%/}/bevel.pagefind" "${GLOBAL%/}/bevel.templates"
+rm -rf "${GLOBAL%/}/bevel" "${GLOBAL%/}/bevel.markdown" "${GLOBAL%/}/bevel.socialcards" "${GLOBAL%/}/bevel.csv" "${GLOBAL%/}/bevel.toml" "${GLOBAL%/}/bevel.formats" "${GLOBAL%/}/bevel.pagefind" "${GLOBAL%/}/bevel.structureddata" "${GLOBAL%/}/bevel.templates"
 
 echo "==> Installing Bevel.Templates into isolated hive"
 dotnet new install "$TPKG" --debug:custom-hive "$HIVE" >/dev/null

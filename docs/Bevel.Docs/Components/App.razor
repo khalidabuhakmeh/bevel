@@ -1,6 +1,8 @@
 @inherits LayoutComponentBase
+@using Bevel.StructuredData.Components
 @inject ISiteLinks Links
 
+<StructuredDataScope>
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
@@ -23,6 +25,7 @@
   <link rel="stylesheet" href="@Links.Asset("/css/site.css")"/>
   <link rel="stylesheet" href="@Links.Asset("/css/code-theme.css")"/>
   <SectionOutlet SectionName="head"/>
+  <StructuredData/>
 </head>
 <body>
 @Body
@@ -32,3 +35,4 @@
 <script src="@Links.Asset("/js/search.js")" defer></script>
 </body>
 </html>
+</StructuredDataScope>

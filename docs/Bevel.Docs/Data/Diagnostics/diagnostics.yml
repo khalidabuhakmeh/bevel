@@ -1433,3 +1433,119 @@
     - BEVEL111
     - BEVEL114
     - extensions/bevel-pagefind/troubleshooting
+
+- code: BEVEL118
+  severity: Error
+  since: "0.7"
+  title: "Structured data needs SiteUrl"
+  summary: "Bevel.StructuredData cannot build absolute @id values without SiteUrl."
+  meaning: |-
+    JSON-LD `@id` and `url` values must be absolute. `BevelOptions.SiteUrl` is not set, so Bevel.StructuredData cannot build them. During an export (`--bevel-build`) this fails the build. In Development and live requests it is logged once as a warning, no JSON-LD is emitted and the app still starts.
+  example: |-
+    error BEVEL118: Structured data needs BevelOptions.SiteUrl to build absolute @id and url values; set it (for example "https://example.com"). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel118/
+  fix: |-
+    Set `SiteUrl` to your public site root.
+
+    ```csharp
+    builder.Services.AddBevel(o =>
+        o.SiteUrl = "https://example.com");
+    ```
+  related:
+    - BEVEL119
+    - extensions/bevel-structureddata/troubleshooting
+
+- code: BEVEL119
+  severity: Error
+  since: "0.7"
+  title: "Invalid or unsafe structured data URL"
+  summary: "A structured data URL, language tag or report folder is not valid."
+  meaning: |-
+    Configured URLs must be absolute `http` or `https` URLs, or site-relative paths starting with a single `/`. Rejected values include `javascript:` and `data:` URLs, protocol-relative `//host` URLs, backslashes, whitespace and control characters. `Language` must be a BCP 47 tag such as `en` or `en-US`. `ReportDirectory` must be a relative path that stays inside the content root.
+  example: |-
+    error BEVEL119: OrganizationLogo 'javascript:alert(1)' must be an absolute http(s) URL or a site-relative path starting with a single '/'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel119/
+  fix: |-
+    Use an absolute `https://` URL or a path such as `/logo.png`.
+
+    ```csharp
+    builder.Services.AddBevelStructuredData(o =>
+        o.OrganizationLogo = "/logo.png");
+    ```
+  related:
+    - BEVEL118
+    - extensions/bevel-structureddata/troubleshooting
+
+- code: BEVEL120
+  severity: Error
+  since: "0.7"
+  title: "Malformed structured data node"
+  summary: "A structured data node is missing something its type requires."
+  meaning: |-
+    A node cannot produce valid structured data. Typical causes are a breadcrumb list with fewer than two items, an Event without `startDate` or `location`, a `priceCurrency` that is not a three-letter uppercase code, a `Gtin` that is not 8, 12, 13 or 14 digits, or a Product or merchant listing that breaks Google's required properties. An invalid currency or GTIN is left out of the output. Bevel never fills in missing values for you. In an export this fails the build. Some misplacements, such as a node outside a `<StructuredDataScope>` or an `@id` key in `Extra`, are logged as warnings instead.
+  example: |-
+    error BEVEL120: Event 'https://example.com/talks/a#event' is missing required property 'startDate'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel120/
+  fix: |-
+    Provide the property named in the message, or correct the value it names.
+  related:
+    - BEVEL121
+    - BEVEL122
+    - extensions/bevel-structureddata/troubleshooting
+
+- code: BEVEL121
+  severity: Warning
+  since: "0.7"
+  title: "Missing Google-recommended structured data property"
+  summary: "A property Google recommends for this node is missing."
+  meaning: |-
+    The node is valid but lacks a property Google recommends for rich results, such as an Article `author` or `image`. This is advisory and based on a pinned snapshot of Google's guidance. An export logs one summary line, such as `12 recommended properties missing across 4 pages`, and writes every item to the report in `obj/bevel`. Set `Diagnostics` to `Detailed` to log each one.
+  example: |-
+    warning BEVEL121: Article 'https://example.com/post#article' is missing recommended property 'image'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel121/
+  fix: |-
+    Add the property if you have a real value for it. Ignore the warning if you do not.
+  related:
+    - BEVEL120
+    - extensions/bevel-structureddata/troubleshooting
+
+- code: BEVEL122
+  severity: Error
+  since: "0.7"
+  title: "Duplicate @id with conflicting content"
+  summary: "Two nodes on one page share an @id but differ."
+  meaning: |-
+    A page graph contains the same `@id` twice with different content. Identical duplicates and bare references are merged. Conflicting ones are an error, and Bevel keeps the first.
+  example: |-
+    error BEVEL122: Duplicate @id 'https://example.com/#organization' with conflicting content. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel122/
+  fix: |-
+    Give the nodes distinct `@id` values, or make them identical.
+  related:
+    - BEVEL120
+    - extensions/bevel-structureddata/troubleshooting
+
+- code: BEVEL123
+  severity: Error
+  since: "0.7"
+  title: "Invalid or unsafe JSON-LD in an exported page"
+  summary: "An exported page has a JSON-LD block that is invalid or unsafe."
+  meaning: |-
+    After export, Bevel scans every exported `.html` file and parses each `application/ld+json` block. The export fails when a block is not valid JSON, contains a raw `<`, repeats an `@id` with different content, or exceeds the validator's size and depth limits. The validator fails closed. Set `ValidateExport` to `false` only as a last resort.
+  example: |-
+    error BEVEL123: about/index.html contains an invalid application/ld+json block. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel123/
+  fix: |-
+    Emit JSON-LD through `<JsonLd />` or `<StructuredData />` instead of hand-written script tags.
+  related:
+    - BEVEL122
+    - extensions/bevel-structureddata/troubleshooting
+
+- code: BEVEL124
+  severity: Warning
+  since: "0.7"
+  title: "More than one Event on a page"
+  summary: "A page declares more than one Event node."
+  meaning: |-
+    This is Bevel's advisory heuristic, not a Google rule. Google recommends event pages that focus on one event rather than schedules or listing pages. For distinct performances with individual tickets, Google says to mark up each performance as a separate Event.
+  example: |-
+    warning BEVEL124: Page '/schedule/' declares 3 Event nodes. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel124/
+  fix: |-
+    Give each event its own page.
+  related:
+    - BEVEL120
+    - extensions/bevel-structureddata/troubleshooting

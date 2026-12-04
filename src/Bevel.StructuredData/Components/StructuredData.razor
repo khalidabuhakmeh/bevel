@@ -1,0 +1,103 @@
+@implements IDisposable
+@using Bevel.StructuredData.Internal
+@using Microsoft.Extensions.Logging
+@using Microsoft.Extensions.DependencyInjection
+@inject ISiteUrlGuard Guard
+@inject ISiteLinks Links
+@inject IOptions<BevelStructuredDataOptions> Options
+@inject IExportModeDetector Export
+@inject IJsonLdDocumentRules Rules
+@inject StructuredDataLogOnce Once
+@inject LiveReportService Live
+@inject ILogger<StructuredData> Logger
+@inject IServiceProvider Services
+@*
+  Renders the single merged JSON-LD script. Place ONE <StructuredData /> in the layout <head>, inside <StructuredDataScope>
+  (the scope cascades the per-render graph to the head, the body and SectionContent, which a head component alone cannot do).
+  Used without a scope, it creates its own graph and cascades it to its ChildContent (form A); nodes outside it are not seen.
+*@
+@if (_own)
+{
+    <CascadingValue Value="_graph" IsFixed="true">@ChildContent</CascadingValue>
+}
+else
+{
+    @ChildContent
+}
+@{
+    var doc = BuildDocument();
+}
+@if (doc is not null)
+{
+    <JsonLd Value="doc" Nonce="@Nonce" Marked="true" />
+}
+
+@code {
+    private StructuredDataGraph _graph = default!;
+    private bool _own;
+    private bool _disposed;
+
+    /// <summary>Optional ChildContent; only useful without a <c>StructuredDataScope</c> (nodes inside it register to a graph owned by this component).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Optional CSP nonce for the script element.</summary>
+    [Parameter] public string? Nonce { get; set; }
+
+    [CascadingParameter] private StructuredDataGraph? Inherited { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _own = Inherited is null;
+        _graph = Inherited ?? new StructuredDataGraph();
+        if (_graph.AttachRenderer() > 1 && Once.FirstTime("two-renderers"))
+        {
+            Log(false, Diagnostics.MalformedNode,
+                "More than one <StructuredData /> is attached to the same layout; each emits a script, which is unsupported. Place exactly one in the layout head.");
+        }
+
+        _graph.Changed += OnChanged;
+    }
+
+    // Never adds nodes, so this cannot loop: the graph only raises Changed from a node's registration.
+    private void OnChanged()
+    {
+        if (!_disposed) _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _graph.Changed -= OnChanged;
+        _graph.DetachRenderer();
+    }
+
+    private Dictionary<string, object?>? BuildDocument()
+    {
+        if (!Guard.CanEmit) return null; // BEVEL118: throws in export; live logs once and emits nothing
+        var export = Export.IsExportMode;
+        var ctx = new NodeWriteContext(Links, export);
+        var result = GraphBuilder.Build(_graph.Nodes, Options.Value, ctx, Rules);
+
+        // Export: any error fails this page's render (and so the export). Live: log it and still render the valid remainder.
+        var route = Services.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext?.Request.Path.Value ?? "";
+        var detailed = Options.Value.Diagnostics == StructuredDataDiagnostics.Detailed;
+        foreach (var issue in result.Issues)
+        {
+            if (issue.IsError && export) throw new BevelStructuredDataException(issue.Code, issue.Message);
+            if (Once.FirstTime(route + "|" + issue.Code + "|" + issue.Message))
+                Log(issue.IsError ? LogLevel.Error : detailed ? LogLevel.Warning : LogLevel.Debug, issue.Code, issue.Message);
+        }
+
+        // The graph re-renders on every node registration; each render REPLACES this route's entry, so only the final state
+        // remains. In export the export step records the findings from the written HTML instead (once per page).
+        if (!export) Live.Record(DiagnosticText.Safe(route), result.Issues);
+
+        return result.Document;
+    }
+
+    private void Log(bool error, string code, string message) => Log(error ? LogLevel.Error : LogLevel.Warning, code, message);
+
+    private void Log(LogLevel level, string code, string message) =>
+        Logger.Log(level, Diagnostics.EventFor(code), "{Diagnostic}",
+            Diagnostics.FormatAs(level == LogLevel.Error ? "error" : "warning", code, message));
+}

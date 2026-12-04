@@ -1,10 +1,23 @@
 using Bevel.Docs;
 using Bevel.Pagefind;
+using Bevel.StructuredData;
 
 // Services: Bevel, social cards, Pagefind (indexes the export; serves the last index in Development).
 var builder = WebApplication.CreateBuilder(args);
 builder.AddDocsBevel();
 builder.Services.AddDocsSocialCards();
+builder.Services.AddBevelStructuredData(o =>
+{
+  o.SiteName = "Bevel docs";
+  // Same text as the home page's front-matter description (Data/Docs/index.md), plain text as SeoHead.Description renders it.
+  o.SiteDescription = "Build static sites with ASP.NET Core. Bevel turns your files into typed data and renders Razor pages at build time.";
+  o.OrganizationName = "Bevel";
+  o.OrganizationUrl = "https://github.com/khalidabuhakmeh/bevel";
+  // Google wants a crawlable raster logo of at least 112x112; rendered from img/bevel-gem.svg.
+  o.OrganizationLogo = "/img/bevel-logo-512.png";
+  o.Language = "en";
+  // No ImageResolver: the home/section pages share a card route that SocialCardUrls.ForItem can't express, so SeoHead sets ArticleNode.Images itself.
+});
 builder.Services.AddBevelPagefind(o => o.ForceLanguage = "en");
 
 // Pipeline.

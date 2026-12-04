@@ -39,6 +39,7 @@ public sealed partial class DocsSnippetTests
                                   global using System.Threading.Tasks;
                                   global using Bevel;
                                   global using Bevel.Pagefind;
+                                  global using Bevel.StructuredData;
                                   global using Microsoft.AspNetCore.Builder;
                                   global using Microsoft.AspNetCore.Components;
                                   global using Microsoft.Extensions.Configuration;

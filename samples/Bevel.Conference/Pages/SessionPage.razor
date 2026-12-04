@@ -7,6 +7,11 @@
   <meta name="description" content="@Session.Summary"/>
 </SectionContent>
 
+@* #region structured-data-session *@
+@* One Event per page. Start/End have no zone in the data, so the site's IANA time zone supplies the offset. *@
+<StructuredDataNode Node="@EventData"/>
+@* #endregion structured-data-session *@
+
 @* #region session-page *@
 <p class="crumb"><a href="@(Links.To<SchedulePage>())">← Schedule</a></p>
 <p class="when">
@@ -24,4 +29,23 @@
 
 @code {
   [Parameter] [EditorRequired] public Session Session { get; set; } = default!;
+
+  // #region structured-data-event
+  private EventNode EventData => new()
+  {
+      Id = StructuredDataIds.Event(Links, Links.To(Session)),
+      Name = Session.Title,
+      Description = Session.Summary,
+      StartDate = Session.Start,
+      EndDate = Session.End,
+      TimeZone = TimeZoneInfo.FindSystemTimeZoneById(Data.Site.TimeZone),
+      AttendanceMode = EventAttendanceMode.Offline,
+      Location = new PlaceNode
+      {
+          Name = $"{Data.Venue.Name} — {Session.Room}",
+          Address = new PostalAddressNode { StreetAddress = Data.Venue.Address, AddressLocality = Data.Site.City }
+      },
+      Performers = [new PersonNode { Name = Session.Speaker.Name, JobTitle = Session.Speaker.Role }]
+  };
+  // #endregion structured-data-event
 }

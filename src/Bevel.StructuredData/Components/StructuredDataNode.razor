@@ -1,0 +1,66 @@
+@using Bevel.StructuredData.Internal
+@using Microsoft.Extensions.Logging
+@inject IOptions<BevelStructuredDataOptions> Options
+@inject IExportModeDetector Export
+@inject StructuredDataLogOnce Once
+@inject ILogger<StructuredDataNode> Logger
+@inject IServiceProvider Services
+@* Registers Node with the layout's graph. Renders nothing itself. Place it in the page body or in a head SectionContent. *@
+
+@code {
+    [CascadingParameter] private StructuredDataGraph? Graph { get; set; }
+
+    /// <summary>The node to add.</summary>
+    [Parameter, EditorRequired] public global::Bevel.StructuredData.StructuredDataNode Node { get; set; } = default!;
+
+    /// <summary>
+    ///     Optional page item. When the article or event node has no image and <see cref="BevelStructuredDataOptions.ImageResolver"/>
+    ///     is set, the resolver is called with the item and its result becomes the image (made absolute).
+    /// </summary>
+    [Parameter] public object? Item { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Graph is null)
+        {
+            if (Once.FirstTime("no-graph"))
+                Logger.Log(LogLevel.Warning, Diagnostics.EventFor(Diagnostics.MalformedNode), "{Diagnostic}",
+                    Diagnostics.FormatAs("warning", Diagnostics.MalformedNode,
+                        "<StructuredDataNode> found no graph; wrap the layout in <StructuredDataScope> with a <StructuredData /> in its head. The node is not emitted."));
+            return;
+        }
+
+        if (Node is null) return;
+        Graph.Add(WithResolvedImage(Node));
+    }
+
+    private global::Bevel.StructuredData.StructuredDataNode WithResolvedImage(global::Bevel.StructuredData.StructuredDataNode node)
+    {
+        var resolver = Options.Value.ImageResolver;
+        if (resolver is null || Item is null) return node;
+        if (node is ArticleNode { Images: null or { Count: 0 } } a)
+            return Resolve() is { } url ? a with { Images = [url] } : node;
+        if (node is EventNode { Images: null or { Count: 0 } } e)
+            return Resolve() is { } url2 ? e with { Images = [url2] } : node;
+        return node;
+
+        string? Resolve()
+        {
+            try
+            {
+                var url = resolver(Services, Item);
+                return string.IsNullOrEmpty(url) ? null : url; // validated and made absolute when written (BEVEL119 if unsafe)
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // Never include the exception message: it may carry content values (L1).
+                const string text = "ImageResolver threw an exception ({0}); the node is emitted without an image.";
+                if (Export.IsExportMode)
+                    throw new BevelStructuredDataException(Diagnostics.MalformedNode, string.Format(text, ex.GetType().Name), ex);
+                Logger.Log(LogLevel.Warning, Diagnostics.EventFor(Diagnostics.MalformedNode), "{Diagnostic}",
+                    Diagnostics.FormatAs("warning", Diagnostics.MalformedNode, string.Format(text, ex.GetType().Name)));
+                return null;
+            }
+        }
+    }
+}

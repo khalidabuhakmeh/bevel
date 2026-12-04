@@ -1,11 +1,12 @@
-@using System.Text.Json
+@using Bevel.StructuredData
+@using Bevel.StructuredData.Components
 @using Bevel.SocialCards
 @using Bevel.Docs.Data
 @inject ISiteLinks Links
 @inject ISiteData Data
 @inject SocialCardUrls CardUrls
 
-@* Per-page <head>: title, description, canonical, Open Graph/Twitter, JSON-LD. Rendered into the layout's "head" section by DocArticle. *@
+@* Per-page <head>: title, description, canonical, Open Graph/Twitter, JSON-LD (via Bevel.StructuredData). Rendered into the layout's "head" section by DocArticle. *@
 <title>@Title</title>
 <meta name="description" content="@Description"/>
 <link rel="canonical" href="@Canonical"/>
@@ -26,7 +27,11 @@ else
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="@Title"/>
 <meta name="twitter:description" content="@Description"/>
-<script type="application/ld+json">@((MarkupString)JsonLd)</script>
+@if (Doc.Kind != DocKind.Home)
+{
+  <StructuredDataNode Node="Article"/>
+  <StructuredDataNode Node="Breadcrumb"/>
+}
 
 @code {
   [Parameter, EditorRequired] public DocPage Doc { get; set; } = default!;
@@ -52,44 +57,32 @@ else
     }
   }
 
-  // Serialized with System.Text.Json's default encoder: < > & ' and non-ASCII become \uXXXX, so "</script>" cannot appear.
-  private string JsonLd
+  private ArticleNode Article => new()
+  {
+    Id = StructuredDataIds.Article(Links, Doc.Url),
+    Type = ArticleType.TechArticle,
+    Headline = Doc.Title,
+    Description = Description,
+    Url = Canonical,
+    Images = [Image],
+    InLanguage = "en",
+    Authors = [new NodeRef(StructuredDataIds.Organization(Links))], // the docs are authored by the Bevel project
+    IsPartOf = new NodeRef(StructuredDataIds.WebSite(Links)),
+  };
+
+  private BreadcrumbNode Breadcrumb
   {
     get
     {
-      var graph = new List<object>();
-      if (Doc.Kind != DocKind.Home)
-      {
-        graph.Add(new Dictionary<string, object>
-        {
-          ["@type"] = "TechArticle",
-          ["headline"] = Doc.Title,
-          ["description"] = Description,
-          ["url"] = Canonical,
-          ["image"] = Image,
-          ["inLanguage"] = "en",
-          ["isPartOf"] = new Dictionary<string, object> { ["@type"] = "WebSite", ["name"] = "Bevel docs", ["url"] = Links.AbsoluteUrl(Links.Asset("/")) },
-        });
-        var crumbs = new List<object>();
-
-        void Add(string name, string url) => crumbs.Add(new Dictionary<string, object>
-        {
-          ["@type"] = "ListItem", ["position"] = crumbs.Count + 1, ["name"] = name, ["item"] = Links.AbsoluteUrl(Links.Asset(url)),
-        });
-
-        Add("Docs", "/");
-        var section = Data.Nav.Sections.FirstOrDefault(s => s.Slug == Doc.Section);
-        if (section is not null && Doc.Kind != DocKind.Section) Add(section.Title, section.Url);
-        Add(Doc.Title, Doc.Url);
-        graph.Add(new Dictionary<string, object> { ["@type"] = "BreadcrumbList", ["itemListElement"] = crumbs });
-      }
-      else
-      {
-        graph.Add(new Dictionary<string, object> { ["@type"] = "WebSite", ["name"] = "Bevel docs", ["url"] = Canonical, ["description"] = Description });
-      }
-
-      return JsonSerializer.Serialize(new Dictionary<string, object> { ["@context"] = "https://schema.org", ["@graph"] = graph });
+      var items = new List<BreadcrumbItem> { new("Docs", Abs("/")) };
+      var section = Data.Nav.Sections.FirstOrDefault(s => s.Slug == Doc.Section);
+      if (section is not null && Doc.Kind != DocKind.Section) items.Add(new BreadcrumbItem(section.Title, Abs(section.Url)));
+      items.Add(new BreadcrumbItem(Doc.Title, Abs(Doc.Url)));
+      return new BreadcrumbNode { Id = StructuredDataIds.Breadcrumb(Links, Doc.Url), Items = items };
     }
   }
 
+  // Home page: relies on the site-wide WebSite node (#website) from Bevel.StructuredData; no per-page node.
+
+  private string Abs(string url) => Links.AbsoluteUrl(Links.Asset(url));
 }

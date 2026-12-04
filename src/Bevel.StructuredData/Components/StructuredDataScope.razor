@@ -1,0 +1,10 @@
+@* Wrap the layout markup once. Creates one StructuredDataGraph per render and cascades it (IsFixed) to everything inside the
+   layout: <StructuredData /> in the head, the body, and head SectionContent. *@
+<CascadingValue Value="_graph" IsFixed="true">@ChildContent</CascadingValue>
+
+@code {
+    private readonly StructuredDataGraph _graph = new();
+
+    /// <summary>The whole layout markup.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -57,6 +57,12 @@ Put `[GroupBy]` or `[GroupByDate]` on a member. Bevel builds a dataset you can m
 
 Yes. Add the opt-in `Bevel.Pagefind` package for full-text search with Pagefind (<xref:extensions/bevel-pagefind>), or write a JSON index with `BevelResults.Json`. Core Bevel stays free of an indexer. See <xref:recipes/search-index>.
 
+## Does Bevel add schema.org or JSON-LD markup?
+
+<Since Version="0.7" />
+
+Not by default. The opt-in `Bevel.StructuredData` package writes safe JSON-LD for your pages. Structured data by itself is not a generic ranking factor. It can make a page eligible for rich results, and Google decides whether one appears. See <xref:extensions/bevel-structureddata/why>.
+
 ## Can I use a different folder than `wwwroot`?
 
 Yes. Set `OutputPath`, or pass a folder to `--bevel-build`. See <xref:reference/cli-and-environment>.

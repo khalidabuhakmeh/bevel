@@ -25,6 +25,7 @@ Bevel does not render Markdown. The optional [`Bevel.Markdown`](https://khalidab
 | [`Bevel.Csv`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-csv/) | CSV and TSV data files. |
 | [`Bevel.Toml`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-toml/) | TOML data files. |
 | [`Bevel.Formats`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-formats/) | Bevel.Csv and Bevel.Toml together, with one `AddBevelFormats()` call. |
+| [`Bevel.StructuredData`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/) | Safe schema.org JSON-LD: one merged `@graph` per page, typed nodes and an export check. |
 
 Bevel is pre-1.0, so APIs can change between minor versions. Read the [changelog](https://khalidabuhakmeh.github.io/bevel/help/changelog/) before you upgrade.
 

@@ -3,6 +3,7 @@
 @inject ISiteLinks Links
 
 <!DOCTYPE html>
+<StructuredDataScope>
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
@@ -11,6 +12,7 @@
   <link rel="stylesheet" href="@Links.Asset("/css/site.css")"/>
   @* #region pages-head-outlet *@
   <SectionOutlet SectionName="head"/>
+  <StructuredData />
   @* #endregion pages-head-outlet *@
 </head>
 <body>
@@ -31,3 +33,4 @@
 </footer>
 </body>
 </html>
+</StructuredDataScope>

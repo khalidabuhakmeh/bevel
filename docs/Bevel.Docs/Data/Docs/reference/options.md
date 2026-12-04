@@ -56,6 +56,9 @@ Use `AddBevel` on the `WebApplicationBuilder`, not on `IServiceCollection`. The 
 > [!NOTE]
 > Pagefind search options (`BevelPagefindOptions`) are on <xref:extensions/bevel-pagefind/options>. They are set in `AddBevelPagefind`, not here.
 
+> [!NOTE]
+> Structured data options (`BevelStructuredDataOptions`) are on <xref:extensions/bevel-structureddata/setup#options>. They are set in `AddBevelStructuredData`, not here.
+
 ## Related
 
 - <xref:extensions/bevel-socialcards/reference>

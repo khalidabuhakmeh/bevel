@@ -10,6 +10,31 @@
   <SocialCardMeta Item="Post" Alt="@Post.Title"/>
 </SectionContent>
 
+@* #region structured-data-post *@
+@{
+  var postUrl = Links.To(Post);
+  var home = Links.To<HomePage>(new { PageNumber = 1 });
+  var categoryUrl = Links.To(Taxonomy.CategoryOf(Post));
+}
+<StructuredDataNode Item="Post" Node="@(new ArticleNode
+  {
+    Id = StructuredDataIds.Article(Links, postUrl),
+    Type = ArticleType.BlogPosting,
+    Headline = Post.Title,
+    Description = Post.Summary,
+    Url = postUrl,
+    DatePublished = Post.Date,
+    Keywords = Post.Tags,
+    WordCount = Post.WordCount,
+    Authors = [new PersonNode { Id = StructuredDataIds.Person(Links, Post.Author.Id), Name = Post.Author.Name, JobTitle = Post.Author.Role }]
+  })"/>
+<StructuredDataNode Node="@(new BreadcrumbNode
+  {
+    Id = StructuredDataIds.Breadcrumb(Links, postUrl),
+    Items = [new("Home", home), new(Post.Category, categoryUrl), new(Post.Title, postUrl)]
+  })"/>
+@* #endregion structured-data-post *@
+
 <article data-pagefind-body>
   <p class="crumb">
     <a href="@(Links.To<HomePage>(new { PageNumber = 1 }))">

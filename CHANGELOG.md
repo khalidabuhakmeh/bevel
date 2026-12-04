@@ -11,6 +11,14 @@
   - `<PagefindSearch />`: a drop-in search component (inline or modal) with a CSP `Nonce` parameter.
   - Diagnostics `BEVEL111` to `BEVEL117`: binary unavailable, checksum mismatch, unverified version override, Pagefind failure, possible version incompatibility, stale dev index and invalid options.
   - The docs site and the sample blog use it. `eng/pagefind.sh` is removed, and `eng/pagefind.sha256` is now `eng/tools.sha256`.
+- `Bevel.StructuredData`, an optional package (preview) that adds schema.org JSON-LD. `AddBevelStructuredData(o => ...)` registers it. It needs `BevelOptions.SiteUrl`. See [Bevel.StructuredData](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/).
+  - Output: `<JsonLd />` writes any value as a safe script, escaping `<`, `>` and `&`, with no API that takes raw JSON text. `<StructuredDataScope>`, `<StructuredData />` and `<StructuredDataNode />` collect nodes into one merged `@graph` per page with stable absolute `@id` values.
+  - Typed nodes: `WebSite`, `Organization`, `Person`, `ProfilePage`, `Article`, `BlogPosting`, `TechArticle`, `BreadcrumbList`, `Event` with `Place` and offers, and `Product`, `Offer`, `AggregateOffer`, `Brand`, `Review`, `Rating` and `AggregateRating`. A product targets the Product snippet or a Merchant listing. `Extra` adds properties a node lacks.
+  - Google guidance: rules for each type, checked on 2026-12-03, report what is required or recommended. Bevel never fills in a value for you.
+  - Export validator: after `--bevel-build`, every exported page is scanned and an invalid or unsafe block fails the export.
+  - Diagnostics: one summary line per export, a report under `obj/bevel`, and `IStructuredDataReport`.
+  - Diagnostics `BEVEL118` to `BEVEL124`: missing `SiteUrl`, an invalid URL or option, a malformed node, a missing recommended property, a duplicate `@id`, invalid JSON-LD in an exported page and more than one Event on a page.
+  - The docs site, the sample blog and the conference sample use it.
 
 ## 0.6.0 (2026-12-03)
 

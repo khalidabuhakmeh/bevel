@@ -209,6 +209,12 @@ The sample blog's `Markdown` component does this with an `AssetBase` parameter. 
 
 Bevel serves an exported file only when `.bevel-output.json` lists it and its SHA-256 still matches. If you changed a file by hand, copied files over the export, or the manifest is missing, the page renders live and Bevel logs a warning once for that route. Re-export instead of editing files.
 
+## Structured data
+
+<Since Version="0.7" />
+
+For missing JSON-LD, duplicate scripts or [[BEVEL118]] to [[BEVEL124]], see <xref:extensions/bevel-structureddata/troubleshooting>.
+
 ## Still stuck?
 
 Turn on `LogStats` to see what Bevel built, then open an issue with the output. See <xref:help/what-bevel-processed>.

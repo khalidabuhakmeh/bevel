@@ -151,6 +151,12 @@ builder.Services.AddBevel(o =>
 });
 ```
 
+## Structured data
+
+<Since Version="0.7" />
+
+Most link previews use HTML metadata such as Open Graph, like the tags above; Discord also documents a top-level JSON-LD `VideoObject` path for video previews ([Discord](https://docs.discord.com/developers/link-previews/overview)). JSON-LD therefore does not replace Open Graph metadata. If you also use `Bevel.StructuredData`, its `ImageResolver` option can reuse a page's card as the `image` of its article or event. See <xref:extensions/bevel-structureddata/usage#image-from-socialcards>.
+
 ## Recipes
 
 The recipes below build on the sections above.

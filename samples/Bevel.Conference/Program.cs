@@ -1,3 +1,4 @@
+using Bevel.StructuredData;
 using Bevel.Conference;
 using Bevel.Conference.Data;
 using Bevel.Conference.Pages;
@@ -17,6 +18,16 @@ builder.AddBevel(options =>
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://example.com";
 });
 #endregion pathbase
+
+// #region structured-data
+// JSON-LD for search engines: a WebSite node on every page and an Event node on each session page.
+// There is no organizer in the data, so no Organization node is registered.
+builder.Services.AddBevelStructuredData(options =>
+{
+    options.SiteName = "Bevel Conf 2027";
+    options.Language = "en";
+});
+// #endregion structured-data
 
 var app = builder.Build();
 

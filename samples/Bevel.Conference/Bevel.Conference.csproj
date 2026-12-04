@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\src\Bevel\Bevel.csproj" />
     <ProjectReference Include="..\..\src\Bevel.Markdown\Bevel.Markdown.csproj" />
     <ProjectReference Include="..\..\src\Bevel.Formats\Bevel.Formats.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.StructuredData\Bevel.StructuredData.csproj" />
     <!-- Build-order only: ensures the prebuild tool is rebuilt before this project's BevelPrebuild target runs it. -->
     <ProjectReference Include="..\..\src\Bevel.Prebuild\Bevel.Prebuild.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>

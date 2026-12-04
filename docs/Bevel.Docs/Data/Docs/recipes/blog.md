@@ -100,6 +100,12 @@ Only files that match a pattern are published. `index.md` is never served.
 
 Routes that are not pages return `BevelResults.Xml(...)` or `BevelResults.Json(...)`. The sample writes `/rss.xml`, `/sitemap.xml` and `/search-index.json` this way. `SyndicationBuilder.cs` builds the two XML files. For the search file, see <xref:recipes/search-index>.
 
+## Structured data
+
+<Since Version="0.7" />
+
+To add JSON-LD for each post (an `Article` with its author and a breadcrumb trail), use the opt-in `Bevel.StructuredData` package. See <xref:extensions/bevel-structureddata/usage>.
+
 ## Export and deploy
 
 ```bash
