@@ -39,6 +39,12 @@ public sealed class PrebuildOptions
     public IReadOnlyList<string> ReferencePaths { get; init; } = [];
     public bool Force { get; init; }
 
+    /// <summary>
+    ///     True when MSBuild generates <c>Data.Build</c> (BevelBuildInfo=true): a dataset named <c>Build</c> then fails
+    ///     with BEVEL125.
+    /// </summary>
+    public bool BuildInfoEnabled { get; init; }
+
     /// <summary>Test hook: called with a step name during output promotion; throwing simulates an interruption.</summary>
     internal Action<string>? FailurePoint { get; init; }
 

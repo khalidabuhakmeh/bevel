@@ -4,6 +4,12 @@
 
 ### Added
 
+- Build information: `Data.Build` (and `BevelBuildInfo` from dependency injection) exposes the version, git commit, tag, branch, dirty state, commit date and author, the repository and commit URLs, the Bevel, SDK and target framework versions, the CI run (GitHub Actions, Azure DevOps, GitLab CI) and a count per dataset. See [Build information](https://khalidabuhakmeh.github.io/bevel/content/build-info/).
+  - The values are compiled into your assembly at build time from `git` and an allow-list of CI variables. There is no build time, so an unchanged git state rewrites nothing and `CoreCompile` stays skipped; a new commit, tag, branch or dirty change recompiles. `Git.CommitDate` is the timestamp.
+  - Credentials are removed from repository URLs, strings are written through one escaping routine, and a missing `git` or a tool failure never fails the build. Author names are collected; there is no email.
+  - `<BevelBuildInfo>false</BevelBuildInfo>` turns it off completely: no `git`, no file, no `Build` member, nothing in DI.
+  - Diagnostic `BEVEL125`: a dataset named `Build` collides with `Data.Build`.
+  - The sample blog and the docs site show the build in their footers.
 - `Bevel.Pagefind`, an optional package (preview) that adds full-text search with [Pagefind](https://pagefind.app). `AddBevelPagefind(o => ...)` registers an export step that runs Pagefind over the exported site after a successful `--bevel-build`, writing the index to `pagefind/`. See [Bevel.Pagefind](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-pagefind/).
   - Binary: Bevel downloads the pinned, verified Pagefind 1.6.0 release (SHA-256 per platform) and caches it. The binary is not shipped in the package. `BEVEL_PAGEFIND_PATH` uses your own binary; `BEVEL_PAGEFIND_OFFLINE` forbids downloads.
   - `BEVEL_PAGEFIND_VERSION` overrides the version. `<PagefindSearch />` and its UI are written against 1.6.0, so another version may be incompatible (`BEVEL115`). Other versions need `BEVEL_PAGEFIND_SHA256`, the publisher's checksum file, or an explicit `BEVEL_PAGEFIND_ALLOW_UNVERIFIED`.
@@ -19,6 +25,19 @@
   - Diagnostics: one summary line per export, a report under `obj/bevel`, and `IStructuredDataReport`.
   - Diagnostics `BEVEL118` to `BEVEL124`: missing `SiteUrl`, an invalid URL or option, a malformed node, a missing recommended property, a duplicate `@id`, invalid JSON-LD in an exported page and more than one Event on a page.
   - The docs site, the sample blog and the conference sample use it.
+
+### Fixed
+
+- A dataset whose loader returns a scalar, such as `IBevelDataLoader<int>`, `string`, `DateTimeOffset`, `Guid` or `Uri`, no longer fails to compile with `CS0117` in the generated `BevelData.g.cs`. The System.Text.Json source generator cannot take a custom type-info name for types with a built-in converter, so Bevel now reads those through `Default.GetTypeInfo(typeof(T))`. `Memory<byte>` and `ReadOnlyMemory<byte>` datasets had the same problem and are fixed too. Lists, dictionaries, nullables and enums of scalars always compiled. This also fixes the `PostCountLoader` example in the loaders docs.
+- A dataset whose items contain arrays, such as `IReadOnlyList<byte[]>`, no longer fails the build with an `ArgumentNullException` during attribute discovery.
+
+### Changed
+
+- The prebuild's values now go in `obj/**/Bevel/bevel-prebuild-args.txt`, which is an input of `BevelPrebuild`. Changing a value such as `RootNamespace` or `DefineConstants` now reruns the prebuild.
+
+### Security
+
+- Bevel no longer runs its prebuild and build-info tools through `Exec`, so they never go through `/bin/sh` or `cmd.exe`. A small MSBuild task, `BevelRunTool`, shipped as `tools/netstandard2.0/Bevel.BuildTasks.dll`, starts `dotnet Bevel.Prebuild.dll` directly with an arguments file. The publish-time static export uses the same task, so no shipped target uses `Exec` any more (a test enforces it). The `dotnet` host is resolved from `DOTNET_HOST_PATH`, `DOTNET_ROOT`, absolute `PATH` entries and the standard install folders, and a missing host is reported as `BEVEL126` instead of falling back to a bare `dotnet`; build info falls back to its disabled file. Project paths and MSBuild properties that contain quotes, `;`, `$(...)`, backticks or `&` can no longer break out of the command line. BEVEL diagnostics still appear as build errors and warnings, with their codes and locations.
 
 ## 0.6.0 (2026-12-03)
 

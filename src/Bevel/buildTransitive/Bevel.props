@@ -5,6 +5,8 @@
     <BevelPrebuildAlwaysRun Condition="'$(BevelPrebuildAlwaysRun)' == ''">false</BevelPrebuildAlwaysRun>
     <BevelDataInterfaceName Condition="'$(BevelDataInterfaceName)' == ''">ISiteData</BevelDataInterfaceName>
     <BevelDataClassName Condition="'$(BevelDataClassName)' == ''">SiteData</BevelDataClassName>
+    <!-- Data.Build: version, git, toolchain and CI facts compiled into the site data. Set to false to skip git and CI collection. -->
+    <BevelBuildInfo Condition="'$(BevelBuildInfo)' == ''">true</BevelBuildInfo>
     <BevelEnvironment Condition="'$(BevelEnvironment)' == '' and '$(Configuration)' == 'Debug'">Development</BevelEnvironment>
     <BevelEnvironment Condition="'$(BevelEnvironment)' == ''">Production</BevelEnvironment>
     <BevelExportOnPublish Condition="'$(BevelExportOnPublish)' == ''">false</BevelExportOnPublish>

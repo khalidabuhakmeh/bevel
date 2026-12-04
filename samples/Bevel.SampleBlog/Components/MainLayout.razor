@@ -71,6 +71,7 @@
       <a href="@(Links.To<AboutPage>())">See how it works</a>.
     </p>
     <p>@Data.Site.Copyright</p>
+    <BuildFooter />
     <nav aria-label="Footer">
       @foreach (var link in Data.Navigation.Where(n => n.Location == NavLocation.Footer))
       {

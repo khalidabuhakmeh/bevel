@@ -8,6 +8,7 @@
     <Project Path="src/Bevel.SocialCards/Bevel.SocialCards.csproj" />
     <Project Path="src/Bevel.Pagefind/Bevel.Pagefind.csproj" />
     <Project Path="src/Bevel.StructuredData/Bevel.StructuredData.csproj" />
+    <Project Path="src/Bevel.BuildTasks/Bevel.BuildTasks.csproj" />
     <Project Path="src/Bevel.Prebuild/Bevel.Prebuild.csproj" />
     <Project Path="src/Bevel.Templates/Bevel.Templates.csproj" />
   </Folder>

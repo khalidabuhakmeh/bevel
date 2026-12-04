@@ -105,7 +105,8 @@ public static class PrebuildEngine
             .CheckTypeNames(datasets, options.RootNamespace, options.InterfaceName, options.ClassName).ToList();
         if (nameErrors.Count == 0)
             nameErrors.AddRange(PrebuildCodeGenerator.CheckPropertyNames(
-                datasets.Where(static d => d.Group is null).ToList(), options.InterfaceName, options.ClassName));
+                datasets.Where(static d => d.Group is null).ToList(), options.InterfaceName, options.ClassName,
+                options.BuildInfoEnabled));
         foreach (var g in datasets.Where(static d => d.Group is not null))
         {
             var parent = datasets.FirstOrDefault(d =>

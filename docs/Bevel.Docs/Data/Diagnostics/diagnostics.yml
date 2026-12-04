@@ -1549,3 +1549,41 @@
   related:
     - BEVEL120
     - extensions/bevel-structureddata/troubleshooting
+
+- code: BEVEL125
+  severity: Error
+  since: "0.7"
+  title: "Dataset named Build collides with Data.Build"
+  summary: "A dataset maps to the property Build, which holds the build information."
+  meaning: |-
+    While `BevelBuildInfo` is on, the generated data has a `Build` member with the version, git state and CI run. A dataset whose name becomes the property `Build` would declare the same member twice, so the data step fails and points at the type that declares the dataset.
+  example: |-
+    error BEVEL125: Dataset 'Build' maps to the generated property 'Build', which is reserved for build information (Data.Build). Rename the dataset, e.g. [DataSource("Builds", ...)], or set <BevelBuildInfo>false</BevelBuildInfo>. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel125/
+  fix: |-
+    Rename the dataset, or turn build information off.
+
+    ```csharp
+    [DataSource("Builds", "./builds.json")]
+    public sealed record BuildRecord(string Id);
+    ```
+
+    ```xml
+    <BevelBuildInfo>false</BevelBuildInfo>
+    ```
+  related:
+    - BEVEL053
+    - content/build-info
+
+- code: BEVEL126
+  severity: Error
+  since: "0.7"
+  title: "dotnet host not found"
+  summary: "The build could not locate the dotnet executable that runs the Bevel build tools."
+  meaning: |-
+    Bevel starts its prebuild, build-info and export tools directly, without a shell, so it needs the absolute path of the dotnet host. It looks at DOTNET_HOST_PATH, DOTNET_ROOT, the absolute entries of PATH, and the standard install locations. It never runs a bare `dotnet` found through the working directory. For build information alone this is not fatal: the build compiles the disabled fallback.
+  example: |-
+    error BEVEL126: Could not find the dotnet host to run 'Bevel.Prebuild.dll'. Set DOTNET_HOST_PATH or DOTNET_ROOT to an absolute path, or install the .NET SDK in a standard location. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel126/
+  fix: |-
+    Set `DOTNET_ROOT` to the folder that contains `dotnet`, or build with the .NET CLI, which sets `DOTNET_HOST_PATH` itself.
+  related:
+    - content/build-info

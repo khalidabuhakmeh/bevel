@@ -44,3 +44,8 @@ entries:
     default: "true"
     meaning: Add `using Bevel;` when `ImplicitUsings` is on.
     since: "0.1"
+  - name: BevelBuildInfo
+    type: bool
+    default: "true"
+    meaning: Compile the version, git state and CI run into the data as `Data.Build`. `false` turns it off completely, with no git run and no `Build` member.
+    since: "0.7"

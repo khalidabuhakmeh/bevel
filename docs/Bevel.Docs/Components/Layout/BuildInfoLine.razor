@@ -1,0 +1,33 @@
+@inject ISiteData Data
+
+@* Data.Build: compiled-in version, commit and commit date. Every part is null-safe (no git, no tag). *@
+@{ var build = Data.Build; }
+<p class="site-footer__tag site-footer__build">
+  Built
+  @* The tag already carries its own prefix (v0.6.0); only the project version gets a "v" added. *@
+  @if (build.Git.Tag is { } tag)
+  {
+    <text>@tag</text>@(" ")
+  }
+  else if (build.Version is not null)
+  {
+    <text>v@(build.Version)</text>@(" ")
+  }
+  @if (build.Git.ShortHash is { } shortHash)
+  {
+    <text>(</text>
+    @if (build.Git.CommitUrl is { } url)
+    {
+      <a href="@url" rel="noopener">@shortHash</a>
+    }
+    else
+    {
+      <code>@shortHash</code>
+    }
+    <text>)</text>@(" ")
+  }
+  @if (build.Git.CommitDate is { } date)
+  {
+    <text>&middot; @date.ToString("yyyy-MM-dd")</text>
+  }
+</p>

@@ -1,4 +1,5 @@
 <Project>
+  <!-- Never use <Exec> here: start processes with BevelRunTool (no shell). See README.md → Build-time steps. -->
   <PropertyGroup>
     <!-- Packaged layout: <pkg>/buildTransitive/Bevel.targets and <pkg>/tools/net10.0/any/Bevel.Prebuild.dll. -->
     <BevelPrebuildAssembly
@@ -10,6 +11,17 @@
     <!-- Tolerate formatters that wrap the value above onto several lines. -->
     <BevelPrebuildAssembly>$(BevelPrebuildAssembly.Trim())</BevelPrebuildAssembly>
   </PropertyGroup>
+
+  <!-- The task that runs the tool without a shell. Packaged layout: <pkg>/tools/netstandard2.0/Bevel.BuildTasks.dll. In-repo: the locally built project. -->
+  <PropertyGroup>
+    <BevelBuildTasksAssembly
+      Condition="'$(BevelBuildTasksAssembly)' == '' and Exists('$(MSBuildThisFileDirectory)..\tools\netstandard2.0\Bevel.BuildTasks.dll')">
+      $(MSBuildThisFileDirectory)..\tools\netstandard2.0\Bevel.BuildTasks.dll
+    </BevelBuildTasksAssembly>
+    <BevelBuildTasksAssembly Condition="'$(BevelBuildTasksAssembly)' == ''">$(MSBuildThisFileDirectory)..\..\Bevel.BuildTasks\bin\$(Configuration)\netstandard2.0\Bevel.BuildTasks.dll</BevelBuildTasksAssembly>
+    <BevelBuildTasksAssembly>$(BevelBuildTasksAssembly.Trim())</BevelBuildTasksAssembly>
+  </PropertyGroup>
+  <UsingTask TaskName="Bevel.BuildTasks.BevelRunTool" AssemblyFile="$(BevelBuildTasksAssembly)" />
 
   <PropertyGroup>
     <_BevelPrebuildActive Condition="'$(BevelPrebuildEnabled)' == 'true' and (Exists('$(MSBuildProjectDirectory)\Data') or Exists('$(MSBuildProjectDirectory)\bevel.json'))">true</_BevelPrebuildActive>
@@ -32,6 +44,8 @@
       <_BevelEnvironmentRsp>$(_BevelIntermediateDir)bevel-environment.rsp</_BevelEnvironmentRsp>
       <_BevelListingRsp>$(_BevelIntermediateDir)bevel-listing.rsp</_BevelListingRsp>
       <_BevelInputsFile>$(_BevelIntermediateDir)bevel-inputs.txt</_BevelInputsFile>
+      <_BevelBuildInfoRsp>$(_BevelIntermediateDir)bevel-buildinfo.rsp</_BevelBuildInfoRsp>
+      <_BevelPrebuildArgsFile>$(_BevelIntermediateDir)bevel-prebuild-args.txt</_BevelPrebuildArgsFile>
       <!-- Same precedence as the prebuild tool (BevelBuildHost.ResolveEnvironmentName): ASPNETCORE_ENVIRONMENT, DOTNET_ENVIRONMENT, BevelEnvironment. -->
       <_BevelResolvedEnvironment>$([System.Environment]::GetEnvironmentVariable('ASPNETCORE_ENVIRONMENT'))</_BevelResolvedEnvironment>
       <_BevelResolvedEnvironment Condition="'$(_BevelResolvedEnvironment.Trim())' == ''">$([System.Environment]::GetEnvironmentVariable('DOTNET_ENVIRONMENT'))</_BevelResolvedEnvironment>
@@ -59,6 +73,12 @@
     <!-- The resolved build environment is an input: changing it must rerun the prebuild. -->
     <WriteLinesToFile File="$(_BevelEnvironmentRsp)"
                       Lines="$(_BevelResolvedEnvironment)"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <!-- Whether build info is on decides whether the BEVEL125 collision check runs: toggling it must rerun the prebuild. -->
+    <WriteLinesToFile File="$(_BevelBuildInfoRsp)"
+                      Lines="$(BevelBuildInfo)"
                       Overwrite="true"
                       WriteOnlyWhenDifferent="true" />
 
@@ -124,9 +144,37 @@
                       Overwrite="true"
                       WriteOnlyWhenDifferent="true" />
 
+    <!--
+      Every value reaches the tool through this arguments file, never through a shell or a command line (same format as the
+      build-info file: key=value lines, split at the first '=', value verbatim UTF-8). CR and LF inside a value become a space
+      so a value can never add a line. The file is also an input of BevelPrebuild: changing any value reruns the prebuild.
+    -->
+    <ItemGroup>
+      <_BevelPrebuildArg Include="project-dir" Value="$(MSBuildProjectDirectory.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="output-dir" Value="$(_BevelIntermediateDir.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="namespace" Value="$(RootNamespace.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="interface-name" Value="$(BevelDataInterfaceName.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="class-name" Value="$(BevelDataClassName.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="sources-file" Value="$(_BevelSourcesRsp.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="references-file" Value="$(_BevelRefsRsp.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="runtime-assets-file" Value="$(_BevelAssetsRsp.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="inputs-file" Value="$(_BevelInputsFile.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="environment" Value="$(_BevelResolvedEnvironment.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="user-secrets-id" Value="$(UserSecretsId.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="usings-file" Value="$(_BevelUsingsRsp.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="lang-version" Value="$(LangVersion.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="nullable" Value="$(Nullable.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="define-constants" Value="$(DefineConstants.Replace('%0D', ' ').Replace('%0A', ' '))" />
+      <_BevelPrebuildArg Include="bevel-build-info" Value="$(BevelBuildInfo.Replace('%0D', ' ').Replace('%0A', ' '))" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_BevelPrebuildArgsFile)"
+                      Lines="@(_BevelPrebuildArg->'%(Identity)=%(Value)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
     <ItemGroup>
       <_BevelPrebuildInputs Include="@(BevelDataFiles);@(_BevelContentFile);@(_BevelAppSettings);@(_BevelManifestFile)" />
-      <_BevelPrebuildInputs Include="$(_BevelSourcesRsp);$(_BevelRefsRsp);$(_BevelAssetsRsp);$(_BevelUsingsRsp);$(_BevelEnvironmentRsp);$(_BevelToolRsp);$(_BevelContentRsp);$(_BevelListingRsp)" />
+      <_BevelPrebuildInputs Include="$(_BevelSourcesRsp);$(_BevelRefsRsp);$(_BevelAssetsRsp);$(_BevelUsingsRsp);$(_BevelEnvironmentRsp);$(_BevelBuildInfoRsp);$(_BevelToolRsp);$(_BevelContentRsp);$(_BevelListingRsp);$(_BevelPrebuildArgsFile)" />
       <_BevelPrebuildInputs Include="$(BevelPrebuildAssembly);$(MSBuildProjectFullPath)" />
       <_BevelPrebuildInputs Include="@(_BevelRecordedInput)" />
     </ItemGroup>
@@ -141,9 +189,10 @@
           Inputs="@(_BevelPrebuildInputs)"
           Outputs="$(_BevelPrebuildOutputs)">
 
-    <Exec
-      Command="dotnet &quot;$(BevelPrebuildAssembly)&quot; --project-dir &quot;$(MSBuildProjectDirectory)&quot; --output-dir &quot;$(_BevelIntermediateDir)&quot; --namespace &quot;$(RootNamespace)&quot; --interface-name &quot;$(BevelDataInterfaceName)&quot; --class-name &quot;$(BevelDataClassName)&quot; --sources-file &quot;$(_BevelSourcesRsp)&quot; --references-file &quot;$(_BevelRefsRsp)&quot; --runtime-assets-file &quot;$(_BevelAssetsRsp)&quot; --inputs-file &quot;$(_BevelInputsFile)&quot; --environment &quot;$(_BevelResolvedEnvironment)&quot; --user-secrets-id &quot;$(UserSecretsId)&quot; --usings-file &quot;$(_BevelUsingsRsp)&quot; --lang-version &quot;$(LangVersion)&quot; --nullable &quot;$(Nullable)&quot; --define-constants &quot;$(DefineConstants)&quot;">
-    </Exec>
+    <!-- No shell: the tool is started directly and every value comes from the arguments file. Canonical 'file(line,col): error CODE: text' output lines become real MSBuild errors/warnings. -->
+    <BevelRunTool ToolAssembly="$(BevelPrebuildAssembly)"
+                  ArgsFile="$(_BevelPrebuildArgsFile)"
+                  WorkingDirectory="$(MSBuildProjectDirectory)" />
 
     <!-- The prebuild just rewrote its input list. Refresh the listing from it now, then touch the output, so the very next build is already up to date. -->
     <ReadLinesFromFile File="$(_BevelInputsFile)" Condition="Exists('$(_BevelInputsFile)')">
@@ -189,6 +238,111 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    Build info (Data.Build). Runs on every build, after the generated data is part of the compilation and before CoreCompile.
+    Values are compiled in (BevelBuildInfo.g.cs); the file is rewritten only when its bytes change, so an unchanged git state keeps CoreCompile skipped.
+    It is only meaningful next to the generated site data: when the prebuild produced none (no datasets), the file is removed and not compiled.
+    BevelBuildInfo=false removes it as well (no Build member, no git). Enabled=false only appears in the fallback file written when the tool fails.
+  -->
+  <Target Name="BevelGatherBuildInfo"
+          AfterTargets="_BevelAddGeneratedCompile"
+          BeforeTargets="CoreCompile"
+          DependsOnTargets="_BevelPrepareInputs"
+          Condition="'$(_BevelPrebuildActive)' == 'true'">
+    <PropertyGroup>
+      <_BevelBuildInfoFile>$(_BevelIntermediateDir)BevelBuildInfo.g.cs</_BevelBuildInfoFile>
+      <!-- Off means fully off: no file, no Build member, no git. Any stale file is deleted below. -->
+      <_BevelBuildInfoHasData Condition="'$(BevelBuildInfo)' == 'true' and Exists('$(_BevelGeneratedFile)')">true</_BevelBuildInfoHasData>
+      <_BevelBuildInfoArgsFile>$(_BevelIntermediateDir)bevel-buildinfo-args.txt</_BevelBuildInfoArgsFile>
+      <!-- _BevelBuildInfoCommand is a test seam: the name of a program run directly (no shell) instead of the tool, e.g. a failing one to exercise the fallback. Users do not set it. -->
+      <_BevelBuildInfoNs>$([System.Text.RegularExpressions.Regex]::Replace('$(RootNamespace)', '[^\w.]', '_'))</_BevelBuildInfoNs>
+      <_BevelBuildInfoNs Condition="'$(_BevelBuildInfoNs)' == ''">BevelGenerated</_BevelBuildInfoNs>
+      <_BevelBuildInfoIface>$([System.Text.RegularExpressions.Regex]::Replace('$(BevelDataInterfaceName)', '[^\w]', '_'))</_BevelBuildInfoIface>
+      <_BevelBuildInfoClass>$([System.Text.RegularExpressions.Regex]::Replace('$(BevelDataClassName)', '[^\w]', '_'))</_BevelBuildInfoClass>
+    </PropertyGroup>
+
+    <Delete Files="$(_BevelBuildInfoFile)" Condition="'$(_BevelBuildInfoHasData)' != 'true' and Exists('$(_BevelBuildInfoFile)')" />
+
+    <!--
+      Values reach the tool through an arguments file, never through the shell: one key=value line per value (split at the
+      first '='; the value is everything after it, UTF-8, no quoting). CR and LF inside a value become a space so a value
+      can never add a line. MSBuild unescapes %XX sequences in property values, so those are not preserved byte for byte.
+      The file may hold a repository URL as written in the project, so it lives under obj/ (the tool normalises the URL
+      immediately and never logs it). The task starts the tool without a shell and passes only the arguments-file path.
+    -->
+    <ItemGroup Condition="'$(_BevelBuildInfoHasData)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+      <_BevelBuildInfoArg Include="enabled" Value="true" />
+      <_BevelBuildInfoArg Include="project-dir" Value="$([System.Text.RegularExpressions.Regex]::Replace('$(MSBuildProjectDirectory)', '[\r\n]+', ' '))" />
+      <_BevelBuildInfoArg Include="output-file" Value="$([System.Text.RegularExpressions.Regex]::Replace('$(_BevelBuildInfoFile)', '[\r\n]+', ' '))" />
+      <_BevelBuildInfoArg Include="namespace" Value="$([System.Text.RegularExpressions.Regex]::Replace('$(RootNamespace)', '[\r\n]+', ' '))" />
+      <_BevelBuildInfoArg Include="interface-name" Value="$([System.Text.RegularExpressions.Regex]::Replace('$(BevelDataInterfaceName)', '[\r\n]+', ' '))" />
+      <_BevelBuildInfoArg Include="class-name" Value="$([System.Text.RegularExpressions.Regex]::Replace('$(BevelDataClassName)', '[\r\n]+', ' '))" />
+      <_BevelBuildInfoArg Include="version" Value="$([System.Text.RegularExpressions.Regex]::Replace('$(Version)', '[\r\n]+', ' '))" />
+      <_BevelBuildInfoArg Include="informational-version" Value="$([System.Text.RegularExpressions.Regex]::Replace('$(InformationalVersion)', '[\r\n]+', ' '))" />
+      <_BevelBuildInfoArg Include="source-revision-id" Value="$([System.Text.RegularExpressions.Regex]::Replace('$(SourceRevisionId)', '[\r\n]+', ' '))" />
+      <_BevelBuildInfoArg Include="sdk-version" Value="$([System.Text.RegularExpressions.Regex]::Replace('$(NETCoreSdkVersion)', '[\r\n]+', ' '))" />
+      <_BevelBuildInfoArg Include="target-framework" Value="$([System.Text.RegularExpressions.Regex]::Replace('$(TargetFramework)', '[\r\n]+', ' '))" />
+      <_BevelBuildInfoArg Include="repository-url" Value="$([System.Text.RegularExpressions.Regex]::Replace('$(PrivateRepositoryUrl)', '[\r\n]+', ' '))" Condition="'$(PrivateRepositoryUrl)' != ''" />
+      <_BevelBuildInfoArg Include="repository-url" Value="$([System.Text.RegularExpressions.Regex]::Replace('$(RepositoryUrl)', '[\r\n]+', ' '))" Condition="'$(PrivateRepositoryUrl)' == '' and '$(RepositoryUrl)' != ''" />
+    </ItemGroup>
+    <MakeDir Directories="$(_BevelIntermediateDir)" Condition="'$(_BevelBuildInfoHasData)' == 'true'" />
+    <WriteLinesToFile Condition="'$(_BevelBuildInfoHasData)' == 'true' and '$(DesignTimeBuild)' != 'true'"
+                      File="$(_BevelBuildInfoArgsFile)"
+                      Lines="@(_BevelBuildInfoArg->'%(Identity)=%(Value)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <!-- Design-time builds never spawn git. A non-zero exit is not an error: the fallback below is compiled instead. -->
+    <BevelRunTool Condition="'$(_BevelBuildInfoHasData)' == 'true' and '$(DesignTimeBuild)' != 'true'"
+                  ToolAssembly="$(BevelPrebuildAssembly)"
+                  Executable="$(_BevelBuildInfoCommand)"
+                  Command="build-info"
+                  ArgsFile="$(_BevelBuildInfoArgsFile)"
+                  WorkingDirectory="$(MSBuildProjectDirectory)"
+                  StandardOutputImportance="low"
+                  IgnoreExitCode="true"
+                  ContinueOnError="true">
+      <Output TaskParameter="ExitCode" PropertyName="_BevelBuildInfoExit" />
+    </BevelRunTool>
+
+    <!--
+      Fallback (same shape, Enabled=false) when the tool failed, wrote nothing, or this is a design-time build with no
+      file yet. A failed run always replaces an older file, so stale metadata is never compiled as current.
+    -->
+    <PropertyGroup>
+      <_BevelBuildInfoNeedsFallback Condition="'$(_BevelBuildInfoHasData)' == 'true' and ('$(_BevelBuildInfoExit)' != '' and '$(_BevelBuildInfoExit)' != '0')">true</_BevelBuildInfoNeedsFallback>
+      <_BevelBuildInfoNeedsFallback Condition="'$(_BevelBuildInfoHasData)' == 'true' and !Exists('$(_BevelBuildInfoFile)')">true</_BevelBuildInfoNeedsFallback>
+    </PropertyGroup>
+    <Message Importance="normal" Condition="'$(_BevelBuildInfoNeedsFallback)' == 'true' and '$(DesignTimeBuild)' != 'true'"
+             Text="bevel: build info: tool failed (exit '$(_BevelBuildInfoExit)'); compiling an empty build-info fallback" />
+    <!-- ';' separates items in MSBuild, so it is written as %3B in these lines. -->
+    <ItemGroup Condition="'$(_BevelBuildInfoNeedsFallback)' == 'true'">
+      <_BevelBuildInfoFallback Include="// &lt;auto-generated/&gt;" />
+      <_BevelBuildInfoFallback Include="// Generated by Bevel (build-info fallback). Do not edit." />
+      <_BevelBuildInfoFallback Include="#nullable enable" />
+      <_BevelBuildInfoFallback Include="namespace $(_BevelBuildInfoNs)%3B" />
+      <_BevelBuildInfoFallback Include="public partial interface $(_BevelBuildInfoIface) { global::Bevel.BevelBuildInfo Build { get%3B } }" />
+      <_BevelBuildInfoFallback Include="public partial class $(_BevelBuildInfoClass) : global::Bevel.IBevelBuildInfoSource" />
+      <_BevelBuildInfoFallback Include="{" />
+      <_BevelBuildInfoFallback Include="    private static readonly global::Bevel.BevelBuildInfo __BevelBuildInfo = new global::Bevel.BevelBuildInfo { Enabled = false }%3B" />
+      <_BevelBuildInfoFallback Include="    public global::Bevel.BevelBuildInfo Build => __BevelBuildInfo%3B" />
+      <_BevelBuildInfoFallback Include="    global::Bevel.BevelBuildInfo global::Bevel.IBevelBuildInfoSource.BuildInfo => __BevelBuildInfo%3B" />
+      <_BevelBuildInfoFallback Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile Condition="'$(_BevelBuildInfoNeedsFallback)' == 'true'"
+                      File="$(_BevelBuildInfoFile)"
+                      Lines="@(_BevelBuildInfoFallback)"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <ItemGroup Condition="'$(_BevelBuildInfoHasData)' == 'true'">
+      <Compile Remove="$(_BevelBuildInfoFile)" />
+      <Compile Include="$(_BevelBuildInfoFile)" />
+      <FileWrites Include="$(_BevelBuildInfoFile)" />
+      <FileWrites Include="$(_BevelBuildInfoArgsFile)" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="BevelExportStaticSite"
           AfterTargets="Publish"
           Condition="'$(BevelExportOnPublish)' == 'true'">
@@ -205,9 +359,11 @@
       <_BevelExportEnv Condition="'$(DOTNET_gcServer)' == ''" Include="DOTNET_gcServer=0" />
     </ItemGroup>
 
-    <!-- Runs the built app (same bits as the publish output) in export mode, writing pages + copied assets into the publish wwwroot. -->
-    <Exec Command="dotnet &quot;$(TargetPath)&quot; --bevel-build &quot;$(_BevelExportDir)&quot;"
-          EnvironmentVariables="@(_BevelExportEnv)"
-          WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <!-- Runs the built app (same bits as the publish output) in export mode, writing pages + copied assets into the publish wwwroot. Started without a shell: the app path and export directory are separate arguments. -->
+    <BevelRunTool ToolAssembly="$(TargetPath)"
+                  Command="--bevel-build"
+                  Value="$(_BevelExportDir)"
+                  EnvironmentVariables="@(_BevelExportEnv)"
+                  WorkingDirectory="$(MSBuildProjectDirectory)" />
   </Target>
 </Project>

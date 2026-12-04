@@ -83,6 +83,18 @@ Every optional package (`Bevel.Markdown`, `Bevel.SocialCards`, and so on) gets *
 
 `ExtensionsStructureTests` in `tests/Bevel.Docs.Tests` fails the build when a change breaks these rules. The full guide is in [CONTRIBUTING-DOCS.md](docs/Bevel.Docs/CONTRIBUTING-DOCS.md) under "One extension = one group".
 
+### Build-time steps
+
+Bevel's MSBuild targets run on every developer machine and CI runner that builds a Bevel site. Project paths, MSBuild properties, git output and CI variables can all contain characters a shell treats as code, so a build step must never go through a shell:
+
+- **No `<Exec>`** in any `.targets` or `.props` file that Bevel ships. `Exec` runs through `/bin/sh` or `cmd.exe`, and a `"` in a folder name or property is enough to run a command. Start processes with the `BevelRunTool` task (`src/Bevel.BuildTasks`), which passes arguments to the process directly.
+- **Pass values in an args file or as separate arguments**, never interpolated into a command string. Write the file with `WriteLinesToFile` from item metadata, and make it an input of the target so a changed value reruns the step.
+- **Resolve executables to an absolute path.** `BevelRunTool` finds `dotnet` through `DOTNET_HOST_PATH`, `DOTNET_ROOT`, absolute `PATH` entries and the standard install folders. If none exists it reports `BEVEL126` instead of falling back to a bare `dotnet`; for build info that error is downgraded and the empty fallback is compiled.
+- **Treat every outside value as untrusted.** Strip credentials from URLs before they reach a file or a log, and write strings into generated C# only through `CSharpLiteral.Escape`.
+- **Don't fail the build over optional data.** A step that gathers optional data, like build info, falls back to an empty result. A required step reports a `BEVELnnn` error.
+
+`BuildTargetsSecurityTests` in `tests/Bevel.Tests` fails the build if a shipped targets or props file contains `<Exec>`. A change to these rules or to `BevelRunTool` needs a security review.
+
 ## Releasing
 
 See [RELEASING.md](https://github.com/khalidabuhakmeh/bevel/blob/main/RELEASING.md).

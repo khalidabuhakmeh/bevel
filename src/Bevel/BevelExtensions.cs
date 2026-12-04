@@ -165,6 +165,9 @@ public static class BevelExtensions
                 services.AddSingleton(new BevelDataBuildEnvironment(attr.Environment));
             services.TryAddSingleton(attr.ImplementationType);
             services.TryAddSingleton(attr.InterfaceType, sp => sp.GetRequiredService(attr.ImplementationType));
+            // Data.Build as its own service. Only when the generated class carries build info (older generated code does not).
+            if (typeof(IBevelBuildInfoSource).IsAssignableFrom(attr.ImplementationType))
+                services.TryAddSingleton(sp => ((IBevelBuildInfoSource)sp.GetRequiredService(attr.ImplementationType)).BuildInfo);
         }
     }
 }

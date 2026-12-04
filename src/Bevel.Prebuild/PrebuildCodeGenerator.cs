@@ -69,6 +69,7 @@ public static class PrebuildCodeGenerator
             members.Allocate("__BevelReferenceOptions"), members.Allocate("__bevelReferenceOptions"),
             members.Allocate("__BevelCreateReferenceOptions"));
         var readSnapshot = members.Allocate("__BevelReadSnapshot");
+        members.Allocate("__BevelContentCounts"); // fixed name: the build-info file references it
         var names =
             new Dictionary<LoadedDataSet, (string Prop, string Lazy, string Snapshot)>(ReferenceEqualityComparer
                 .Instance);
@@ -137,11 +138,25 @@ public static class PrebuildCodeGenerator
         ctx.AppendLine(
             "        NumberHandling = global::System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString,");
         ctx.AppendLine("        UseStringEnumConverter = true)]");
+        // Type-info access per snapshot type: a typed static property on the context's Default instance, named
+        // explicitly so two types with the same simple name never collide. Types System.Text.Json serializes with a
+        // built-in converter (int, string, DateTimeOffset, ...) cannot take a custom TypeInfoPropertyName: the source
+        // generator appends "Converter" to that name to reference a JsonMetadataServices member
+        // (Dataset_ValueConverter), which does not exist (CS0117). They keep the generator's default name and are read
+        // through Default.GetTypeInfo(typeof(T)), which is still metadata-based and trimming/AOT friendly.
         var typeInfoNames = new Dictionary<Type, string>();
         foreach (var ds in datasets)
         {
             var snapType = SnapshotType(ds);
             if (typeInfoNames.ContainsKey(snapType)) continue;
+            if (HasBuiltInConverter(snapType))
+            {
+                typeInfoNames[snapType] = "";
+                ctx.AppendLine(
+                    $"    [global::System.Text.Json.Serialization.JsonSerializable(typeof({FormatCSharpType(snapType)}))]");
+                continue;
+            }
+
             var typeInfoName =
                 typeInfoAllocator.Allocate(ds.Group is null
                     ? $"Dataset_{names[ds].Prop.TrimStart('@')}"
@@ -149,6 +164,14 @@ public static class PrebuildCodeGenerator
             typeInfoNames[snapType] = typeInfoName;
             ctx.AppendLine(
                 $"    [global::System.Text.Json.Serialization.JsonSerializable(typeof({FormatCSharpType(snapType)}), TypeInfoPropertyName = \"{typeInfoName}\")]");
+        }
+
+        string TypeInfoAccess(Type snapType, string defaultInstance)
+        {
+            var name = typeInfoNames[snapType];
+            return name.Length > 0
+                ? $"{defaultInstance}.{name}"
+                : $"(global::System.Text.Json.Serialization.Metadata.JsonTypeInfo<{FormatCSharpType(snapType)}>){defaultInstance}.GetTypeInfo(typeof({FormatCSharpType(snapType)}))!";
         }
 
         ctx.AppendLine(
@@ -185,7 +208,7 @@ public static class PrebuildCodeGenerator
             var deserType = FormatCSharpType(ds.DataType);
             var (propName, fieldName, snapshot) = names[ds];
             var viaRefs = usesReferences && ReachesAny(ds.DataType, owners, []);
-            var typeInfo = $"{groupInfoName}.{typeInfoNames[SnapshotType(ds)]}";
+            var typeInfo = TypeInfoAccess(SnapshotType(ds), groupInfoName);
             var res = SymbolDisplay.FormatLiteral(ResourceName(safeNs, ds), true);
             var dsLit = SymbolDisplay.FormatLiteral(ds.PropertyName, true);
             var deser = viaRefs
@@ -204,7 +227,7 @@ public static class PrebuildCodeGenerator
                     args.Append(
                         $"            static all => global::Bevel.GroupSupport.Hydrate<{FormatCSharpType(g.ItemType)}, {FormatCSharpType(g.ValueType)}, {groupType}>(");
                     args.Append(
-                        $"{readSnapshot}({SymbolDisplay.FormatLiteral(gds.PropertyName, true)}, {SymbolDisplay.FormatLiteral(ResourceName(safeNs, gds), true)}, {groupInfoName}.{typeInfoNames[SnapshotType(gds)]}), all, static x => x.{keyMember}, ");
+                        $"{readSnapshot}({SymbolDisplay.FormatLiteral(gds.PropertyName, true)}, {SymbolDisplay.FormatLiteral(ResourceName(safeNs, gds), true)}, {TypeInfoAccess(SnapshotType(gds), groupInfoName)}), all, static x => x.{keyMember}, ");
                     args.Append(
                         $"static (text, slug, value, keys, items) => new {groupType} {{ Text = text, Slug = slug, Value = value, Keys = keys, Items = items }})");
                 }
@@ -232,6 +255,24 @@ public static class PrebuildCodeGenerator
 
             sb.AppendLine();
         }
+
+        // Item counts for Data.Build.ContentCounts (fixed name, called lazily by the build-info file). Only collection
+        // datasets are counted, by dataset name; single-value datasets (e.g. site config) are omitted. Group datasets
+        // are views of their parent and are not counted separately.
+        sb.AppendLine(
+            $"    internal global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, int>> {BuildInfo.BuildInfoEmitter.ContentCountsHook}()");
+        sb.AppendLine("    {");
+        var countable = false;
+        foreach (var ds in datasets.Where(static d => d.Group is null && IsCountable(d.DataType)))
+        {
+            countable = true;
+            sb.AppendLine(
+                $"        yield return new global::System.Collections.Generic.KeyValuePair<string, int>({SymbolDisplay.FormatLiteral(ds.PropertyName, true)}, global::System.Linq.Enumerable.Count(this.{names[ds].Prop}));");
+        }
+
+        if (!countable) sb.AppendLine("        yield break;");
+        sb.AppendLine("    }");
+        sb.AppendLine();
 
         if (usesReferences)
             AppendReferenceSupport(sb, $"{safeNs}.{safeClass}.{contextName}", bindings, indexNames, datasets, names,
@@ -442,7 +483,7 @@ public static class PrebuildCodeGenerator
     ///     <see cref="object" /> member. Never renames: the public surface must not depend on dataset order.
     /// </summary>
     internal static IReadOnlyList<BevelDiagnostic> CheckPropertyNames(
-        IReadOnlyList<LoadedDataSet> datasets, string interfaceName, string className)
+        IReadOnlyList<LoadedDataSet> datasets, string interfaceName, string className, bool buildInfoEnabled = false)
     {
         var errors = new List<BevelDiagnostic>();
         var cls = SanitizeIdentifier(className).TrimStart('@');
@@ -475,6 +516,17 @@ public static class PrebuildCodeGenerator
             }
 
             var one = list[0];
+            if (buildInfoEnabled && prop == "Build")
+            {
+                // BEVEL125: ISiteData.Build is the generated build-info member (BevelBuildInfo=true).
+                const string Msg =
+                    "Dataset 'Build' maps to the generated property 'Build', which is reserved for build information (Data.Build). Rename the dataset, e.g. [DataSource(\"Builds\", ...)], or set <BevelBuildInfo>false</BevelBuildInfo>.";
+                errors.Add(one.Location is { } bl
+                    ? new BevelDiagnostic("BEVEL125", true, Msg, bl.File, bl.Line, bl.Col)
+                    : new BevelDiagnostic("BEVEL125", true, Msg));
+                continue;
+            }
+
             string? reason = null;
             if (prop == cls) reason = $"the generated data class '{cls}'";
             else if (prop == iface) reason = $"the generated data interface '{iface}'";
@@ -663,6 +715,38 @@ public static class PrebuildCodeGenerator
         return typeof(IReadOnlyList<>).MakeGenericType(typeof(GroupSnapshot<>).MakeGenericType(ds.Group!.ValueType));
     }
 
+    /// <summary>
+    ///     Framework types System.Text.Json serializes with a built-in converter (int, string, DateTimeOffset, Guid, Uri,
+    ///     BigInteger, JsonElement, ...): non-generic, non-array, non-enum types declared in a framework assembly under
+    ///     <c>System.*</c>, plus <c>byte[]</c>, <c>Memory&lt;byte&gt;</c> and <c>ReadOnlyMemory&lt;byte&gt;</c>. The source
+    ///     generator cannot give these a custom <c>TypeInfoPropertyName</c> (see the comment where the context is
+    ///     generated). Other generics (collections, nullables, tuples, KeyValuePair) and enums work with an explicit name.
+    /// </summary>
+    internal static bool HasBuiltInConverter(Type t)
+    {
+        if (t == typeof(byte[]) || t == typeof(Memory<byte>) || t == typeof(ReadOnlyMemory<byte>)) return true;
+        return !t.IsGenericType && !t.IsArray && !t.IsEnum && !t.IsPointer && !t.IsByRef &&
+               t.Namespace is { } ns && (ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal)) &&
+               IsFrameworkAssembly(t.Assembly);
+    }
+
+    private static bool IsFrameworkAssembly(System.Reflection.Assembly a)
+    {
+        // Framework assemblies carry a Microsoft public key token; user assemblies (including the in-memory one the
+        // prebuild compiles from Data/**) do not.
+        var token = a.GetName().GetPublicKeyToken();
+        return token is { Length: 8 } && FrameworkKeyTokens.Any(t => token.AsSpan().SequenceEqual(t));
+    }
+
+    private static readonly byte[][] FrameworkKeyTokens =
+    [
+        Convert.FromHexString("7cec85d7bea7798e"), // System.Private.CoreLib
+        Convert.FromHexString("b03f5f7f11d50a3a"), // System.Runtime, System.* facades
+        Convert.FromHexString("cc7b13ffcd2ddd51"), // System.Text.Json, System.Numerics, netstandard
+        Convert.FromHexString("b77a5c561934e089"), // mscorlib-era System.*
+        Convert.FromHexString("31bf3856ad364e35") // System.Net.*, System.Memory-era assemblies
+    ];
+
     /// <summary>CLR type of what is frozen for a dataset (groups freeze their keys and value only).</summary>
     private static Type SnapshotType(LoadedDataSet ds)
     {
@@ -739,6 +823,13 @@ public static class PrebuildCodeGenerator
                     $"Datasets '{other}' and '{dataset}' would both be stored as the resource '{resource}'. Rename one of them."));
             else seen[resource] = dataset;
         return errors;
+    }
+
+    private static bool IsCountable(Type t)
+    {
+        return t != typeof(string) && t.GetInterfaces().Append(t).Any(static i =>
+            i.IsGenericType && (i.GetGenericTypeDefinition() == typeof(IReadOnlyCollection<>) ||
+                                i.GetGenericTypeDefinition() == typeof(ICollection<>)));
     }
 
     internal static string SanitizeNamespace(string ns)

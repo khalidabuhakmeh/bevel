@@ -1,0 +1,28 @@
+@inject ISiteData Data
+
+@* Data.Build: compiled-in version, commit and commit date. Every part is null-safe (no git, no tag). *@
+@{ var build = Data.Build; }
+<p class="build-info">
+  Built
+  @if (build.Version is not null)
+  {
+    <text>v@(build.Version)</text>@(" ")
+  }
+  @if (build.Git.ShortHash is { } shortHash)
+  {
+    <text>(</text>
+    @if (build.Git.CommitUrl is { } url)
+    {
+      <a href="@url">@shortHash</a>
+    }
+    else
+    {
+      <code>@shortHash</code>
+    }
+    <text>)</text>@(" ")
+  }
+  @if (build.Git.CommitDate is { } date)
+  {
+    <text>&middot; @date.ToString("yyyy-MM-dd")</text>
+  }
+</p>

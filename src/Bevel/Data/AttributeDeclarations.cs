@@ -19,7 +19,9 @@ internal static class AttributeDeclarations
         const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance;
         var ctors = type.GetConstructors(flags).OrderByDescending(static c => c.GetParameters().Length).ToList();
         var names = new List<string>();
-        foreach (var name in ctors.SelectMany(static c => c.GetParameters()).Select(static p => p.Name!)
+        // Array types declare constructors whose parameters have no name (int[] has int[](int)): skip those.
+        foreach (var name in ctors.SelectMany(static c => c.GetParameters()).Select(static p => p.Name)
+                     .OfType<string>()
                      .Concat(type.GetProperties(flags).Select(static p => p.Name)))
             if (!names.Contains(name, StringComparer.OrdinalIgnoreCase))
                 names.Add(name);

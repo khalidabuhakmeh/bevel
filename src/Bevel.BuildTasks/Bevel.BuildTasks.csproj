@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    MSBuild task assembly shipped in the Bevel package (tools/netstandard2.0). netstandard2.0 loads in both `dotnet build`
+    (.NET) and Visual Studio / msbuild.exe (.NET Framework) with a single binary. MSBuild assemblies are supplied by the host.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>Bevel.BuildTasks</AssemblyName>
+    <RootNamespace>Bevel.BuildTasks</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="17.14.28" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bevel.Tests" />
+  </ItemGroup>
+
+</Project>

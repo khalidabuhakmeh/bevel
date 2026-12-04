@@ -83,7 +83,7 @@ cat > Pages/HomePage.razor <<'RZ'
 @inject ISiteData Data
 <html>
 <head><title>@Data.Site.Title</title></head>
-<body><h1>@Data.Site.Title</h1></body>
+<body><h1>@Data.Site.Title</h1><p id="build">@(Data.Build.Git.ShortHash ?? Data.Build.Version)</p></body>
 </html>
 RZ
 cat > Program.cs <<'CS'
@@ -95,6 +95,16 @@ var app = builder.Build();
 app.MapStatic<HomePage>("/");
 app.Run();
 CS
+
+# Data.Build: give the app a git history when git is available, so the export can be checked against the real short hash.
+# Without git (or a repo) the build info has no hash and the page shows the project version instead.
+EXPECTED_BUILD="1.0.0"
+if command -v git >/dev/null 2>&1 \
+   && git init -q . \
+   && git add -A \
+   && git -c user.name=smoke -c user.email=smoke@example.com -c commit.gpgsign=false commit -q -m smoke; then
+  EXPECTED_BUILD="$(git rev-parse --short=7 HEAD)"
+fi
 
 echo "==> Building"
 dotnet build -c Release --no-restore --nologo -v q
@@ -154,6 +164,8 @@ dotnet build -c Release --no-restore --nologo -v q
 echo "==> Static export"
 dotnet run -c Release --no-build -- --bevel-build
 grep -q "Smoke Test Site" wwwroot/index.html || { echo "FAIL: wwwroot/index.html missing site title"; exit 1; }
+grep -q "<p id=\"build\">$EXPECTED_BUILD</p>" wwwroot/index.html \
+  || { echo "FAIL: wwwroot/index.html missing Data.Build value '$EXPECTED_BUILD'"; grep -o '<p id="build">[^<]*' wwwroot/index.html || true; exit 1; }
 
 echo "==> Running in Production"
 PORT=5187
