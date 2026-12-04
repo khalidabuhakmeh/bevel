@@ -128,6 +128,8 @@ internal sealed class BevelStaticExporter
         var planned = new List<PlannedFile>(pages.Length + plan.Extras.Count);
         planned.AddRange(pages);
         planned.AddRange(plan.Extras);
+        await ContributeFilesAsync(locations, plan, pages, planned, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         // 6. Take the directory lock, check case collisions, and compare with the previous manifest: Bevel only replaces or
         //    deletes files it wrote and that are still unmodified. Anything else fails the export before a single byte is
@@ -346,6 +348,63 @@ internal sealed class BevelStaticExporter
                 BevelOutputSafety.EnsureContained(targetRoot, dest, rel);
                 extras.Add(new PlannedFile(rel, rel, dest, null, full, null, null, 0));
             }
+        }
+    }
+
+    /// <summary>
+    ///     Runs <see cref="IBevelExportFileContributor" />s (after rendering, before the lock) and appends their files to
+    ///     <paramref name="planned" /> after the same path validation as pages and assets. Any collision fails the export
+    ///     before anything is written.
+    /// </summary>
+    private async Task ContributeFilesAsync(ExportLocations locations, OutputPlan plan, PlannedFile[] pages,
+        List<PlannedFile> planned, CancellationToken cancellationToken)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var contributors = scope.ServiceProvider.GetServices<IBevelExportFileContributor>().ToList();
+        if (contributors.Count == 0) return;
+
+        var targetRoot = locations.TargetRoot;
+        var owners = new Dictionary<string, string>(StringComparer.Ordinal);
+        var folded = new Dictionary<string, (string Route, string Path)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in planned)
+        {
+            owners[f.Relative] = f.AssetSource is null ? $"route '{f.Route}'" : $"asset '{f.AssetSource}'";
+            folded.TryAdd(f.Relative, (f.AssetSource is null ? f.Route : owners[f.Relative], f.Relative));
+        }
+
+        var routes = pages.Select(static p => p.Route).ToList();
+        var context = new BevelExportContributionContext(_options.PathBase, routes, scope.ServiceProvider);
+        foreach (var contributor in contributors)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            context.CurrentOwner = $"export file contributor {contributor.GetType().Name}";
+            await contributor.ContributeAsync(context, cancellationToken);
+        }
+
+        foreach (var file in context.Files)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var rel = file.RelativePath.Replace('\\', '/');
+            if (rel.StartsWith('/') || rel.Split('/').Any(static s => s.Length == 0 || s == "." || s == "..") ||
+                rel == BevelOutputManifest.FileName)
+                throw new InvalidOperationException(
+                    $"{file.Owner} added the invalid output path '{file.RelativePath}': it must be relative to the output directory, use '/' separators and not contain empty, '.' or '..' segments.");
+            var source = Path.GetFullPath(file.SourcePath);
+            if (!File.Exists(source))
+                throw new InvalidOperationException(
+                    $"{file.Owner} added '{rel}' from '{file.SourcePath}', which is not an existing file.");
+            var owner = $"{file.Owner} (file '{source}')";
+            if (owners.TryGetValue(rel, out var existing))
+                throw new BevelExportCollisionException(rel, existing, owner);
+            owners[rel] = owner;
+            if (folded.TryGetValue(rel, out var other))
+                plan.CaseCollisions.Add((other, (owner, rel)));
+            else
+                folded[rel] = (owner, rel);
+            var dest = Path.GetFullPath(Path.Combine(targetRoot, rel.Replace('/', Path.DirectorySeparatorChar)));
+            BevelOutputSafety.EnsureContained(targetRoot, dest, rel);
+            planned.Add(new PlannedFile(rel, rel, dest, null, source,
+                file.ContentType is null ? null : new BevelOutputManifest.FileMeta(200, file.ContentType), null, 0));
         }
     }
 
@@ -654,6 +713,7 @@ internal sealed class BevelStaticExporter
                 if (!same) BevelOutputManifest.CopyAtomic(file.AssetSource, file.FullPath);
                 assetsCopied++;
                 manifest[file.Relative] = desiredHashes[file.Relative];
+                if (file.Meta is not null) manifestMeta[file.Relative] = file.Meta;
                 failurePoint?.Invoke("file-committed", index++);
                 continue;
             }

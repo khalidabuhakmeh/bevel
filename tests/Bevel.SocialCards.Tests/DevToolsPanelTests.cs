@@ -20,7 +20,7 @@ public sealed class DevToolsPanelTests
     }
 
     private static SocialCardsDevToolsPanel Panel(SocialCardUrls urls, BevelSocialCardOptions? o = null, string pathBase = "") =>
-        new(urls, Options.Create(o ?? new BevelSocialCardOptions()), new Env("/srv/site"), Options.Create(new BevelOptions { PathBase = pathBase }));
+        new(urls, Options.Create(o ?? new BevelSocialCardOptions()), new Env(Path.GetFullPath("/srv/site")), Options.Create(new BevelOptions { PathBase = pathBase }));
 
     private static DevToolsContext Ctx(string? path, string? itemType = null, object? item = null) => new()
     {
@@ -41,7 +41,7 @@ public sealed class DevToolsPanelTests
     public void Id_valid_and_registered()
     {
         Assert.True(DevToolsPanelId.IsValid(Panel(new SocialCardUrls()).Id));
-        var sp = new ServiceCollection().AddSingleton<IHostEnvironment>(new Env("/x")).AddBevelSocialCards().BuildServiceProvider();
+        var sp = new ServiceCollection().AddSingleton<IHostEnvironment>(new Env(Path.GetFullPath("/x"))).AddBevelSocialCards().BuildServiceProvider();
         Assert.Contains(sp.GetServices<IBevelDevToolsPanel>(), p => p.Id == "socialcards.card");
     }
 

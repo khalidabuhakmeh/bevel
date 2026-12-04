@@ -84,6 +84,9 @@ public sealed class BuildInfoMsBuildTests : IDisposable
             ? "Release"
             : "Debug";
         var tool = Path.Combine(root, "src", "Bevel.Prebuild", "bin", cfg, "net10.0", "Bevel.Prebuild.dll");
+        // The in-repo fallback in Bevel.targets uses the fixture's own $(Configuration) (Debug), but CI builds only Release:
+        // point at the task assembly built with the same configuration as this test run.
+        var tasks = Path.Combine(root, "src", "Bevel.BuildTasks", "bin", cfg, "netstandard2.0", "Bevel.BuildTasks.dll");
         var bevelDll = typeof(BevelBuildInfo).Assembly.Location;
         Directory.CreateDirectory(Path.Combine(Proj, "Data"));
         File.WriteAllText(Path.Combine(Proj, "Fx.csproj"), $"""
@@ -95,6 +98,7 @@ public sealed class BuildInfoMsBuildTests : IDisposable
                 <RootNamespace>Fx</RootNamespace>
                 {extraProperties}
                 <BevelPrebuildAssembly>{tool}</BevelPrebuildAssembly>
+                <BevelBuildTasksAssembly>{tasks}</BevelBuildTasksAssembly>
               </PropertyGroup>
               <ItemGroup>
                 <FrameworkReference Include="Microsoft.AspNetCore.App" />

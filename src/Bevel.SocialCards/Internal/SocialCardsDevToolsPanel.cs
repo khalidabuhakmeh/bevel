@@ -178,7 +178,15 @@ internal sealed class SocialCardsDevToolsPanel(
     private string CacheRelative()
     {
         var root = environment.ContentRootPath;
-        var full = SocialCardCache.ResolveDirectory(options.Value.CachePath, root);
+        string full;
+        try
+        {
+            full = SocialCardCache.ResolveDirectory(options.Value.CachePath, root);
+        }
+        catch (ArgumentException)
+        {
+            return "(unavailable)"; // content root not fully qualified on this OS; never let a display value fail the panel
+        }
         var rel = Path.GetRelativePath(root, full).Replace('\\', '/');
         // Outside the content root (or on another drive) the relative path would reveal parents; show only the folder name.
         return rel.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(rel) ? "(outside content root)" : rel;

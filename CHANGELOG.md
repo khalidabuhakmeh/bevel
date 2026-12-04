@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `IBevelExportFileContributor` and `AddBevelExportFileContributor<T>()`: add files to the export after pages render and before it commits. Contributed files are checked for collisions with routes, assets and other contributors (`BevelExportCollisionException` names both owners and the path), recorded in `.bevel-output.json`, removed when no longer contributed and never overwrite hand edits.
+
 ## 0.7.0 (2026-12-04)
 
 ### Added

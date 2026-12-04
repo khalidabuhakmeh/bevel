@@ -1,0 +1,55 @@
+# TEMPORARY: bevel-images Task 1 determinism spike. Delete after the go/no-go decision.
+name: images-spike
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  spike:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: windows-x64, os: windows-latest }
+          - { label: macos-arm64, os: macos-latest }
+          - { label: macos-x64, os: macos-15-intel }   # macos-13 is retired
+          - { label: ubuntu-x64, os: ubuntu-latest }
+          - { label: ubuntu-arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet run -c Release --project spikes/ImagesDeterminism -- tests/Fixtures/Images spike-${{ matrix.label }}.tsv
+      - uses: actions/upload-artifact@v4
+        with: { name: spike-${{ matrix.label }}, path: spike-${{ matrix.label }}.tsv }
+  alpine:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: alpine-x64, os: ubuntu-latest }
+          - { label: alpine-arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    container: mcr.microsoft.com/dotnet/sdk:10.0-alpine
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet run -c Release --project spikes/ImagesDeterminism -- tests/Fixtures/Images spike-${{ matrix.label }}.tsv
+      - uses: actions/upload-artifact@v4
+        with: { name: spike-${{ matrix.label }}, path: spike-${{ matrix.label }}.tsv }
+  diff:
+    needs: [spike, alpine]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: all }
+      - name: Compare hashes (cols 1-10, header lines ignored)
+        run: |
+          set -e
+          ref=""
+          for f in all/*/*.tsv; do
+            h=$(grep -v '^#' "$f" | cut -f1-10 | sha256sum | cut -c1-16)
+            echo "$f $h"
+            [ -z "$ref" ] && ref=$h
+            [ "$h" = "$ref" ] || { echo "MISMATCH: $f"; mis=1; }
+          done
+          [ -z "$mis" ]

@@ -104,6 +104,18 @@ public static class BevelExtensions
         return services;
     }
 
+    /// <summary>
+    ///     Registers a contributor that adds files to the export after pages render and before it commits; see
+    ///     <see cref="IBevelExportFileContributor" />. Resolved from a new scope per export, in registration order.
+    /// </summary>
+    public static IServiceCollection AddBevelExportFileContributor<TContributor>(this IServiceCollection services)
+        where TContributor : class, IBevelExportFileContributor
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddScoped<IBevelExportFileContributor, TContributor>();
+        return services;
+    }
+
     private sealed class DelegateExportStep(Func<BevelExportContext, CancellationToken, Task> step) : IBevelExportStep
     {
         public Task RunAsync(BevelExportContext context, CancellationToken cancellationToken)
