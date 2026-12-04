@@ -21,9 +21,14 @@ public abstract class BuilderUiTest(DocsSiteFixture site) : UiTest(site)
     protected IFrameLocator Preview => Page.FrameLocator("iframe[title='Social card preview']");
 
     /// <summary>Waits until the preview document satisfies <paramref name="predicate"/> (JS arrow function over the iframe's document).</summary>
+    /// <remarks>
+    /// Every settings change reloads the iframe (srcdoc), so a poll can land on a half-parsed document where
+    /// <c>.social-card</c> exists but its children do not yet. waitForFunction fails on a throw instead of retrying,
+    /// so a throwing predicate counts as "not ready" and polling continues until the timeout.
+    /// </remarks>
     protected Task WaitPreviewAsync(string predicate, object? arg = null) =>
         Page.WaitForFunctionAsync(
-            "([fn, arg]) => { const d = document.querySelector('iframe[title=\"Social card preview\"]').contentDocument; return !!d && !!d.querySelector('.social-card') && (0, eval)(fn)(d, arg); }",
+            "([fn, arg]) => { try { const d = document.querySelector('iframe[title=\"Social card preview\"]').contentDocument; return !!d && d.readyState !== 'loading' && !!d.querySelector('.social-card') && !!(0, eval)(fn)(d, arg); } catch { return false; } }",
             new object?[] { predicate, arg });
 
     protected Task WaitVarAsync(string name, string expected) =>
