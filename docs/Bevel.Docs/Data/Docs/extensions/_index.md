@@ -13,4 +13,5 @@ Extensions are optional packages released alongside Bevel. They give you a faste
 - [Bevel.Toml](/extensions/bevel-toml/){icon=data_object} — Read TOML files as typed records.
 - [Bevel.Formats](/extensions/bevel-formats/){icon=extension} — Add CSV, TSV and TOML with one call.
 - [Bevel.SocialCards](/extensions/bevel-socialcards/){icon=image} — Draw a social card (Open Graph image) for every page.
+- [Bevel.Pagefind](/extensions/bevel-pagefind/){icon=search} — Add full-text search to your static site with a verified Pagefind index and a drop-in component.
 :::

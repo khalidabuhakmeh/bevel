@@ -2,6 +2,7 @@ using Bevel.SampleBlog;
 using Bevel.SampleBlog.Data;
 using Bevel.SampleBlog.Pages;
 using Bevel.SampleBlog.Services;
+using Bevel.Pagefind;
 using Bevel.SocialCards;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +19,13 @@ builder.Services.AddBevelSocialCards(o =>
     o.Style = SocialCardStyles.Mesh;
     o.SiteName = "The Bevel Dispatch";
 });
+
+#region pagefind
+// Pagefind: indexes the exported HTML at export time (downloads the pagefind binary on first use).
+// Set "Pagefind:Enabled" to false (appsettings or env var Pagefind__Enabled=false) to skip it, e.g. offline or in tests.
+builder.Services.AddBevelPagefind(o =>
+    o.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
+#endregion pagefind
 
 builder.AddBevel(options =>
 {

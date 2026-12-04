@@ -1,6 +1,6 @@
 # Third-party notices
 
-These apply to the sample site in `samples/Bevel.SampleBlog`, the documentation site in `docs/Bevel.Docs`, the test assets, and the `Bevel.SocialCards` package (see the last sections), not to the other Bevel library packages. Each entry says where the asset is used.
+These apply to the sample site in `samples/Bevel.SampleBlog`, the documentation site in `docs/Bevel.Docs`, the test assets, the `Bevel.SocialCards` package and the `Bevel.Pagefind` package (see the last sections), not to the other Bevel library packages. Each entry says where the asset is used.
 
 ## Material Symbols Rounded
 
@@ -92,3 +92,9 @@ These apply to the sample site in `samples/Bevel.SampleBlog`, the documentation 
 - License: graphics CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/; build code Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0 (`docs/Bevel.Docs/wwwroot/fonts/social-card-examples/TwemojiMozilla-LICENSE.md`)
 - Attribution: Twemoji graphics © Twitter, Inc and other contributors, licensed CC-BY 4.0; Twemoji Mozilla build © Mozilla, Apache-2.0. The subset was changed from the original (only the glyphs used by the examples are kept).
 - Used in: the docs site's emoji card example, as the subset `docs/Bevel.Docs/wwwroot/fonts/social-card-examples/TwemojiMozilla-subset.woff2`, and a test subset in `tests/Bevel.SocialCards.Tests/Assets/`. It is not bundled in the `Bevel.SocialCards` package; the package's docs tell users to bring their own emoji font.
+
+## Pagefind (Bevel.Pagefind package)
+
+- Creator: CloudCannon and the Pagefind contributors, https://github.com/Pagefind/pagefind
+- License: MIT, https://github.com/Pagefind/pagefind/blob/main/LICENSE
+- Used in: the `Bevel.Pagefind` package downloads the release binary at build time (pinned v1.6.0, SHA-256 verified) and runs it over your export. The binary is not redistributed in the NuGet package. The docs site (`docs/Bevel.Docs`) and the sample blog publish the generated `pagefind/` bundle, which includes Pagefind's UI JavaScript, CSS and WebAssembly files, in their exported sites.

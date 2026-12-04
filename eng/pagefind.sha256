@@ -1,8 +1,0 @@
-# Pinned Pagefind v1.6.0 (standard build). Format: <sha256>  <asset file name>
-43f17bec7ad55947f06c8f9689a1ac2c5d1ea7c96294bceaa3cc4e7152c1cf55  pagefind-v1.6.0-aarch64-apple-darwin.tar.gz
-2459b1ab8b5d27375a4aedf856f1d6060e5508d18a769238d672c07eaca2fe96  pagefind-v1.6.0-x86_64-apple-darwin.tar.gz
-004d40c9a644c995dadc42b8031196c6f17e7a6dacf9a6c15c63286dd6ead5f2  pagefind-v1.6.0-x86_64-unknown-linux-musl.tar.gz
-# Pinned lychee v0.24.2 (link checker).
-c9d3740ea2d891854d37116c9fba840f37b6e7c89d330e7db84ac333631c4977  lychee-aarch64-apple-darwin.tar.gz
-887503a9cff667d322b8d0892b40bf49976eb9507af8483220a3706cdad55978  lychee-x86_64-apple-darwin.tar.gz
-1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a  lychee-x86_64-unknown-linux-gnu.tar.gz

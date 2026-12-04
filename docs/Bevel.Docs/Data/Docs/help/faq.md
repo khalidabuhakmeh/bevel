@@ -55,7 +55,7 @@ Put `[GroupBy]` or `[GroupByDate]` on a member. Bevel builds a dataset you can m
 
 ## How do I add search?
 
-Write a JSON index with `BevelResults.Json`, or run Pagefind after the export. See <xref:recipes/search-index>.
+Yes. Add the opt-in `Bevel.Pagefind` package for full-text search with Pagefind (<xref:extensions/bevel-pagefind>), or write a JSON index with `BevelResults.Json`. Core Bevel stays free of an indexer. See <xref:recipes/search-index>.
 
 ## Can I use a different folder than `wwwroot`?
 

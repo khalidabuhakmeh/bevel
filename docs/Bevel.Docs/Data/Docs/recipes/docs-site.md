@@ -169,19 +169,19 @@ The browser does the coloring with MicroLighter. See <xref:recipes/syntax-highli
 
 ## The build pipeline
 
-`eng/docs-build.sh` runs four steps in order.
+<Since Version="0.7" />
+
+`eng/docs-build.sh` runs three steps in order. Pagefind runs inside the export, through the `Bevel.Pagefind` package.
 
 ```bash title="eng/docs-build.sh"
 dotnet build "$PROJ" -c Release --nologo -v q
 dotnet run --project "$PROJ" -c Release --no-build -- --bevel-build
-"$ROOT/eng/pagefind.sh" "$SITE"
 "$ROOT/eng/link-check.sh" "$SITE"
 ```
 
 1. **Build.** The data step reads the Markdown and fails on any `DOCS` or `BEVEL` error.
-2. **Export.** `--bevel-build` renders every page into `artifacts/docs-site`.
-3. **Index.** Pagefind writes `artifacts/docs-site/pagefind/`.
-4. **Check.** An offline link checker, [lychee](https://lychee.cli.rs), follows every internal link and fragment with the `/bevel/` path base in place.
+2. **Export and index.** `--bevel-build` renders every page into `artifacts/docs-site`, then the Pagefind step writes `artifacts/docs-site/pagefind/`.
+3. **Check.** An offline link checker, [lychee](https://lychee.cli.rs), follows every internal link and fragment with the `/bevel/` path base in place.
 
 ## Host it on GitHub Pages
 

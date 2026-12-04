@@ -1,0 +1,4 @@
+# Pinned lychee v0.24.2 (link checker). Format: <sha256>  <asset file name>
+c9d3740ea2d891854d37116c9fba840f37b6e7c89d330e7db84ac333631c4977  lychee-aarch64-apple-darwin.tar.gz
+887503a9cff667d322b8d0892b40bf49976eb9507af8483220a3706cdad55978  lychee-x86_64-apple-darwin.tar.gz
+1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a  lychee-x86_64-unknown-linux-gnu.tar.gz

@@ -49,7 +49,15 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .tools
-          key: tools-${{ runner.os }}-${{ hashFiles('eng/pagefind.sha256') }}
+          key: tools-${{ runner.os }}-${{ hashFiles('eng/tools.sha256') }}
+      - name: Prepare Pagefind cache dir (private, user-owned)
+        run: |
+          mkdir -p -m 0700 "$HOME/.cache/bevel/pagefind"
+          echo "BEVEL_PAGEFIND_CACHE=$HOME/.cache/bevel/pagefind" >> "$GITHUB_ENV"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/bevel/pagefind
+          key: pagefind-${{ runner.os }}-${{ hashFiles('src/Bevel.Pagefind/Internal/PagefindAssets.cs') }}
       - name: Build, export, index (Pagefind) and link-check the docs site
         run: ./eng/docs-build.sh
       - name: Check the tutorial sample (Bevel.Conference) builds and exports

@@ -1,0 +1,66 @@
+---
+title: Development
+description: Use search under dotnet watch with the last built Pagefind index, see why it can be stale, and refresh it with one command.
+order: 2
+since: "0.7"
+---
+
+```bash
+dotnet run -- --bevel-build --bevel-out obj/bevel/site-preview
+```
+
+Run this when you want fresh search results while you work. Then start your site as usual with `dotnet watch`.
+
+## How the dev index works
+
+Pagefind indexes exported HTML, and `dotnet watch` does not export. So in the Development environment Bevel serves the **last index it built** instead.
+
+- After every successful export, Bevel copies the index to `obj/bevel/pagefind-dev`. Next to it, it writes `obj/bevel/pagefind-dev.json` with the build time and Pagefind version.
+- `dotnet watch` serves that folder under `{PathBase}/pagefind/`. With a path base of `/bevel`, that is `/bevel/pagefind/`. It is never served at a bare `/pagefind/` when a path base is set.
+- The first request logs [[BEVEL116]] once, with the age of the index.
+- The index does not follow your edits. Search shows what the site looked like at the last export.
+
+`obj/` is ignored by the default `.gitignore`, so the dev index is never committed. If your project ignores `obj/` differently, ignore `obj/bevel/` yourself.
+
+## Refresh the index
+
+Use a throwaway export. It indexes the preview output and refreshes the dev copy, and it does not touch your real output folder.
+
+```bash
+dotnet run -- --bevel-build --bevel-out obj/bevel/site-preview
+```
+
+There is no MSBuild target for this. Run the command when you want fresh results.
+
+## When no index exists
+
+If you never exported, the index files return 404. `<PagefindSearch />` then shows its `UnavailableMessage`, "Search is available on the published site." by default. That is expected on a fresh clone.
+
+## Where it never runs
+
+The dev index is only served in Development, and never during an export or in Production. Your exported site always uses the index that Pagefind wrote into the output folder.
+
+## Settings
+
+```csharp title="Program.cs"
+builder.Services.AddBevelPagefind(o =>
+{
+    o.ServeDevIndex = false;                         // no dev index
+    o.DevIndexDirectory = "obj/bevel/pagefind-dev";  // the default
+});
+```
+
+| Option | Effect |
+| --- | --- |
+| `ServeDevIndex` | `false` turns off serving the dev index. Search then shows the unavailable message under `dotnet watch`. |
+| `DevIndexDirectory` | Where the copy is kept, relative to the content root. It must stay inside the content root, or Bevel logs a warning and does not keep a copy. |
+
+Failing to keep the copy never fails an export. Bevel logs a warning and moves on.
+
+> [!NOTE]
+> **Why a stale index.** Building a real index needs a full export, which takes longer than a page reload. A slightly old index is enough to try the search box, and the log line tells you its age.
+
+## Related
+
+- <xref:extensions/bevel-pagefind/options>
+- <xref:extensions/bevel-pagefind/troubleshooting>

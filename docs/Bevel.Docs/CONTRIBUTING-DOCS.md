@@ -338,7 +338,7 @@ Build the full static site, the same way CI does:
 ./eng/docs-build.sh
 ```
 
-It builds in Release, exports to `artifacts/docs-site` with the `/bevel` path base, indexes the pages with Pagefind, and checks every internal link. To browse the result with working search, serve the export under `/bevel/`:
+It builds in Release, exports to `artifacts/docs-site` with the `/bevel` path base, indexes the pages with Pagefind (the `Bevel.Pagefind` export step), and checks every internal link. To browse the result with working search, serve the export under `/bevel/`:
 
 ```bash
 mkdir -p /tmp/docs-preview && ln -sfn "$PWD/artifacts/docs-site" /tmp/docs-preview/bevel

@@ -17,7 +17,7 @@ app.MapStatic(
         })));
 ```
 
-You have two ways to search a static site. Write a JSON file of your content and filter it in the browser, or index the exported HTML with Pagefind. Pick the JSON file for a small site you control. Pick Pagefind for full-text search over every page.
+You have two ways to search a static site. Write a JSON file of your content and filter it in the browser, or index the exported HTML with Pagefind. Pick the JSON file for a small site you control. Pick Pagefind for full-text search over every page; the `Bevel.Pagefind` package does the setup.
 
 ## Option 1: a JSON search index
 
@@ -66,10 +66,27 @@ If you generate a sitemap with `MapSitemap()`, it skips non-HTML routes such as 
 [Pagefind](https://pagefind.app) reads your exported HTML and writes a search index next to it, in `<site>/pagefind/`. Your page loads the index on demand. The output is static files, so it works on any host.
 
 ::: tabs
+### Bevel.Pagefind
+<Since Version="0.7" />
+
+The optional `Bevel.Pagefind` package runs Pagefind for you after each export and gives you a search box to drop into a layout. It downloads a pinned Pagefind release and checks its SHA-256 first.
+
+```bash
+dotnet add package Bevel.Pagefind
+```
+
+<<< @/samples/Bevel.SampleBlog/Program.cs#pagefind
+
+Add the component where the search box belongs. The sample puts it in the masthead:
+
+<<< @/samples/Bevel.SampleBlog/Components/MainLayout.razor#pagefind-search
+
+Mark the content you want indexed with `data-pagefind-body` (see below), then export. The index lands in `pagefind/` under the output folder. See <xref:extensions/bevel-pagefind> for setup, <xref:extensions/bevel-pagefind/options> for every option and <xref:extensions/bevel-pagefind/development> for search under `dotnet watch`.
+
 ### In an export step
 <Since Version="0.3" />
 
-Bevel runs your steps after the export has written its files. Register one that starts the Pagefind binary.
+Bring your own Pagefind. Bevel runs your steps after the export has written its files, so you can register one that starts any Pagefind binary you installed.
 
 ```csharp title="Program.cs"
 using System.Diagnostics;
@@ -103,15 +120,14 @@ builder.Services.AddBevelExportStep<PagefindStep>();
 ```
 
 ### In a script or CI
-Run Pagefind after the export in your build script. This site does it that way.
+Run Pagefind after the export in your build script, and point it at the exported output directory, not at source assets.
 
-```bash title="eng/docs-build.sh"
-dotnet run --project docs/Bevel.Docs -c Release --no-build \
-    -- --bevel-build
-./eng/pagefind.sh artifacts/docs-site
+```bash title="your build script"
+dotnet run -c Release -- --bevel-build --bevel-out artifacts/site
+pagefind --site artifacts/site
 ```
 
-The `eng/pagefind.sh` script downloads a pinned Pagefind release, checks its SHA256, then runs `pagefind --site <folder> --force-language en`. See [`eng/pagefind.sh`](https://github.com/khalidabuhakmeh/bevel/blob/main/eng/pagefind.sh).
+You own the download and the version. This is the manual route that `Bevel.Pagefind` replaces.
 :::
 
 ### Mark what to index
@@ -141,13 +157,14 @@ const pagefind = await import(`${base}/pagefind/pagefind.js`);
 This site's search script finds its base from the page. See [`search.js`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/js/search.js).
 
 > [!NOTE]
-> **Why it works this way.** Bevel ships no search indexer. A static export is plain files, so any tool that reads files can index it. The export step gives you a place to run that tool, and a failed step fails the build.
+> **Why it works this way.** Core Bevel has no search indexer. A static export is plain files, so any tool that reads files can index it. The opt-in `Bevel.Pagefind` package does this for Pagefind. The export step gives you a place to run any other tool, and a failed step fails the build.
 
 > [!TIP]
-> Pagefind runs on the exported files, so it does not exist under `dotnet watch`. Test search against a real export.
+> Pagefind runs on the exported files, so a plain `dotnet watch` has no index of its own. With `Bevel.Pagefind`, Development serves the last built index. Rebuild it with `dotnet run -- --bevel-build --bevel-out obj/bevel/site-preview`. See <xref:extensions/bevel-pagefind/development>.
 
 ## Related
 
+- <xref:extensions/bevel-pagefind>
 - <xref:recipes/docs-site>
 - <xref:recipes/blog>
 - <xref:BevelOptions.AfterExport>

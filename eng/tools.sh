@@ -1,4 +1,4 @@
-# Sourced helper: fetch a pinned release tarball into .tools/, verify SHA256 from eng/pagefind.sha256, extract the binary.
+# Sourced helper: fetch a pinned release tarball into .tools/, verify SHA256 from eng/tools.sha256, extract the binary.
 # usage: fetch_tool <name> <url-base> <asset-prefix-template with {target}> -> prints path of binary
 ENG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOOLS_DIR="$ENG_DIR/../.tools"
@@ -19,8 +19,8 @@ sha256_of() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' 
 # from it (so a tampered extracted binary is overwritten). Mismatch -> delete, re-download once, then fail closed.
 fetch_tool() {
   local bin="$1" asset="$2" url="$3" dir="$TOOLS_DIR/$1-$4"
-  local expected; expected="$(grep -E "  ${asset}\$" "$ENG_DIR/pagefind.sha256" | cut -d' ' -f1)"
-  [[ -n "$expected" ]] || { echo "No pinned checksum for $asset in eng/pagefind.sha256" >&2; return 1; }
+  local expected; expected="$(grep -E "  ${asset}\$" "$ENG_DIR/tools.sha256" | cut -d' ' -f1)"
+  [[ -n "$expected" ]] || { echo "No pinned checksum for $asset in eng/tools.sha256" >&2; return 1; }
   local attempt actual
   for attempt in 1 2; do
     if [[ -f "$dir/$asset" ]]; then

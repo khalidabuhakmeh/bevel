@@ -53,9 +53,13 @@ Use `AddBevel` on the `WebApplicationBuilder`, not on `IServiceCollection`. The 
 > [!NOTE]
 > Social card options (`BevelSocialCardOptions`) are on <xref:extensions/bevel-socialcards/reference#options>. They are set in `AddBevelSocialCards`, not here.
 
+> [!NOTE]
+> Pagefind search options (`BevelPagefindOptions`) are on <xref:extensions/bevel-pagefind/options>. They are set in `AddBevelPagefind`, not here.
+
 ## Related
 
 - <xref:extensions/bevel-socialcards/reference>
+- <xref:extensions/bevel-pagefind/options>
 - <xref:reference/msbuild-properties>
 - <xref:reference/cli-and-environment>
 - <xref:reference/attributes>

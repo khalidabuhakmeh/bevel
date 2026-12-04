@@ -31,12 +31,18 @@ jobs:
       - run: dotnet pack src/Bevel.Toml -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Formats -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.SocialCards -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.Pagefind -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Templates -c Release --no-build -o artifacts
       # smoke-test.sh wipes and repacks artifacts/ (Bevel + Bevel.Markdown + Bevel.SocialCards), so it runs first.
       - run: ./eng/smoke-test.sh
       # template-test.sh repacks ALL packages into a clean artifacts/, so artifacts/ ends with
-      # Bevel + Bevel.Markdown + Bevel.Csv + Bevel.Toml + Bevel.Formats + Bevel.SocialCards + Bevel.Templates (same MinVer version) plus Bevel's snupkg. Keep it after the smoke test.
+      # Bevel + Bevel.Markdown + Bevel.Csv + Bevel.Toml + Bevel.Formats + Bevel.SocialCards + Bevel.Pagefind + Bevel.Templates (same MinVer version) plus Bevel's snupkg. Keep it after the smoke test.
       - run: ./eng/template-test.sh
+      - name: Verify all expected packages are present
+        run: |
+          for id in Bevel Bevel.Markdown Bevel.Csv Bevel.Toml Bevel.Formats Bevel.SocialCards Bevel.Pagefind Bevel.Templates; do
+            ls artifacts/"$id".[0-9]*.nupkg >/dev/null || { echo "::error::missing $id nupkg in artifacts/"; exit 1; }
+          done
       - name: List packages to publish
         run: ls -l artifacts
 

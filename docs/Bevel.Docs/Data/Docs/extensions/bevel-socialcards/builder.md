@@ -1,6 +1,6 @@
 ---
 title: Builder
-description: Design a Bevel.SocialCards card in your browser, then download everything as one zip, or copy the Razor template, CSS, fonts and Program.cs it produces. Nothing leaves your machine.
+description: Design a Bevel.SocialCards card in your browser, then download one zip or copy the Razor template, CSS, fonts and Program.cs. Nothing leaves your machine.
 order: 4
 layout: tool
 since: "0.6"

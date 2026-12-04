@@ -1,0 +1,75 @@
+@namespace Bevel.Pagefind
+@inject ISiteLinks Links
+@inject IOptions<BevelPagefindOptions> Options
+@* Pagefind Component UI (v1.5+). Elements/attributes verified against the v1.6.0 pagefind-component-ui.js bundle. *@
+<div id="@Id" data-pagefind-ignore data-bevel-pagefind="@ModeValue" @attributes="AdditionalAttributes">
+    <pagefind-config bundle-path="@BundlePath" base-url="@BaseUrl"></pagefind-config>
+    @if (Mode == PagefindSearchMode.Modal)
+    {
+        <pagefind-modal-trigger placeholder="@Placeholder"></pagefind-modal-trigger>
+        <pagefind-modal></pagefind-modal>
+    }
+    else
+    {
+        <pagefind-searchbox placeholder="@Placeholder"></pagefind-searchbox>
+    }
+    <noscript>Search requires JavaScript.</noscript>
+</div>
+<script type="module" nonce="@Nonce">
+const root = document.getElementById(@((MarkupString)Json(Id)));
+const bundle = @((MarkupString)Json(BundlePath));
+try {
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    @((MarkupString)(Nonce is null ? "" : "css.nonce = " + Json(Nonce) + ";"))
+    css.href = bundle + "pagefind-component-ui.css";
+    document.head.appendChild(css);
+    await import(bundle + "pagefind-component-ui.js");
+} catch {
+    root.textContent = @((MarkupString)Json(UnavailableMessage));
+}
+</script>
+
+@code {
+    /// <summary>Search UI style: a searchbox dropdown or a modal opened by a trigger button.</summary>
+    public enum PagefindSearchMode
+    {
+        /// <summary><c>&lt;pagefind-searchbox&gt;</c>: an input with a results dropdown.</summary>
+        Searchbox,
+
+        /// <summary><c>&lt;pagefind-modal-trigger&gt;</c> plus <c>&lt;pagefind-modal&gt;</c>.</summary>
+        Modal
+    }
+
+    /// <summary>Id of the container element. Must be unique per page. Default <c>bevel-pagefind</c>.</summary>
+    [Parameter] public string Id { get; set; } = "bevel-pagefind";
+
+    /// <summary>Placeholder text (<c>placeholder</c> attribute). Null keeps Pagefind's translated default.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>Shown instead of the UI when the index bundle cannot be loaded (for example under <c>dotnet watch</c>, where no index exists).</summary>
+    [Parameter] public string UnavailableMessage { get; set; } = "Search is available on the published site.";
+
+    /// <summary>Searchbox (default) or modal.</summary>
+    [Parameter] public PagefindSearchMode Mode { get; set; } = PagefindSearchMode.Searchbox;
+
+    /// <summary>
+    ///     Optional CSP nonce rendered on the inline module script (and applied to the stylesheet link it creates).
+    /// </summary>
+    /// <remarks>Sites with a strict Content-Security-Policy must pass a nonce here or allow the inline script's hash.</remarks>
+    [Parameter] public string? Nonce { get; set; }
+
+    /// <summary>Extra attributes splatted onto the container <c>div</c>.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string ModeValue => Mode == PagefindSearchMode.Modal ? "modal" : "searchbox";
+
+    private string BundlePath =>
+        Links.Asset("/" + Options.Value.OutputSubdirectory.Trim('/') + "/").TrimEnd('/') + "/";
+
+    private string BaseUrl => Links.Asset("/").TrimEnd('/') + "/";
+
+    private static string Json(string s) =>
+        System.Text.Json.JsonSerializer.Serialize(s, System.Text.Json.JsonSerializerOptions.Default)
+            .Replace("<", "\\u003C").Replace(">", "\\u003E");
+}

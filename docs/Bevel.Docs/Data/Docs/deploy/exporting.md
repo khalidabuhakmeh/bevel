@@ -83,7 +83,15 @@ Run Pagefind as a pinned binary, not through a package runner. A pinned binary g
 2. Check its SHA256 against a value you keep in the repository.
 3. Run `pagefind --site <export dir>`.
 
-This repository does it in `eng/pagefind.sh`. See <xref:recipes/docs-site> for how the docs site wires it in. A step can call the same script after the export:
+The optional `Bevel.Pagefind` package is the ready-made export step. It does all of this for you, and this docs site uses it:
+
+<Since Version="0.7" />
+
+```csharp title="Program.cs"
+builder.Services.AddBevelPagefind(o => o.ForceLanguage = "en");
+```
+
+See <xref:extensions/bevel-pagefind> and <xref:recipes/docs-site>. To do it by hand instead, a step can call your own script after the export. This one also shows what an `IBevelExportStep` looks like:
 
 ```csharp title="PagefindStep.cs"
 using System.Diagnostics;
@@ -94,12 +102,12 @@ public sealed class PagefindStep : IBevelExportStep
         BevelExportContext ctx,
         CancellationToken ct)
     {
-        // eng/pagefind.sh downloads the pinned binary,
+        // your script downloads the pinned binary,
         // verifies its SHA256,
         // then runs: pagefind --site <dir>
         using var process = Process.Start(new ProcessStartInfo(
             "bash",
-            $"eng/pagefind.sh \"{ctx.OutputDirectory}\"")
+            $"your-pagefind.sh \"{ctx.OutputDirectory}\"")
         {
             RedirectStandardOutput = true
         })!;
@@ -115,7 +123,7 @@ public sealed class PagefindStep : IBevelExportStep
 builder.Services.AddBevelExportStep<PagefindStep>();
 ```
 
-Bevel does not ship an indexer. The step is your code.
+Core Bevel does not ship an indexer. With a hand-written step, the code is yours.
 
 > [!NOTE]
 > Files a step writes into the output folder are not in Bevel's manifest. A step can add, say, a `pagefind/` folder. Bevel does not delete it on the next export, because it never deletes files it did not write.

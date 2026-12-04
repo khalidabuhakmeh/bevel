@@ -1298,3 +1298,138 @@
   related:
     - BEVEL101
     - BEVEL102
+
+- code: BEVEL111
+  severity: Error
+  since: "0.7"
+  title: "Pagefind binary is not available"
+  summary: "Bevel.Pagefind has no usable Pagefind binary for this machine."
+  meaning: |-
+    Bevel.Pagefind needs a Pagefind executable. It looks for an explicit path, then a verified cached copy, then downloads the pinned release. This code is raised when the platform has no pinned release, when `Offline` is set and nothing is cached, or when the download fails.
+  example: |-
+    error BEVEL111: No Pagefind binary is available for linux-arm64 and offline mode is on. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel111/
+  fix: |-
+    Point Bevel at an executable you trust, or allow a download once so it can be cached.
+
+    ```csharp
+    builder.Services.AddBevelPagefind(o =>
+        o.BinaryPath = "/usr/local/bin/pagefind");
+    ```
+  related:
+    - BEVEL112
+    - BEVEL117
+    - extensions/bevel-pagefind/troubleshooting
+
+- code: BEVEL112
+  severity: Error
+  since: "0.7"
+  title: "Pagefind checksum mismatch"
+  summary: "A downloaded Pagefind archive or cached binary does not match its expected SHA-256."
+  meaning: |-
+    Bevel never runs a Pagefind binary it could not verify. The archive or the cached binary hashed to a different value than the expected SHA-256, so it was discarded.
+  example: |-
+    error BEVEL112: Pagefind archive checksum mismatch. Expected 1f3a, got 9c2b. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel112/
+  fix: |-
+    Delete the Pagefind cache folder and build again. If it keeps failing, check your network or proxy, or use `BinaryPath` with a binary you trust.
+  related:
+    - BEVEL111
+    - BEVEL113
+    - extensions/bevel-pagefind/troubleshooting
+
+- code: BEVEL113
+  severity: Error
+  since: "0.7"
+  title: "Pagefind version override is not verified"
+  summary: "A Pagefind version other than the pinned one was requested without a checksum."
+  meaning: |-
+    Only the pinned Pagefind version has a built-in checksum. Another `Version` needs a `Sha256` for the release archive of your platform, otherwise Bevel refuses to run it.
+  example: |-
+    error BEVEL113: Pagefind version 1.7.0 differs from the pinned version and has no Sha256 to verify it. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel113/
+  fix: |-
+    Supply the SHA-256 of the release archive.
+
+    ```csharp
+    builder.Services.AddBevelPagefind(o =>
+    {
+        o.Version = "1.7.0";
+        o.Sha256 = "<64 hex characters>";
+    });
+    ```
+  related:
+    - BEVEL112
+    - BEVEL115
+    - extensions/bevel-pagefind/troubleshooting
+
+- code: BEVEL114
+  severity: Error
+  since: "0.7"
+  title: "Pagefind exited with an error"
+  summary: "Pagefind returned a non-zero exit code, so the export failed."
+  meaning: |-
+    Pagefind ran over the exported site and exited with a non-zero code, or it was stopped after exceeding `Timeout`. The message includes the exit code and the last lines of its error output.
+  example: |-
+    error BEVEL114: Pagefind exited with code 1. Error: no files found to index. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel114/
+  fix: |-
+    Read the error output in the message. Common causes are a `Glob` or `RootSelector` that matches nothing, or an invalid value in `AdditionalArguments`. Raise `Timeout` for very large sites.
+  related:
+    - BEVEL111
+    - BEVEL117
+    - extensions/bevel-pagefind/troubleshooting
+
+- code: BEVEL115
+  severity: Warning
+  since: "0.7"
+  title: "Pagefind version may be incompatible"
+  summary: "The Pagefind version in use differs from the one this package is tested with."
+  meaning: |-
+    You overrode the Pagefind version. The index format or UI assets of that version may not match what this release of Bevel.Pagefind was tested with.
+  example: |-
+    warning BEVEL115: Pagefind 1.7.0 differs from the version Bevel.Pagefind is tested with (1.6.0); the index or the search UI may be incompatible. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel115/
+  fix: |-
+    Remove the `Version` override to use the pinned version, or test your search after upgrading.
+  related:
+    - BEVEL113
+    - BEVEL112
+    - extensions/bevel-pagefind/troubleshooting
+
+- code: BEVEL116
+  severity: Info
+  since: "0.7"
+  title: "Serving a stale Pagefind index"
+  summary: "The development server is serving the last built search index."
+  meaning: |-
+    In Development, Bevel serves the index from the last export so search works under `dotnet watch`. The index does not follow your edits until you export again.
+  example: |-
+    info BEVEL116: Serving stale Pagefind index built 2026-12-03T10:00:00Z from obj/bevel/pagefind-dev. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel116/
+  fix: |-
+    Run an export to refresh it, or set `ServeDevIndex` to `false` to turn this off.
+
+    ```csharp
+    builder.Services.AddBevelPagefind(o =>
+        o.ServeDevIndex = false);
+    ```
+  related:
+    - BEVEL114
+    - BEVEL117
+    - extensions/bevel-pagefind/troubleshooting
+
+- code: BEVEL117
+  severity: Error
+  since: "0.7"
+  title: "Invalid Bevel.Pagefind options"
+  summary: "A Bevel.Pagefind option has an invalid value."
+  meaning: |-
+    Options are checked at startup. Rejected values are a rooted or empty `OutputSubdirectory`, one containing `..`, blank `ExcludeSelectors`, managed flags in `AdditionalArguments`, a non-positive `Timeout`, a malformed `Version` and a `Sha256` that is not 64 hex characters.
+  example: |-
+    error BEVEL117: Timeout must be greater than zero. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel117/
+  fix: |-
+    Fix the option named in the message.
+
+    ```csharp
+    builder.Services.AddBevelPagefind(o =>
+        o.OutputSubdirectory = "search");
+    ```
+  related:
+    - BEVEL111
+    - BEVEL114
+    - extensions/bevel-pagefind/troubleshooting
