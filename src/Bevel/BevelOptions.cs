@@ -210,6 +210,12 @@ public sealed class BevelOptions
     /// </summary>
     public bool RewriteHtmlLinks { get; set; }
 
+    /// <summary>
+    ///     Development-only dev tools: toolbar, <c>/_bevel</c> page and JSON API. On by default in the Development
+    ///     environment; never active in other environments or during an export. See <see cref="BevelDevToolsOptions" />.
+    /// </summary>
+    public BevelDevToolsOptions DevTools { get; } = new();
+
     private string _pathBase = "";
 
     /// <summary>

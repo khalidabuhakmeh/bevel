@@ -24,6 +24,12 @@ The default is production-first. A forgotten setting never deploys development b
 
 ![Diagram: when an ASP.NET Core app serves the site, Development renders pages live. In other environments Bevel serves the exported file when it matches its recorded hash, and renders live with a warning when the file is missing or changed. On a static host, the host serves the files and handles fallbacks.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/serving.svg)
 
+## Dev tools
+
+<Since Version="0.7" />
+
+In Development, Bevel also serves a toolbar, a `/_bevel` page and a JSON API that show your build, routes, data and diagnostics. They never run in other environments or during an export, and they only answer requests from your machine. See <xref:help/dev-tools>.
+
 ## How exported files are served
 
 - Bevel endpoints win over files in `wwwroot`. Bevel hides the files at the URLs it serves, so `UseStaticFiles()` never answers a Bevel URL directly. That would skip authorization, CORS and caching. `/index.html`, `<route>/index.html` and `<route>.html` are served by the endpoint, with your conventions. A route with a bare parameter tail, such as `/{Section}/{Slug}`, yields to a real file with an extension unless the route has an access guard. See <xref:deploy/authorization>.
@@ -94,6 +100,8 @@ In Rider or Visual Studio, add a launch profile that runs the watcher, next to t
 ```
 
 Keep the `run` profile first: `dotnet run` and `dotnet watch` use the first profile when you pass none, and they cannot start an `Executable` profile. The `watch` profile starts `dotnet watch`, which uses the `run` profile for the URL, the environment and opening the browser. Use the `run` profile when you need the debugger, because the watch profile does not attach one. The templates and this docs site ship both profiles.
+
+For apps using `WebApplication.CreateBuilder`, `DOTNET_ENVIRONMENT` takes precedence over `ASPNETCORE_ENVIRONMENT` if both are set. If neither is set, the environment defaults to `Production`.
 
 - The browser refresh script is added only to HTML pages that have a `</body>` tag, in Development. Bevel pages work with it, and nothing in your site needs to change.
 - A page opened from a file or another origin does not reload. Use the URL `dotnet watch` prints.

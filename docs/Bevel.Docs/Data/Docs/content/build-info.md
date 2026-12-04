@@ -129,6 +129,12 @@ It appears as `Data.BuiltAt`. Bevel finds loaders in `Data/` by their interface,
 
 For a value computed per item, use a processor (<xref:content/processors>). Do not name the dataset `Build` while build info is on. That is `BEVEL125`.
 
+## In dev tools
+
+<Since Version="0.7" />
+
+In Development, the dev tools toolbar shows a build line with the short commit, the branch and a marker when the working tree has uncommitted changes. The **Build** panel on `/_bevel` lists the same values as this page, without author emails. See <xref:help/dev-tools>.
+
 ## BEVEL125
 
 A dataset named `Build` collides with `Data.Build`. Rename the dataset, for example `[DataSource("Builds", ...)]`, or turn build information off. See [[BEVEL125]].
@@ -138,3 +144,4 @@ A dataset named `Build` collides with `Data.Build`. Rename the dataset, for exam
 - <xref:MSBuild.BevelBuildInfo>
 - <xref:content/loaders>
 - <xref:content/build-environment>
+- <xref:help/dev-tools>

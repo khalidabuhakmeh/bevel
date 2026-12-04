@@ -45,6 +45,7 @@ public static class BevelExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, BevelStatsLogger>());
 
         BevelExportMode.Register(services);
+        AddDevTools(services);
 
         var assembliesToScan = new HashSet<Assembly>();
         if (Assembly.GetEntryAssembly() is { } entry) assembliesToScan.Add(entry);
@@ -148,6 +149,30 @@ public static class BevelExtensions
         if (host is IEndpointRouteBuilder routes)
             host.Services.GetRequiredService<BevelEndpointRegistry>().RootRouteBuilder ??= routes;
         return host.Services.GetRequiredService<BevelStatsProvider>().GetAsync(cancellationToken);
+    }
+
+    /// <summary>
+    ///     Dev tools services. Nothing here is active unless the host is in Development, no export runs and
+    ///     <c>BevelOptions.DevTools.Enabled</c> is true: the startup filter then adds no middleware and the logger stays
+    ///     silent. The filter is inserted first so its middleware is outermost (before forwarded-headers handling).
+    /// </summary>
+    private static void AddDevTools(IServiceCollection services)
+    {
+        services.TryAddSingleton<IDevToolsPeer, DefaultDevToolsPeer>();
+        services.TryAddSingleton<DevToolsRunner>();
+        services.TryAddSingleton<DevToolsApi>();
+        if (!services.Any(static d => d.ServiceType == typeof(IStartupFilter) &&
+                                      d.ImplementationType == typeof(DevToolsStartupFilter)))
+            services.Insert(0, ServiceDescriptor.Transient<IStartupFilter, DevToolsStartupFilter>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, BevelDevToolsLogger>());
+        services.AddBevelDevToolsPanel<BuildPanel>();
+        services.AddBevelDevToolsPanel<RoutesPanel>();
+        services.AddBevelDevToolsPanel<DataPanel>();
+        services.AddBevelDevToolsPanel<ConfigPanel>();
+        services.AddBevelDevToolsPanel<LastExportPanel>();
+        services.AddBevelDevToolsPanel<DiagnosticsPanel>();
+        // Records the last export for the dev tools; runs first, never fails an export.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IBevelExportStep, LastExportSummaryStep>());
     }
 
     private static void RegisterGeneratedDataFromAssembly(IServiceCollection services, Assembly assembly)

@@ -36,6 +36,12 @@ There is no MSBuild target for this. Run the command when you want fresh results
 
 If you never exported, the index files return 404. `<PagefindSearch />` then shows its `UnavailableMessage`, "Search is available on the published site." by default. That is expected on a fresh clone.
 
+## In dev tools
+
+<Since Version="0.7" />
+
+The dev tools toolbar has a **Search index** badge. Open it to see whether the development index is present, where it is, when it was built, how old it is, the Pagefind version, whether the binary is pinned and how many pages it holds. It reads the same last-export snapshot, so it can be stale. The panel id is `pagefind.index`. See <xref:help/dev-tools>.
+
 ## Where it never runs
 
 The dev index is only served in Development, and never during an export or in Production. Your exported site always uses the index that Pagefind wrote into the output folder.

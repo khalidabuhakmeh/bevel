@@ -4,6 +4,19 @@
 
 ### Added
 
+- Dev tools, Development only: a toolbar on every HTML page, a `/_bevel` page and a read-only JSON API at `/_bevel/api/v1`. See [Dev tools](https://khalidabuhakmeh.github.io/bevel/help/dev-tools/).
+  - Toolbar: a badge for each panel with a status dot and a count, expanding cards, `Esc` to close, `Alt+Shift+B` to hide and restore, left/center/right placement and light and dark themes. It never changes your layout and is added only to HTML responses.
+  - Page: `/_bevel` shows every site panel with freshness chips (`LIVE`, `LAST EXPORT`, `UNKNOWN`) and anchors such as `/_bevel#panel-bevel-routes`. `/_bevel/routes?path=/x` shows one page.
+  - API v1: `panels`, `panels/{id}`, `page?path=` and `site`, with `schemaVersion: 1`. Every request needs the `X-Bevel-DevTools: 1` header, so it works for agents and CI with `curl`. A browser script making a cross-origin request with this header first sends an `OPTIONS` preflight, and the API never approves it, so the script cannot read a response.
+  - Panels: Build, Routes, Data, Config, Last export and Diagnostics in core; Structured data, Search index and Social cards in the packages. Write your own with `IBevelDevToolsPanel` and `AddBevelDevToolsPanel<T>()`, with `DevToolsText` and `DevToolsUrl` to sanitize values.
+  - Structured data panel: on a page, the toolbar also lists the page's head tags (title, description, canonical, robots, Open Graph, Twitter and JSON-LD) with SEO checks. They are read from the page in your browser and never sent to the server or the API. The panel tells a clean page ("No issues") apart from one you have not opened yet ("Not checked yet").
+  - Social cards panel: the toolbar shows the card the page actually uses (its `og:image`), including cards picked in markup with `<SocialCardMeta Route="..." />`. Click it to open it full size in a new tab. The site view shows the first 24 cards.
+  - The `/_bevel` header has a *Back to site* link, or *Back to page* when you are looking at one page's panels.
+  - Last export: `--bevel-build` writes `obj/bevel/last-export.json` so the dev server can show the summary of your last export.
+  - Strict CSP: share your nonce through `HttpContext.Items["csp-nonce"]`, or set `DevTools.Toolbar = false` and place `<BevelDevTools Nonce="..." />`.
+  - Security model: Development only, never during an export (exported files are identical), loopback peers only, a `Host` allowlist against DNS rebinding, `GET`/`HEAD` only, no CORS approval, allowlisted and sanitized fields and a strict CSP on the page. `DevTools.AllowRemote` with `AllowedHosts` opens it deliberately.
+  - Options: `DevTools.Enabled`, `Toolbar`, `Path`, `AllowRemote`, `AllowedHosts` and `PanelTimeout`.
+  - Diagnostics `BEVEL127` to `BEVEL129`: dev tools available, remote access allowed and a panel failed.
 - Build information: `Data.Build` (and `BevelBuildInfo` from dependency injection) exposes the version, git commit, tag, branch, dirty state, commit date and author, the repository and commit URLs, the Bevel, SDK and target framework versions, the CI run (GitHub Actions, Azure DevOps, GitLab CI) and a count per dataset. See [Build information](https://khalidabuhakmeh.github.io/bevel/content/build-info/).
   - The values are compiled into your assembly at build time from `git` and an allow-list of CI variables. There is no build time, so an unchanged git state rewrites nothing and `CoreCompile` stays skipped; a new commit, tag, branch or dirty change recompiles. `Git.CommitDate` is the timestamp.
   - Credentials are removed from repository URLs, strings are written through one escaping routine, and a missing `git` or a tool failure never fails the build. Author names are collected; there is no email.

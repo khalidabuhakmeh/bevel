@@ -68,7 +68,14 @@ The build records the dataset numbers, timings and warnings as JSON in a generat
 > [!NOTE]
 > **Why it works this way.** The data step runs before your code compiles, so it cannot hand you objects. It writes the numbers down, and `GetBevelStatsAsync` reads them back at run time.
 
+## See it live in Development
+
+<Since Version="0.7" />
+
+The dev tools show the same dataset numbers, the last export summary and every route in a toolbar, on `/_bevel` and as JSON, without any logging. See <xref:help/dev-tools>.
+
 ## Related
 
 - <xref:help/performance>
 - <xref:help/troubleshooting>
+- <xref:help/dev-tools>

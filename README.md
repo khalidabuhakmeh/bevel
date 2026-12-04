@@ -60,6 +60,7 @@ The docs live at https://khalidabuhakmeh.github.io/bevel/.
 - Razor pages mapped with `MapStatic`: one page per item, paging, RSS and sitemaps.
 - Atomic static export with a path base for sub-path hosting.
 - Clear `BEVELnnn` errors, each with a help link.
+- Development dev tools: a toolbar, a `/_bevel` page and a read-only JSON API for build, routes, data and diagnostics.
 
 ## Contributing
 

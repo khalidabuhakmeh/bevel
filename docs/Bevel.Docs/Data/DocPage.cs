@@ -45,6 +45,7 @@ public sealed record DocPage(
     SocialCardData? Card = null,
     string? Uid = null,
     string? Layout = null,
+    bool Expanded = false,
     // ---- derived (DocsBuild) ----
     string Kind = DocKind.Page,
     string Section = "",
@@ -57,7 +58,9 @@ public sealed record DocPage(
     DocLink? Prev = null,
     DocLink? Next = null,
     IReadOnlyList<PageSegment>? Segments = null,
-    IReadOnlyList<DocHeading>? Anchors = null)
+    IReadOnlyList<DocHeading>? Anchors = null,
+    DateTimeOffset? Published = null,
+    DateTimeOffset? Modified = null)
 {
     /// <summary>Route token for the generated social card (<c>/cards/{CardSlug}.png</c>): the page URL with slashes turned into dashes, such as <c>content-rendering-foo</c>.</summary>
     public string CardSlug => Url.Trim('/').Replace('/', '-');

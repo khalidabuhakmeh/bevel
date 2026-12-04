@@ -654,6 +654,19 @@ a:hover {
     font-weight: 700;
 }
 
+/* A collapsed folder (children hidden until the reader is inside it): a chevron hints there is more. */
+.nav-sub .nav-folder > a {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+}
+
+.nav-sub .nav-folder > a .chev {
+    margin-left: auto;
+    font-size: 20px;
+    color: var(--muted);
+}
+
 .nav-sub .nav-sub a {
     font-size: 14px;
     padding: 5px 12px;

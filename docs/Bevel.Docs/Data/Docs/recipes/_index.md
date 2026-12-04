@@ -12,6 +12,7 @@ Recipes are complete setups you can copy. Each one links to real code in the rep
 - [Tags and archives](/recipes/tags-and-archives/){icon=sell} — Turn front matter into tag, category and month pages.
 - [Search your site](/recipes/search-index/){icon=search} — A JSON search index, or full-text search with Pagefind.
 - [Highlight code](/recipes/syntax-highlighting/){icon=code} — Use MicroLighter and add your own Razor grammar.
+- [Write a dev tools panel](/recipes/write-a-dev-tools-panel/){icon=build} — Add your own panel to the dev tools toolbar, page and JSON API.
 - [Markdown extensions](/recipes/markdown-extensions/){icon=extension} — Run Markdig in a processor, with alerts and custom containers.
 - [Social card recipes](/extensions/bevel-socialcards/usage/#recipes){icon=image} — Cards for a blog, special pages and your own backgrounds, in the Bevel.SocialCards docs.
 :::

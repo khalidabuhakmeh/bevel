@@ -28,6 +28,7 @@ public static class BevelPagefindServiceCollectionExtensions
         services.TryAddSingleton<IPagefindIndexRetention, PagefindDevIndex>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.AspNetCore.Hosting.IStartupFilter, PagefindDevIndexStartupFilter>());
         services.TryAddSingleton<IPagefindBinaryResolver, PagefindBinaryResolver>();
+        services.AddBevelDevToolsPanel<PagefindDevToolsPanel>();
         return services;
     }
 }

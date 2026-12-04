@@ -92,6 +92,12 @@ public sealed class ReportReader(IStructuredDataReport report)
 
 The snapshot includes `CheckedOn`, the date of the guidance below.
 
+## In dev tools
+
+<Since Version="0.7" />
+
+In Development, the dev tools toolbar has a **Structured data** badge with the number of warnings and errors for the page you are on. Open it to see each issue with its code, node, property and a link to the Google guidance. The `/_bevel` page shows the whole site: pages with issues, errors, warnings, the issues by code and the top properties. The data comes from the last export, so run `dotnet run -- --bevel-build --bevel-out obj/bevel/site-preview` after a change. The panel id is `structureddata.report`. See <xref:help/dev-tools>.
+
 ## Pinned Google guidance
 
 Which properties are "required" or "recommended" comes from Google's documentation, and Google changes it. Bevel keeps those rules in one table inside the package, with the date it last compared them to Google's pages. It is **2026-12-03** for this release.

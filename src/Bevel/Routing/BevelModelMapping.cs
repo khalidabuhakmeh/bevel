@@ -253,16 +253,41 @@ internal static class BevelDelegateInvoker
     }
 
     /// <summary>Runs an items delegate and materializes the sequence (sync or async) into a list.</summary>
-    public static async Task<IReadOnlyList<object?>> LoadItemsAsync(Delegate items, IServiceProvider services,
+    public static Task<IReadOnlyList<object?>> LoadItemsAsync(Delegate items, IServiceProvider services,
         CancellationToken cancellationToken)
+    {
+        return LoadItemsAsync(items, services, null, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Like <see cref="LoadItemsAsync(Delegate, IServiceProvider, CancellationToken)" />, but with a bound: when
+    ///     <paramref name="maxItems" /> is set, enumeration stops as soon as that many items were produced and
+    ///     cancellation is honoured between items. With <c>null</c> every item is read (the default for export, sitemaps
+    ///     and live routing).
+    /// </summary>
+    public static async Task<IReadOnlyList<object?>> LoadItemsAsync(Delegate items, IServiceProvider services,
+        int? maxItems, CancellationToken cancellationToken)
     {
         var raw = await InvokeAsync(items, services, cancellationToken).ConfigureAwait(false);
         switch (raw)
         {
             case null:
                 return [];
-            case IEnumerable sync:
+            case IEnumerable sync when maxItems is null:
                 return sync.Cast<object?>().ToList();
+            case IEnumerable sync:
+            {
+                var list = new List<object?>();
+                if (maxItems <= 0) return list;
+                foreach (var item in sync)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    list.Add(item);
+                    if (list.Count >= maxItems) break;
+                }
+
+                return list;
+            }
         }
 
         var asyncType = raw.GetType().GetInterfaces()
@@ -274,15 +299,21 @@ internal static class BevelDelegateInvoker
         var drain = typeof(BevelDelegateInvoker).GetMethod(nameof(DrainAsync),
                 BindingFlags.NonPublic | BindingFlags.Static)!
             .MakeGenericMethod(asyncType.GetGenericArguments()[0]);
-        return await ((Task<IReadOnlyList<object?>>)drain.Invoke(null, [raw, cancellationToken])!)
+        return await ((Task<IReadOnlyList<object?>>)drain.Invoke(null, [raw, maxItems, cancellationToken])!)
             .ConfigureAwait(false);
     }
 
-    private static async Task<IReadOnlyList<object?>> DrainAsync<T>(IAsyncEnumerable<T> source,
+    private static async Task<IReadOnlyList<object?>> DrainAsync<T>(IAsyncEnumerable<T> source, int? maxItems,
         CancellationToken cancellationToken)
     {
         var list = new List<object?>();
-        await foreach (var item in source.WithCancellation(cancellationToken).ConfigureAwait(false)) list.Add(item);
+        if (maxItems <= 0) return list;
+        await foreach (var item in source.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            list.Add(item);
+            if (list.Count >= maxItems) break;
+        }
+
         return list;
     }
 

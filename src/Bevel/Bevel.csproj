@@ -29,6 +29,12 @@
     <ProjectReference Include="..\Bevel.BuildTasks\Bevel.BuildTasks.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
+  <!-- Dev tools assets: embedded (never static web assets), so they cannot reach an export or a published site. -->
+  <ItemGroup>
+    <EmbeddedResource Include="DevTools\Assets\toolbar.js" LogicalName="Bevel.DevTools.toolbar.js" />
+    <EmbeddedResource Include="DevTools\Assets\devtools.css" LogicalName="Bevel.DevTools.devtools.css" />
+  </ItemGroup>
+
   <ItemGroup>
     <None Include="buildTransitive\**" Pack="true" PackagePath="buildTransitive\" />
     <None Include="$(MSBuildThisFileDirectory)..\..\README.md" Pack="true" PackagePath="\" Visible="false" />

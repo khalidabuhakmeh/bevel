@@ -114,7 +114,20 @@ public static class BevelEndpointExtensions
             itemType,
             template)
         {
-            Source = $"items: {BevelModelMapping.Name(itemType)}"
+            Source = $"items: {BevelModelMapping.Name(itemType)}",
+            ExpandLimited = async (sp, max, ct) =>
+            {
+                var loaded = await BevelDelegateInvoker.LoadItemsAsync(items, sp, max, ct);
+                var entries = new List<BevelStaticRouteEntry>(loaded.Count);
+                foreach (var item in loaded)
+                {
+                    var captured = item;
+                    entries.Add(new BevelStaticRouteEntry(registration.Template!.Bind(item), (_, _, _) =>
+                        Task.FromResult(RenderItem<TPage>(captured)), captured));
+                }
+
+                return entries;
+            }
         };
 
         var builder = MapBevelGet(endpoints, template.LiveRoutePattern,
@@ -174,9 +187,9 @@ public static class BevelEndpointExtensions
                 $"{what}: the items delegate returns {BevelModelMapping.Name(itemType)} items, which cannot be passed to a renderer taking {BevelModelMapping.Name(typeof(TItem))}.");
         BevelModelMapping.ValidateTokens(what, itemType, template);
 
-        async Task<List<TItem>> LoadAsync(IServiceProvider sp, CancellationToken ct)
+        async Task<List<TItem>> LoadAsync(IServiceProvider sp, CancellationToken ct, int? max = null)
         {
-            var loaded = await BevelDelegateInvoker.LoadItemsAsync(items, sp, ct);
+            var loaded = await BevelDelegateInvoker.LoadItemsAsync(items, sp, max, ct);
             var list = new List<TItem>(loaded.Count);
             foreach (var item in loaded.Cast<TItem>())
                 if (include is null || include(item))
@@ -202,7 +215,21 @@ public static class BevelEndpointExtensions
             },
             template: template)
         {
-            Source = $"items: {BevelModelMapping.Name(itemType)} (resource)"
+            Source = $"items: {BevelModelMapping.Name(itemType)} (resource)",
+            // Bounds the items read (before the include filter), so a filtered source may yield fewer than max.
+            ExpandLimited = async (sp, max, ct) =>
+            {
+                var loaded = await LoadAsync(sp, ct, max);
+                var entries = new List<BevelStaticRouteEntry>(loaded.Count);
+                foreach (var item in loaded)
+                {
+                    var captured = item;
+                    entries.Add(new BevelStaticRouteEntry(registration.Template!.Bind(item),
+                        (esp, _, ect) => render(captured, esp, ect), captured));
+                }
+
+                return entries;
+            }
         };
 
         var builder = MapBevelGet(endpoints, template.LiveRoutePattern,
@@ -289,37 +316,45 @@ public static class BevelEndpointExtensions
                 BindingFlags.NonPublic | BindingFlags.Static)!
             .MakeGenericMethod(itemType);
 
-        async Task<IReadOnlyList<object>> BuildAsync(IServiceProvider sp, CancellationToken ct)
+        BevelEndpointRegistration registration = null!;
+
+        async Task<IReadOnlyList<object>> BuildAsync(IServiceProvider sp, CancellationToken ct, int? maxPages = null)
         {
-            var loaded = await BevelDelegateInvoker.LoadItemsAsync(items, sp, ct);
+            // Bounded: reading maxPages * pageSize items yields at most maxPages pages.
+            int? maxItems = maxPages is { } mp ? (int)Math.Min(int.MaxValue, (long)Math.Max(mp, 1) * pageSize) : null;
+            var loaded = await BevelDelegateInvoker.LoadItemsAsync(items, sp, maxItems, ct);
             return (IReadOnlyList<object>)build.Invoke(null, [loaded, pageSize])!;
         }
 
-        BevelEndpointRegistration registration = null!;
+        async Task<IReadOnlyList<BevelStaticRouteEntry>> ExpandPagesAsync(IServiceProvider sp, CancellationToken ct,
+            int? maxPages)
+        {
+            var pages = await BuildAsync(sp, ct, maxPages);
+            var count = maxPages is { } m ? Math.Min(pages.Count, m) : pages.Count;
+            var entries = new List<BevelStaticRouteEntry>(count);
+            for (var i = 0; i < count; i++)
+            {
+                var page = pages[i];
+                var route = mapFirstPageAtRoot && i == 0
+                    ? registration.RootRoute!
+                    : registration.Template!.Bind(page);
+                entries.Add(new BevelStaticRouteEntry(route,
+                    (_, _, _) => Task.FromResult(RenderItem<TPage>(page)), page));
+            }
+
+            return entries;
+        }
+
         registration = new BevelEndpointRegistration(
             template.Pattern,
-            async (sp, ct) =>
-            {
-                var pages = await BuildAsync(sp, ct);
-                var entries = new List<BevelStaticRouteEntry>(pages.Count);
-                for (var i = 0; i < pages.Count; i++)
-                {
-                    var page = pages[i];
-                    var route = mapFirstPageAtRoot && i == 0
-                        ? registration.RootRoute!
-                        : registration.Template!.Bind(page);
-                    entries.Add(new BevelStaticRouteEntry(route,
-                        (_, _, _) => Task.FromResult(RenderItem<TPage>(page)), page));
-                }
-
-                return entries;
-            },
+            (sp, ct) => ExpandPagesAsync(sp, ct, null),
             typeof(TPage),
             pagedType,
             template)
         {
             Source = $"paged collection ({BevelModelMapping.Name(itemType)})",
-            DeclaredRootRoute = mapFirstPageAtRoot ? normalizedFirst : null
+            DeclaredRootRoute = mapFirstPageAtRoot ? normalizedFirst : null,
+            ExpandLimited = (sp, max, ct) => ExpandPagesAsync(sp, ct, max)
         };
 
         if (mapFirstPageAtRoot)
@@ -424,7 +459,8 @@ public static class BevelEndpointExtensions
         var pages = new List<object>(totalPages);
         for (var p = 1; p <= totalPages; p++)
         {
-            var slice = all.Skip((p - 1) * pageSize).Take(pageSize).ToList();
+            var start = (p - 1) * pageSize;
+            var slice = all.GetRange(start, Math.Min(pageSize, totalItems - start));
             pages.Add(new BevelPagedResult<T>(slice, p, pageSize, totalItems, totalPages));
         }
 

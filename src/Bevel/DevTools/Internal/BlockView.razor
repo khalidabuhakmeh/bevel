@@ -1,0 +1,205 @@
+@namespace Bevel
+@* Generic, data-only rendering of one block. Razor's default encoding only: no MarkupString anywhere. *@
+@attribute [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+@if (Block is not null)
+{
+    <div class="bv-block">
+    @switch (Block)
+    {
+        case DevToolsTextBlock t:
+            <p class="bv-text">@t.Text</p>
+            break;
+        case DevToolsCodeBlock c:
+            <pre class="bv-code">@c.Text</pre>
+            break;
+        case DevToolsKeyValueBlock kv:
+            @Title(kv.Title)
+            <dl class="bv-kv">
+                @foreach (var row in kv.Rows)
+                {
+                    <dt>@row.Label</dt>
+                    <dd>@Link(row.Value, row.Href)</dd>
+                }
+            </dl>
+            break;
+        case DevToolsBadgeListBlock bl:
+            @Title(bl.Title)
+            <ul class="bv-badges">
+                @foreach (var b in bl.Badges)
+                {
+                    <li><span class="@BadgeClass(b.Tone)">@b.Text</span></li>
+                }
+            </ul>
+            break;
+        case DevToolsLinkListBlock ll:
+            @Title(ll.Title)
+            <ul class="bv-links">
+                @foreach (var l in ll.Links)
+                {
+                    <li>@Link(l.Text, l.Href)</li>
+                }
+            </ul>
+            break;
+        case DevToolsImageBlock img:
+            @Title(img.Title)
+            @Thumb(new DevToolsImage(img.Src, img.Alt, img.Width, img.Height, img.Caption), false)
+            break;
+        case DevToolsImageGridBlock grid:
+            @Title(grid.Title)
+            <ul class="bv-imggrid">
+                @foreach (var im in grid.Images)
+                {
+                    <li>@Thumb(im, true)</li>
+                }
+            </ul>
+            break;
+        case DevToolsPageHeadBlock head:
+            <p class="bv-text bv-pagehead">@(head.Variant == DevToolsPageHeadVariant.SocialImage
+                ? "Open the page to see the card it uses in the toolbar."
+                : "Open the page to see its head tags in the toolbar.")</p>
+            break;
+        case DevToolsItemListBlock il:
+            @Title(il.Title)
+            <ul class="bv-items">
+                @foreach (var it in il.Items)
+                {
+                    <li class="bv-item">
+                        @if (it.Badge is not null || it.Code is not null || it.Link is not null)
+                        {
+                            <div class="bv-item-head">
+                                @if (it.Badge is { } ib)
+                                {
+                                    <span class="@BadgeClass(ib.Tone)">@ib.Text</span>
+                                }
+                                @if (it.Code is not null)
+                                {
+                                    <span class="bv-item-code">@it.Code</span>
+                                }
+                                @if (it.Link is { } il2)
+                                {
+                                    <span class="bv-item-link">@Link(il2.Text + " ↗", il2.Href)</span>
+                                }
+                            </div>
+                        }
+                        <p class="bv-item-title">@it.Title</p>
+                        @if (!string.IsNullOrEmpty(it.Text))
+                        {
+                            <p class="bv-item-text">@it.Text</p>
+                        }
+                        @if (!string.IsNullOrEmpty(it.Meta))
+                        {
+                            <p class="bv-item-meta">@it.Meta</p>
+                        }
+                    </li>
+                }
+            </ul>
+            break;
+        case DevToolsTableBlock t:
+            @Title(t.Title)
+            <div class="bv-tablewrap" data-bevel-filterable>
+                <table class="bv-table">
+                    <thead>
+                    <tr>
+                        @foreach (var col in t.Columns)
+                        {
+                            <th scope="col">@col</th>
+                        }
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var row in t.Rows)
+                    {
+                        <tr>
+                            @foreach (var cell in row)
+                            {
+                                <td>
+                                    @switch (cell.Kind)
+                                    {
+                                        case DevToolsCellKind.Link:
+                                            @Link(cell.Text, cell.Href)
+                                            break;
+                                        case DevToolsCellKind.Badge:
+                                            <span class="@BadgeClass(cell.Tone)">@cell.Text</span>
+                                            break;
+                                        case DevToolsCellKind.Code:
+                                            <span class="bv-cell-code">@cell.Text</span>
+                                            break;
+                                        default:
+                                            @cell.Text
+                                            break;
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            break;
+    }
+    </div>
+}
+
+@code {
+    [Parameter] public DevToolsBlock? Block { get; set; }
+
+    private static string BadgeClass(DevToolsTone tone) => "bv-badge bv-badge--" + tone.ToString().ToLowerInvariant();
+
+    // A link around a lazy image; toolbar.js (loaded by the page) swaps a broken image for a message. No inline script or style.
+    private static RenderFragment Thumb(DevToolsImage image, bool small) => builder =>
+    {
+        var safe = DevToolsUrl.SanitizePath(image.Src);
+        if (safe is null) return;
+        builder.OpenElement(0, "figure");
+        builder.AddAttribute(1, "class", small ? "bv-fig bv-fig--small" : "bv-fig");
+        builder.OpenElement(2, "a");
+        builder.AddAttribute(4, "class", "bv-img");
+        builder.AddAttribute(5, "href", safe);
+        builder.AddAttribute(6, "target", "_blank");
+        builder.AddAttribute(7, "rel", "noopener noreferrer");
+        builder.AddAttribute(10, "aria-label", "Open image in a new tab: " + image.Alt);
+        builder.OpenElement(11, "img");
+        builder.AddAttribute(12, "src", safe);
+        builder.AddAttribute(13, "alt", image.Alt);
+        builder.AddAttribute(14, "loading", "lazy");
+        builder.AddAttribute(15, "decoding", "async");
+        if (image.Width is { } iw) builder.AddAttribute(16, "width", iw.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (image.Height is { } ih) builder.AddAttribute(17, "height", ih.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.CloseElement();
+        builder.CloseElement();
+        if (!string.IsNullOrEmpty(image.Caption))
+        {
+            builder.OpenElement(18, "figcaption");
+            builder.AddContent(19, image.Caption);
+            builder.CloseElement();
+        }
+
+        builder.CloseElement();
+    };
+
+    private RenderFragment Title(string? title) => builder =>
+    {
+        if (string.IsNullOrEmpty(title)) return;
+        builder.OpenElement(0, "p");
+        builder.AddAttribute(1, "class", "bv-label bv-block-title");
+        builder.AddContent(2, title);
+        builder.CloseElement();
+    };
+
+    private RenderFragment Link(string text, string? href) => builder =>
+    {
+        var safe = DevToolsUrl.SanitizeLink(href);
+        if (safe is null)
+        {
+            builder.AddContent(0, text);
+            return;
+        }
+
+        builder.OpenElement(1, "a");
+        builder.AddAttribute(2, "href", safe);
+        builder.AddAttribute(3, "class", "bv-link");
+        builder.AddAttribute(4, "rel", "noopener noreferrer");
+        builder.AddContent(5, text);
+        builder.CloseElement();
+    };
+}

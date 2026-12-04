@@ -30,12 +30,37 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
         var editBase = _ctx.Configuration["Docs:RepoEditBase"];
         var reference = new DocsReference(_ctx.Get<IReadOnlyList<DiagnosticEntry>>("Diagnostics"),
             _ctx.Get<IReadOnlyList<OptionSet>>("Options"));
-        return Build(items, editBase, new ContextDiagnostics(_ctx), path => _ctx.ReadAllText(path), reference);
+        var gitDates = DocsGitDates.Load(_ctx.RepoRootPath, _ctx.Log);
+        return Build(items, editBase, new ContextDiagnostics(_ctx), path => _ctx.ReadAllText(path), reference,
+            repoPath => gitDates.TryGetValue(repoPath, out var d) ? d : FileTimes(_ctx, repoPath));
     }
 
-    /// <summary>Testable core. <paramref name="readFile" /> reads a content-root or <c>@/</c> path (used for line numbers and snippets).</summary>
+    /// <summary>
+    ///     Fallback for a file with no git history (new and uncommitted, or no git): its last-write time for both dates, so
+    ///     the page still carries dates in development. A missing file gives null (no dates).
+    /// </summary>
+    private static (DateTimeOffset First, DateTimeOffset Last)? FileTimes(BevelLoadContext ctx, string repoPath)
+    {
+        try
+        {
+            var full = ctx.ResolveRepoPath(repoPath);
+            if (!File.Exists(full)) return null;
+            var t = new DateTimeOffset(File.GetLastWriteTimeUtc(full), TimeSpan.Zero);
+            return (t, t);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    ///     Testable core. <paramref name="readFile" /> reads a content-root or <c>@/</c> path (used for line numbers and snippets).
+    ///     <paramref name="dateOf" /> maps a repo-relative source path to its first and last commit dates (null: no dates).
+    /// </summary>
     public static IReadOnlyList<DocPage> Build(IReadOnlyList<DocPage> items, string? repoEditBase,
-        IDocsDiagnostics diagnostics, Func<string, string>? readFile = null, DocsReference? reference = null)
+        IDocsDiagnostics diagnostics, Func<string, string>? readFile = null, DocsReference? reference = null,
+        Func<string, (DateTimeOffset First, DateTimeOffset Last)?>? dateOf = null)
     {
         reference ??= DocsReference.Empty;
         // One generated page per diagnostic code (no .md files): /reference/diagnostics/bevelNNN/.
@@ -47,6 +72,7 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
                 derived.Add(page);
 
         derived = LinkDiagnosticLines(derived, readFile);
+        if (dateOf is not null) derived = derived.Select(p => WithDates(p, dateOf)).ToList();
         CheckUrls(derived, diagnostics);
         CheckLandings(derived, diagnostics);
 
@@ -165,6 +191,15 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
                 l => l.Trim().Equals($"- code: {p.Title}", StringComparison.OrdinalIgnoreCase));
             return at < 0 ? p : p with { EditUrl = $"{p.EditUrl}#L{at + 1}" };
         }).ToList();
+    }
+
+    /// <summary>Published = first commit date, Modified = last commit date of the page's source (diagnostic pages: diagnostics.yml).</summary>
+    private static DocPage WithDates(DocPage page, Func<string, (DateTimeOffset First, DateTimeOffset Last)?> dateOf)
+    {
+        var path = page.EditUrl.Contains("Diagnostics/diagnostics.yml", StringComparison.Ordinal)
+            ? DocsGitDates.DiagnosticsYmlPath
+            : RepoContentPath + page.SourcePath;
+        return dateOf(path) is { } d ? page with { Published = d.First, Modified = d.Last } : page;
     }
 
     private static void CheckUrls(List<DocPage> pages, IDocsDiagnostics diagnostics)

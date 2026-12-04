@@ -66,6 +66,8 @@ else
     Url = Canonical,
     Images = [Image],
     InLanguage = "en",
+    DatePublished = Doc.Published,
+    DateModified = Doc.Modified,
     Authors = [new NodeRef(StructuredDataIds.Organization(Links))], // the docs are authored by the Bevel project
     IsPartOf = new NodeRef(StructuredDataIds.WebSite(Links)),
   };

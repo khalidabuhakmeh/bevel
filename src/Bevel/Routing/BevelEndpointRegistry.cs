@@ -32,6 +32,16 @@ internal sealed class BevelEndpointRegistration
 
     private Resolved? _resolved;
 
+    /// <summary>
+    ///     Optional bounded expansion (dev tools): produces at most <c>maxItems</c> entries and stops reading its source
+    ///     there. Null means the mapping can only expand in full.
+    /// </summary>
+    internal Func<IServiceProvider, int, CancellationToken, Task<IReadOnlyList<BevelStaticRouteEntry>>>? ExpandLimited
+    {
+        get;
+        init;
+    }
+
     public BevelEndpointRegistration(
         string pattern,
         Func<IServiceProvider, CancellationToken, Task<IReadOnlyList<BevelStaticRouteEntry>>> expandAsync,
@@ -106,6 +116,20 @@ internal sealed class BevelEndpointRegistration
             if (resolved.Error is not null) throw new InvalidOperationException(resolved.Error);
             return _expand(sp, ct);
         };
+
+    /// <summary>
+    ///     Expands to at most <paramref name="maxItems" /> entries, stopping the underlying enumeration early and honouring
+    ///     cancellation. Callers that need every route use <see cref="ExpandAsync" />.
+    /// </summary>
+    internal async Task<IReadOnlyList<BevelStaticRouteEntry>> ExpandBoundedAsync(IServiceProvider sp, int maxItems,
+        CancellationToken ct)
+    {
+        var resolved = Resolve(true);
+        if (resolved.Error is not null) throw new InvalidOperationException(resolved.Error);
+        if (ExpandLimited is not null) return await ExpandLimited(sp, maxItems, ct);
+        var all = await _expand(sp, ct);
+        return all.Count <= maxItems ? all : all.Take(maxItems).ToList();
+    }
 
     /// <summary>Concrete route for <paramref name="itemOrValues" /> using this registration's template.</summary>
     internal string BindRoute(object itemOrValues)

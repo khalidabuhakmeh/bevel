@@ -3,6 +3,7 @@ title: Your first site
 description: Build Bevel Conf 2027, a small conference site with speakers, a schedule and a calendar feed, in seven short steps.
 order: 3
 since: "0.1"
+expanded: true
 ---
 
 You are about to build the website for **Bevel Conf 2027**, a made-up two-day conference in Lisbon. It has five speakers, eight sessions, a schedule grouped by day, and a calendar feed attendees can subscribe to.

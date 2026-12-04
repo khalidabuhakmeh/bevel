@@ -129,6 +129,12 @@ An explicit `Background` (card, mapping or site) is emitted after every styleshe
 
 **Card data resolves in `wwwroot` only.** A `Background` or `Stylesheets` value that comes from the card (front matter, or what a selector returns) must be a plain relative path under `wwwroot`, such as `cards/bg.png`. A path that climbs out, names another folder, or contains characters outside letters, digits, `- _ . / @` and space fails with [[BEVEL110]]. Paths you set in code (`o.Background`, `o.Stylesheets`, the mapping builder) are looked up in `wwwroot` first and then the content root.
 
+## In dev tools
+
+<Since Version="0.7" />
+
+In Development, the dev tools toolbar has a **Social cards** badge. On a page with a card mapping it shows the mapping, the card route pattern, the card size and a link to the card image. On the `/_bevel` page it lists every mapping and single-card route, the cache setting and the cache folder. The panel id is `socialcards.card`. See <xref:help/dev-tools>.
+
 ## Add the meta tags
 
 `<SocialCardMeta />` writes `og:image`, its width, height and type, `twitter:card` and `twitter:image`. Put it where your page's head content goes.

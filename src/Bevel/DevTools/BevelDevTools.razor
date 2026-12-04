@@ -1,0 +1,34 @@
+@namespace Bevel
+@using Microsoft.AspNetCore.Http
+@using Microsoft.Extensions.DependencyInjection
+@using Microsoft.Extensions.Options
+@inject IServiceProvider Services
+@inject IHttpContextAccessor Accessor
+@* Opt-in toolbar tag for sites with a strict CSP (set BevelOptions.DevTools.Toolbar = false and place this in the layout).
+   Renders nothing unless: Development, DevTools.Enabled, not an export, and the request comes from an allowed peer and Host. *@
+@if (_tag is not null)
+{
+    <script type="module" src="@_tag.Src" data-bevel-devtools data-api="@_tag.Api" data-site-origin="@_tag.Site.Origin" data-site-path="@_tag.Site.Path" data-path-base="@_tag.Site.PathBase" nonce="@_tag.Nonce"></script>
+}
+
+@code {
+    /// <summary>A CSP nonce for the script tag. Defaults to <c>HttpContext.Items["csp-nonce"]</c> when the site sets one.</summary>
+    [Parameter] public string? Nonce { get; set; }
+
+    private sealed record Tag(string Src, string Api, string? Nonce, DevToolsSiteInfo Site);
+
+    private Tag? _tag;
+
+    protected override void OnInitialized()
+    {
+        var context = Accessor.HttpContext;
+        if (context is null || !DevToolsActivation.IsActive(Services)) return;
+        var o = Services.GetRequiredService<IOptions<BevelOptions>>().Value.DevTools;
+        if (!DevToolsGate.IsPeerAllowed(Services.GetRequiredService<IDevToolsPeer>().GetRemoteAddress(context), o.AllowRemote) ||
+            !DevToolsGate.IsHostAllowed(context.Request.Host, o.AllowRemote ? o.AllowedHosts : null)) return;
+        var basePath = DevToolsPaths.BaseFor(context.Request, Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase, o.Path);
+        var nonce = string.IsNullOrEmpty(Nonce) ? context.Items["csp-nonce"] as string : Nonce;
+        _tag = new Tag(basePath + "/assets/toolbar.js", basePath + "/api/v1", string.IsNullOrEmpty(nonce) ? null : nonce,
+            DevToolsSiteInfo.From(Services.GetRequiredService<IOptions<BevelOptions>>().Value, context.Request));
+    }
+}

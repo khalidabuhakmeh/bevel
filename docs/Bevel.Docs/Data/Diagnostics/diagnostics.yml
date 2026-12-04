@@ -1587,3 +1587,71 @@
     Set `DOTNET_ROOT` to the folder that contains `dotnet`, or build with the .NET CLI, which sets `DOTNET_HOST_PATH` itself.
   related:
     - content/build-info
+
+- code: BEVEL127
+  severity: Info
+  since: "0.7"
+  title: "Dev tools are available"
+  summary: "The Development-only dev tools are running and show where to open them."
+  meaning: |-
+    In the Development environment Bevel serves a toolbar, a dev tools page and a JSON API under `/_bevel`. This message is logged once when the server has started and shows the address. Dev tools are never available in other environments or during an export, and only answer requests from your own machine. See <xref:help/dev-tools> for what each panel does and how to read the JSON API.
+  example: |-
+    info: Bevel.BevelDevToolsLogger[0]
+          BEVEL127: Bevel dev tools are available at http://localhost:5000/_bevel Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel127/
+  fix: |-
+    Nothing to fix. To turn dev tools off, set `Enabled` to `false`.
+
+    ```csharp
+    builder.AddBevel(o => o.DevTools.Enabled = false);
+    ```
+  related:
+    - BEVEL128
+    - help/dev-tools
+    - deploy/dev-vs-production
+
+- code: BEVEL128
+  severity: Warning
+  since: "0.7"
+  title: "Dev tools accept remote connections"
+  summary: "BevelOptions.DevTools.AllowRemote is on, so other machines can read dev tools data."
+  meaning: |-
+    By default dev tools only answer connections from the machine the app runs on. `AllowRemote` removes that check, so anyone who can reach the server and sends an allowed `Host` header can read build, route and configuration data. The `Host` allowlist still applies. Use it only inside a trusted network, for example a container on your own machine. See the security model in <xref:help/dev-tools#security-model>.
+  example: |-
+    warn: Bevel.BevelDevToolsLogger[0]
+          BEVEL128: BevelOptions.DevTools.AllowRemote is enabled. Anyone who can reach this server and sends an allowed Host header can read dev tools data. Use it only on a trusted network. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel128/
+  fix: |-
+    Remove `AllowRemote`, or keep it and list the host names you use in `AllowedHosts`.
+
+    ```csharp
+    builder.AddBevel(o =>
+    {
+        o.DevTools.AllowRemote = true;
+        o.DevTools.AllowedHosts.Add("my-box.local");
+    });
+    ```
+  related:
+    - BEVEL127
+    - help/dev-tools
+    - deploy/dev-vs-production
+
+- code: BEVEL129
+  severity: Warning
+  since: "0.7"
+  title: "A dev tools panel failed"
+  summary: "A dev tools panel threw an exception or took longer than the panel timeout."
+  meaning: |-
+    A panel is isolated from the rest of the dev tools: when it throws or exceeds `PanelTimeout` (2 seconds by default), it is shown as failed with a generic message and the other panels still render. Bevel logs this once for each panel, with the exception type and a sanitized message. See <xref:recipes/write-a-dev-tools-panel> for the rules a panel follows.
+  example: |-
+    warn: Bevel.DevToolsRunner[0]
+          BEVEL129: Dev tools panel 'mypackage.panel' failed (timed out). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel129/
+  fix: |-
+    Fix the exception named in the message, make the panel faster, or raise the timeout.
+
+    ```csharp
+    builder.AddBevel(o =>
+        o.DevTools.PanelTimeout = TimeSpan.FromSeconds(5));
+    ```
+  related:
+    - BEVEL127
+    - help/dev-tools
+    - deploy/dev-vs-production

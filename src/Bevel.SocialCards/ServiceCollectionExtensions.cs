@@ -43,6 +43,7 @@ public static class BevelSocialCardServiceCollectionExtensions
         services.TryAddSingleton<SocialCardGenerator>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, SocialCardCacheLifetime>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IBevelExportStep, SocialCardExportSummaryStep>());
+        services.AddBevelDevToolsPanel<SocialCardsDevToolsPanel>();
         return services;
     }
 }

@@ -1,0 +1,155 @@
+@namespace Bevel
+@using System.Globalization
+@attribute [NoLayout]
+@attribute [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+@* The /_bevel page. Rendered without the site's layout. Default Razor encoding only; no inline script or style (CSP). *@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>@M.Heading · Bevel dev tools</title>
+    <link rel="stylesheet" href="@(M.BasePath + "/assets/devtools.css")">
+    <script type="module" src="@(M.BasePath + "/assets/toolbar.js")" data-bevel-devtools data-mode="page"></script>
+</head>
+<body class="bv-page">
+<header class="bv-header">
+    <svg class="bv-gem" viewBox="0 0 256 256" aria-hidden="true">
+        <g stroke="#16161D" stroke-width="12" stroke-linejoin="bevel">
+            <polygon points="84 20 172 20 154 60 102 60" fill="#FFEAA6"/>
+            <polygon points="172 20 216 64 176 82 154 60" fill="#FFC21A"/>
+            <polygon points="216 64 216 192 176 174 176 82" fill="#C77A00"/>
+            <polygon points="216 192 172 236 154 196 176 174" fill="#C77A00"/>
+            <polygon points="172 236 84 236 102 196 154 196" fill="#C77A00"/>
+            <polygon points="84 236 40 192 80 174 102 196" fill="#FFC21A"/>
+            <polygon points="40 192 40 64 80 82 80 174" fill="#FFEAA6"/>
+            <polygon points="40 64 84 20 102 60 80 82" fill="#FFEAA6"/>
+            <polygon points="102 60 154 60 176 82 176 174 154 196 102 196 80 174 80 82" fill="#FFC21A"/>
+            <polygon points="84 20 172 20 216 64 216 192 172 236 84 236 40 192 40 64" fill="none"/>
+        </g>
+    </svg>
+    <h1><a href="@(M.BasePath + "/")">Bevel dev tools</a></h1>
+    <span class="bv-env">@M.Environment</span>
+    @if (M.BuildLine is { Length: > 0 })
+    {
+        <span class="bv-build">@M.BuildLine</span>
+    }
+    <a class="bv-back" href="@BackHref">@(BackToPage is null ? "Back to site" : "Back to page")</a>
+</header>
+<div class="bv-layout">
+    <nav class="bv-nav" aria-label="Panels">
+        <h2 class="bv-label">Panels</h2>
+        <ul>
+            @foreach (var p in M.Panels)
+            {
+                <li>
+                    <a href="#@Anchor(p.Id)"><span class="@DotClass(p.Status)" aria-hidden="true"></span>@p.Title</a>
+                </li>
+            }
+        </ul>
+        @if (M.Path is not null)
+        {
+            <ul class="bv-nav-sub">
+                <li><a href="@(M.BasePath + "/")">All site panels</a></li>
+            </ul>
+        }
+    </nav>
+    <main class="bv-main">
+        @if (M.Path is not null || M.Note is not null)
+        {
+            <p class="bv-note">
+                @if (M.Path is not null)
+                {
+                    <span>Page: <code>@M.Path</code></span>
+                }
+                @if (M.Note is not null)
+                {
+                    <span> · @M.Note</span>
+                }
+            </p>
+        }
+        @if (M.RouteBlock is not null)
+        {
+            <section class="bv-card bevel" aria-labelledby="route-heading">
+                <div class="bv-card-head"><h2 id="route-heading">Matched route</h2></div>
+                <BlockView Block="M.RouteBlock"/>
+            </section>
+        }
+        @foreach (var p in M.Panels)
+        {
+            <section id="@Anchor(p.Id)" class="@CardClass(p)" aria-labelledby="@(Anchor(p.Id) + "-h")">
+                <div class="bv-card-head">
+                    <h2 id="@(Anchor(p.Id) + "-h")">@p.Title</h2>
+                    <span class="@FreshClass(p.Freshness)">@FreshText(p.Freshness)</span>
+                    <span class="@BadgeClass(p.Status)">@p.Status.ToString().ToLowerInvariant()</span>
+                    @if (p.Count is { } count)
+                    {
+                        <span class="bv-badge">@count.ToString(CultureInfo.InvariantCulture)</span>
+                    }
+                    @if (p.AsOf is { } asOf)
+                    {
+                        <span class="bv-summary">@asOf.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) UTC</span>
+                    }
+                    else if (!string.IsNullOrEmpty(p.Summary))
+                    {
+                        <span class="bv-summary">@p.Summary</span>
+                    }
+                </div>
+                @foreach (var block in p.Blocks)
+                {
+                    <BlockView Block="block"/>
+                }
+                @if (p.Blocks.Count == 0)
+                {
+                    <p class="bv-empty">Nothing to show.</p>
+                }
+            </section>
+        }
+        @if (M.Panels.Count == 0)
+        {
+            <p class="bv-empty">No panels are registered for this view.</p>
+        }
+    </main>
+</div>
+</body>
+</html>
+
+@code {
+    /// <summary>The page model (an internal type, so it is passed as an object).</summary>
+    [Parameter] public object? Data { get; set; }
+
+    /// <summary>The page these panels describe, as a site URL (PathBase kept), or null on the site view.</summary>
+    private string? BackToPage => M.Path is { } p && DevToolsUrl.SanitizePath(p) is { } safe ? M.SiteRoot.TrimEnd('/') + safe : null;
+
+    /// <summary>"Back to site" goes home; on a page's panels it goes back to that page.</summary>
+    private string BackHref => BackToPage ?? M.SiteRoot;
+
+    private DevToolsPageModel M => (DevToolsPageModel)Data!;
+
+    // Ids match ^[a-z0-9]+(\.[a-z0-9-]+)+$, so they are safe as element ids once the dots are replaced.
+    private static string Anchor(string id) => "panel-" + id.Replace('.', '-');
+
+    private static string DotClass(DevToolsPanelStatus s) => "bv-dot bv-dot--" + s.ToString().ToLowerInvariant();
+
+    private static string CardClass(DevToolsPanelView p) =>
+        p.Status == DevToolsPanelStatus.Error ? "bv-card bv-card--error bevel" : "bv-card bevel";
+
+    private static string BadgeClass(DevToolsPanelStatus s) => "bv-badge bv-badge--" + s switch
+    {
+        DevToolsPanelStatus.Ok => "success",
+        DevToolsPanelStatus.Info => "info",
+        DevToolsPanelStatus.Warning => "warning",
+        DevToolsPanelStatus.Error => "error",
+        _ => "neutral"
+    };
+
+    private static string FreshClass(DevToolsFreshness f) => "bv-badge bv-badge--" + f.ToString().ToLowerInvariant();
+
+    private static string FreshText(DevToolsFreshness f) => f switch
+    {
+        DevToolsFreshness.Live => "live",
+        DevToolsFreshness.LastExport => "last export",
+        _ => "unknown"
+    };
+}

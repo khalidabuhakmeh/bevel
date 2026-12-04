@@ -51,6 +51,9 @@ Use `AddBevel` on the `WebApplicationBuilder`, not on `IServiceCollection`. The 
 > **Why it works this way.** Bevel decides export mode lazily, from your options plus the command line. It never runs your callback early, so the values you set are the values it uses.
 
 > [!NOTE]
+> Dev tools options (`BevelDevToolsOptions`: `Enabled`, `Toolbar`, `Path`, `AllowRemote`, `AllowedHosts` and `PanelTimeout`) are set on `options.DevTools` and are described on <xref:help/dev-tools#options>.
+
+> [!NOTE]
 > Social card options (`BevelSocialCardOptions`) are on <xref:extensions/bevel-socialcards/reference#options>. They are set in `AddBevelSocialCards`, not here.
 
 > [!NOTE]

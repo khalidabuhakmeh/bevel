@@ -35,6 +35,12 @@ public static class SocialCardEndpointExtensions
             {
                 using var scope = endpoints.ServiceProvider.CreateScope();
                 return BevelDelegateInvoker.LoadItemsAsync(itemsLoader, scope.ServiceProvider, CancellationToken.None).GetAwaiter().GetResult();
+            },
+            async (max, ct) =>
+            {
+                // Dev tools sampling: bounded, lazy read; bypasses the membership cache.
+                using var scope = endpoints.ServiceProvider.CreateScope();
+                return await BevelDelegateInvoker.LoadItemsAsync(itemsLoader, scope.ServiceProvider, max, ct).ConfigureAwait(false);
             });
 
         var builder = endpoints.MapStaticItems<TItem>(

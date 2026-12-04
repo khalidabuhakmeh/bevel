@@ -90,7 +90,8 @@ else
 
         // The graph re-renders on every node registration; each render REPLACES this route's entry, so only the final state
         // remains. In export the export step records the findings from the written HTML instead (once per page).
-        if (!export) Live.Record(DiagnosticText.Safe(route), result.Issues);
+        if (!export) Live.Record(DiagnosticText.Safe(route), result.Issues,
+            result.Document?.GetValueOrDefault("@graph") is System.Collections.ICollection nodes ? nodes.Count : 0);
 
         return result.Document;
     }

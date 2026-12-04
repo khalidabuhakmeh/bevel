@@ -94,3 +94,8 @@ entries:
     default: "false"
     meaning: "Prefix root-relative `href`, `src`, `srcset`, `action` and `poster` values in rendered HTML with `PathBase`, live and on export. Use it for HTML that comes from Markdown. It never double-prefixes."
     since: "0.3"
+  - name: DevTools
+    type: BevelDevToolsOptions
+    default: "(see dev tools)"
+    meaning: "Options for the Development-only dev tools: `Enabled`, `Toolbar`, `Path` (`/_bevel`), `AllowRemote`, `AllowedHosts` and `PanelTimeout`. Never active in production or during an export. See the Dev tools page under Help."
+    since: "0.7"

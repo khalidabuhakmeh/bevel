@@ -4,7 +4,8 @@ namespace Bevel.Docs.Data;
 public sealed record NavLink(string Title, string Url, string? Since = null);
 
 /// <summary>A sidebar entry: a plain page (no children) or a sub-folder group (landing link plus children).</summary>
-public sealed record NavItem(string Title, string Url, IReadOnlyList<NavLink> Children, string? Since = null);
+/// <summary>A sidebar entry. <see cref="Expanded" /> (folder front matter <c>expanded: true</c>) keeps the children visible from anywhere in the section; otherwise they show only while the reader is inside the folder.</summary>
+public sealed record NavItem(string Title, string Url, IReadOnlyList<NavLink> Children, string? Since = null, bool Expanded = false);
 
 /// <summary>A top-level section (a folder under <c>Data/Docs</c>).</summary>
 public sealed record NavSection(

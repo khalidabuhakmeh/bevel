@@ -30,6 +30,7 @@ public static class BevelStructuredDataServiceCollectionExtensions
         services.TryAddSingleton<LiveReportService>();
         services.TryAddScoped<IJsonLdDocumentRules, JsonLdDocumentRules>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IBevelExportStep, StructuredDataExportStep>());
+        services.AddBevelDevToolsPanel<StructuredDataDevToolsPanel>();
         return services;
     }
 }

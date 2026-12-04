@@ -215,6 +215,12 @@ Bevel serves an exported file only when `.bevel-output.json` lists it and its SH
 
 For missing JSON-LD, duplicate scripts or [[BEVEL118]] to [[BEVEL124]], see <xref:extensions/bevel-structureddata/troubleshooting>.
 
+## Dev tools
+
+<Since Version="0.7" />
+
+For a missing toolbar, a `404` from `/_bevel/api/v1`, a failed panel ([[BEVEL129]]) or `AllowRemote` ([[BEVEL128]]), see <xref:help/dev-tools#troubleshooting>.
+
 ## Still stuck?
 
 Turn on `LogStats` to see what Bevel built, then open an issue with the output. See <xref:help/what-bevel-processed>.
@@ -223,4 +229,5 @@ Turn on `LogStats` to see what Bevel built, then open an issue with the output. 
 
 - <xref:reference/diagnostics>
 - <xref:help/faq>
+- <xref:help/dev-tools>
 - <xref:reference/cli-and-environment>
