@@ -35,11 +35,16 @@ jobs:
       - run: dotnet pack src/Bevel.StructuredData -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Images -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Templates -c Release --no-build -o artifacts
-      # smoke-test.sh wipes and repacks artifacts/ (Bevel + Bevel.Markdown + Bevel.SocialCards + Bevel.Images), so it runs first.
+      # Record checksums of the packed set OUTSIDE artifacts/ so the manifest is never pushed or attached to the release.
+      - name: Record package checksums
+        run: (cd artifacts && sha256sum -- * > "$RUNNER_TEMP/package-checksums.sha256")
+      # SKIP_PACK=1: both scripts validate the prebuilt packages in artifacts/ and never delete or repack them.
       - run: ./eng/smoke-test.sh
-      # template-test.sh repacks ALL packages into a clean artifacts/, so artifacts/ ends with
-      # Bevel + Bevel.Markdown + Bevel.Csv + Bevel.Toml + Bevel.Formats + Bevel.SocialCards + Bevel.Pagefind + Bevel.StructuredData + Bevel.Images + Bevel.Templates (same MinVer version) plus Bevel's snupkg. Keep it after the smoke test.
+        env:
+          SKIP_PACK: "1"
       - run: ./eng/template-test.sh
+        env:
+          SKIP_PACK: "1"
       - name: Verify all expected packages are present
         run: |
           for id in Bevel Bevel.Markdown Bevel.Csv Bevel.Toml Bevel.Formats Bevel.SocialCards Bevel.Pagefind Bevel.StructuredData Bevel.Images Bevel.Templates; do
@@ -47,6 +52,13 @@ jobs:
           done
       - name: List packages to publish
         run: ls -l artifacts
+      # Fail before any login/push if artifacts/ differs from what was packed (file changed, added or removed).
+      - name: Verify packages match recorded checksums
+        run: |
+          cd artifacts
+          sha256sum -c "$RUNNER_TEMP/package-checksums.sha256"
+          diff <(ls -A | LC_ALL=C sort) <(awk '{print $2}' "$RUNNER_TEMP/package-checksums.sha256" | LC_ALL=C sort) \
+            || { echo "::error::artifacts/ file set changed since packing"; exit 1; }
 
       # NuGet trusted publishing: exchange the GitHub OIDC token for a short-lived (1 hour) API key.
       # NUGET_USER is the nuget.org profile name (not the email), set as a repository variable.
