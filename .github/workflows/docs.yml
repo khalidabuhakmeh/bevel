@@ -7,12 +7,17 @@ on:
       - "docs/**"
       - "src/**"
       - "samples/**"
+      - "tests/Bevel.Docs.UiTests/**"
       - "tests/Bevel.Ecommerce.UiTests/**"
+      - "tests/Bevel.SocialCards.BuilderFixtures/**"
+      - "tests/Bevel.Testing.Imaging/**"
+      - "tests/Bevel.SocialCards.Tests/RepoPaths.cs"
       - "eng/**"
       - ".github/workflows/docs.yml"
       - "CHANGELOG.md"
       - "README.md"
       - "global.json"
+      - "Bevel.slnx"
       - "Directory.Build.props"
   pull_request:
     paths: *paths
