@@ -7,8 +7,8 @@ It targets the current repository source (the upcoming 0.8.0 release) through pr
 ## Run it
 
 ```sh
-# Live, rendered on every request (also shows Bevel dev tools at /_bevel):
-ASPNETCORE_ENVIRONMENT=Development dotnet run
+# Live in Development at http://localhost:5187 (toolbar and /_bevel dashboard):
+dotnet run --launch-profile "Ecommerce (run)"
 
 # Static export into wwwroot/ (git-ignored output), including optimized images, cards and the Pagefind index:
 dotnet run -c Release -- --bevel-build
@@ -19,6 +19,10 @@ BEVEL_PATH_BASE=/bevel-and-bottle BEVEL_SITE_URL=https://example.github.io dotne
 # Skip the Pagefind binary download (offline, CI without network):
 Pagefind__Enabled=false dotnet run -c Release -- --bevel-build
 ```
+
+In your IDE, choose **Ecommerce (run)** or **Ecommerce (watch)**. Both profiles enable Development; port 5187 avoids macOS AirPlay's use of port 5000. The dev toolbar sits at the bottom of the browser viewport. If an IDE configuration still reports Production, remove any `DOTNET_ENVIRONMENT=Production` override.
+
+Restart the app after changing `wwwroot/css/card.css` to regenerate cached social cards.
 
 `BEVEL_SITE_URL` defaults to `https://bevel-and-bottle.example` (`.example` is a reserved name; nothing lives there).
 

@@ -65,4 +65,4 @@ Supliful's photographs from Unsplash only: bottles, capsules and softgels on bei
 
 ## Share cards
 
-1200x630. Paper panel on the left with Fraunces title and Inter description, the product photo full height on the right, a citrine bar on top, category and price as chips. Stylesheet: `wwwroot/css/card.css`.
+1200x630. A solid paper panel fills the left 570px; the product photo is full height and right-aligned behind its edge, so text never sits on a photo whatever the photo's ratio (a 3:2 photo loses its left edge under the panel). The Fraunces title (60px) and Inter description (26px) are capped at 456px wide; the description may use up to 4 lines (the engine ignores `--card-desc-lines`, so the clamp is a literal in `card.css`). Category and price chips stack above the site name in the bottom-left corner, under a citrine bar on top. Stylesheet: `wwwroot/css/card.css`. `EcommerceCardLayoutTests` renders all ten cards and checks the pixels.

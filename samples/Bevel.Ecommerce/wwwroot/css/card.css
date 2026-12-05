@@ -12,18 +12,27 @@
   --card-chip-text: #16161d;
   --card-chip-radius: 0px;
   --card-font-weight-title: 600;
-  --card-title-size: 64px;
+  --card-title-size: 60px;
   --card-title-line-height: 1.08;
-  --card-desc-size: 28px;
+  --card-desc-size: 26px;
 }
 
 .social-card {
+  /* Two layers: a hard-edged paper panel (text column, x 0-570) over the photo. The photo is full height and
+     right-aligned, so even a square photo (630px wide) starts at 570px; text never lands on a photo of any ratio. */
   background-color: #fbf8f2;
-  background-image: var(--card-bg-image);
+  background-image: linear-gradient(90deg, #fbf8f2 0, #fbf8f2 570px, rgba(251, 248, 242, 0) 570px), var(--card-bg-image);
   background-repeat: no-repeat;
-  background-size: auto 100%; /* the photo keeps its ratio, full height, on the right; paper shows on the left */
-  background-position: right center;
+  background-size: 100% 100%, auto 100%;
+  background-position: 0 0, right center;
 }
-.social-card__title { font-family: Fraunces, Georgia, serif; max-width: 600px; letter-spacing: -0.01em; }
-.social-card__description { max-width: 540px; }
+.social-card__title { font-family: Fraunces, Georgia, serif; width: 456px; letter-spacing: -0.015em; }
+/* The managed engine does not resolve var() inside line-clamp, so --card-desc-lines is ignored and the base sheet always
+   clamps at 2. Literal values here: the longest sample summary needs 4 lines at 456px; shorter ones use fewer. */
+.social-card__description { width: 456px; -webkit-line-clamp: 4; line-clamp: 4; }
 .social-card__site { font-family: Fraunces, Georgia, serif; font-weight: 600; color: #16161d; }
+/* Footer: site name stays on the bottom baseline; category and price chips stack above it in the paper column,
+   so they never reach the photo (a long category name used to run past the panel edge). */
+.social-card__footer { height: auto; flex-direction: column-reverse; align-items: flex-start; justify-content: flex-start; overflow: visible; }
+.social-card__tags { margin-inline-start: 0; margin-bottom: 20px; }
+.social-card__tag { margin-inline-start: 0; margin-inline-end: 10px; font-size: 21px; }
