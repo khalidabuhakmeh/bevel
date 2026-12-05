@@ -20,6 +20,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,7 +30,7 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet restore Bevel.slnx
       - run: dotnet build Bevel.slnx -c Release --no-restore
-      - run: dotnet test Bevel.slnx -c Release --no-build
+      - run: dotnet test Bevel.slnx -c Release --no-build --blame-hang-timeout 8m --blame-hang-dump-type none
       - name: Show golden results (exact vs tolerance)
         if: always()
         shell: bash
@@ -43,6 +44,8 @@ jobs:
           path: |
             tests/Bevel.SocialCards.Tests/bin/Release/net10.0/golden-failures/
             tests/Bevel.Images.Tests/bin/Release/net10.0/golden-failures/
+            **/TestResults/**/Sequence_*.xml
+            **/TestResults/**/*_hangdump*
           if-no-files-found: ignore
       - run: dotnet pack src/Bevel -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Markdown -c Release --no-build -o artifacts
@@ -64,6 +67,7 @@ jobs:
   social-card-goldens:
     name: social-card goldens (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -75,7 +79,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test tests/Bevel.SocialCards.Tests -c Release
+      - run: dotnet test tests/Bevel.SocialCards.Tests -c Release --blame-hang-timeout 8m --blame-hang-dump-type none
       - name: Show golden results (exact vs tolerance)
         if: always()
         shell: bash
@@ -90,6 +94,7 @@ jobs:
   images-goldens:
     name: images goldens (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -101,7 +106,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test tests/Bevel.Images.Tests -c Release --filter "FullyQualifiedName~ImagesGoldenTests|FullyQualifiedName~One_asset_folder_file_in_many_case_spellings_costs_one_probe_and_one_set_of_cache_calls|FullyQualifiedName~One_wwwroot_file_in_many_case_spellings_costs_one_probe_and_one_set_of_cache_calls|FullyQualifiedName~The_directory_reads_do_not_multiply_with_the_spellings|FullyQualifiedName~A_directory_modified_between_two_preparations_is_read_again_and_still_merges|FullyQualifiedName~Many_case_spellings_of_one_served_file_export_one_set_of_variants"
+      - run: dotnet test tests/Bevel.Images.Tests -c Release --blame-hang-timeout 8m --blame-hang-dump-type none --filter "FullyQualifiedName~ImagesGoldenTests|FullyQualifiedName~One_asset_folder_file_in_many_case_spellings_costs_one_probe_and_one_set_of_cache_calls|FullyQualifiedName~One_wwwroot_file_in_many_case_spellings_costs_one_probe_and_one_set_of_cache_calls|FullyQualifiedName~The_directory_reads_do_not_multiply_with_the_spellings|FullyQualifiedName~A_directory_modified_between_two_preparations_is_read_again_and_still_merges|FullyQualifiedName~Many_case_spellings_of_one_served_file_export_one_set_of_variants"
       - name: Show golden results (exact vs tolerance)
         if: always()
         shell: bash
@@ -116,6 +121,7 @@ jobs:
   smoke-test:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -135,6 +141,7 @@ jobs:
   template-test:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
