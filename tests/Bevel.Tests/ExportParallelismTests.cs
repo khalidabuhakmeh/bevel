@@ -13,6 +13,18 @@ public sealed class ParallelStore
         Enumerable.Range(0, 120).Select(i => new TestBlogArticle($"post-{i:D3}", $"Title {i}", $"Body {i}")).ToList();
 }
 
+/// <summary>Scoped test service: runs a callback when the page's request scope is disposed.</summary>
+public sealed class ScopeDisposeSignal : IAsyncDisposable
+{
+    public Action? OnDispose { get; set; }
+
+    public ValueTask DisposeAsync()
+    {
+        OnDispose?.Invoke();
+        return ValueTask.CompletedTask;
+    }
+}
+
 public sealed class ExportParallelismTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"bevel-par-{Guid.NewGuid():N}");
@@ -33,6 +45,7 @@ public sealed class ExportParallelismTests : IDisposable
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
             { ContentRootPath = _root, WebRootPath = Path.Combine(_root, "wwwroot") });
         builder.Services.AddSingleton<ParallelStore>();
+        builder.Services.AddScoped<ScopeDisposeSignal>();
         builder.Services.AddBevel(o =>
         {
             o.ExportOnStart = false;
@@ -108,29 +121,61 @@ public sealed class ExportParallelismTests : IDisposable
     [InlineData(8)]
     public async Task SeveralFailingPages_SurfaceTheLowestIndexFailure(int parallelism)
     {
-        // Serial rendering is deterministic (one attempt); the racy parallel case keeps 5 attempts.
-        for (var attempt = 0; attempt < (parallelism == 1 ? 1 : 5); attempt++)
+        // Ordering is forced by gates, not delays. Failing pages: 10 (the lowest) and every fifth page after it.
+        // Parallelism 8 has 8 workers. Page 10 holds one and blocks; the 7 later failing pages 15..45 each take one
+        // of the other 7 (pages in between finish at once, so dispatch reaches them all), and wait at a barrier until
+        // all 7 are in flight. Then they throw, each signalling when its request scope is disposed during unwinding
+        // (the latest point the test can observe). Page 10 is released
+        // only after the last of them has signalled, so in time page 10 fails LAST. A first-failure-wins exporter would
+        // surface "boom 15".."boom 45". (Pages 50/55 are not gated: the exporter may skip them once a failure is seen.)
+        // Every wait is bounded so a scheduling change fails with a clear message instead of hanging.
+        // Parallelism 1 is sequential: a gate on a later page would deadlock, so no gate; the first failure observed
+        // is already the lowest index.
+        const int laterGated = 7; // pages 15,20,...,45
+        var arrived = 0;
+        var thrown = 0;
+        var allArrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allThrown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateTimeout = TimeSpan.FromSeconds(20);
+        static async Task Wait(TaskCompletionSource gate, TimeSpan timeout, string what)
         {
-            await using var app = Build(a =>
-            {
-                for (var i = 0; i < 60; i++)
-                {
-                    var n = i;
-                    a.MapStatic($"/p{n:D2}", async () =>
-                    {
-                        // Later pages fail sooner, so a first-failure-wins implementation would pick a high index.
-                        await Task.Delay(n >= 10 && n % 5 == 0 ? 1 : 25);
-                        if (n >= 10 && n % 5 == 0) throw new InvalidOperationException($"boom {n:D2}");
-                        return Page($"page {n}");
-                    });
-                }
-            }, parallelism);
-            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken));
-            Assert.Equal("boom 10", ex.Message);
-            Assert.False(Directory.Exists(Path.Combine(_root, "out")));
-            Assert.Empty(Directory.GetDirectories(_root, ".bevel-staging-*"));
+            try { await gate.Task.WaitAsync(timeout); }
+            catch (TimeoutException) { throw new InvalidOperationException($"gate timeout: {what}"); }
         }
+        await using var app = Build(a =>
+        {
+            for (var i = 0; i < 60; i++)
+            {
+                var n = i;
+                a.MapStatic($"/p{n:D2}", async (ScopeDisposeSignal signal) =>
+                {
+                    if (n < 10 || n % 5 != 0) return Page($"page {n}");
+                    if (parallelism > 1 && n == 10)
+                        await Wait(allThrown, gateTimeout,
+                            "later failing pages never all failed while page 10 was in flight");
+                    else if (parallelism > 1 && n <= 45)
+                    {
+                        if (Interlocked.Increment(ref arrived) == laterGated) allArrived.TrySetResult();
+                        await Wait(allArrived, gateTimeout, "later failing pages never were all in flight together");
+                        // The exporter exposes no hook for "failure recorded", so signal as late as the test can: when
+                        // this page's request scope is disposed, which happens while the exception unwinds out of the
+                        // page render, just before the exporter's catch records it.
+                        signal.OnDispose = () =>
+                        {
+                            if (Interlocked.Increment(ref thrown) == laterGated) allThrown.TrySetResult();
+                        };
+                    }
+                    throw new InvalidOperationException($"boom {n:D2}");
+                });
+            }
+        }, parallelism);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            app.ExportStaticSiteAsync(cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal("boom 10", ex.Message);
+        if (parallelism > 1)
+            Assert.True(allThrown.Task.IsCompleted, "all gated later pages must have failed before page 10");
+        Assert.False(Directory.Exists(Path.Combine(_root, "out")));
+        Assert.Empty(Directory.GetDirectories(_root, ".bevel-staging-*"));
     }
 
     [Fact]
