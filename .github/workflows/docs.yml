@@ -7,12 +7,17 @@ on:
       - "docs/**"
       - "src/**"
       - "samples/**"
+      - "tests/Bevel.Docs.UiTests/**"
       - "tests/Bevel.Ecommerce.UiTests/**"
+      - "tests/Bevel.SocialCards.BuilderFixtures/**"
+      - "tests/Bevel.Testing.Imaging/**"
+      - "tests/Bevel.SocialCards.Tests/RepoPaths.cs"
       - "eng/**"
       - ".github/workflows/docs.yml"
       - "CHANGELOG.md"
       - "README.md"
       - "global.json"
+      - "Bevel.slnx"
       - "Directory.Build.props"
   pull_request:
     paths: *paths
@@ -34,6 +39,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20 # observed 63-75 s + sample exports (~2-3 min): ~6x headroom
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,6 +91,7 @@ jobs:
   docs-ui:
     # Playwright browser tests against the exported docs site (Linux only; Chromium cached by Playwright version).
     runs-on: ubuntu-latest
+    timeout-minutes: 30 # observed 242-262 s + ~200 s ecommerce step (~460 s): ~4-6x headroom
     env:
       BEVEL_UI_TESTS_REQUIRED: "1"
     steps:
@@ -119,12 +126,14 @@ jobs:
       - name: Install Chromium and OS dependencies
         run: pwsh tests/Bevel.Docs.UiTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
       - name: Run UI tests
-        run: dotnet test tests/Bevel.Docs.UiTests -c Release --no-build
+        timeout-minutes: 12 # observed ~155 s median
+        run: dotnet test tests/Bevel.Docs.UiTests -c Release --no-build --blame-hang-timeout 8m --blame-hang-dump-type none
         env:
           BEVEL_DOCS_NO_BUILD: "1"
           BEVEL_DOCS_SITE: ${{ github.workspace }}/artifacts/docs-site
       - name: Test the exported ecommerce sample
-        run: dotnet test tests/Bevel.Ecommerce.UiTests -c Release --no-build
+        timeout-minutes: 12 # observed ~200 s
+        run: dotnet test tests/Bevel.Ecommerce.UiTests -c Release --no-build --blame-hang-timeout 8m --blame-hang-dump-type none
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -133,6 +142,8 @@ jobs:
             artifacts/ui-test-results/
             artifacts/ecommerce-test-results/
             artifacts/ecommerce-review/
+            **/TestResults/**/Sequence_*.xml
+            **/TestResults/**/*_hangdump*
           if-no-files-found: ignore
 
   # #region deploy-job
@@ -140,6 +151,7 @@ jobs:
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10 # observed ~10 s
     permissions:
       pages: write
       id-token: write
