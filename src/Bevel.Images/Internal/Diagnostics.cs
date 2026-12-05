@@ -37,14 +37,29 @@ internal static class Diagnostics
 /// <summary>A Bevel.Images error with a diagnostic code; the message carries the code and help link.</summary>
 internal sealed class ImageDiagnosticException : InvalidOperationException
 {
-    public ImageDiagnosticException(string code, string message) : base(Diagnostics.Format(code, message)) => Code = code;
+    public ImageDiagnosticException(string code, string message) : base(Diagnostics.Format(code, message))
+    {
+        Code = code;
+        Detail = message;
+    }
 
     /// <summary>For a message already produced by <see cref="Diagnostics.Format" />.</summary>
-    public ImageDiagnosticException(string code, string formattedMessage, bool formatted) : base(formattedMessage) => Code = code;
+    public ImageDiagnosticException(string code, string formattedMessage, bool formatted) : base(formattedMessage)
+    {
+        Code = code;
+        Detail = formattedMessage;
+    }
 
     /// <summary>With the originating exception (for example core's collision exception) as the inner exception.</summary>
     public ImageDiagnosticException(string code, string message, Exception innerException)
-        : base(Diagnostics.Format(code, message), innerException) => Code = code;
+        : base(Diagnostics.Format(code, message), innerException)
+    {
+        Code = code;
+        Detail = message;
+    }
 
     public string Code { get; }
+
+    /// <summary>The message without the severity, code and help-link wrapping.</summary>
+    public string Detail { get; }
 }

@@ -72,6 +72,32 @@ internal sealed class ImageRequirementCollector
         return true;
     }
 
+    /// <summary>
+    ///     Records all variants of one image or none: every entry is checked against the run's existing entries (and each
+    ///     other) first, and only then inserted, under the run's lock. A conflict (same path in any casing with a different
+    ///     key) throws BEVEL134 naming both paths and leaves the run untouched. Returns false (nothing recorded) when not exporting.
+    /// </summary>
+    public bool RecordAll(IReadOnlyList<(string Rel, string CachePath, string Key)> items, long sourceBytes = 0, object? run = null)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        if (!_isExporting()) return false;
+        foreach (var (rel, cachePath, key) in items)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(rel);
+            ArgumentException.ThrowIfNullOrWhiteSpace(cachePath);
+            ArgumentException.ThrowIfNullOrWhiteSpace(key);
+            if (rel.StartsWith('/') || rel.Contains('\\') || rel.Split('/').Any(static s => s is "" or "." or ".."))
+                throw new ArgumentException($"'{rel}' is not a safe relative output path.", nameof(items));
+        }
+
+        var set = _runs.GetValue(run ?? DefaultRun, static _ => new RunEntries());
+        var conflict = set.TryAddAll(items.Select(i => new Entry(i.Rel, new CollectedVariant(i.CachePath, i.Key, sourceBytes))).ToArray());
+        if (conflict is { } c)
+            throw new ImageDiagnosticException(Diagnostics.VariantConflict,
+                $"Variant path '{c.New.Path}' (cache key '{c.New.Variant.CacheKey}') collides with '{c.Existing.Path}' (cache key '{c.Existing.Variant.CacheKey}') from a different image or settings; the image is not optimized. Rename one of the sources.");
+        return true;
+    }
+
     /// <summary>Every variant recorded for <paramref name="run" />, sorted by path (ordinal), independent of recording order.</summary>
     public IReadOnlyList<KeyValuePair<string, CollectedVariant>> Snapshot(object? run = null) =>
         _runs.TryGetValue(run ?? DefaultRun, out var set) ? set.Snapshot() : [];
@@ -105,6 +131,39 @@ internal sealed class ImageRequirementCollector
                 return entry;
             }
         }
+
+        /// <summary>
+        ///     Inserts every entry unless one conflicts; returns the first conflict (nothing inserted) or null. The batch is
+        ///     checked against itself first (a path repeated with the same key is one entry; a path repeated in any casing with
+        ///     another key, or in another casing with the same key, is a conflict), then against the run's existing entries.
+        /// </summary>
+        public (Entry New, Entry Existing)? TryAddAll(IReadOnlyList<Entry> entries)
+        {
+            var distinct = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
+            foreach (var e in entries)
+            {
+                if (!distinct.TryGetValue(e.Path, out var prior))
+                {
+                    distinct[e.Path] = e;
+                    continue;
+                }
+
+                if (!Same(prior, e)) return (e, prior);
+            }
+
+            lock (_lock)
+            {
+                foreach (var e in distinct.Values)
+                    if (_entries.TryGetValue(e.Path, out var existing) && !Same(existing, e))
+                        return (e, existing);
+                foreach (var e in distinct.Values) _entries.TryAdd(e.Path, e);
+                return null;
+            }
+        }
+
+        private static bool Same(Entry a, Entry b) =>
+            string.Equals(a.Path, b.Path, StringComparison.Ordinal) &&
+            string.Equals(a.Variant.CacheKey, b.Variant.CacheKey, StringComparison.Ordinal);
 
         public IReadOnlyList<KeyValuePair<string, CollectedVariant>> Snapshot()
         {

@@ -33,7 +33,7 @@ Processors: `ExcerptProcessor`, `WordCountProcessor`, `ReadingMinutesProcessor`,
 [Process<ExcerptProcessor>(nameof(RawMarkdown))] string Excerpt = "",
 ```
 
-Components, sharing one parse so heading ids match:
+Components, sharing one result so heading ids match:
 
 ```razor
 @inject IBevelMarkdown Md
@@ -41,6 +41,8 @@ Components, sharing one parse so heading ids match:
 <TableOfContents Rendered="rendered" />
 <MarkdownContent Rendered="rendered" />
 ```
+
+With [Bevel.Images](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/) registered, `![alt](url)` images in `<MarkdownContent Content=...>` become responsive WebP `<picture>` elements. Use `OptimizeImages="false"` to turn it off for one component, and `ImageSizes="..."` to set its `sizes` attribute. This also works for a `Rendered` result straight from `Render`; the source is then parsed a second time, and heading ids still match.
 
 A missing registration fails with `BEVELMD001` (build) or `BEVELMD002` (render).
 
@@ -50,3 +52,4 @@ Docs:
 - Service and options: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/service/
 - Processors: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/processors/
 - Components: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/components/
+- Responsive images: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/setup/#markdown-images

@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bevel.Images\Bevel.Images.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.Markdown\Bevel.Markdown.csproj" />
     <ProjectReference Include="..\Bevel.Testing.Imaging\Bevel.Testing.Imaging.csproj" />
   </ItemGroup>
 

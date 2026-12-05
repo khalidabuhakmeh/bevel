@@ -26,7 +26,15 @@ Use the component for an image served from `wwwroot` or an asset folder:
 
 Export as usual (`dotnet run -c Release -- --bevel-build`). Variants are written next to the image, named like `hero.960w.a1b2c3d4.webp`, and cached under `obj/bevel-images`.
 
-Only images rendered through `<BevelImage>` get variants. The package makes WebP only: no AVIF, no art direction, and Markdown images are not changed.
+Images written as `![alt](url)` in Markdown get the same treatment when [Bevel.Markdown](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/) is registered and `<MarkdownContent>` renders them. Nothing else to add:
+
+```razor
+<MarkdownContent Content="@post.Markdown" AssetBase="/posts/hello/" />
+```
+
+A result from `IBevelMarkdown.Render` passed as `Rendered="..."` works too. Set `MarkdownSizes` to describe your text column (for example `"(min-width: 48rem) 48rem, 100vw"`). Turn it off with `ProcessMarkdownImages = false`, or `OptimizeImages="false"` on one component. A Markdown image never fails an export.
+
+Only images rendered through `<BevelImage>` or written as Markdown images get variants. The package makes WebP only: no AVIF and no art direction. Raw `<img>` HTML in Markdown, and `Render(...).Html` that you write into your own markup, are not changed.
 
 Docs: [Bevel.Images](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/), [set it up](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/setup/) and [troubleshooting](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/troubleshooting/).
 

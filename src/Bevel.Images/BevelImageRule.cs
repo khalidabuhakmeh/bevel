@@ -17,6 +17,13 @@ public sealed class BevelImageRule
 
     /// <summary>Overrides <see cref="BevelImagesOptions.Widths" />.</summary>
     public IList<int>? Widths { get; set; }
+
+    /// <summary>
+    ///     Overrides the <c>sizes</c> attribute (<see cref="BevelImagesOptions.Sizes" /> or
+    ///     <see cref="BevelImagesOptions.MarkdownSizes" />). The <c>Sizes</c> parameter of <c>&lt;BevelImage&gt;</c> and
+    ///     the <c>ImageSizes</c> parameter of <c>&lt;MarkdownContent&gt;</c> still win.
+    /// </summary>
+    public string? Sizes { get; set; }
 }
 
 /// <summary>A glob and the rule it applies. Created by <see cref="BevelImageRuleCollection.Add" />.</summary>

@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <PackageId>Bevel.Images</PackageId>
-    <Description>Opt-in build-time image optimization for Bevel: responsive WebP variants for BevelImage with a content-hash cache (preview).</Description>
-    <PackageTags>images;webp;responsive-images;static-site</PackageTags>
+    <Description>Opt-in build-time image optimization for Bevel: responsive WebP variants for BevelImage and Markdown images with a content-hash cache (preview).</Description>
+    <PackageTags>images;webp;responsive-images;markdown;static-site</PackageTags>
     <IsPackable>true</IsPackable>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

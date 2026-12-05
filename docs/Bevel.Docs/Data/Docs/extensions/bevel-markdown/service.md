@@ -64,7 +64,7 @@ public sealed class Example(IBevelMarkdown md)
 }
 ```
 
-`Render` returns a <xref:RenderedMarkdown.Html> and <xref:RenderedMarkdown.Headings> pair. Empty input gives empty HTML and no headings.
+`Render` returns a <xref:RenderedMarkdown.Html> and <xref:RenderedMarkdown.Headings> pair. Empty input gives empty HTML and no headings. With `Bevel.Images`, responsive images are added when you pass the result to `<MarkdownContent>`, not to the `Html` you read yourself (see <xref:extensions/bevel-images/setup#markdown-images>).
 
 ### Excerpt
 

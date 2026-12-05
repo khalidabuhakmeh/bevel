@@ -28,9 +28,13 @@ They ship no CSS. The class names below are stable, so you can style them.
 | `AssetBase` | `string?` | none | Prefix for relative URLs. |
 | `Rendered` | `RenderedMarkdown?` | none | A result from `IBevelMarkdown.Render`. Skips parsing. |
 | `Class` | `string?` | `prose` | Class of the wrapper `div`. Pass `null` for none. |
+| `OptimizeImages` | `bool?` | `null` | `false` turns off responsive images for this component, with `Content` or `Rendered`. `null` follows the site default. `true` cannot enable them when `Bevel.Images` is not registered. |
+| `ImageSizes` | `string?` | none | The `sizes` attribute for images in this content. Ignored when images are not optimized. |
 | `ChildContent` | `RenderFragment?` | none | Content shown after the body. It gets the result as a cascading value. |
 
 It renders `<div class="prose">…html…</div>`.
+
+When `Bevel.Images` is registered too, `![]()` images in `Content` become responsive WebP `<picture>` elements. This also works for a `Rendered` result that came straight from the built-in `Render`. `OptimizeImages` and `ImageSizes` control it for one component. Everything else is explained in one place: <xref:extensions/bevel-images/setup#markdown-images>.
 
 ## TableOfContents
 
@@ -56,7 +60,7 @@ It renders this, and nothing at all when no heading is in range:
 
 ## Share one parse
 
-Call `Render` once and pass the result to both components, so the links match the ids in the HTML. This is the sample blog's post page:
+Call `Render` once and pass the result to both components, so the links match the ids in the HTML. If you also use `Bevel.Images`, `<MarkdownContent>` parses the source a second time to add responsive images; heading ids are deterministic, so they still match. This is the sample blog's post page:
 
 <<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor#render title="Pages/PostPage.razor"
 

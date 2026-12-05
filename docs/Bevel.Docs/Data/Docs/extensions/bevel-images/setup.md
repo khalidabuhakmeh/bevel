@@ -86,7 +86,7 @@ These render a plain `<img>` pointing to the original, and no variants are writt
 
 The path does not include `PathBase`. External URLs, `data:` URLs, files that do not exist and files reached through a symbolic link are not processed. An export fails with [[BEVEL131]] so a broken image cannot ship.
 
-Only images rendered through `<BevelImage>` get variants.
+Only images rendered through `<BevelImage>`, or written as `![]()` in Markdown that `<MarkdownContent>` renders ([see below](#markdown-images)), get variants.
 
 ## Options
 
@@ -98,6 +98,8 @@ Set these in `AddBevelImages`.
 | `Quality` | `int` | `80` | WebP quality, 1 to 100. |
 | `Lossless` | `bool` | `false` | Encode lossless WebP. |
 | `Sizes` | `string` | `100vw` | The default `sizes` attribute. It cannot be empty. |
+| `ProcessMarkdownImages` | `bool` | `true` | Turn `![]()` images in Markdown into `<picture>` ([see below](#markdown-images)). |
+| `MarkdownSizes` | `string?` | `null` | The `sizes` for Markdown images. With `null`, `Sizes` is used. It cannot be empty. |
 | `MaxSourcePixels` | `long` | `40000000` | A source with more pixels (width times height) is not optimized and is served as it is ([[BEVEL132]]). |
 | `Rules` | `BevelImageRuleCollection` | empty | Per-image overrides, below. |
 
@@ -120,10 +122,92 @@ builder.Services.AddBevelImages(o =>
 | `Lossless` | `bool?` | Overrides `Lossless`. |
 | `Quality` | `int?` | Overrides `Quality`. |
 | `Widths` | `IList<int>?` | Overrides `Widths`. |
+| `Sizes` | `string?` | Overrides the `sizes` attribute. It cannot be empty. |
 
 The glob matches the site-relative URL path, such as `/posts/my-post/hero.jpg`, ignoring case. A leading `/` is optional. Rules run in the order you add them, and for each property the last matching rule that sets it wins. A property a rule leaves unset keeps its earlier value.
 
-A `<BevelImage>` parameter wins over every rule. There is no include list: images are opt-in because they use the component, and rules only adjust them. A bad glob fails at startup with [[BEVEL130]].
+A `<BevelImage>` parameter wins over every rule, so `<BevelImage Sizes="...">` beats a rule's `Sizes`. There is no include list: images are opt-in because they use the component, and rules only adjust them. A bad glob fails at startup with [[BEVEL130]].
+
+## Markdown images
+
+When `Bevel.Markdown` is registered too, an image written as `![alt](url)` and rendered by `<MarkdownContent>` gets the same treatment as `<BevelImage>`. There is nothing to add: it is on by default, and `AddBevelMarkdown` and `AddBevelImages` do not reference each other.
+
+```markdown
+![A mountain at dawn](hero.jpg)
+```
+
+A relative URL such as `hero.jpg` needs `AssetBase` on the component, like any Markdown image (see <xref:extensions/bevel-markdown/components>). Bevel then renders a `<picture>` with a WebP `<source>`, and the `<img>` keeps its alt text, title and any attributes. It adds `width`, `height`, `loading="lazy"` and `decoding="async"`; a `loading` you set yourself wins. An image inside a link, `[![a](x.jpg)](page)`, works too.
+
+### What is not processed
+
+A Markdown image stays a plain `<img>`, exactly as it was, when:
+
+- the URL has a scheme (`https:`, `data:`), starts with `//`, `#` or `?`, or is empty;
+- it is an SVG, an animated image or a file that is already WebP;
+- a [rule](#rules) skips it, or no variant would be smaller than the original;
+- the file is too large, or it is missing or cannot be read when Bevel opens it ([[BEVEL132]], [[BEVEL133]]);
+- two files would write the same variant path, for example names that differ only by letter case ([[BEVEL134]]).
+
+Unlike `<BevelImage>`, a Markdown image never fails an export. Every case above logs a **warning** and leaves a plain `<img>`, including a local image that Bevel cannot find ([[BEVEL131]]) and a variant path conflict ([[BEVEL134]], where `<BevelImage>` fails the export). The [[BEVEL131]] message names the resolved URL, not the Markdown file or line, so search your content for that URL.
+
+Also not processed:
+
+- raw `<img>` HTML inside Markdown;
+- a `RenderedMarkdown` you built yourself, copied with `with` (for example after changing its HTML), or loaded from build-time data;
+- `Render(...).Html` that you write into your own markup instead of passing the result to `<MarkdownContent>`;
+- a result from a replaced `IBevelMarkdown`;
+- any Markdown rendered through a pipeline where an extension takes over how links and images are written (a custom link renderer, or a link "try-writer" other than Markdig's built-in media links). Bevel cannot know what such an extension will write, so the whole document is left as it is.
+
+These are emitted as they are. `FirstImage` still returns the original URL.
+
+Repeating an image, or giving it different `sizes`, does not encode it again.
+
+### Shared results
+
+The usual pattern, `Md.Render(...)` once and the result passed to `<TableOfContents Rendered="rendered">` and `<MarkdownContent Rendered="rendered">`, works with responsive images. Bevel's built-in service remembers the source and `AssetBase` of each result it returns. When images apply, `<MarkdownContent>` re-renders from them: an image service is registered, `OptimizeImages` is not `false`, the registered `IBevelMarkdown` is the built-in one, and the result is the very object it returned. The `AssetBase` you passed to `Render` is the one used. `Content` and `AssetBase` on the component stay ignored. The page parses the Markdown a second time, but heading ids are deterministic, so a table of contents placed outside still matches. If no image is processed, the HTML you supplied is emitted unchanged.
+
+### Choose `sizes`
+
+`sizes` tells the browser how wide the image will be on the page, so it can pick the smallest file that still looks sharp. The default `100vw` says "the full width of the window". That suits a hero image, but prose is usually a narrower column, so the browser downloads a larger file than it needs. Set `MarkdownSizes` to describe your column:
+
+```csharp title="Program.cs" nocompile
+builder.Services.AddBevelImages(o =>
+{
+    o.MarkdownSizes = "(min-width: 48rem) 48rem, 100vw";
+});
+```
+
+This reads: on a window at least `48rem` wide the image is `48rem` wide, otherwise it fills the window. Use the width of your own text column.
+
+For a value that applies to one folder or one component, the most specific one wins, from highest to lowest:
+
+1. `{sizes="..."}` on the image (below)
+2. `ImageSizes` on `<MarkdownContent>`
+3. a matching rule's `Sizes`
+4. `MarkdownSizes`
+5. `Sizes`
+
+### Per-image `sizes`
+
+This is an optional extra, and you will usually not need it. If one image needs its own value, add Markdig's generic attributes after it:
+
+```markdown
+![A mountain](hero.jpg){sizes="(min-width: 60rem) 40rem, 100vw"}
+```
+
+A non-blank `sizes` goes on the `<source>` and wins over everything above. Other attributes in the braces, such as `{.wide loading=eager}`, land on the `<img>`. If the image is not processed, the `sizes` attribute stays on the `<img>` as before. The default Bevel.Markdown pipeline supports this syntax. A site that sets `UseDefaults = false` must call `UseGenericAttributes()` itself.
+
+### Turn it off
+
+| Scope | How |
+| --- | --- |
+| The whole site | `o.ProcessMarkdownImages = false` in `AddBevelImages`. |
+| One component | `<MarkdownContent OptimizeImages="false" ... />`. |
+| One image | A [rule](#rules) with `Skip = true` for its path. |
+
+`OptimizeImages="true"` does not enable the feature when `Bevel.Images` is not registered. `ImageSizes="..."` sets the `sizes` for every image in that component.
+
+With the feature off, or with no `Bevel.Images`, the HTML is identical to what Bevel.Markdown rendered before. The HTML for a page is built while the page renders, so a page that streams its HTML may show empty Markdown for a moment.
 
 ## Variant files
 
@@ -138,7 +222,7 @@ A variant is written next to its source, named `{name}.{width}w.{hash8}.webp`. F
 
 Variants are written only by the export. `PathBase` is added to the URLs in `srcset` but never to the file path, like any asset.
 
-The export writes into `wwwroot` by default, so the variants of an image in `wwwroot` land next to the file you keep in git. They are build output, like the exported pages. Keep them out of git with one line in `.gitignore`:
+The export writes into `wwwroot` by default, so the variants of an image in `wwwroot` land next to the file you keep in git. They are build output, like the exported pages. The same goes for the variants of an image in an asset folder, such as one next to a post: they are written to the export output next to the exported image (for example `wwwroot/posts/my-post/`), never into the asset folder itself. Keep them out of git with one line in `.gitignore`:
 
 ```text
 wwwroot/**/*.[0-9]*w.*.webp
@@ -156,7 +240,7 @@ Leave the original `hero.jpg` on normal caching: its name does not change when y
 
 ### Name collisions
 
-Variants go through the same export checks as pages and assets. If a variant path matches a page route, an asset or another contributed file, the export fails before it writes anything ([[BEVEL135]]). If two different images or settings would produce the same variant path, it fails with [[BEVEL134]]. The hash makes both rare.
+Variants go through the same export checks as pages and assets. If a variant path matches a page route, an asset or another contributed file, the export fails before it writes anything ([[BEVEL135]]). If two different images or settings would produce the same variant path, it fails with [[BEVEL134]] (for a Markdown image, a warning and a plain `<img>`). The hash makes both rare.
 
 ## In development
 

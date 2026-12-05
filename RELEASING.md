@@ -47,7 +47,7 @@ Bevel publishes with [NuGet trusted publishing](https://learn.microsoft.com/nuge
 
 ## Cutting a release
 
-The next release is `v0.8.0` (it adds `Bevel.Images` and the `IBevelExportFileContributor` core API). `v0.7.0` is already tagged and stays as it is.
+The latest release is `v0.8.0` (it adds `Bevel.Images` and the `IBevelExportFileContributor` core API). `v0.7.0` is already tagged and stays as it is. For a later release, use the next version in the commands below.
 
 ```sh
 git tag v0.8.0

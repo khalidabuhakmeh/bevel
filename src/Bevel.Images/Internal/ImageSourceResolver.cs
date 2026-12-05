@@ -6,14 +6,15 @@ using Microsoft.Extensions.Options;
 namespace Bevel.Images.Internal;
 
 /// <summary>
-///     A source served by Bevel: its physical file, the URL path (<see cref="SitePath" />: no PathBase/query/fragment, each
+///     A source served by Bevel: its physical file (<see cref="Root" /> is the served root it was found under, the asset
+///     folder source or the web root; the spelling of <see cref="PhysicalPath" /> below it follows the URL, not the disk), the URL path (<see cref="SitePath" />: no PathBase/query/fragment, each
 ///     segment percent-encoded, so a file named <c>a#b.png</c> is <c>/a%23b.png</c>) and the same path decoded
 ///     (<see cref="DecodedPath" />, for file names and output paths).
 /// </summary>
-internal sealed record ResolvedImageSource(string PhysicalPath, string SitePath, string DecodedPath);
+internal sealed record ResolvedImageSource(string PhysicalPath, string SitePath, string DecodedPath, string Root = "");
 
 /// <summary>Result of <see cref="ImageSourceResolver.TryResolve" />; <see cref="Error" /> is a formatted BEVEL131 message.</summary>
-internal sealed record ImageSourceResult(ResolvedImageSource? Source, string? Error)
+internal sealed record ImageSourceResult(ResolvedImageSource? Source, string? Error, string? NormalizedPath = null)
 {
     public bool Success => Source is not null;
 }
@@ -48,6 +49,23 @@ internal sealed class ImageSourceResolver
         if (!TryNormalize(src, pathBase ?? _options.PathBase, out var segments, out var sitePath, out var why))
             return Failure(src, why!);
 
+        try
+        {
+            if (Lookup(sitePath, segments) is { } found) return new ImageSourceResult(found, null);
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException or UnauthorizedAccessException
+                                       or System.Security.SecurityException)
+        {
+            // Content supplies the URL: a name or length the platform cannot represent (path too long, reserved or invalid
+            // names) is "not served", never a crash.
+            return Failure(src, "the path cannot be used on this system", sitePath);
+        }
+
+        return Failure(src, "no file with that URL is served from an asset folder (matching its patterns) or wwwroot", sitePath);
+    }
+
+    private ResolvedImageSource? Lookup(string sitePath, string[] segments)
+    {
         var rel = string.Join('/', segments);
         var decodedPath = "/" + rel;
         foreach (var folder in AssetFolders().OrderByDescending(static f => f.Prefix.Length))
@@ -58,7 +76,7 @@ internal sealed class ImageSourceResolver
             if (inner.Length == 0 || inner.Split('/').Any(static s => s.StartsWith('.'))) continue;
             if (!folder.Matcher.Match(inner).HasMatches || !folder.IsSafeFile(inner)) continue;
             var full = Path.GetFullPath(Path.Combine(folder.Source, inner.Replace('/', Path.DirectorySeparatorChar)));
-            if (File.Exists(full)) return new ImageSourceResult(new ResolvedImageSource(full, sitePath, decodedPath), null);
+            if (File.Exists(full)) return new ResolvedImageSource(full, sitePath, decodedPath, folder.Source);
         }
 
         var webRoot = _environment.WebRootPath;
@@ -70,11 +88,11 @@ internal sealed class ImageSourceResolver
                 var full = Path.GetFullPath(physical);
                 if (BevelOutputSafety.IsSameOrUnder(webRoot, full) && !string.Equals(Path.GetFullPath(webRoot).TrimEnd(Path.DirectorySeparatorChar), full, StringComparison.OrdinalIgnoreCase) &&
                     !BevelOutputSafety.PassesThroughLink(webRoot, full) && File.Exists(full))
-                    return new ImageSourceResult(new ResolvedImageSource(full, sitePath, decodedPath), null);
+                    return new ResolvedImageSource(full, sitePath, decodedPath, webRoot);
             }
         }
 
-        return Failure(src, "no file with that URL is served from an asset folder (matching its patterns) or wwwroot");
+        return null;
     }
 
     private IReadOnlyList<ResolvedAssetFolder> AssetFolders() =>
@@ -86,9 +104,9 @@ internal sealed class ImageSourceResolver
                 : null
         ]);
 
-    private static ImageSourceResult Failure(string? src, string why) =>
+    private static ImageSourceResult Failure(string? src, string why, string? normalizedPath = null) =>
         new(null, Diagnostics.Format(Diagnostics.SourceUnresolved,
-            $"Cannot use image source '{src}': {why}. Use a site-relative path such as '/images/photo.jpg' that Bevel serves."));
+            $"Cannot use image source '{src}': {why}. Use a site-relative path such as '/images/photo.jpg' that Bevel serves."), normalizedPath);
 
     private static bool TryNormalize(string? src, string pathBase, out string[] segments, out string sitePath,
         out string? why)

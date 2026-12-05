@@ -14,10 +14,10 @@ Delete the cache first if a variant looks wrong, then run the export again. Ever
 | Code | Severity | Meaning |
 | --- | --- | --- |
 | [[BEVEL130]] | Error | An option, rule or component parameter is not valid. |
-| [[BEVEL131]] | Error (export), warning (development) | A `Src` cannot be resolved to a file Bevel serves. |
+| [[BEVEL131]] | Error (export), warning (development) | A `Src` cannot be resolved to a file Bevel serves. For a Markdown image it is always a warning. |
 | [[BEVEL132]] | Warning | The source is over `MaxSourcePixels` or the decoder limits, so the original is used. |
 | [[BEVEL133]] | Warning | Decode or encode failed, so the original is used. |
-| [[BEVEL134]] | Error | Two different images or settings produce one variant path. |
+| [[BEVEL134]] | Error (warning for a Markdown image) | Two different images or settings produce one variant path. |
 | [[BEVEL135]] | Error | A variant path collides with a route, an asset or another file. |
 
 ## BEVEL130: invalid option
@@ -28,7 +28,7 @@ Fix: change the value the message names.
 
 ## BEVEL131: image source cannot be used
 
-`Src` must start with `/` and point to a file Bevel serves from `wwwroot` or a matching asset folder. See [Which images qualify](xref:extensions/bevel-images/setup#which-images-qualify). An export fails. In development, the page shows a plain `<img>`.
+`Src` must start with `/` and point to a file Bevel serves from `wwwroot` or a matching asset folder. See [Which images qualify](xref:extensions/bevel-images/setup#which-images-qualify). For `<BevelImage>`, an export fails. In development, the page shows a plain `<img>`. A Markdown image only logs a warning and stays a plain `<img>`.
 
 Fix: check the path and case, and that the asset folder's patterns include the file's extension.
 
@@ -46,7 +46,7 @@ Fix: save the image again, or skip it with a [rule](xref:extensions/bevel-images
 
 ## BEVEL134: conflicting variants
 
-The same variant path would be written from two different sources or settings. Rename one source image.
+The same variant path would be written from two different sources or settings. For `<BevelImage>` the export fails. A Markdown image logs a warning instead, and stays a plain `<img>`. The usual cause is two files whose names differ only by letter case (`Hero.jpg` and `hero.jpg`) with identical content, on a case-sensitive file system. Rename one source image.
 
 ## BEVEL135: variant path collision
 
@@ -64,9 +64,28 @@ No `<picture>` means no variant was kept. Common causes:
 
 `srcset` skips widths larger than the original and variants that are not smaller than it. See [What `srcset` lists](xref:extensions/bevel-images/setup#what-srcset-lists).
 
-## An image in Markdown has no variants
+## A Markdown image has no variants
 
-`![]()` in Markdown is not changed. Use `<BevelImage>` in a Razor page or component.
+A `![]()` image is a plain `<img>` when:
+
+- `Bevel.Images` or `Bevel.Markdown` is not registered, or the image is not rendered by `<MarkdownContent>`: raw `<img>` HTML, `Render(...).Html` written into your own markup, and a `RenderedMarkdown` you built, copied with `with` or loaded from data are not processed. A result passed straight from the built-in `Render` is.
+- The registered `IBevelMarkdown` is not the built-in one.
+- Your Markdown pipeline has an extension that takes over how links and images are written: a custom link renderer, or a link "try-writer" other than Markdig's built-in media links. Then no image in the document is processed.
+- The feature is off: `ProcessMarkdownImages = false`, or `OptimizeImages="false"` on the component.
+- The URL is external, `data:`, `//`, `#`, `?` or empty.
+- A relative URL has no `AssetBase`, so it does not point to a file Bevel serves.
+- The image is an SVG, animated, already WebP, skipped by a rule, too large, damaged, missing or unreadable when opened, or no variant would be smaller.
+- Two files would write one variant path ([[BEVEL134]]).
+
+See [Markdown images](xref:extensions/bevel-images/setup#markdown-images). Look in the log for [[BEVEL131]], [[BEVEL132]] or [[BEVEL133]].
+
+## BEVEL131 for a Markdown image
+
+A Markdown image that Bevel cannot find logs [[BEVEL131]] as a warning, in development and in an export. The export still succeeds and the page keeps a plain `<img>`. The message names the resolved URL, for example `/posts/a/hero.jpg`, not the Markdown file or line, so search your content for that URL. Fix the URL, or add `AssetBase` to `<MarkdownContent>` for relative paths.
+
+## Turn Markdown images off
+
+Set `ProcessMarkdownImages = false` for the site, `OptimizeImages="false"` on one `<MarkdownContent>`, or add a [rule](xref:extensions/bevel-images/setup#rules) with `Skip = true` for one image or folder.
 
 ## A variant URL returns 404 in development
 

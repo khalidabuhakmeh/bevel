@@ -326,33 +326,92 @@ cp "$WORK/DataStartup.cs.bak" Data/DataStartup.cs
 dotnet build -c Release --no-restore --nologo -v q
 
 
-echo "==> Bevel.Images (WebP variants next to the source, manifest-owned, warm cache on re-export)"
+echo "==> Bevel.Images (BevelImage and Markdown images: WebP variants next to the source, manifest-owned, warm cache on re-export)"
 mkdir -p "$WORK/img" && cd "$WORK/img"
 write_global_json
 cp ../app/nuget.config nuget.config
 dotnet new web -n ImgApp -f "$SMOKE_TFM" -o . --no-restore >/dev/null
 dotnet add package Bevel --prerelease --no-restore >/dev/null
 dotnet add package Bevel.Images --prerelease --no-restore >/dev/null
+dotnet add package Bevel.Markdown --prerelease --no-restore >/dev/null
 dotnet restore --nologo -v q || dotnet restore --nologo -v q --source "$ARTIFACTS" --source "$GLOBAL"
-mkdir -p Pages wwwroot/img
+mkdir -p Pages wwwroot/img Content/a
 cp "$ROOT/tests/Fixtures/Images/baseline.jpg" wwwroot/img/hero.jpg   # 640x480: gets the 480w variant (and 640w), never upscaled
-printf '@using Microsoft.AspNetCore.Components.Web\n@using Bevel\n@using Bevel.Images\n' > _Imports.razor
+cp "$ROOT/tests/Fixtures/Images/baseline.jpg" Content/a/hero.jpg      # asset-folder image next to "content": served at /posts/a/hero.jpg
+printf '@using Microsoft.AspNetCore.Components.Web\n@using Bevel\n@using Bevel.Images\n@using Bevel.Markdown\n' > _Imports.razor
 cat > Pages/ImagePage.razor <<'RZ'
 <html><head><title>Images</title></head>
 <body><BevelImage Src="/img/hero.jpg" Alt="Hero" /></body></html>
 RZ
+cat > Pages/MarkdownImagePage.razor <<'RZ'
+<html><head><title>Markdown images</title></head>
+<body><MarkdownContent Content="@Source" AssetBase="/posts/a/" /></body></html>
+@code {
+    // Asset-folder image (relative URL + AssetBase), a wwwroot image, an external one (must pass through) and a missing one (BEVEL131 warning, plain <img>).
+    private const string Source = """
+        ![Asset hero](hero.jpg)
+
+        ![Site hero](/img/hero.jpg)
+
+        ![External](https://example.com/ext.png)
+
+        ![Missing](missing.jpg)
+        """;
+}
+RZ
+cat > Pages/RenderedImagePage.razor <<'RZ'
+@inject IBevelMarkdown Md
+@{ var rendered = Md.Render("# Rendered\n\n## Section\n\n![Asset hero](hero.jpg)\n", "/posts/a/"); }
+<html><head><title>Rendered markdown images</title></head>
+<body><TableOfContents Rendered="rendered" /><MarkdownContent Rendered="rendered" /></body></html>
+RZ
 cat > Program.cs <<'CS'
 using Bevel.Images;
+using Bevel.Markdown;
 using ImgApp.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.AddBevel();
+builder.AddBevel(o => o.AssetFolders.Add(new("Content", "/posts", "*.jpg")));
+builder.Services.AddBevelMarkdown();
 builder.Services.AddBevelImages();
 var app = builder.Build();
 app.MapStatic<ImagePage>("/");
+app.MapStatic<MarkdownImagePage>("/md");
+app.MapStatic<RenderedImagePage>("/rendered");
 app.Run();
 CS
 dotnet build -c Release --no-restore --nologo -v q
+check_markdown_images() {  # check_markdown_images <run log>
+  local page; page=$(find wwwroot -maxdepth 2 \( -name 'md.html' -o -path 'wwwroot/md/index.html' \) | head -1)
+  [[ -n "$page" ]] || { echo "FAIL: Markdown image page not exported"; find wwwroot | head -30; exit 1; }
+  [[ "$(grep -o '<picture>' "$page" | wc -l | tr -d ' ')" == 2 ]] \
+    || { echo "FAIL: expected exactly 2 <picture> (asset-folder and wwwroot image) in $page"; cat "$page"; exit 1; }
+  grep -q 'src="/posts/a/hero\.jpg"' "$page" || { echo "FAIL: asset-folder image src missing"; exit 1; }
+  grep -q '<img src="https://example.com/ext\.png"' "$page" || { echo "FAIL: external image is not a plain <img> with its URL unchanged"; exit 1; }
+  ! grep -q 'ext\.png[^>]*\.webp\|<picture>[^<]*<source[^>]*ext\.png' "$page" || { echo "FAIL: external image got variants"; exit 1; }
+  grep -q 'src="/posts/a/missing\.jpg"' "$page" && ! grep -q 'missing\..*\.webp' "$page" \
+    || { echo "FAIL: missing image is not a plain <img>"; exit 1; }
+  grep -q 'BEVEL131' "$1" || { echo "FAIL: no BEVEL131 warning for the missing Markdown image"; exit 1; }
+  local n=0 url
+  while IFS= read -r url; do
+    [[ -f "wwwroot${url}" ]] || { echo "FAIL: Markdown srcset URL $url does not exist in the output"; exit 1; }
+    grep -q "${url#/}" wwwroot/.bevel-output.json || { echo "FAIL: $url is not listed in .bevel-output.json"; exit 1; }
+    n=$((n+1))
+  done < <(grep -o 'srcset="[^"]*"' "$page" | sed 's/^srcset="//; s/"$//' | tr ',' '\n' | awk '{print $1}')
+  [[ "$n" -ge 2 ]] || { echo "FAIL: Markdown pictures have fewer than 2 srcset URLs"; exit 1; }
+  # Documented pattern: Md.Render(...) shared with <MarkdownContent Rendered="...">.
+  local rp; rp=$(find wwwroot -maxdepth 2 \( -name 'rendered.html' -o -path 'wwwroot/rendered/index.html' \) | head -1)
+  [[ -n "$rp" ]] || { echo "FAIL: Rendered-pattern page not exported"; exit 1; }
+  grep -q '<picture>' "$rp" || { echo "FAIL: <MarkdownContent Rendered=...> produced no <picture>"; cat "$rp"; exit 1; }
+  local rn=0
+  while IFS= read -r url; do
+    [[ -f "wwwroot${url}" ]] || { echo "FAIL: Rendered-pattern srcset URL $url does not exist in the output"; exit 1; }
+    rn=$((rn+1))
+  done < <(grep -o 'srcset="[^"]*"' "$rp" | sed 's/^srcset="//; s/"$//' | tr ',' '\n' | awk '{print $1}')
+  [[ "$rn" -ge 1 ]] || { echo "FAIL: Rendered-pattern picture has no srcset URLs"; exit 1; }
+  find wwwroot/posts/a -name 'hero.*w.*.webp' | grep -q . || { echo "FAIL: no variants next to the asset-folder image"; exit 1; }
+}
+
 dotnet run -c Release --no-build -- --bevel-build 2>&1 | tee "$WORK/img-run1.log"
 # Match the stable part of the summary line only: "Bevel.Images: N variants exported (H cache hits, E encodes this process)".
 SUMMARY1=$(grep -o 'Bevel\.Images: [0-9]* variants exported ([0-9]* cache hits, [0-9]* encodes this process)' "$WORK/img-run1.log" || true)
@@ -373,6 +432,7 @@ SRCSET=$(grep -o 'srcset="[^"]*"' wwwroot/index.html | head -1 | sed 's/^srcset=
 while IFS= read -r url; do
   [[ -f "wwwroot${url}" ]] || { echo "FAIL: srcset URL $url does not exist in the output"; exit 1; }
 done < <(tr ',' '\n' <<<"$SRCSET" | awk '{print $1}')
+check_markdown_images "$WORK/img-run1.log"
 echo "==> Bevel.Images: second export succeeds with no encodes"
 dotnet run -c Release --no-build -- --bevel-build 2>&1 | tee "$WORK/img-run2.log"
 SUMMARY2=$(grep -o 'Bevel\.Images: [0-9]* variants exported ([0-9]* cache hits, [0-9]* encodes this process)' "$WORK/img-run2.log" || true)
@@ -381,6 +441,7 @@ echo "    second export: $SUMMARY2"
 grep -q ', 0 encodes this process)' <<<"$SUMMARY2" || { echo "FAIL: second export performed encodes: $SUMMARY2"; exit 1; }
 find wwwroot/img -name 'hero.*w.*.webp' | grep -q . || { echo "FAIL: variants missing after the second export"; exit 1; }
 grep -q 'img/hero\.' wwwroot/.bevel-output.json || { echo "FAIL: manifest lost the variants after the second export"; exit 1; }
+check_markdown_images "$WORK/img-run2.log"
 
 echo "==> dotnet new bevel-socialcard (item template into a bevel project with Bevel.SocialCards)"
 SC_PKG=$(ls "$ARTIFACTS"/Bevel.Templates.*.nupkg | head -1)

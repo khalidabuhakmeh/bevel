@@ -20,6 +20,8 @@
     <InternalsVisibleTo Include="Bevel.SocialCards" />
     <InternalsVisibleTo Include="Bevel.Images" />
     <InternalsVisibleTo Include="Bevel.Images.Tests" />
+    <InternalsVisibleTo Include="Bevel.Markdown" />
+    <InternalsVisibleTo Include="Bevel.Markdown.Tests" />
     <InternalsVisibleTo Include="Bevel.Tests" />
     <InternalsVisibleTo Include="Bevel.Csv.Tests" />
     <InternalsVisibleTo Include="Bevel.Toml.Tests" />

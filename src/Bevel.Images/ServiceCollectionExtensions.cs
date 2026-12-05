@@ -33,6 +33,8 @@ public static class BevelImagesServiceCollectionExtensions
         services.TryAddSingleton<ImageSourceResolver>();
         services.TryAddSingleton<BevelExportRequestProvider>();
         services.TryAddScoped<BevelExportState>();
+        services.TryAddScoped<ResponsiveImagePreparer>();
+        services.TryAddScoped<IBevelResponsiveImages, MarkdownResponsiveImages>();
         services.TryAddSingleton<ImageRequirementCollector>();
         services.TryAddSingleton<DevVariantRegistry>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IBevelExportFileContributor, ImagesExportContributor>());

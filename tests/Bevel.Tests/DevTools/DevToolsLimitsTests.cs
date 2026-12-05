@@ -278,7 +278,10 @@ public sealed class DevToolsRealSourceBoundTests
     private static async Task<(DevToolsRouteSnapshotData Data, DevToolsTestHost Host)> SnapshotAsync(
         Action<Microsoft.AspNetCore.Builder.WebApplication> map, Counter counter)
     {
-        var host = await DevToolsTestHost.StartAsync(pipeline: map, configureServices: s => s.AddSingleton(counter));
+        // These tests assert how much of a source is enumerated, not how fast. The default 2 s panel timeout
+        // cancels the snapshot on a loaded machine (parallel test projects, CI runners), so give it room.
+        var host = await DevToolsTestHost.StartAsync(o => o.DevTools.PanelTimeout = TimeSpan.FromSeconds(60),
+            pipeline: map, configureServices: s => s.AddSingleton(counter));
         var runner = host.Services.GetRequiredService<DevToolsRunner>();
         // Startup (route table log, stats) legitimately enumerates in full; count only the dev tools snapshot.
         counter.Count = 0;

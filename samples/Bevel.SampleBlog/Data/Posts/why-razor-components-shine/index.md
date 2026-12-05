@@ -31,3 +31,7 @@ From the `Data/` folder to finished HTML, every step is plain C#, and the same p
 ## Links come from routes
 
 Routes live only where you map the page, like any Minimal API endpoint: `app.MapStatic<PostPage>("/posts/{Slug}", (ISiteData d) => d.Posts)`. Inject `ISiteLinks` and call `Links.To(post)` or `Links.To<PostPage>(new { Slug = "hello" })`. Bevel builds the URL from the registered mapping. An unknown page throws, so a broken internal link fails the export instead of shipping.
+
+The whole idea fits on one card: a page like the one below goes in, and plain HTML comes out.
+
+![Bevel project card: a HomePage.razor component that loops over Data.Posts, with the line "build ok" pointing to the exported wwwroot/index.html.](razor-in-html-out.png)

@@ -100,6 +100,10 @@ public static class SiteMarkdown
 
 Calling `AddBevelMarkdown` twice is safe. Every callback is applied. Each option is documented, with its checks, on <xref:extensions/bevel-markdown/service#bevelmarkdownoptions>.
 
+## Responsive images
+
+If you also register `Bevel.Images`, `![]()` images that `<MarkdownContent>` renders become responsive WebP. No option here changes; see <xref:extensions/bevel-images/setup#markdown-images>.
+
 
 ## Related
 

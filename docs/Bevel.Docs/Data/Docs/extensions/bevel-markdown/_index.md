@@ -24,7 +24,7 @@ Register it once, then render a post:
 ## What you get
 
 - **Processors** for excerpt, word count, reading time, headings, plain text and the first image. They run during `dotnet build`, so the values are plain data on your record.
-- **`<MarkdownContent>` and `<TableOfContents>`** that share one parse, so the table of contents links always match the heading ids in the HTML.
+- **`<MarkdownContent>` and `<TableOfContents>`** that share one result, so the table of contents links always match the heading ids in the HTML.
 - **An `AssetBase`** that rewrites relative image and link URLs, so a post can sit next to its pictures.
 - **A service**, <xref:IBevelMarkdown>, that you can inject anywhere for the same work in your own code.
 - **Careful defaults.** GitHub-style heading ids, the advanced Markdig extensions, and an `AllowRawHtml = false` mode that blocks unsafe URL schemes.

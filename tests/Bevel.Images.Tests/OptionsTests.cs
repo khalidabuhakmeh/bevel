@@ -235,4 +235,63 @@ public class OptionsTests
         Assert.Equal([480, 960, 1600], r.Resolve("/x.png").Widths);
         Assert.Equal([100, 300], r.Resolve("/a/x.png").Widths);
     }
+
+    [Fact]
+    public void Markdown_options_have_the_documented_defaults()
+    {
+        var o = new BevelImagesOptions();
+        Assert.True(o.ProcessMarkdownImages);
+        Assert.Null(o.MarkdownSizes);
+        Assert.Empty(Errs(_ => { }));
+        Assert.Null(new BevelImageRule().Sizes);
+    }
+
+    [Fact]
+    public void Sizes_precedence_default_then_MarkdownSizes_then_rule()
+    {
+        // Component images ignore MarkdownSizes; Markdown images use MarkdownSizes ?? Sizes.
+        void Configure(BevelImagesOptions o)
+        {
+            o.Sizes = "100vw";
+            o.MarkdownSizes = "48rem";
+        }
+
+        var o = new BevelImagesOptions();
+        Configure(o);
+        var plain = new ImageSettingsResolver(o);
+        Assert.Equal("100vw", plain.Resolve("/a.png").Sizes);
+        Assert.Equal("48rem", plain.Resolve("/a.png", markdown: true).Sizes);
+
+        var unset = new ImageSettingsResolver(new BevelImagesOptions { Sizes = "70vw" });
+        Assert.Equal("70vw", unset.Resolve("/a.png", markdown: true).Sizes); // MarkdownSizes null falls back
+    }
+
+    [Fact]
+    public void Rule_sizes_beat_MarkdownSizes_and_Sizes_with_last_match_winning()
+    {
+        var o = new BevelImagesOptions { Sizes = "100vw", MarkdownSizes = "48rem" };
+        o.Rules.Add("/posts/**", r => r.Sizes = "50vw");
+        o.Rules.Add("/posts/wide/**", r => r.Sizes = "90vw");
+        o.Rules.Add("/posts/q/**", r => r.Quality = 50); // sets no Sizes: keeps the earlier rule's value
+        var r = new ImageSettingsResolver(o);
+
+        Assert.Equal("50vw", r.Resolve("/posts/a.png").Sizes);
+        Assert.Equal("50vw", r.Resolve("/posts/a.png", markdown: true).Sizes); // both rule and MarkdownSizes set: rule wins
+        Assert.Equal("90vw", r.Resolve("/posts/wide/a.png", markdown: true).Sizes);
+        Assert.Equal("50vw", r.Resolve("/posts/q/a.png").Sizes);
+        Assert.Equal("100vw", r.Resolve("/other.png").Sizes);
+        Assert.Equal("48rem", r.Resolve("/other.png", markdown: true).Sizes);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Empty_or_whitespace_sizes_fail_with_BEVEL130(string bad)
+    {
+        AssertBevel130(Errs(o => o.Sizes = bad), "Sizes cannot be empty");
+        AssertBevel130(Errs(o => o.MarkdownSizes = bad), "MarkdownSizes");
+        AssertBevel130(Errs(o => o.Rules.Add("/a/**", r => r.Sizes = bad)), "Rules[0]");
+        Assert.Empty(Errs(o => o.MarkdownSizes = null));
+        Assert.Empty(Errs(o => o.Rules.Add("/a/**", r => r.Sizes = "50vw")));
+    }
 }

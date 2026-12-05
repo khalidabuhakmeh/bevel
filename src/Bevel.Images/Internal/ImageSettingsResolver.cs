@@ -28,7 +28,9 @@ internal sealed class ImageSettingsResolver
     }
 
     /// <summary>Resolves for a site-relative URL path; query, fragment and a leading slash are ignored.</summary>
-    public ResolvedImageSettings Resolve(string urlPath)
+    /// <param name="urlPath">Site-relative URL path.</param>
+    /// <param name="markdown">True for Markdown images: <c>sizes</c> starts from <c>MarkdownSizes ?? Sizes</c>.</param>
+    public ResolvedImageSettings Resolve(string urlPath, bool markdown = false)
     {
         var path = urlPath;
         var cut = path.IndexOfAny(['?', '#']);
@@ -38,6 +40,7 @@ internal sealed class ImageSettingsResolver
         bool skip = false, lossless = _options.Lossless;
         var quality = _options.Quality;
         IEnumerable<int> widths = _options.Widths;
+        var sizes = markdown ? _options.MarkdownSizes ?? _options.Sizes : _options.Sizes;
 
         if (path.Length > 0)
         {
@@ -48,9 +51,10 @@ internal sealed class ImageSettingsResolver
                 if (rule.Lossless is { } l) lossless = l;
                 if (rule.Quality is { } q) quality = q;
                 if (rule.Widths is { Count: > 0 } w) widths = w;
+                if (rule.Sizes is { } sz) sizes = sz;
             }
         }
 
-        return new ResolvedImageSettings(skip, lossless, quality, widths.Distinct().Order().ToArray(), _options.Sizes, _options.MaxSourcePixels);
+        return new ResolvedImageSettings(skip, lossless, quality, widths.Distinct().Order().ToArray(), sizes, _options.MaxSourcePixels);
     }
 }
