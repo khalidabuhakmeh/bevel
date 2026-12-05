@@ -27,11 +27,6 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: nuget-ci-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.*.props', '**/Directory.Packages.props', '**/packages.lock.json', '**/nuget.config', '**/NuGet.config', '**/.config/dotnet-tools.json', 'global.json') }}
-          restore-keys: nuget-ci-${{ runner.os }}-
       - run: dotnet restore Bevel.slnx
       - run: dotnet build Bevel.slnx -c Release --no-restore
       - run: dotnet test Bevel.slnx -c Release --no-build
@@ -80,11 +75,6 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: nuget-ci-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.*.props', '**/Directory.Packages.props', '**/packages.lock.json', '**/nuget.config', '**/NuGet.config', '**/.config/dotnet-tools.json', 'global.json') }}
-          restore-keys: nuget-ci-${{ runner.os }}-
       - run: dotnet test tests/Bevel.SocialCards.Tests -c Release
       - name: Show golden results (exact vs tolerance)
         if: always()
@@ -111,11 +101,6 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: nuget-ci-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.*.props', '**/Directory.Packages.props', '**/packages.lock.json', '**/nuget.config', '**/NuGet.config', '**/.config/dotnet-tools.json', 'global.json') }}
-          restore-keys: nuget-ci-${{ runner.os }}-
       - run: dotnet test tests/Bevel.Images.Tests -c Release --filter "FullyQualifiedName~ImagesGoldenTests|FullyQualifiedName~One_asset_folder_file_in_many_case_spellings_costs_one_probe_and_one_set_of_cache_calls|FullyQualifiedName~One_wwwroot_file_in_many_case_spellings_costs_one_probe_and_one_set_of_cache_calls|FullyQualifiedName~The_directory_reads_do_not_multiply_with_the_spellings|FullyQualifiedName~A_directory_modified_between_two_preparations_is_read_again_and_still_merges|FullyQualifiedName~Many_case_spellings_of_one_served_file_export_one_set_of_variants"
       - name: Show golden results (exact vs tolerance)
         if: always()
@@ -138,11 +123,6 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: nuget-ci-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.*.props', '**/Directory.Packages.props', '**/packages.lock.json', '**/nuget.config', '**/NuGet.config', '**/.config/dotnet-tools.json', 'global.json') }}
-          restore-keys: nuget-ci-${{ runner.os }}-
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: packages
@@ -162,11 +142,6 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: nuget-ci-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.*.props', '**/Directory.Packages.props', '**/packages.lock.json', '**/nuget.config', '**/NuGet.config', '**/.config/dotnet-tools.json', 'global.json') }}
-          restore-keys: nuget-ci-${{ runner.os }}-
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: packages
