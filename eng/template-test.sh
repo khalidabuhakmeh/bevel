@@ -2,12 +2,17 @@
 # Packs Bevel, Bevel.Markdown, Bevel.Csv, Bevel.Toml, Bevel.Formats, Bevel.SocialCards, Bevel.Pagefind, Bevel.StructuredData, Bevel.Images and Bevel.Templates, installs the template pack into an ISOLATED template hive (the user's global
 # `dotnet new` installs are never touched), and for every template/option combination runs
 # new -> restore -> build -> `dotnet run -- --bevel-build`, then checks the exported files and the template .gitignore.
-# SKIP_PACK=1 reuses the nupkgs already in artifacts/ (never deletes them).
+# SKIP_PACK=1 reuses already-packed nupkgs instead of wiping artifacts/ and repacking; nothing in the directory is ever deleted.
+# PACKAGES_DIR (default: <repo>/artifacts) is the directory holding them (only with SKIP_PACK); it must contain exactly one nupkg for each of the
+# 10 packages, all sharing one version. Without SKIP_PACK, behaviour is unchanged.
 set -euo pipefail
 
 TFM="${BEVEL_SMOKE_TFM:-net10.0}"   # templates target net10.0; kept for symmetry with smoke-test.sh
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ARTIFACTS="$ROOT/artifacts"
+if [[ -n "${SKIP_PACK:-}" ]]; then
+  ARTIFACTS="$(cd "${PACKAGES_DIR:-$ROOT/artifacts}" 2>/dev/null && pwd)" || { echo "FAIL: PACKAGES_DIR '${PACKAGES_DIR:-$ROOT/artifacts}' does not exist"; exit 1; }
+fi
 # Resolve symlinks (macOS /var -> /private/var): the Razor generator breaks on symlinked project dirs.
 WORK="$(cd "$(mktemp -d)" && pwd -P)"
 HIVE="$WORK/hive"
@@ -38,6 +43,15 @@ if [[ -z "${SKIP_PACK:-}" ]]; then
 fi
 
 shopt -s nullglob
+if [[ -n "${SKIP_PACK:-}" ]]; then
+  PK_VERSIONS=()
+  for id in Bevel Bevel.Markdown Bevel.Csv Bevel.Toml Bevel.Formats Bevel.SocialCards Bevel.Pagefind Bevel.StructuredData Bevel.Images Bevel.Templates; do
+    pk=("$ARTIFACTS/$id".[0-9]*.nupkg)
+    [[ ${#pk[@]} -eq 1 ]] || fail "expected exactly one $id nupkg in $ARTIFACTS, found ${#pk[@]}"
+    v="$(basename "${pk[0]}" .nupkg)"; PK_VERSIONS+=("${v#"$id".}")
+  done
+  [[ "$(printf '%s\n' "${PK_VERSIONS[@]}" | sort -u | wc -l | tr -d ' ')" -eq 1 ]] || fail "package versions differ in $ARTIFACTS: ${PK_VERSIONS[*]}"
+fi
 TPKGS=("$ARTIFACTS"/Bevel.Templates.*.nupkg)
 [[ ${#TPKGS[@]} -eq 1 ]] || fail "expected exactly one Bevel.Templates nupkg in $ARTIFACTS, found ${#TPKGS[@]}"
 TPKG="${TPKGS[0]}"
