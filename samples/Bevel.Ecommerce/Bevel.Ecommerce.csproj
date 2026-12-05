@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- ProjectReference does not import a package's buildTransitive files, so the in-repo sample imports them explicitly.
+       In your own site, replace the Bevel lines with PackageReference entries (see TUTORIAL.md). -->
+  <Import Project="..\..\src\Bevel\buildTransitive\Bevel.props" />
+
+  <PropertyGroup>
+    <RootNamespace>Bevel.Ecommerce</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bevel\Bevel.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.Markdown\Bevel.Markdown.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.Formats\Bevel.Formats.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.Images\Bevel.Images.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.SocialCards\Bevel.SocialCards.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.StructuredData\Bevel.StructuredData.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.Pagefind\Bevel.Pagefind.csproj" />
+    <!-- Build-order only: ensures the prebuild tool is rebuilt before this project's BevelPrebuild target runs it. -->
+    <ProjectReference Include="..\..\src\Bevel.Prebuild\Bevel.Prebuild.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <Import Project="..\..\src\Bevel\buildTransitive\Bevel.targets" />
+
+</Project>

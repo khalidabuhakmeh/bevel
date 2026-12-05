@@ -1,0 +1,21 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <PageDescription/>
+  <title>Checkout (demo) — @Data.Site.Title</title>
+  <meta name="robots" content="noindex, nofollow"/>
+  <SocialCardMeta Route="/cards/home.png" Alt="@Data.Site.Title"/>
+</SectionContent>
+
+<header class="page-head">
+  <h1>Checkout <span class="tag">Demo</span></h1>
+  <p class="lead">A pretend checkout. There are no card fields, no addresses and no accounts, and no order is
+    ever created.</p>
+</header>
+
+<div id="checkout-root" data-checkout-root>
+  <p class="notice" data-cart-loading>Loading your order…</p>
+  <noscript><p class="notice notice--warn">The demo checkout needs JavaScript. You can still <a href="@(Links.To<ShopPage>())">browse the shop</a>.</p></noscript>
+</div>

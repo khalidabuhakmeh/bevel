@@ -1,0 +1,15 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <PageDescription/>
+  <title>Demo order — @Data.Site.Title</title>
+  <meta name="robots" content="noindex, nofollow"/>
+  <SocialCardMeta Route="/cards/home.png" Alt="@Data.Site.Title"/>
+</SectionContent>
+
+<div id="confirmation-root" data-confirmation-root>
+  <p class="notice" data-cart-loading>Checking for a demo order…</p>
+  <noscript><p class="notice notice--warn">This page needs JavaScript. You can still <a href="@(Links.To<ShopPage>())">browse the shop</a>.</p></noscript>
+</div>

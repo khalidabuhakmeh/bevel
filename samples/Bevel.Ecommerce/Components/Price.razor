@@ -1,0 +1,6 @@
+@* Formats integer cents server-side. The currency is USD: nothing else is supported by this sample. *@
+<span class="price__amount" data-cents="@Cents">@Money.Format(Cents)</span>
+
+@code {
+  [Parameter, EditorRequired] public int Cents { get; set; }
+}

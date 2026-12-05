@@ -1,0 +1,117 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IBevelMarkdown Md
+
+<SectionContent SectionName="head">
+  <title>@Product.Title — @Data.Site.Title</title>
+  <PageDescription Text="@Product.Summary"/>
+  <SocialCardMeta Item="Product" Alt="@Product.Title"/>
+</SectionContent>
+
+@{
+  var url = Links.To(Product);
+  // Structured-data helpers add the PathBase to site-relative paths, and Links.To already carries it: pass absolute URLs.
+  var absUrl = Links.AbsoluteUrl(url);
+  var categoryUrl = Links.To(Product.Category);
+  var related = Data.Products.Where(p => p.Category.Slug == Product.Category.Slug && p.Slug != Product.Slug).ToList();
+  var rendered = Md.Render(Product.RawMarkdown, Links.Asset("/img/products/"));
+}
+
+@* #region structured-data-product *@
+@* Product + Offer: the price is derived from the integer cents, availability from the `available` front matter field. *@
+<StructuredDataNode Node="@(new ProductNode
+  {
+    Id = StructuredDataIds.Product(Links, absUrl),
+    Name = Product.Title,
+    Description = Product.Summary,
+    Sku = Product.Sku,
+    Url = absUrl,
+    Category = Product.Category.Title,
+    Images = [Links.AbsoluteUrl(Links.Asset(Product.ImagePath))],
+    Brand = new BrandNode { Name = "Bevel & Bottle" },
+    Offers =
+    [
+      new OfferNode
+      {
+        Price = Money.ToDecimal(Product.PriceCents),
+        PriceCurrency = Product.Currency,
+        Availability = Product.Available ? OfferAvailability.InStock : OfferAvailability.OutOfStock,
+        ItemCondition = OfferItemCondition.New,
+        Url = absUrl,
+        Seller = new NodeRef(StructuredDataIds.Organization(Links))
+      }
+    ]
+  })"/>
+<StructuredDataNode Node="@(new BreadcrumbNode
+  {
+    Id = StructuredDataIds.Breadcrumb(Links, absUrl),
+    Items = [new("Home", Links.AbsoluteUrl(Links.To<HomePage>())), new(Product.Category.Title, Links.AbsoluteUrl(categoryUrl)), new(Product.Title, absUrl)]
+  })"/>
+@* #endregion structured-data-product *@
+
+<nav class="crumbs" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="@(Links.To<HomePage>())">Home</a></li>
+    <li><a href="@categoryUrl">@Product.Category.Title</a></li>
+    <li aria-current="page">@Product.Title</li>
+  </ol>
+</nav>
+
+<article data-pagefind-body data-product-page data-sku="@Product.Sku">
+  <div class="product">
+    <figure class="product__media bevel-frame">
+      <BevelImage Src="@Product.ImagePath" Alt="@Product.ImageAlt" Priority="true" Widths="@MainWidths"
+                  Sizes="(min-width: 60rem) 34rem, 100vw"/>
+    </figure>
+    <div class="product__buy">
+      <p class="product__category"><a href="@categoryUrl" data-pagefind-filter="category">@Product.Category.Title</a></p>
+      <h1>@Product.Title</h1>
+      <p class="lead">@Product.Summary</p>
+      <p class="price price--large" data-pagefind-meta="price">
+        <span class="visually-hidden">Price </span><Price Cents="Product.PriceCents"/>
+        <span class="price__size">· @Product.Size</span>
+      </p>
+      @if (Product.Available)
+      {
+        <p class="stock stock--in" data-pagefind-ignore>In stock (demo)</p>
+      }
+      else
+      {
+        <p class="stock stock--out">Sold out. This product is marked <code>available: false</code>.</p>
+      }
+      <div class="product__actions" data-pagefind-ignore>
+        <AddToCart Product="Product"/>
+        <a class="btn btn--ghost" href="@(Links.To<CartPage>())">View cart</a>
+      </div>
+      <p class="add-status" role="status" data-add-status data-pagefind-ignore></p>
+      <noscript><p class="notice">The cart needs JavaScript. The shop stays browsable without it.</p></noscript>
+      <ul class="facts" role="list" data-pagefind-ignore>
+        <li><strong>Shipping:</strong> @Data.Shipping.Name. @Money.Format(Data.Shipping.FlatRateCents) flat, free over @Money.Format(Data.Shipping.FreeOverCents) (pretend).</li>
+        <li><strong>Demo:</strong> nothing is sold, shipped or charged.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="product__details">
+    <MarkdownContent Rendered="rendered"/>
+  </div>
+</article>
+
+@if (related.Count > 0)
+{
+  <section class="section" aria-labelledby="related-heading">
+    <h2 id="related-heading">More in @Product.Category.Title</h2>
+    <ul class="product-grid" role="list">
+      @foreach (var other in related)
+      {
+        <li><ProductCard Product="other"/></li>
+      }
+    </ul>
+  </section>
+}
+
+@code {
+  [Parameter, EditorRequired] public Product Product { get; set; } = default!;
+  private static readonly int[] MainWidths = [480, 800, 1200, 1600];
+}

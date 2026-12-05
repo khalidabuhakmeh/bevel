@@ -1,0 +1,8 @@
+@inject ISiteData Data
+@* The one meta description of a page. Pages with their own words pass Text (product pages pass the Markdown summary);
+   pages without any fall back to the site description. The layout never writes one, so there is never a duplicate. *@
+<meta name="description" content="@(string.IsNullOrWhiteSpace(Text) ? Data.Site.Description : Text)"/>
+
+@code {
+  [Parameter] public string? Text { get; set; }
+}

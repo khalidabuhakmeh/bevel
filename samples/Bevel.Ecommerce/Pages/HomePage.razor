@@ -1,0 +1,76 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <PageDescription/>
+  <title>@Data.Site.Title — @Data.Site.Tagline</title>
+  <SocialCardMeta Route="/cards/home.png" Alt="@Data.Site.Title"/>
+</SectionContent>
+
+<section class="hero">
+  <div class="hero__text">
+    <h1>@Data.Site.Tagline</h1>
+    <p class="lead">Six invented products in three small collections, photographed in soft light and
+      kept deliberately plain. Browse them, fill a demo cart and walk through a pretend checkout.</p>
+    <div class="hero__actions">
+      <a class="btn" href="@(Links.To<ShopPage>())">Shop the collection <Icon Name="arrow-right"/></a>
+      <a class="btn btn--ghost" href="@(Links.To<CategoriesPage>())">Browse categories</a>
+    </div>
+    <p class="hero__note"><Icon Name="info"/> Fictional store. Nothing is for sale and nothing is ever shipped.</p>
+  </div>
+  <figure class="hero__media bevel-frame">
+    @* The "**/hero*.jpg" image rule in Program.cs gives this photo wider variants and a higher quality. *@
+    <BevelImage Src="/img/products/hero-open-bottle.jpg"
+                Alt="A matte white supplement bottle with its cap off, lying on a warm beige surface beside two capsules."
+                Priority="true" Sizes="(min-width: 60rem) 38rem, 100vw"/>
+  </figure>
+</section>
+
+<section class="section" aria-labelledby="featured-heading">
+  <div class="section__head">
+    <h2 id="featured-heading">From the shelf</h2>
+    <a class="text-link" href="@(Links.To<ShopPage>())">All @Data.Products.Count products <Icon Name="arrow-right"/></a>
+  </div>
+  <ul class="product-grid" role="list">
+    @foreach (var product in Data.Products.Where(p => p.Featured))
+    {
+      <li><ProductCard Product="product"/></li>
+    }
+  </ul>
+</section>
+
+<section class="section" aria-labelledby="collections-heading">
+  <div class="section__head">
+    <h2 id="collections-heading">Three small collections</h2>
+    <a class="text-link" href="@(Links.To<CategoriesPage>())">All categories <Icon Name="arrow-right"/></a>
+  </div>
+  <ul class="collection-list" role="list">
+    @foreach (var category in Data.Categories)
+    {
+      <li class="collection">
+        <div class="collection__media bevel-frame bevel-frame--sm">
+          <BevelImage Src="@("/img/products/" + category.Image)" Alt="@category.ImageAlt"
+                      Widths="@CategoryWidths" Sizes="(min-width: 48rem) 20rem, 100vw"/>
+        </div>
+        <div class="collection__body">
+          <h3><a class="stretched" href="@Links.To(category)">@category.Title</a></h3>
+          <p>@category.Summary</p>
+          <p class="collection__count">@Data.Products.Count(p => p.Category.Slug == category.Slug) products</p>
+        </div>
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="section demo-note" aria-labelledby="demo-heading">
+  <h2 id="demo-heading">How this demo works</h2>
+  <p>Every product, price and photograph comes from a Markdown file with front matter. The cart keeps only a
+    product code and a quantity in your browser, and looks prices up in a generated <code>catalog.json</code>.
+    The checkout is a pretend one: no card fields, no addresses, nothing leaves your browser.</p>
+  <p><a class="text-link" href="@(Links.To<CreditsPage>())">Photo credits and shipping policy <Icon Name="arrow-right"/></a></p>
+</section>
+
+@code {
+  private static readonly int[] CategoryWidths = [480, 800];
+}

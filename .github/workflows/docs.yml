@@ -7,6 +7,7 @@ on:
       - "docs/**"
       - "src/**"
       - "samples/**"
+      - "tests/Bevel.Ecommerce.UiTests/**"
       - "eng/**"
       - ".github/workflows/docs.yml"
       - "CHANGELOG.md"
@@ -65,6 +66,15 @@ jobs:
           dotnet build samples/Bevel.Conference -c Release --nologo -v q
           dotnet run --project samples/Bevel.Conference -c Release --no-build --no-launch-profile -- --bevel-build "$RUNNER_TEMP/conference-site"
           test -f "$RUNNER_TEMP/conference-site/index.html"
+      - name: Check the ecommerce sample builds and exports
+        run: |
+          dotnet build samples/Bevel.Ecommerce -c Release --nologo -v q
+          ASPNETCORE_ENVIRONMENT=Production dotnet run --project samples/Bevel.Ecommerce -c Release --no-build --no-launch-profile -- --bevel-build "$RUNNER_TEMP/ecommerce-site"
+          test -f "$RUNNER_TEMP/ecommerce-site/index.html"
+          test -f "$RUNNER_TEMP/ecommerce-site/catalog.json"
+          test -f "$RUNNER_TEMP/ecommerce-site/cart/index.html"
+          test -f "$RUNNER_TEMP/ecommerce-site/checkout/index.html"
+          test -d "$RUNNER_TEMP/ecommerce-site/pagefind"
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -95,7 +105,9 @@ jobs:
           dotnet build docs/Bevel.Docs -c Release --nologo -v q
           ASPNETCORE_ENVIRONMENT=Production dotnet run --project docs/Bevel.Docs -c Release --no-build --no-launch-profile -- --bevel-build
       - name: Build UI tests
-        run: dotnet build tests/Bevel.Docs.UiTests -c Release --nologo -v q
+        run: |
+          dotnet build tests/Bevel.Docs.UiTests -c Release --nologo -v q
+          dotnet build tests/Bevel.Ecommerce.UiTests -c Release --nologo -v q
       - name: Read Playwright version
         id: pw
         run: echo "version=$(grep -o 'Microsoft.Playwright.Xunit.v3" Version="[^"]*' tests/Bevel.Docs.UiTests/Bevel.Docs.UiTests.csproj | sed 's/.*Version="//')" >> "$GITHUB_OUTPUT"
@@ -111,11 +123,16 @@ jobs:
         env:
           BEVEL_DOCS_NO_BUILD: "1"
           BEVEL_DOCS_SITE: ${{ github.workspace }}/artifacts/docs-site
+      - name: Test the exported ecommerce sample
+        run: dotnet test tests/Bevel.Ecommerce.UiTests -c Release --no-build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: ui-test-traces
-          path: artifacts/ui-test-results/
+          path: |
+            artifacts/ui-test-results/
+            artifacts/ecommerce-test-results/
+            artifacts/ecommerce-review/
           if-no-files-found: ignore
 
   # #region deploy-job

@@ -1,0 +1,126 @@
+@inherits LayoutComponentBase
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<StructuredDataScope>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="color-scheme" content="light dark"/>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add("js");
+      try {
+        var t = localStorage.getItem("bevel-bottle.theme");
+        if (t === "light" || t === "dark") root.dataset.theme = t;
+      } catch (e) {
+      }
+    })();
+  </script>
+  <link rel="preload" href="@Links.Asset("/fonts/fraunces-latin.woff2")" as="font" type="font/woff2" crossorigin/>
+  <link rel="preload" href="@Links.Asset("/fonts/InterVariable.woff2")" as="font" type="font/woff2" crossorigin/>
+  <link rel="icon" type="image/svg+xml" href="@Links.Asset("/img/favicon.svg")"/>
+  <link rel="stylesheet" href="@Links.Asset("/css/site.css")"/>
+  <StructuredData/>
+  <SectionOutlet SectionName="head"/>
+</head>
+@* The data-shop-* attributes are the only configuration cart.js reads. Every URL goes through ISiteLinks, so it is PathBase-safe. *@
+<body data-shop-catalog="@Links.Route("/catalog.json")"
+      data-shop-cart="@(Links.To<CartPage>())"
+      data-shop-checkout="@(Links.To<CheckoutPage>())"
+      data-shop-confirmation="@(Links.To<ConfirmationPage>())"
+      data-shop-home="@(Links.To<ShopPage>())">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="demo-strip" role="note">
+  <p>Fictional demo store. Nothing is for sale, no payment is taken and no personal data is collected.</p>
+</div>
+<header class="masthead">
+  <div class="wrap masthead__inner">
+    <a class="brand" href="@(Links.To<HomePage>())" aria-label="@Data.Site.Title, home">
+      <span class="brand__mark" aria-hidden="true"></span>
+      <span class="brand__name">Bevel <span class="brand__amp">&amp;</span> Bottle</span>
+    </a>
+    <nav class="masthead__nav" aria-label="Primary">
+      <a href="@(Links.To<ShopPage>())">Shop</a>
+      <a href="@(Links.To<CategoriesPage>())">Categories</a>
+      <a href="@(Links.To<CreditsPage>())">Credits</a>
+    </nav>
+    <div class="masthead__search">
+      <PagefindSearch Mode="PagefindSearch.PagefindSearchMode.Modal" Placeholder="Search the shop"/>
+      @* The component renders no trigger options, so the keyboard-hint badge is hidden here: its text would otherwise be visible
+         label content that is not part of the button's accessible name. The module that defines the element loads later (deferred). *@
+      <script>document.querySelector("pagefind-modal-trigger")?.setAttribute("hide-shortcut", "");</script>
+    </div>
+    <div class="masthead__tools">
+      <button type="button" class="icon-btn theme-toggle" hidden>
+        <Icon Name="moon" Class="icon-dark"/>
+        <Icon Name="sun" Class="icon-light"/>
+      </button>
+      <a class="cart-link" href="@(Links.To<CartPage>())" data-cart-link>
+        <Icon Name="bag"/>
+        <span class="cart-link__label">Cart</span>
+        <span class="cart-link__count" data-cart-count hidden>0</span>
+      </a>
+    </div>
+  </div>
+</header>
+<p class="visually-hidden" id="cart-live" role="status" aria-live="polite" aria-atomic="true"></p>
+
+<main id="main" class="wrap" tabindex="-1">
+  @Body
+</main>
+
+<footer class="colophon">
+  <div class="wrap colophon__inner">
+    <div class="colophon__brand">
+      <p class="colophon__name">Bevel &amp; Bottle</p>
+      <p class="colophon__tag">@Data.Site.Tagline</p>
+    </div>
+    <p class="colophon__disclaimer">@Data.Site.Disclaimer</p>
+    <nav aria-label="Footer">
+      <a href="@(Links.To<ShopPage>())">Shop</a>
+      <a href="@(Links.To<CategoriesPage>())">Categories</a>
+      <a href="@(Links.To<CartPage>())">Cart</a>
+      <a href="@(Links.To<CreditsPage>())">Credits &amp; shipping policy</a>
+    </nav>
+    <p class="colophon__small">@Data.Site.Copyright Photography by Supliful via Unsplash.</p>
+    <BuildFooter/>
+  </div>
+</footer>
+<script src="@Links.Asset("/js/cart.js")" defer></script>
+<script>
+  (function () {
+    var button = document.querySelector(".theme-toggle");
+    if (!button) return;
+    var root = document.documentElement;
+    var media = matchMedia("(prefers-color-scheme: dark)");
+
+    function current() {
+      return root.dataset.theme || (media.matches ? "dark" : "light");
+    }
+
+    function sync() {
+      var label = current() === "dark" ? "Switch to light theme" : "Switch to dark theme";
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    }
+
+    button.addEventListener("click", function () {
+      var next = current() === "dark" ? "light" : "dark";
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem("bevel-bottle.theme", next);
+      } catch (e) {
+      }
+      sync();
+    });
+    media.addEventListener("change", sync);
+    sync();
+    button.hidden = false;
+  })();
+</script>
+</body>
+</html>
+</StructuredDataScope>

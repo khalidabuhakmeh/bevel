@@ -53,9 +53,19 @@ The docs live at https://khalidabuhakmeh.github.io/bevel/.
 - [Content](https://khalidabuhakmeh.github.io/bevel/content/): datasets, Markdown, custom formats, groups, references and processors.
 - [Pages](https://khalidabuhakmeh.github.io/bevel/pages/): routing, paging, links, images, RSS and sitemaps.
 - [Deploy](https://khalidabuhakmeh.github.io/bevel/deploy/): export, sub-paths, GitHub Pages and other hosts.
-- [Recipes](https://khalidabuhakmeh.github.io/bevel/recipes/): a blog, tags and archives, a docs site, a search index.
+- [Recipes](https://khalidabuhakmeh.github.io/bevel/recipes/): a blog, a product catalog, tags and archives, a docs site, a search index.
 - [Reference](https://khalidabuhakmeh.github.io/bevel/reference/): options, attributes, MSBuild properties, the Bevel.Markdown API and every `BEVELnnn` diagnostic.
 - [Help](https://khalidabuhakmeh.github.io/bevel/help/): FAQ, troubleshooting, performance, badges and the changelog.
+
+## Samples
+
+Three complete sites in `samples/` build against the current source. Run one with `dotnet run --project samples/<name>`.
+
+| Sample | What it shows | Docs |
+| --- | --- | --- |
+| [`Bevel.SampleBlog`](samples/Bevel.SampleBlog) | A blog: Markdown posts, authors, drafts, paging, tags, RSS, sitemap and search. | [Build a blog](https://khalidabuhakmeh.github.io/bevel/recipes/blog/) |
+| [`Bevel.Conference`](samples/Bevel.Conference) | A conference site: speakers, sessions, schedule and a calendar feed. | [Tutorial](https://khalidabuhakmeh.github.io/bevel/get-started/tutorial/) |
+| [`Bevel.Ecommerce`](samples/Bevel.Ecommerce) ([README](samples/Bevel.Ecommerce/README.md), [tutorial map](samples/Bevel.Ecommerce/TUTORIAL.md)) | Bevel & Bottle, a fictional shop: six Markdown-managed products in three categories, a static demo cart and checkout (no payment, no personal data), local Supliful photography, optimized images, social cards, structured data and Pagefind search. | [Build a product catalog](https://khalidabuhakmeh.github.io/bevel/recipes/ecommerce/) |
 
 ## Features
 
@@ -74,7 +84,7 @@ dotnet test Bevel.slnx
 ./eng/smoke-test.sh      # packs Bevel and installs it into a fresh app
 ```
 
-Source is in `src/Bevel` (runtime and MSBuild targets) and `src/Bevel.Prebuild` (the build-time data step). Tests are in `tests/Bevel.Tests`. Browser UI tests (`tests/Bevel.Docs.UiTests`, Playwright) skip unless Chromium is installed; see that folder's README.
+Source is in `src/Bevel` (runtime and MSBuild targets) and `src/Bevel.Prebuild` (the build-time data step). Tests are in `tests/Bevel.Tests`. Browser UI tests (`tests/Bevel.Docs.UiTests` and `tests/Bevel.Ecommerce.UiTests`, Playwright) skip unless Chromium is installed; see each folder's README.
 
 ### Documenting an extension
 

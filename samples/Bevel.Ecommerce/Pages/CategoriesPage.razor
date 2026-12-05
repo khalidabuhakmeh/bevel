@@ -1,0 +1,48 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <title>Categories — @Data.Site.Title</title>
+  <PageDescription Text="Browse the fictional Bevel &amp; Bottle shop by category."/>
+  <SocialCardMeta Route="/cards/home.png" Alt="@Data.Site.Title"/>
+</SectionContent>
+
+<StructuredDataNode Node="@(new BreadcrumbNode
+  {
+    Id = StructuredDataIds.Breadcrumb(Links, Links.AbsoluteUrl(Links.To<CategoriesPage>())),
+    Items = [new("Home", Links.AbsoluteUrl(Links.To<HomePage>())), new("Categories", Links.AbsoluteUrl(Links.To<CategoriesPage>()))]
+  })"/>
+
+<nav class="crumbs" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="@(Links.To<HomePage>())">Home</a></li>
+    <li aria-current="page">Categories</li>
+  </ol>
+</nav>
+<header class="page-head">
+  <h1>Categories</h1>
+  <p class="lead">Three collections today. The shop has no limit on categories: add a Markdown file to
+    <code>Data/Categories</code> and it gets a page, a card and a link.</p>
+</header>
+
+<ul class="collection-list collection-list--wide" role="list">
+  @foreach (var category in Data.Categories)
+  {
+    <li class="collection">
+      <div class="collection__media bevel-frame bevel-frame--sm">
+        <BevelImage Src="@("/img/products/" + category.Image)" Alt="@category.ImageAlt" Widths="@Widths"
+                    Sizes="(min-width: 48rem) 24rem, 100vw"/>
+      </div>
+      <div class="collection__body">
+        <h2><a class="stretched" href="@Links.To(category)">@category.Title</a></h2>
+        <p>@category.Summary</p>
+        <p class="collection__count">@Data.Products.Count(p => p.Category.Slug == category.Slug) products</p>
+      </div>
+    </li>
+  }
+</ul>
+
+@code {
+  private static readonly int[] Widths = [480, 800];
+}

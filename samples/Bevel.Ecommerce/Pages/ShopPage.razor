@@ -1,0 +1,41 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <title>Shop — @Data.Site.Title</title>
+  <PageDescription Text="@($"All {Data.Products.Count} fictional products at {Data.Site.Title}.")"/>
+  <SocialCardMeta Route="/cards/home.png" Alt="@Data.Site.Title"/>
+</SectionContent>
+
+<StructuredDataNode Node="@(new BreadcrumbNode
+  {
+    Id = StructuredDataIds.Breadcrumb(Links, Links.AbsoluteUrl(Links.To<ShopPage>())),
+    Items = [new("Home", Links.AbsoluteUrl(Links.To<HomePage>())), new("Shop", Links.AbsoluteUrl(Links.To<ShopPage>()))]
+  })"/>
+
+<nav class="crumbs" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="@(Links.To<HomePage>())">Home</a></li>
+    <li aria-current="page">Shop</li>
+  </ol>
+</nav>
+<header class="page-head">
+  <h1>The whole shelf</h1>
+  <p class="lead">@Data.Products.Count products, @(Data.Products.Availability.FirstOrDefault(g => g.Value)?.Count ?? 0) in stock.
+    Prices are in US dollars and the shop is fictional.</p>
+</header>
+
+@* Groups: [GroupByFlag("Availability")] on Product.Available generates data.Products.Availability. *@
+@foreach (var group in Data.Products.Availability)
+{
+  <section class="section" aria-labelledby="@($"group-{(group.Value ? "in" : "out")}")">
+    <h2 id="@($"group-{(group.Value ? "in" : "out")}")">@group.Text <span class="count">@group.Count</span></h2>
+    <ul class="product-grid" role="list">
+      @foreach (var product in group.Items)
+      {
+        <li><ProductCard Product="product"/></li>
+      }
+    </ul>
+  </section>
+}
