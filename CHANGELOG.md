@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1 (2026-12-05)
+
+### Fixed
+
+- Tests: separate DevTools failure isolation from timeout coverage so healthy panels no longer compete with deliberately blocked panels under a one-second deadline. Explicit gates replace long sleeps, and timeout tests verify that requests return while uncooperative panels remain blocked. Production behavior is unchanged.
+
 ## 0.8.0 (2026-12-04)
 
 ### Added

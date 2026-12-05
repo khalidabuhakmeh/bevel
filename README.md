@@ -25,7 +25,11 @@ Bevel does not render Markdown. The optional [`Bevel.Markdown`](https://khalidab
 | [`Bevel.Csv`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-csv/) | CSV and TSV data files. |
 | [`Bevel.Toml`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-toml/) | TOML data files. |
 | [`Bevel.Formats`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-formats/) | Bevel.Csv and Bevel.Toml together, with one `AddBevelFormats()` call. |
+| [`Bevel.SocialCards`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-socialcards/) | Open Graph card images rendered from Razor components, without a browser. |
+| [`Bevel.Pagefind`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-pagefind/) | Full-text search for exported sites, with a search component. |
 | [`Bevel.StructuredData`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/) | Safe schema.org JSON-LD: one merged `@graph` per page, typed nodes and an export check. |
+| [`Bevel.Images`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/) | Responsive WebP images for `<BevelImage>` and Markdown, with cached variants and the original as a fallback. |
+| [`Bevel.Templates`](https://www.nuget.org/packages/Bevel.Templates) | `dotnet new` starter templates: `bevel`, `bevel-blog` and `bevel-socialcard`. |
 
 Bevel is pre-1.0, so APIs can change between minor versions. Read the [changelog](https://khalidabuhakmeh.github.io/bevel/help/changelog/) before you upgrade.
 
