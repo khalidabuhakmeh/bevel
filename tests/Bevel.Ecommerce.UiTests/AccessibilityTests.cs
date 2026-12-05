@@ -59,9 +59,23 @@ public sealed class AccessibilityTests(EcommerceSiteFixture site) : ShopTest(sit
     public async Task Search_trigger_has_no_serious_violations()
     {
         await GoAsync("/");
+        var trigger = Page.Locator(".pf-trigger-btn");
+        await trigger.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 30_000 }); // custom element upgraded
         var result = await Page.RunAxe(new AxeRunContext { Include = [new AxeSelector(".pf-trigger-btn")] });
         var bad = result.Violations.Where(v => v.Impact is "serious" or "critical").Select(v => $"[{v.Impact}] {v.Id}: {v.Help}").ToList();
         Assert.True(bad.Count == 0, "search trigger axe violations:\n" + string.Join("\n", bad));
+    }
+
+    [Fact]
+    public async Task Search_finds_a_product_from_the_real_pagefind_index()
+    {
+        await GoAsync("/");
+        await Page.Locator(".pf-trigger-btn").ClickAsync();
+        var input = Page.Locator("pagefind-modal input").First;
+        await input.FillAsync("rose");
+        var hit = Page.Locator("pagefind-modal a[href*=\"vesper-rose-capsules\"]").First;
+        await hit.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 30_000 });
+        Assert.Contains("/shop-demo/products/vesper-rose-capsules", await hit.GetAttributeAsync("href"));
     }
 
     [Fact]

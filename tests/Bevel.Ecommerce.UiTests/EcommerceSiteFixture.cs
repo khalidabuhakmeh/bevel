@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace Bevel.Ecommerce.UiTests;
 
 /// <summary>
-/// Builds samples/Bevel.Ecommerce (Release), exports it with BEVEL_PATH_BASE=/shop-demo and Pagefind disabled into its own
+/// Builds samples/Bevel.Ecommerce (Release), exports it with BEVEL_PATH_BASE=/shop-demo and Pagefind ENABLED (real pinned binary: needs network or a warm BEVEL_PAGEFIND_CACHE) into its own
 /// artifacts/ecommerce-test-site (deleted first, so every run is deterministic and isolated), and serves it with Kestrel under
 /// /shop-demo on a random port. Env: BEVEL_ECOMMERCE_NO_BUILD=1 skips `dotnet build` (uses the existing bin);
 /// BEVEL_ECOMMERCE_SITE=dir uses a prebuilt export that was made with BEVEL_PATH_BASE=/shop-demo.
@@ -45,7 +45,7 @@ public sealed class EcommerceSiteFixture : IAsyncLifetime
             if (Environment.GetEnvironmentVariable("BEVEL_ECOMMERCE_NO_BUILD") != "1")
                 await Proc.RunAsync("dotnet", "build samples/Bevel.Ecommerce -c Release", RepoRoot, new());
             if (Directory.Exists(SiteDirectory)) Directory.Delete(SiteDirectory, true);
-            await ExportAsync(SampleDir, "Bevel.Ecommerce.csproj", SiteDirectory, PathBase);
+            await ExportAsync(SampleDir, "Bevel.Ecommerce.csproj", SiteDirectory, PathBase, pagefind: true);
         }
         if (!File.Exists(Path.Combine(SiteDirectory, "catalog.json")))
             throw new InvalidOperationException($"Export missing catalog.json: {SiteDirectory}");
@@ -81,12 +81,12 @@ public sealed class EcommerceSiteFixture : IAsyncLifetime
     }
 
     /// <summary>Runs the already-built Release sample (cwd = project dir) as a static export into <paramref name="output"/>.</summary>
-    public static async Task ExportAsync(string projectDir, string projectFile, string output, string pathBase)
+    public static async Task ExportAsync(string projectDir, string projectFile, string output, string pathBase, bool pagefind = false)
     {
         var env = new Dictionary<string, string>
         {
             ["BEVEL_PATH_BASE"] = pathBase,
-            ["Pagefind__Enabled"] = "false",
+            ["Pagefind__Enabled"] = pagefind ? "true" : "false",
             ["ASPNETCORE_ENVIRONMENT"] = "Production",
         };
         await Proc.RunAsync("dotnet",

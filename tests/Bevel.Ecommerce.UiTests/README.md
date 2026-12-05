@@ -35,7 +35,7 @@ dotnet run --project tests/Bevel.Ecommerce.UiTests -- -trait "Category=UI"
 `EcommerceSiteFixture` runs once per test run:
 
 1. `dotnet build samples/Bevel.Ecommerce -c Release` (set `BEVEL_ECOMMERCE_NO_BUILD=1` to skip when it is already built).
-2. Deletes and recreates `artifacts/ecommerce-test-site`, then exports with `BEVEL_PATH_BASE=/shop-demo`, `Pagefind__Enabled=false` (no network) and `ASPNETCORE_ENVIRONMENT=Production`. `BEVEL_ECOMMERCE_SITE=<dir>` uses a prebuilt export instead (it must have been made with `BEVEL_PATH_BASE=/shop-demo`).
+2. Deletes and recreates `artifacts/ecommerce-test-site`, then exports with `BEVEL_PATH_BASE=/shop-demo`, `Pagefind__Enabled=true` (the real pinned Pagefind binary: needs network on first run, or a warm `BEVEL_PAGEFIND_CACHE`; offline with a cold cache the export and these tests fail rather than skip) and `ASPNETCORE_ENVIRONMENT=Production`. `BEVEL_ECOMMERCE_SITE=<dir>` uses a prebuilt export instead (it must have been made with `BEVEL_PATH_BASE=/shop-demo`).
 3. Serves it with Kestrel on a random port under `/shop-demo` (nothing is served outside it; unknown paths return `404.html` with status 404).
 
 ## Artifacts (all under the git-ignored `artifacts/`)
@@ -47,7 +47,7 @@ dotnet run --project tests/Bevel.Ecommerce.UiTests -- -trait "Category=UI"
 
 ## Limits
 
-- Pagefind is disabled for speed and offline use, so the search index and search UI behaviour are not exercised (only that product pages are in its scope).
+- The shared export has a real Pagefind index (trigger axe test and a query/result test). The isolated `DataValidationTests` variant exports keep Pagefind disabled for speed, so they do not cover search.
 - Playwright keeps `<noscript>` content inert even with JavaScript disabled; those fallbacks are asserted from the DOM text and the exported HTML, not visually.
 - The live 8-second catalog timeout and the 1.4 s fake processing delay are not shortened; the success/failure checkout tests simply wait for them.
 - Real-device touch, Safari and Firefox are not covered; screenshots are for human review, not pixel comparison.
