@@ -43,20 +43,9 @@ public abstract class BuilderUiTest(DocsSiteFixture site) : UiTest(site)
         await Page.GetByRole(AriaRole.Tab, new() { Name = name, Exact = true }).ClickAsync();
 }
 
+/// <summary>Theme-independent builder tests (DOM state, generated text, hash codec, input validation). Run once, in the light scheme.</summary>
 public abstract class BuilderControlsBase(DocsSiteFixture site) : BuilderUiTest(site)
 {
-    [Fact]
-    public async Task Style_select_changes_the_preview_hash_and_outputs()
-    {
-        await OpenAsync();
-        var before = await HashNowAsync();
-        await Builder.Control("Style").SelectOptionAsync("gradient");
-        await WaitPreviewAsync("d => /gradient/.test(getComputedStyle(d.querySelector('.social-card')).backgroundImage)");
-        Assert.NotEqual(before, await HashNowAsync());
-        await Assertions.Expect(Builder.Output("program")).ToContainTextAsync("SocialCardStyles.Gradient");
-        await Assertions.Expect(Builder.Output("css")).ToContainTextAsync("style \"gradient\"");
-    }
-
     [Theory]
     [InlineData("Title and text color", "#ff0000", "--card-text")]
     [InlineData("Muted text color", "#00aa00", "--card-muted")]
@@ -292,63 +281,6 @@ public abstract class BuilderControlsBase(DocsSiteFixture site) : BuilderUiTest(
         await Assertions.Expect(Builder.Output("fontFace")).ToContainTextAsync("@font-face");
     }
 
-    // ---- contrast readout
-
-    /// <summary>Waits until the badge's full sentence (aria-label when the visible text is short, else its text) matches.</summary>
-    private Task ContrastAsync(string kind, string pattern) =>
-        Page.WaitForFunctionAsync("([k, re]) => { const e = document.querySelector(`.scb__contrast[data-contrast=${k}]`); return !!e && new RegExp(re).test(e.getAttribute('aria-label') || e.textContent); }",
-            new object[] { kind, pattern });
-
-    [Fact]
-    public async Task Contrast_readout_shows_the_known_ratios_for_the_default_colors()
-    {
-        await OpenAsync();
-        var title = Page.Locator(".scb__contrast[data-contrast=title]");
-        var muted = Page.Locator(".scb__contrast[data-contrast=muted]");
-        // The visible badge text may be short; the accessible name carries the full sentence.
-        await ContrastAsync("title", @"17\.9:1.*passes");
-        await ContrastAsync("muted", @"7\.6:1.*passes");
-        await Assertions.Expect(title).ToHaveAttributeAsync("data-ratio", new Regex(@"^17\.8\d$|^17\.9\d$"));
-        await Assertions.Expect(title).ToHaveAttributeAsync("data-pass", "true");
-    }
-
-    [Fact]
-    public async Task Contrast_readout_says_fails_in_words_for_a_low_contrast_pair()
-    {
-        await OpenAsync();
-        await Builder.Control("Title and text color").FillAsync("#eeeeee");
-        var title = Page.Locator(".scb__contrast[data-contrast=title]");
-        await ContrastAsync("title", @"1\.2:1.*fails"); // #eeeeee on white: failure is in words, not color alone
-        await Assertions.Expect(title).ToHaveAttributeAsync("data-pass", "false");
-        await Builder.Control("Title and text color").FillAsync("#767676");
-        await ContrastAsync("title", @"4\.5:1.*passes");
-    }
-
-    [Fact]
-    public async Task Contrast_readout_samples_the_image_for_image_backed_styles()
-    {
-        await OpenAsync();
-        await Builder.Control("Style").SelectOptionAsync("mesh");
-        var title = Page.Locator(".scb__contrast[data-contrast=title]");
-        await Assertions.Expect(title).ToHaveAttributeAsync("title", new Regex("Worst 1% of pixels"));
-        var ratio = double.Parse(await title.GetAttributeAsync("data-ratio") ?? "0", System.Globalization.CultureInfo.InvariantCulture);
-        Assert.InRange(ratio, 1.0, 21.0);
-        await ContrastAsync("title", Regex.Escape(ratio.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)) + ":1");
-    }
-
-    [Fact]
-    public async Task Safe_area_toggle_shows_and_hides_the_overlay()
-    {
-        await OpenAsync();
-        var overlay = Page.Locator("img.scb__overlay");
-        await Assertions.Expect(overlay).ToBeHiddenAsync();
-        await Builder.Control("Show safe areas").CheckAsync();
-        await Assertions.Expect(overlay).ToBeVisibleAsync();
-        Assert.True(await overlay.EvaluateAsync<bool>("i => i.complete && i.naturalWidth > 0"));
-        await Builder.Control("Show safe areas").UncheckAsync();
-        await Assertions.Expect(overlay).ToBeHiddenAsync();
-    }
-
     // ---- outputs: tabs, copy, download
 
     public static readonly TheoryData<string, string, string, string, string> OutputCases = new()
@@ -565,6 +497,104 @@ public abstract class BuilderControlsBase(DocsSiteFixture site) : BuilderUiTest(
         await Assertions.Expect(Builder.Output("program")).Not.ToContainTextAsync("o.Background");
     }
 
+    [Fact]
+    public async Task Open_in_builder_links_on_the_design_page_open_the_right_preset()
+    {
+        await Page.GotoAsync(Site.BaseUrl + "/extensions/bevel-socialcards/design/");
+        var hrefs = await Page.Locator("a[href*='builder/#v=1']").EvaluateAllAsync<string[]>("els => els.map(e => e.href)");
+        Assert.True(hrefs.Length >= BuilderConfigs.Styles.Length, $"expected a link per style, found {hrefs.Length}");
+        var styles = new HashSet<string>();
+        foreach (var href in hrefs)
+        {
+            var hash = href[href.IndexOf('#')..];
+            var expected = (string?)JsonNode.Parse(BuilderPage.DecodeHashJson(hash))!["style"];
+            await Page.GotoAsync("about:blank");
+            await Page.GotoAsync(href);
+            await Builder_FrameAsync();
+            var settings = JsonNode.Parse(await new BuilderPage(Page, Site.BuilderUrl).SettingsJsonAsync())!;
+            Assert.Equal(expected, (string?)settings["style"]);
+            Assert.Equal(expected, await Page.GetByLabel("Style", new() { Exact = true }).InputValueAsync());
+            styles.Add(expected!);
+        }
+
+        Assert.Equal(BuilderConfigs.Styles.Order().ToArray(), styles.Order().ToArray());
+    }
+
+    private Task Builder_FrameAsync() => new BuilderPage(Page, Site.BuilderUrl).Frame.WaitForAsync();
+}
+
+/// <summary>Theme-dependent builder tests (colours, contrast, focus, safe-area overlay, theme toggle) plus a small functional smoke. Run in both light and dark.</summary>
+public abstract class BuilderControlsThemeBase(DocsSiteFixture site) : BuilderUiTest(site)
+{
+    [Fact]
+    public async Task Style_select_changes_the_preview_hash_and_outputs()
+    {
+        await OpenAsync();
+        var before = await HashNowAsync();
+        await Builder.Control("Style").SelectOptionAsync("gradient");
+        await WaitPreviewAsync("d => /gradient/.test(getComputedStyle(d.querySelector('.social-card')).backgroundImage)");
+        Assert.NotEqual(before, await HashNowAsync());
+        await Assertions.Expect(Builder.Output("program")).ToContainTextAsync("SocialCardStyles.Gradient");
+        await Assertions.Expect(Builder.Output("css")).ToContainTextAsync("style \"gradient\"");
+    }
+
+    // ---- contrast readout
+
+    /// <summary>Waits until the badge's full sentence (aria-label when the visible text is short, else its text) matches.</summary>
+    private Task ContrastAsync(string kind, string pattern) =>
+        Page.WaitForFunctionAsync("([k, re]) => { const e = document.querySelector(`.scb__contrast[data-contrast=${k}]`); return !!e && new RegExp(re).test(e.getAttribute('aria-label') || e.textContent); }",
+            new object[] { kind, pattern });
+
+    [Fact]
+    public async Task Contrast_readout_shows_the_known_ratios_for_the_default_colors()
+    {
+        await OpenAsync();
+        var title = Page.Locator(".scb__contrast[data-contrast=title]");
+        var muted = Page.Locator(".scb__contrast[data-contrast=muted]");
+        // The visible badge text may be short; the accessible name carries the full sentence.
+        await ContrastAsync("title", @"17\.9:1.*passes");
+        await ContrastAsync("muted", @"7\.6:1.*passes");
+        await Assertions.Expect(title).ToHaveAttributeAsync("data-ratio", new Regex(@"^17\.8\d$|^17\.9\d$"));
+        await Assertions.Expect(title).ToHaveAttributeAsync("data-pass", "true");
+    }
+
+    [Fact]
+    public async Task Contrast_readout_says_fails_in_words_for_a_low_contrast_pair()
+    {
+        await OpenAsync();
+        await Builder.Control("Title and text color").FillAsync("#eeeeee");
+        var title = Page.Locator(".scb__contrast[data-contrast=title]");
+        await ContrastAsync("title", @"1\.2:1.*fails"); // #eeeeee on white: failure is in words, not color alone
+        await Assertions.Expect(title).ToHaveAttributeAsync("data-pass", "false");
+        await Builder.Control("Title and text color").FillAsync("#767676");
+        await ContrastAsync("title", @"4\.5:1.*passes");
+    }
+
+    [Fact]
+    public async Task Contrast_readout_samples_the_image_for_image_backed_styles()
+    {
+        await OpenAsync();
+        await Builder.Control("Style").SelectOptionAsync("mesh");
+        var title = Page.Locator(".scb__contrast[data-contrast=title]");
+        await Assertions.Expect(title).ToHaveAttributeAsync("title", new Regex("Worst 1% of pixels"));
+        var ratio = double.Parse(await title.GetAttributeAsync("data-ratio") ?? "0", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(ratio, 1.0, 21.0);
+        await ContrastAsync("title", Regex.Escape(ratio.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)) + ":1");
+    }
+
+    [Fact]
+    public async Task Safe_area_toggle_shows_and_hides_the_overlay()
+    {
+        await OpenAsync();
+        var overlay = Page.Locator("img.scb__overlay");
+        await Assertions.Expect(overlay).ToBeHiddenAsync();
+        await Builder.Control("Show safe areas").CheckAsync();
+        await Assertions.Expect(overlay).ToBeVisibleAsync();
+        Assert.True(await overlay.EvaluateAsync<bool>("i => i.complete && i.naturalWidth > 0"));
+        await Builder.Control("Show safe areas").UncheckAsync();
+        await Assertions.Expect(overlay).ToBeHiddenAsync();
+    }
+
     // ---- keyboard
 
     [Fact]
@@ -722,36 +752,13 @@ public abstract class BuilderControlsBase(DocsSiteFixture site) : BuilderUiTest(
           return core.contrastRatio(fg.slice(0, 3), bg.slice(0, 3));
         }
         """);
-
-    [Fact]
-    public async Task Open_in_builder_links_on_the_design_page_open_the_right_preset()
-    {
-        await Page.GotoAsync(Site.BaseUrl + "/extensions/bevel-socialcards/design/");
-        var hrefs = await Page.Locator("a[href*='builder/#v=1']").EvaluateAllAsync<string[]>("els => els.map(e => e.href)");
-        Assert.True(hrefs.Length >= BuilderConfigs.Styles.Length, $"expected a link per style, found {hrefs.Length}");
-        var styles = new HashSet<string>();
-        foreach (var href in hrefs)
-        {
-            var hash = href[href.IndexOf('#')..];
-            var expected = (string?)JsonNode.Parse(BuilderPage.DecodeHashJson(hash))!["style"];
-            await Page.GotoAsync("about:blank");
-            await Page.GotoAsync(href);
-            await Builder_FrameAsync();
-            var settings = JsonNode.Parse(await new BuilderPage(Page, Site.BuilderUrl).SettingsJsonAsync())!;
-            Assert.Equal(expected, (string?)settings["style"]);
-            Assert.Equal(expected, await Page.GetByLabel("Style", new() { Exact = true }).InputValueAsync());
-            styles.Add(expected!);
-        }
-
-        Assert.Equal(BuilderConfigs.Styles.Order().ToArray(), styles.Order().ToArray());
-    }
-
-    private Task Builder_FrameAsync() => new BuilderPage(Page, Site.BuilderUrl).Frame.WaitForAsync();
 }
 
 public sealed class BuilderControlsLight(DocsSiteFixture site) : BuilderControlsBase(site);
 
-public sealed class BuilderControlsDark(DocsSiteFixture site) : BuilderControlsBase(site)
+public sealed class BuilderControlsThemeLight(DocsSiteFixture site) : BuilderControlsThemeBase(site);
+
+public sealed class BuilderControlsThemeDark(DocsSiteFixture site) : BuilderControlsThemeBase(site)
 {
     public override ColorScheme Scheme => ColorScheme.Dark;
 }
