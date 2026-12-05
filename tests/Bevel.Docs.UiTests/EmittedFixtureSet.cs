@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Bevel.Ecommerce.UiTests;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -88,7 +89,7 @@ public sealed class EmittedFixtureSet : IAsyncLifetime
         sw.Restart();
         var cfg = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}") ? "Release" : "Debug";
         var binDir = Path.Combine(DocsSiteFixture.RepoRoot, "artifacts", "builder-fixtures", "bin");
-        var (code, output) = await RunAsync("dotnet", $"build \"{FixtureProject}\" -c {cfg} -o \"{binDir}\" --nologo -v q -clp:NoSummary");
+        var (code, output) = await RunAsync("dotnet", $"build \"{FixtureProject}\" -c {cfg} -o \"{binDir}\" --nologo -v q -clp:NoSummary {Proc.NoBuildServers}");
         var build = sw.Elapsed;
 
         sw.Restart();
@@ -103,8 +104,12 @@ public sealed class EmittedFixtureSet : IAsyncLifetime
                 var err = Path.Combine(outDir, c.Config.Id + ".error");
                 var png = Path.Combine(outDir, c.Config.Id + ".png");
                 c.LogLines = File.Exists(log) ? await File.ReadAllLinesAsync(log) : [];
-                c.Error = File.Exists(err) ? await File.ReadAllTextAsync(err) : runCode != 0 && !File.Exists(png) ? "runner exit " + runCode + ": " + runOutput : null;
-                if (File.Exists(png)) c.EnginePng = await File.ReadAllBytesAsync(png);
+                // Any nonzero runner exit (including Proc's timeout, -1) fails every dependent test, even if a PNG exists:
+                // a partial/timed-out run must not be trusted, so the PNG is not loaded either.
+                var runnerFailure = runCode != 0 ? "runner exit " + runCode + ": " + runOutput : null;
+                var errText = File.Exists(err) ? await File.ReadAllTextAsync(err) : null;
+                c.Error = errText is null ? runnerFailure : runnerFailure is null ? errText : errText + "\n" + runnerFailure;
+                if (runCode == 0 && File.Exists(png)) c.EnginePng = await File.ReadAllBytesAsync(png);
             }
         }
 
@@ -232,11 +237,7 @@ public sealed class EmittedFixtureSet : IAsyncLifetime
 
     private static async Task<(int Code, string Output)> RunAsync(string file, string args)
     {
-        var psi = new ProcessStartInfo(file, args) { WorkingDirectory = DocsSiteFixture.RepoRoot, RedirectStandardOutput = true, RedirectStandardError = true };
-        using var p = Process.Start(psi)!;
-        var o = p.StandardOutput.ReadToEndAsync();
-        var e = p.StandardError.ReadToEndAsync();
-        await p.WaitForExitAsync();
-        return (p.ExitCode, await o + await e);
+        var r = await Proc.TryRunAsync(file, args, DocsSiteFixture.RepoRoot, new());
+        return (r.ExitCode, r.Output);
     }
 }
