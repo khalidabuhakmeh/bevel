@@ -1,0 +1,82 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <title>Credits and shipping policy — @Data.Site.Title</title>
+  <PageDescription Text="Photo credits, licenses and the demo shipping policy for the fictional Bevel &amp; Bottle shop."/>
+  <SocialCardMeta Route="/cards/home.png" Alt="@Data.Site.Title"/>
+</SectionContent>
+
+<StructuredDataNode Node="@(new BreadcrumbNode
+  {
+    Id = StructuredDataIds.Breadcrumb(Links, Links.AbsoluteUrl(Links.To<CreditsPage>())),
+    Items = [new("Home", Links.AbsoluteUrl(Links.To<HomePage>())), new("Credits", Links.AbsoluteUrl(Links.To<CreditsPage>()))]
+  })"/>
+
+<nav class="crumbs" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="@(Links.To<HomePage>())">Home</a></li>
+    <li aria-current="page">Credits</li>
+  </ol>
+</nav>
+<header class="page-head">
+  <h1>Credits and policies</h1>
+  <p class="lead">@Data.Site.Disclaimer</p>
+</header>
+
+<section class="section prose" aria-labelledby="photo-heading">
+  <h2 id="photo-heading">Photography</h2>
+  <p>Every photograph on this site is by
+    <a href="https://unsplash.com/@@supliful">Supliful - Supplements On Demand</a> on Unsplash, used under the
+    <a href="https://unsplash.com/license">Unsplash License</a>. The files were downloaded once at 2000 pixels on the long edge, converted to sRGB and re-saved without metadata, are stored in this
+    repository and are never loaded from Unsplash at runtime. The packaging in the photographs is blank, and
+    the product names on this site are invented.</p>
+  <p>This table is the <code>Credits</code> dataset, read from <code>Data/Credits/photos.csv</code> through
+    <code>Bevel.Formats</code>.</p>
+  <div class="table-wrap">
+    <table class="credits">
+      <caption class="visually-hidden">Photographs, creators and licenses</caption>
+      <thead>
+      <tr><th scope="col">File</th><th scope="col">Photo</th><th scope="col">Used for</th><th scope="col">Source</th><th scope="col">Downloaded</th></tr>
+      </thead>
+      <tbody>
+      @foreach (var c in Data.Credits)
+      {
+        <tr>
+          <th scope="row"><code>@c.File</code></th>
+          <td>@c.Subject</td>
+          <td>@c.UsedFor</td>
+          <td><a href="@c.SourceUrl">@c.PhotoId</a>, <a href="@c.CreatorUrl">Supliful</a>, <a href="@c.LicenseUrl">@c.License</a></td>
+          <td>@c.Downloaded</td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section prose" aria-labelledby="ship-heading">
+  <h2 id="ship-heading">Shipping policy (demo)</h2>
+  <p>@Data.Shipping.Notice This policy is the <code>Shipping</code> dataset, read from
+    <code>Data/Shipping/shipping.toml</code> through <code>Bevel.Formats</code>.</p>
+  <dl class="spec">
+    <div><dt>Name</dt><dd>@Data.Shipping.Name</dd></div>
+    <div><dt>Flat rate</dt><dd>@Money.Format(Data.Shipping.FlatRateCents)</dd></div>
+    <div><dt>Free over</dt><dd>@Money.Format(Data.Shipping.FreeOverCents)</dd></div>
+    <div><dt>Handling</dt><dd>@Data.Shipping.Handling</dd></div>
+    <div><dt>Transit</dt><dd>@Data.Shipping.Transit</dd></div>
+  </dl>
+  <ul>
+    @foreach (var note in Data.Shipping.Notes)
+    {
+      <li>@note</li>
+    }
+  </ul>
+</section>
+
+<section class="section prose" aria-labelledby="type-heading">
+  <h2 id="type-heading">Type</h2>
+  <p><a href="https://fonts.google.com/specimen/Fraunces">Fraunces</a> and
+    <a href="https://rsms.me/inter/">Inter</a>, both under the SIL Open Font License 1.1 and self-hosted.</p>
+</section>

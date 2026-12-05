@@ -1,0 +1,12 @@
+# Demo shipping policy. Nothing ships: these numbers only drive the cart's estimate.
+name = "Demo standard shipping"
+flatRateCents = 600
+freeOverCents = 7500
+handling = "1-2 business days (pretend)"
+transit = "3-5 business days (pretend)"
+notice = "Nothing is ever shipped. This policy only feeds the demo cart."
+notes = [
+  "A flat $6.00 applies to every demo order under $75.00.",
+  "Orders of $75.00 or more show free demo shipping.",
+  "No taxes are calculated.",
+]

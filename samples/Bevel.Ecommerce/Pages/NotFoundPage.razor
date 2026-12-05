@@ -1,0 +1,20 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <PageDescription/>
+  <title>Page not found — @Data.Site.Title</title>
+  <meta name="robots" content="noindex"/>
+</SectionContent>
+
+<section class="lost">
+  <p class="lost__code" aria-hidden="true">404</p>
+  <h1>Nothing on this shelf.</h1>
+  <p class="lead">The page you asked for does not exist in this fictional shop. It may have moved, or it may never
+    have been there.</p>
+  <div class="hero__actions">
+    <a class="btn" href="@(Links.To<ShopPage>())">Browse the shop</a>
+    <a class="btn btn--ghost" href="@(Links.To<HomePage>())">Back to the front page</a>
+  </div>
+</section>

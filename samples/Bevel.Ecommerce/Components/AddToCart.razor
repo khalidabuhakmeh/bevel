@@ -1,0 +1,18 @@
+@* The button is a progressive enhancement: cart.js shows and wires it. Sold-out products render a disabled button. *@
+@if (Product.Available)
+{
+  <button type="button" class="btn @(Compact ? "btn--sm" : "")" data-add-to-cart data-sku="@Product.Sku"
+          data-title="@Product.Title">
+    <Icon Name="bag"/>
+    <span>Add to cart</span>
+  </button>
+}
+else
+{
+  <button type="button" class="btn btn--quiet @(Compact ? "btn--sm" : "")" disabled>Sold out</button>
+}
+
+@code {
+  [Parameter, EditorRequired] public Product Product { get; set; } = default!;
+  [Parameter] public bool Compact { get; set; }
+}

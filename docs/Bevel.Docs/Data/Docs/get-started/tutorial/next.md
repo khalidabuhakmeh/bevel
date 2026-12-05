@@ -32,3 +32,4 @@ Try one of these on the Conference site:
 
 - [`samples/Bevel.Conference`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference) is this tutorial's finished project.
 - [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog) uses more features: processors, loaders, paging, RSS and search.
+- [`samples/Bevel.Ecommerce`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Ecommerce) builds a product catalog with a client-only cart and a demo checkout. See <xref:recipes/ecommerce>.

@@ -26,10 +26,12 @@
     <Project Path="tests/Bevel.Pagefind.Tests/Bevel.Pagefind.Tests.csproj" />
     <Project Path="tests/Bevel.StructuredData.Tests/Bevel.StructuredData.Tests.csproj" />
     <Project Path="tests/Bevel.Docs.UiTests/Bevel.Docs.UiTests.csproj" />
+    <Project Path="tests/Bevel.Ecommerce.UiTests/Bevel.Ecommerce.UiTests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Bevel.SampleBlog/Bevel.SampleBlog.csproj" />
     <Project Path="samples/Bevel.Conference/Bevel.Conference.csproj" />
+    <Project Path="samples/Bevel.Ecommerce/Bevel.Ecommerce.csproj" />
   </Folder>
   <Folder Name="/docs/">
     <Project Path="docs/Bevel.Docs/Bevel.Docs.csproj" />

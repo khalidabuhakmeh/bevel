@@ -1,6 +1,6 @@
 ---
 title: Recipes
-description: Copy working setups for a blog, a docs site, tags and archives, search, syntax highlighting and Markdown extensions.
+description: Copy working setups for a blog, a product catalog, a docs site, tags and archives, search, syntax highlighting and Markdown extensions.
 order: 5
 ---
 
@@ -8,6 +8,7 @@ Recipes are complete setups you can copy. Each one links to real code in the rep
 
 ::: cards
 - [Build a blog](/recipes/blog/){icon=edit_note} — Walk through `samples/Bevel.SampleBlog`: posts, authors, drafts, feeds.
+- [Build a product catalog](/recipes/ecommerce/){icon=sell} — Walk through `samples/Bevel.Ecommerce`: Markdown products, search, structured data and a demo cart.
 - [Build a docs site](/recipes/docs-site/){icon=menu_book} — How this site is built, from Markdown files to hosted pages.
 - [Tags and archives](/recipes/tags-and-archives/){icon=sell} — Turn front matter into tag, category and month pages.
 - [Search your site](/recipes/search-index/){icon=search} — A JSON search index, or full-text search with Pagefind.

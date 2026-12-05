@@ -1,0 +1,9 @@
+# Static export output from `dotnet run -c Release -- --bevel-build`, which exports into wwwroot by default.
+# Ignore everything in wwwroot except the hand-written assets.
+wwwroot/*
+!wwwroot/css/
+!wwwroot/fonts/
+!wwwroot/img/
+!wwwroot/js/
+# Bevel.Images writes WebP variants next to their source (img/products/x.480w.<hash>.webp). They are export output.
+wwwroot/**/*.[0-9]*w.*.webp

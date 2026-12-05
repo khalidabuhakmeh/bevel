@@ -1,0 +1,36 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <PageDescription/>
+  <title>Your cart — @Data.Site.Title</title>
+  <meta name="robots" content="noindex, nofollow"/>
+  <SocialCardMeta Route="/cards/home.png" Alt="@Data.Site.Title"/>
+</SectionContent>
+
+<header class="page-head">
+  <h1>Your cart</h1>
+  <p class="lead">A demo cart. It lives in this browser only, remembers a product code and a quantity, and takes
+    prices from the shop's catalog.</p>
+</header>
+
+@* cart.js fills #cart-root. The static HTML is a useful shell: heading, explanation and a no-JavaScript message. *@
+<div id="cart-root" data-cart-root>
+  <p class="notice" data-cart-loading>Loading your cart…</p>
+  <noscript><p class="notice notice--warn">The cart needs JavaScript. You can still <a href="@(Links.To<ShopPage>())">browse the shop</a>.</p></noscript>
+</div>
+
+@* Optimised thumbnails, cloned by cart.js with cloneNode (no HTML strings are built from data). *@
+<template id="cart-thumbs">
+  @foreach (var p in Data.Products)
+  {
+    <div data-thumb-sku="@p.Sku">
+      <BevelImage Src="@p.ImagePath" Alt="" Widths="@Thumbs" Sizes="96px"/>
+    </div>
+  }
+</template>
+
+@code {
+  private static readonly int[] Thumbs = [160, 320];
+}

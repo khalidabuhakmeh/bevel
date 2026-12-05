@@ -1,0 +1,31 @@
+@inject ISiteLinks Links
+
+@* One product: photo, category, name, price and quick add. The whole card opens the product page through the title link. *@
+<article class="product-card @(Product.Available ? "" : "is-soldout")" data-product-card data-sku="@Product.Sku">
+  <div class="product-card__media">
+    <BevelImage Src="@Product.ImagePath" Alt="@Product.ImageAlt" Widths="@Widths" Sizes="@Sizes"/>
+    @if (!Product.Available)
+    {
+      <span class="badge badge--soldout">Sold out</span>
+    }
+  </div>
+  <div class="product-card__body">
+    <p class="product-card__category">
+      <a href="@Links.To(Product.Category)">@Product.Category.Title</a>
+    </p>
+    <h3 class="product-card__title">
+      <a class="stretched" href="@Links.To(Product)">@Product.Title</a>
+    </h3>
+    <p class="product-card__summary">@Product.Summary</p>
+    <div class="product-card__foot">
+      <p class="price"><span class="visually-hidden">Price </span><Price Cents="Product.PriceCents"/> <span class="price__size">· @Product.Size</span></p>
+      <AddToCart Product="Product" Compact="true"/>
+    </div>
+  </div>
+</article>
+
+@code {
+  [Parameter, EditorRequired] public Product Product { get; set; } = default!;
+  [Parameter] public string Sizes { get; set; } = "(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 100vw";
+  private static readonly int[] Widths = [480, 800, 1200];
+}

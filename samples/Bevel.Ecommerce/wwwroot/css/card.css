@@ -1,0 +1,29 @@
+/*
+ * Share cards (1200x630). Paper on the left carries the text; the product photo fills the right at full height.
+ * Engine-safe CSS only (flexbox, gradients, custom properties), because cards are rendered by Bevel.SocialCards' managed engine.
+ */
+:root {
+  --card-bg: #fbf8f2;
+  --card-text: #16161d;
+  --card-muted: #555560;
+  --card-accent: #ffc21a;
+  --card-accent-bar: 14px;
+  --card-chip-bg: #fff0bd;
+  --card-chip-text: #16161d;
+  --card-chip-radius: 0px;
+  --card-font-weight-title: 600;
+  --card-title-size: 64px;
+  --card-title-line-height: 1.08;
+  --card-desc-size: 28px;
+}
+
+.social-card {
+  background-color: #fbf8f2;
+  background-image: var(--card-bg-image);
+  background-repeat: no-repeat;
+  background-size: auto 100%; /* the photo keeps its ratio, full height, on the right; paper shows on the left */
+  background-position: right center;
+}
+.social-card__title { font-family: Fraunces, Georgia, serif; max-width: 600px; letter-spacing: -0.01em; }
+.social-card__description { max-width: 540px; }
+.social-card__site { font-family: Fraunces, Georgia, serif; font-weight: 600; color: #16161d; }

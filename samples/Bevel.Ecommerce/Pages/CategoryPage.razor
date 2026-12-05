@@ -1,0 +1,77 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <title>@Category.Title — @Data.Site.Title</title>
+  <PageDescription Text="@Category.Summary"/>
+  <SocialCardMeta Item="Category" Alt="@Category.Title"/>
+</SectionContent>
+
+@{
+  var url = Links.To(Category);
+  // Structured-data helpers add the PathBase to site-relative paths, and Links.To already carries it: pass absolute URLs.
+  var absUrl = Links.AbsoluteUrl(url);
+  var products = Data.Products.Where(p => p.Category.Slug == Category.Slug).ToList();
+}
+<StructuredDataNode Node="@(new BreadcrumbNode
+  {
+    Id = StructuredDataIds.Breadcrumb(Links, absUrl),
+    Items = [new("Home", Links.AbsoluteUrl(Links.To<HomePage>())), new("Categories", Links.AbsoluteUrl(Links.To<CategoriesPage>())), new(Category.Title, absUrl)]
+  })"/>
+@* There is no typed ItemList node, so the list of products is written with the generic <JsonLd> primitive. *@
+<JsonLd Value="@(new Dictionary<string, object?>
+  {
+    ["@context"] = "https://schema.org",
+    ["@type"] = "ItemList",
+    ["name"] = Category.Title,
+    ["itemListElement"] = products.Select((p, i) => new Dictionary<string, object?>
+    {
+      ["@type"] = "ListItem",
+      ["position"] = i + 1,
+      ["url"] = Links.AbsoluteUrl(Links.To(p)),
+      ["name"] = p.Title
+    }).ToList()
+  })"/>
+
+<nav class="crumbs" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="@(Links.To<HomePage>())">Home</a></li>
+    <li><a href="@(Links.To<CategoriesPage>())">Categories</a></li>
+    <li aria-current="page">@Category.Title</li>
+  </ol>
+</nav>
+
+<header class="page-head page-head--split">
+  <div>
+    <h1>@Category.Title</h1>
+    <p class="lead">@Category.Summary</p>
+    <MarkdownContent Content="@Category.RawMarkdown" Class="prose prose--short"/>
+  </div>
+  <figure class="page-head__media bevel-frame">
+    <BevelImage Src="@("/img/products/" + Category.Image)" Alt="@Category.ImageAlt" Widths="@Widths" Priority="true"
+                Sizes="(min-width: 60rem) 26rem, 100vw"/>
+  </figure>
+</header>
+
+<section class="section" aria-labelledby="category-products-heading">
+  <h2 id="category-products-heading" class="visually-hidden">Products in @Category.Title</h2>
+  @if (products.Count == 0)
+  {
+    <p class="empty">Nothing in this category yet.</p>
+  }
+  else
+  {
+    <ul class="product-grid" role="list">
+      @foreach (var product in products)
+      {
+        <li><ProductCard Product="product"/></li>
+      }
+    </ul>
+  }
+</section>
+
+@code {
+  [Parameter, EditorRequired] public Category Category { get; set; } = default!;
+  private static readonly int[] Widths = [480, 800, 1200];
+}
