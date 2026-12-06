@@ -109,19 +109,31 @@ jobs:
       - name: Export the docs site (the UI tests serve artifacts/docs-site)
         run: |
           dotnet build docs/Bevel.Docs -c Release --nologo -v q
-          # TEMP DIAGNOSTIC (revert before merge): dump managed stacks if the export hangs.
-          dotnet tool install -g dotnet-stack >/dev/null
-          ASPNETCORE_ENVIRONMENT=Production dotnet run --project docs/Bevel.Docs -c Release --no-build --no-launch-profile -- --bevel-build &
-          RUN_PID=$!
-          for i in $(seq 1 48); do sleep 5; kill -0 $RUN_PID 2>/dev/null || break; done
-          if kill -0 $RUN_PID 2>/dev/null; then
-            echo "::warning::export still running after 240s; dumping stacks"
-            ps -eo pid,etime,pcpu,rss,args | grep -i bevel | grep -v grep || true
-            for p in $(pgrep -f 'Bevel.Docs' || true); do echo "=== stacks for $p"; ~/.dotnet/tools/dotnet-stack report -p $p || true; done
-            kill $RUN_PID; sleep 2; pkill -f Bevel.Docs || true
+          # TEMP DIAGNOSTIC (revert before merge): capture a crash report, then retry without AVX-512.
+          lscpu | grep -iE "model name|^flags" | sed -E 's/(flags:).*/\1 '"$(grep -o -w -E 'avx512[a-z_]*|avx2' /proc/cpuinfo | sort -u | tr '\n' ' ')"'/' || true
+          export DOTNET_DbgEnableMiniDump=1 DOTNET_DbgMiniDumpType=1 DOTNET_EnableCrashReport=1 DOTNET_DbgMiniDumpName=/tmp/bevel-crash.%p
+          set +e
+          ASPNETCORE_ENVIRONMENT=Production timeout 300 dotnet run --project docs/Bevel.Docs -c Release --no-build --no-launch-profile -- --bevel-build > /tmp/export1.log 2>&1
+          code=$?
+          echo "export attempt 1 exit=$code"; tail -20 /tmp/export1.log
+          for f in /tmp/bevel-crash.*.crashreport.json; do [ -f "$f" ] && { echo "=== $f"; python3 -c "
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          p=r.get('payload',r)
+          print('signal/exception:', p.get('ExceptionType'), p.get('signal'), p.get('ExceptionMessage'))
+          for t in p.get('threads',[]):
+              if t.get('crashed'):
+                  print('crashed thread', t.get('native_thread_id'), t.get('managed_exception'))
+                  for fr in t.get('stack_frames',[])[:60]:
+                      print('  ', fr.get('module_name') or fr.get('filename'), fr.get('method_name') or fr.get('unmanaged_name'))
+          " "$f"; }; done
+          if [ $code -ne 0 ]; then
+            echo "=== attempt 2 with DOTNET_EnableAVX512F=0"
+            rm -rf docs/Bevel.Docs/obj/bevel-images
+            DOTNET_EnableAVX512F=0 ASPNETCORE_ENVIRONMENT=Production timeout 300 dotnet run --project docs/Bevel.Docs -c Release --no-build --no-launch-profile -- --bevel-build > /tmp/export2.log 2>&1
+            echo "export attempt 2 exit=$?"; tail -5 /tmp/export2.log
             exit 1
           fi
-          wait $RUN_PID
       - name: Build UI tests
         run: |
           dotnet build tests/Bevel.Docs.UiTests -c Release --nologo -v q
