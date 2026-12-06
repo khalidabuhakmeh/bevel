@@ -47,6 +47,22 @@ jobs:
             **/TestResults/**/Sequence_*.xml
             **/TestResults/**/*_hangdump*
           if-no-files-found: ignore
+
+  # Packs the 10 shippable packages in parallel with `build` (tests) so smoke/template tests do not wait for the test run.
+  # Version comes from MinVer (full history), identical across the 10 packages.
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # MinVer needs tags/history
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      # Solution filter: only the src projects (plus Prebuild/BuildTasks that Bevel packs), no tests/samples/docs.
+      - run: dotnet restore eng/Bevel.Pack.slnf
+      - run: dotnet build eng/Bevel.Pack.slnf -c Release --no-restore
       - run: dotnet pack src/Bevel -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Markdown -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Csv -c Release --no-build -o artifacts
@@ -119,7 +135,7 @@ jobs:
           if-no-files-found: ignore
 
   smoke-test:
-    needs: build
+    needs: pack
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -139,7 +155,7 @@ jobs:
           SKIP_PACK: "1"
 
   template-test:
-    needs: build
+    needs: pack
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

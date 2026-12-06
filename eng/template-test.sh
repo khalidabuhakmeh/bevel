@@ -167,15 +167,33 @@ contains posts/hello-world/index.html 'og:image'; contains posts/hello-world/ind
 hasnot posts/draft-post/index.html
 ! ls wwwroot/cards | grep -q draft || fail "draft post got a social card in a Release export"
 
-# --- bevel + bevel-socialcard item template (editable card + style copy)
-run_case card bevel
-dotnet add Foocard.csproj package Bevel.SocialCards --version "$VER" --no-restore >/dev/null
-dotnet new bevel-socialcard -n SocialCard --style bevel --debug:custom-hive "$HIVE" >/dev/null
-[[ -f Components/SocialCard.razor && -f wwwroot/cards/style.css ]] || fail "bevel-socialcard did not generate its files"
-python3 - <<'PY'
+# --- bevel + bevel-socialcard item template, once per --style kind (image style: bevel; css-only style: gradient)
+card_case() {  # card_case <name> <style> <image|css>   (cwd becomes the app dir)
+  local name="$1" style="$2" kind="$3" ns="Foo$1"
+  local styles="$ROOT/src/Bevel.SocialCards/Assets/styles/$style"
+  run_case "$name" bevel
+  dotnet add "$ns.csproj" package Bevel.SocialCards --version "$VER" --no-restore >/dev/null
+  dotnet new bevel-socialcard -n SocialCard --style "$style" --debug:custom-hive "$HIVE" >/dev/null
+  [[ -f Components/SocialCard.razor && -f wwwroot/cards/style.css ]] || fail "[$name] bevel-socialcard did not generate its files"
+  [[ -f wwwroot/cards/social-card-safe-area.svg && -f wwwroot/cards/social-card-safe-area.png ]] || fail "[$name] --style $style did not copy the safe-area overlay"
+  grep -q "'$style'" wwwroot/cards/style.css || fail "[$name] style.css is not the $style copy"
+  ! grep -q '/_card/bevel/styles' wwwroot/cards/style.css || fail "[$name] copied style.css still points at the packaged background"
+  ! grep -rq BEVEL_STYLE_NAME . || fail "[$name] BEVEL_STYLE_NAME left in generated files"
+  grep -q "\*\*$style\*\*" social-card-README.md || fail "[$name] README does not name the $style style"
+  [[ ! -d wwwroot/cards/_styles ]] || fail "[$name] staging folder leaked into the generated project"
+  if [[ "$kind" == image ]]; then
+    [[ -f wwwroot/cards/background.png && -f wwwroot/cards/background@2x.png ]] || fail "[$name] --style $style did not copy its background"
+    cmp -s wwwroot/cards/background.png "$styles/background.png" || fail "[$name] background.png differs from the package's"
+    cmp -s wwwroot/cards/background@2x.png "$ROOT/design/social-cards/backgrounds/$style@2x.png" || fail "[$name] background@2x.png differs from the package's"
+  else
+    [[ ! -e wwwroot/cards/background.png && ! -e wwwroot/cards/background@2x.png ]] || fail "[$name] css-only style $style copied a background"
+  fi
+  python3 - "$ns" <<'PY'
+import sys
+ns = sys.argv[1]
 p = "Program.cs"
 t = open(p).read()
-t = "using Bevel.SocialCards;\nusing Foocard.Components;\n" + t
+t = "using Bevel.SocialCards;\nusing " + ns + ".Components;\n" + t
 t = t.replace("var app = builder.Build();", """builder.Services.AddBevelSocialCards(o =>
 {
     o.UseTemplate<SocialCard>();
@@ -187,10 +205,15 @@ t = t.replace("app.Run();", """app.MapSocialCard("/cards/home.png", _ => new Soc
 app.Run();""")
 open(p, "w").write(t)
 PY
-dotnet restore --nologo -v q
-dotnet build -c Release --no-restore --nologo -v q
-dotnet run -c Release --no-build -- --bevel-build
-[[ "$(head -c 8 wwwroot/cards/home.png | xxd -p)" == "89504e470d0a1a0a" ]] || fail "bevel-socialcard card is not a PNG"
+  dotnet restore --nologo -v q
+  dotnet build -c Release --no-restore --nologo -v q
+  dotnet run -c Release --no-build -- --bevel-build
+  [[ "$(head -c 8 wwwroot/cards/home.png | xxd -p)" == "89504e470d0a1a0a" ]] || fail "[$name] $style card is not a PNG"
+  cp wwwroot/cards/home.png "$WORK/card-$style.png"
+}
+card_case card bevel image
+card_case cardcss gradient css
+! cmp -s "$WORK/card-bevel.png" "$WORK/card-gradient.png" || fail "gradient card is identical to the bevel card (style not applied)"
 
 cd "$WORK"
 echo "==> Uninstalling templates from the isolated hive"
