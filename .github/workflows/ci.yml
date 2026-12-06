@@ -18,9 +18,30 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
-  build:
+  # Tests are split across parallel shards to cut wall-clock time. The two Bevel.Tests filters are exact
+  # complements (A = "X", B = "!X"), so every test runs exactly once. Shard "rest" also compiles the whole
+  # solution (samples + docs) so a broken sample/docs project still fails CI.
+  # core-a lists the slow Bevel.Tests classes/namespaces (anchored with a trailing '.', since a test's
+  # FullyQualifiedName is Namespace.Class.Method); core-b is its exact complement. NEW CLASSES LAND IN
+  # core-b BY DEFAULT. To rebalance, edit the same names in BOTH filters below (A uses ~ and |, B uses !~ and &).
+  test:
+    name: test (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: core-a
+            project: tests/Bevel.Tests
+            filter: 'FullyQualifiedName~Bevel.Tests.BuildInfo.|FullyQualifiedName~Bevel.Tests.GroupDatasetTests.|FullyQualifiedName~Bevel.Tests.SnapshotDataTests.'
+          - name: core-b
+            project: tests/Bevel.Tests
+            filter: 'FullyQualifiedName!~Bevel.Tests.BuildInfo.&FullyQualifiedName!~Bevel.Tests.GroupDatasetTests.&FullyQualifiedName!~Bevel.Tests.SnapshotDataTests.'
+          - name: rest
+            project: Bevel.slnx
+            # Every test project except Bevel.Tests (its namespace is exactly Bevel.Tests.*).
+            filter: 'FullyQualifiedName!~Bevel.Tests.'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,11 +49,11 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - run: dotnet restore Bevel.slnx
-      - run: dotnet build Bevel.slnx -c Release --no-restore
-      - run: dotnet test Bevel.slnx -c Release --no-build --blame-hang-timeout 8m --blame-hang-dump-type none
+      - run: dotnet restore ${{ matrix.project }}
+      - run: dotnet build ${{ matrix.project }} -c Release --no-restore
+      - run: dotnet test ${{ matrix.project }} -c Release --no-build --blame-hang-timeout 8m --blame-hang-dump-type none --filter "${{ matrix.filter }}"
       - name: Show golden results (exact vs tolerance)
-        if: always()
+        if: always() && matrix.name == 'rest'
         shell: bash
         run: |
           cat tests/Bevel.SocialCards.Tests/bin/Release/net10.0/golden-results.txt || true
@@ -40,7 +61,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: golden-diffs-ubuntu-latest
+          name: golden-diffs-ubuntu-latest-${{ matrix.name }}
           path: |
             tests/Bevel.SocialCards.Tests/bin/Release/net10.0/golden-failures/
             tests/Bevel.Images.Tests/bin/Release/net10.0/golden-failures/
@@ -48,7 +69,21 @@ jobs:
             **/TestResults/**/*_hangdump*
           if-no-files-found: ignore
 
-  # Packs the 10 shippable packages in parallel with `build` (tests) so smoke/template tests do not wait for the test run.
+  # Stable required-check name: succeeds only if every test shard succeeded.
+  build:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all test shards to pass
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: |
+          echo "test shards: $RESULT"
+          [ "$RESULT" = "success" ]
+
+  # Packs the 10 shippable packages in parallel with the `test` shards so smoke/template tests do not wait for the test run.
   # Version comes from MinVer (full history), identical across the 10 packages.
   pack:
     runs-on: ubuntu-latest
