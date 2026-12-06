@@ -105,6 +105,7 @@ public sealed partial class DocsSnippetTests
 
         var failures = new List<string>();
         var skipped = 0;
+        var toCompile = new List<Snippet>();
         foreach (var snippet in snippets)
         {
             if (snippet.HasSkipMarker)
@@ -115,12 +116,17 @@ public sealed partial class DocsSnippetTests
                 continue;
             }
 
-            var errors = Compile(snippet.Code);
-            if (errors.Count > 0)
-                failures.Add(
-                    $"{snippet.File}:{snippet.Line}: does not compile (or add '<!-- snippet: skip reason -->' " +
-                    $"before the block):{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", errors)}");
+            toCompile.Add(snippet);
         }
+
+        // Each block compiles independently; do it in parallel (this one test was the longest in the assembly).
+        failures.AddRange(toCompile.AsParallel().AsOrdered()
+            .Select(snippet => (snippet, Errors: Compile(snippet.Code)))
+            .Where(static x => x.Errors.Count > 0)
+            .Select(static x =>
+                $"{x.snippet.File}:{x.snippet.Line}: does not compile (or add '<!-- snippet: skip reason -->' " +
+                $"before the block):{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", x.Errors)}")
+            .ToList());
 
         Assert.True(skipped <= 3, $"{skipped} snippets are skipped; keep skips few.");
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
