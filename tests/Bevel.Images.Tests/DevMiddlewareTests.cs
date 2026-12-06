@@ -102,12 +102,13 @@ public sealed class DevMiddlewareTests : IDisposable
     }
 
     /// <summary>Encodes and registers a 320w variant the way the component would; returns its URL path.</summary>
-    private static async Task<(string Url, ImageVariantResult Result)> Register(Started s, string source, int width = 320, int quality = 80)
+    private static async Task<(string Url, ImageVariantResult Result)> Register(Started s, string source, int width = 320, int quality = 80,
+        OutputFormat format = OutputFormat.WebP)
     {
-        var spec = new VariantSpec(width, quality, false);
+        var spec = new VariantSpec(width, quality, false, format);
         var r = await s.Get<ImageVariantCache>().GetOrCreateAsync(source, spec, TestContext.Current.CancellationToken);
         Assert.True(r.Kept);
-        var rel = VariantPathBuilder.Build("/pics/baseline.jpg", width, r.Key!);
+        var rel = VariantPathBuilder.Build("/pics/baseline.jpg", width, r.Key!, format);
         s.Get<DevVariantRegistry>().Register(rel, source, spec, r.Key!, "/pics/baseline.jpg");
         return ("/" + rel, r);
     }
@@ -129,6 +130,23 @@ public sealed class DevMiddlewareTests : IDisposable
         Assert.Empty(await head.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
         var post = await s.Client.PostAsync(url, null, TestContext.Current.CancellationToken);
         Assert.Equal(418, (int)post.StatusCode);
+    }
+
+    [Fact]
+    public async Task RegisteredAvifVariantIsServedWithTheAvifContentType()
+    {
+        using var s = await Start();
+        var (url, r) = await Register(s, Source, format: OutputFormat.Avif);
+        Assert.EndsWith(".avif", url);
+        var get = await s.Client.GetAsync(url, TestContext.Current.CancellationToken);
+        Assert.Equal(200, (int)get.StatusCode);
+        Assert.Equal("image/avif", get.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(await File.ReadAllBytesAsync(r.Path!, TestContext.Current.CancellationToken),
+            await get.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+
+        // The registered format decides: the same entry is not reachable under the other extension.
+        var swapped = await s.Client.GetAsync(url[..^".avif".Length] + ".webp", TestContext.Current.CancellationToken);
+        Assert.Equal(418, (int)swapped.StatusCode);
     }
 
     [Theory]

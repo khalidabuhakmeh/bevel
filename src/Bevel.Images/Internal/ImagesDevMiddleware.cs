@@ -51,7 +51,7 @@ internal sealed class ImagesDevMiddleware
     {
         var request = context.Request;
         var path = request.Path.Value ?? "";
-        if (!path.EndsWith(".webp", StringComparison.Ordinal) ||
+        if (!(path.EndsWith(".webp", StringComparison.Ordinal) || path.EndsWith(".avif", StringComparison.Ordinal)) ||
             (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method)))
         {
             await _next(context);
@@ -59,7 +59,8 @@ internal sealed class ImagesDevMiddleware
         }
 
         var key = Strip(request);
-        if (key is null || _registry.TryGet(key) is not { } variant)
+        if (key is null || _registry.TryGet(key) is not { } variant ||
+            !key.EndsWith(variant.Spec.Extension, StringComparison.Ordinal))
         {
             await _next(context); // not ours: static files, other middleware or a normal 404
             return;
@@ -81,7 +82,7 @@ internal sealed class ImagesDevMiddleware
         {
             var length = new FileInfo(file).Length;
             context.Response.StatusCode = StatusCodes.Status200OK;
-            context.Response.ContentType = "image/webp";
+            context.Response.ContentType = variant.Spec.ContentType;
             context.Response.ContentLength = length;
             context.Response.Headers.CacheControl = "no-cache";
             if (HttpMethods.IsHead(request.Method)) return;

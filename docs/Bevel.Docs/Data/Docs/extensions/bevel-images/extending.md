@@ -56,7 +56,7 @@ Markdown you render yourself, for an RSS feed or JSON, goes through [`IBevelMark
 | `BevelImageRequest` | What it does |
 | --- | --- |
 | `Src` | Site-relative path, such as `/images/hero.jpg`. Required. |
-| `Widths`, `Quality`, `Lossless`, `Sizes` | The same per-image overrides as `<BevelImage>`. |
+| `Widths`, `Quality`, `Lossless`, `Avif`, `AvifQuality`, `Sizes` | The same per-image overrides as `<BevelImage>`. |
 | `DarkSrc` | A dark image, prepared with the same settings and returned as `Dark`. |
 | `OnUnresolved` | `Warn` (default) logs [[BEVEL131]] and returns the image as it is. `Throw` fails the export, as `<BevelImage>` does. In development it warns. |
 
@@ -65,11 +65,12 @@ Markdown you render yourself, for an RSS feed or JSON, goes through [`IBevelMark
 | `Src` | The original, with `PathBase` applied. Use it as the `<img src>`. |
 | `Width`, `Height` | The size of the original, or `null` when it cannot be known. |
 | `SrcSet`, `Sizes`, `Type` | The `srcset` and `sizes` for a `<source>` or `<img>`, and `image/webp`. `SrcSet` is `null` when the image is served as it is. |
-| `Variants` | Each kept file as a `Url` and a `Width`, for markup that is not a `srcset`. |
+| `Variants` | Each kept WebP file as a `Url` and a `Width`, for markup that is not a `srcset`. |
+| `AvifSrcSet`, `AvifVariants` | The same for the AVIF files (type `image/avif`), or `null` and empty when [AVIF](xref:extensions/bevel-images/setup#avif) is off or no AVIF was smaller. In your own `<picture>`, write this `<source>` before the WebP one. |
 | `IsOptimized` | `true` when there is a `SrcSet`. |
 | `Dark` | The prepared `DarkSrc`, or `null`. |
 
-Emit `SrcSet` and `Variants` exactly as returned. Every URL in them is already recorded for the export, and nothing else is.
+Emit `SrcSet`, `AvifSrcSet` and the variants exactly as returned. Every URL in them is already recorded for the export, and nothing else is.
 
 An image that cannot be optimized still comes back: `SrcSet` is `null`, and `Width` and `Height` are filled in when the file header (or an SVG's `width`, `height` or `viewBox`) tells Bevel the size. Always write `Src`, and write `SrcSet` only when it is not `null`. Razor omits an attribute whose value is `null`, so the component above needs no check.
 

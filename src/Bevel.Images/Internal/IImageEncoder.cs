@@ -16,11 +16,18 @@ internal sealed record EncodeResult(
     };
 }
 
-/// <summary>Probes sources and encodes WebP variants. Implementations must not throw for bad input.</summary>
+/// <summary>Probes sources and encodes WebP and AVIF variants. Implementations must not throw for bad input.</summary>
 internal interface IImageEncoder
 {
     /// <summary>Stable identity of encoder package version and settings; part of the cache key.</summary>
     string EncoderVersion { get; }
+
+    /// <summary>
+    /// Identity used in the cache key of <paramref name="format"/>. Defaults to <see cref="EncoderVersion"/>; an encoder whose
+    /// AVIF settings are not part of <see cref="EncoderVersion"/> overrides it so those settings re-key AVIF entries only
+    /// (WebP keys and cached files stay valid).
+    /// </summary>
+    string EncoderVersionFor(OutputFormat format) => EncoderVersion;
 
     /// <summary>Reads format, oriented size, animation and alpha. Never decodes SVG. Does not throw for bad input.</summary>
     /// <param name="source">Readable stream; a seekable stream is read from its current position and restored, a non-seekable one is buffered up to a 128 MiB cap and the stream is not disposed.</param>

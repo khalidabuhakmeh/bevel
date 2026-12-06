@@ -124,6 +124,33 @@ public sealed class ExportIntegrationTests : IDisposable
     }
 
     [Fact]
+    public async Task AvifIsOptIn_WrittenToTheExportAndListedBeforeWebP()
+    {
+        await using var off = Build(new Switch());
+        await Export(off);
+        Assert.Empty(Directory.GetFiles(Dist, "*.avif", SearchOption.AllDirectories));
+        Assert.DoesNotContain("image/avif", Html("a"));
+        var webpOnly = Html("a");
+
+        Directory.Delete(Dist, true);
+        await using var on = Build(new Switch(), services: s => s.Configure<BevelImagesOptions>(o => o.Avif = true));
+        await Export(on);
+        var avif = Directory.GetFiles(Dist, "*.avif", SearchOption.AllDirectories)
+            .Select(f => Path.GetRelativePath(Dist, f).Replace('\\', '/')).Order(StringComparer.Ordinal).ToArray();
+        Assert.NotEmpty(avif);
+        Assert.Equal(WrittenVariants().Length, avif.Length);
+        Assert.Contains("image/avif", File.ReadAllText(Path.Combine(Dist, ".bevel-output.json")));
+
+        var html = Html("a");
+        var avifAt = html.IndexOf("<source type=\"image/avif\"", StringComparison.Ordinal);
+        var webpAt = html.IndexOf("<source type=\"image/webp\"", StringComparison.Ordinal);
+        Assert.True(avifAt >= 0 && avifAt < webpAt, html);
+        Assert.All(avif, a => Assert.Contains(a, html));
+        // Turning AVIF on only adds a <source>: the rest of the page is the WebP-only page.
+        Assert.Equal(webpOnly, System.Text.RegularExpressions.Regex.Replace(html, "<source type=\"image/avif\"[^>]*/>", ""));
+    }
+
+    [Fact]
     public async Task SharedImageIsWrittenOnceListedInManifestAndMatchesSrcset()
     {
         await using var app = Build(new Switch());

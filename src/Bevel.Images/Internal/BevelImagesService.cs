@@ -26,12 +26,15 @@ internal sealed class BevelImagesService(ResponsiveImagePreparer preparer, ILogg
     {
         var p = await preparer.PrepareAsync(new PrepareRequest(src, request.Widths, request.Quality, request.Lossless, request.Sizes,
             request.Markdown,
-            request.OnUnresolved == BevelImageFailureMode.Throw ? UnresolvedPolicy.ThrowOnExport : UnresolvedPolicy.Warn), ct).ConfigureAwait(false);
+            request.OnUnresolved == BevelImageFailureMode.Throw ? UnresolvedPolicy.ThrowOnExport : UnresolvedPolicy.Warn,
+            request.Avif, request.AvifQuality), ct).ConfigureAwait(false);
         var optimized = p.Variants.Count > 0;
         return new BevelPreparedImage(p.FallbackSrc, p.Width, p.Height, optimized ? p.SrcSet : null, p.Sizes,
             optimized ? "image/webp" : null, null)
         {
             Variants = [.. p.Variants.Select(static v => new BevelImageVariant(v.Url, v.Width))],
+            AvifSrcSet = p.AvifVariants.Count > 0 ? p.AvifSrcSet : null,
+            AvifVariants = [.. p.AvifVariants.Select(static v => new BevelImageVariant(v.Url, v.Width))],
         };
     }
 }

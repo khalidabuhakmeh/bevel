@@ -45,7 +45,7 @@ For your own components, Markdig extensions and HTML strings, inject the scoped 
 
 ### What it does not do
 
-- It makes WebP only. AVIF is not emitted yet.
+- It makes WebP by default. AVIF is opt-in (`o.Avif = true`), because it takes several times longer to encode.
 - It does not do art direction, such as a different crop for each breakpoint. A light and dark pair is the only choice between two images.
 - It does not change a raw `<img>` that has no `data-bevel-image` marker, or `IBevelMarkdown.Render(...).Html` that you write into your own markup. Add the marker, or use `IBevelMarkdownRenderer.RenderAsync` for the final HTML.
 - It does not find images by itself. An image needs `<BevelImage>`, a Markdown `![]()` rendered by `<MarkdownContent>`, or a marker.

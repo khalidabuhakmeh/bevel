@@ -68,6 +68,76 @@ public sealed class ImagesGoldenTests
         lock (ResultsLock) File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "golden-results.txt"), line + Environment.NewLine);
     }
 
+    public static TheoryData<string, bool> AvifCases()
+    {
+        var data = new TheoryData<string, bool>();
+        foreach (var f in new[]
+                 {
+                     "baseline.jpg", "progressive.jpg", "cmyk.jpg", "icc-profile.jpg", "exif-orientation-6.jpg",
+                     "exif-orientation-8.jpg", "alpha.png", "palette.png", "rgb8.png", "rgb16.png",
+                 })
+            data.Add(f, false);
+        data.Add("alpha.png", true);
+        data.Add("palette.png", true);
+        return data;
+    }
+
+    private static async Task<(byte[] Avif, ImageProbe Probe)> EncodeAvifAsync(string fixture, bool lossless, int quality = 60)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var path = FixturePath(fixture);
+        ImageProbe probe;
+        await using (var s = File.OpenRead(path)) probe = await Encoder.ProbeAsync(s, path, ct);
+        await using var input = File.OpenRead(path);
+        using var output = new MemoryStream();
+        var r = await Encoder.EncodeAsync(input, new VariantSpec(480, quality, lossless, OutputFormat.Avif), output, path, ct);
+        Assert.True(r.Encoded, r.Message);
+        return (output.ToArray(), probe);
+    }
+
+    /// <summary>AVIF goldens: pinned effort and chroma, exact hash first, then the shared tolerance fallback (same as WebP).</summary>
+    [Theory]
+    [MemberData(nameof(AvifCases))]
+    public async Task Avif_variant_matches_golden(string fixture, bool lossless)
+    {
+        var (avif, probe) = await EncodeAvifAsync(fixture, lossless);
+
+        var (w, h, rgba) = GoldenImage.Decode(avif);
+        Assert.Equal(480, w);
+        Assert.InRange(h, (int)Math.Round(480.0 * probe.Height / probe.Width) - 1, (int)Math.Round(480.0 * probe.Height / probe.Width) + 1);
+        var hasTransparency = false;
+        for (var i = 3; i < rgba.Length; i += 4)
+            if (rgba[i] != 255) { hasTransparency = true; break; }
+        Assert.Equal(fixture == "alpha.png", hasTransparency);
+
+        var name = Path.GetFileNameWithoutExtension(fixture) + (lossless ? ".480w-lossless" : ".480w-q60");
+        var r = GoldenImage.AssertMatches(GoldenDirectory, name, avif, extension: ".avif");
+        var line = $"[golden] {name}.avif on {System.Runtime.InteropServices.RuntimeInformation.OSDescription}/{System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}: {r.Summary}";
+        Console.WriteLine(line);
+        lock (ResultsLock) File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "golden-results.txt"), line + Environment.NewLine);
+    }
+
+    [Fact]
+    public async Task Avif_encoding_is_deterministic_within_a_process()
+    {
+        var (a, _) = await EncodeAvifAsync("baseline.jpg", false);
+        var (b, _) = await EncodeAvifAsync("baseline.jpg", false);
+        Assert.Equal(a, b);
+    }
+
+    [Fact]
+    public async Task Avif_quality_changes_size_and_webp_default_is_unchanged()
+    {
+        var (low, _) = await EncodeAvifAsync("baseline.jpg", false, 30);
+        var (high, _) = await EncodeAvifAsync("baseline.jpg", false, 90);
+        Assert.True(low.Length < high.Length);
+        // Default (WebP) specs are unchanged: no AVIF prefix in the key, .webp extension.
+        var webp = new VariantSpec(480, 80, false);
+        Assert.Equal("w480-q80", webp.CacheKey);
+        Assert.Equal(".webp", webp.Extension);
+        Assert.Equal("avif-w480-q60", new VariantSpec(480, 60, false, OutputFormat.Avif).CacheKey);
+    }
+
     [Fact]
     public async Task Helper_reports_a_mismatch_for_a_different_webp_instead_of_a_decode_error()
     {

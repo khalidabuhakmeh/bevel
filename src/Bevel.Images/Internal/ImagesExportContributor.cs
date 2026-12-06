@@ -30,7 +30,7 @@ internal sealed class ImagesExportContributor(
                     throw new ImageDiagnosticException(Diagnostics.EncodeFailed,
                         $"The encoded variant for '{rel}' was deleted from the image cache ({variant.CachePath}) while the export was running, so it cannot be written. Run the export again; do not clear 'obj/bevel-images' during an export.");
 
-                context.Add(rel, variant.CachePath, "image/webp", static collision =>
+                context.Add(rel, variant.CachePath, rel.EndsWith(".avif", StringComparison.Ordinal) ? "image/avif" : "image/webp", static collision =>
                     new ImageDiagnosticException(Diagnostics.VariantPathCollision,
                         $"Image variant path '{collision.Path}' collides with the {collision.FirstOwner}. Rename the source image or the colliding file.",
                         collision));

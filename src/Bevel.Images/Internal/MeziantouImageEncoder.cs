@@ -53,6 +53,19 @@ internal sealed class MeziantouImageEncoder : IImageEncoder
 
     public string EncoderVersion { get; }
 
+    /// <summary>
+    /// AVIF encode settings, pinned so output does not drift with library defaults. Effort 4 is the measured knee: about the same
+    /// size as the library default (5) in noticeably less time. Chroma is 4:2:0, alpha is always lossless in the container.
+    /// </summary>
+    internal const int AvifEffort = 4;
+
+    private const AvifChromaSubsampling AvifChroma = AvifChromaSubsampling.Ratio420;
+
+    public string EncoderVersionFor(OutputFormat format) => format == OutputFormat.Avif ? _avifVersion : EncoderVersion;
+
+    private string _avifVersion => EncoderVersion + string.Create(CultureInfo.InvariantCulture,
+        $";avif:effort={AvifEffort},chroma={AvifChroma},bitdepth=8,metadata=discard,tiling=off");
+
     private static string BuildVersion()
     {
         var asm = typeof(ImagingImage).Assembly;
@@ -224,7 +237,7 @@ internal sealed class MeziantouImageEncoder : IImageEncoder
                 SourceImageFormat.Jpeg or SourceImageFormat.Png or SourceImageFormat.Gif when animated =>
                     PassThroughReason.Animated,
                 SourceImageFormat.WebP => animated ? PassThroughReason.Animated : PassThroughReason.AlreadyWebP,
-                SourceImageFormat.Other => PassThroughReason.UnsupportedFormat,
+                SourceImageFormat.Other or SourceImageFormat.Avif => PassThroughReason.UnsupportedFormat,
                 _ => PassThroughReason.None,
             };
             return new ImageProbe(format, w, h, animated, alpha, reason);
@@ -333,9 +346,20 @@ internal sealed class MeziantouImageEncoder : IImageEncoder
                         cancellationToken);
                 }
 
-                WebPEncoder encoder = spec.Lossless
-                    ? new WebPEncoder { Compression = WebPCompression.Lossless }
-                    : new WebPEncoder { Compression = WebPCompression.Lossy, Quality = spec.Quality };
+                ImageEncoder encoder = spec.Format == OutputFormat.Avif
+                    ? new AvifEncoder
+                    {
+                        Compression = spec.Lossless ? AvifCompression.Lossless : AvifCompression.Lossy,
+                        Quality = spec.Quality,
+                        Effort = AvifEffort,
+                        ChromaSubsampling = AvifChroma,
+                        BitDepth = 8,
+                        AutoTiling = false,
+                        MetadataHandling = MetadataHandling.DiscardUnsupported,
+                    }
+                    : spec.Lossless
+                        ? new WebPEncoder { Compression = WebPCompression.Lossless }
+                        : new WebPEncoder { Compression = WebPCompression.Lossy, Quality = spec.Quality };
 
                 // Encode to memory first so decode/encode failures never touch the caller's stream.
                 encoded = new MemoryStream();
@@ -389,6 +413,7 @@ internal sealed class MeziantouImageEncoder : IImageEncoder
         ImageFormat.Png => SourceImageFormat.Png,
         ImageFormat.Gif => SourceImageFormat.Gif,
         ImageFormat.WebP => SourceImageFormat.WebP,
+        ImageFormat.Avif => SourceImageFormat.Avif,
         _ => SourceImageFormat.Other,
     };
 

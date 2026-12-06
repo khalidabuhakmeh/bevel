@@ -3,7 +3,8 @@ using Microsoft.Extensions.FileSystemGlobbing;
 namespace Bevel.Images.Internal;
 
 /// <summary>Settings for one image after defaults and rules. Component parameters are layered on later.</summary>
-internal sealed record ResolvedImageSettings(bool Skip, bool Lossless, int Quality, IReadOnlyList<int> Widths, string Sizes, long MaxSourcePixels);
+internal sealed record ResolvedImageSettings(bool Skip, bool Lossless, int Quality, IReadOnlyList<int> Widths, string Sizes, long MaxSourcePixels,
+    bool Avif = false, int AvifQuality = 60);
 
 /// <summary>
 ///     Resolves defaults, then matching rules in order. Per property, the last matching rule that sets it wins.
@@ -39,6 +40,8 @@ internal sealed class ImageSettingsResolver
 
         bool skip = false, lossless = _options.Lossless;
         var quality = _options.Quality;
+        var avif = _options.Avif;
+        var avifQuality = _options.AvifQuality;
         IEnumerable<int> widths = _options.Widths;
         var sizes = markdown ? _options.MarkdownSizes ?? _options.Sizes : _options.Sizes;
 
@@ -50,11 +53,13 @@ internal sealed class ImageSettingsResolver
                 if (rule.Skip is { } s) skip = s;
                 if (rule.Lossless is { } l) lossless = l;
                 if (rule.Quality is { } q) quality = q;
+                if (rule.Avif is { } av) avif = av;
+                if (rule.AvifQuality is { } aq) avifQuality = aq;
                 if (rule.Widths is { Count: > 0 } w) widths = w;
                 if (rule.Sizes is { } sz) sizes = sz;
             }
         }
 
-        return new ResolvedImageSettings(skip, lossless, quality, widths.Distinct().Order().ToArray(), sizes, _options.MaxSourcePixels);
+        return new ResolvedImageSettings(skip, lossless, quality, widths.Distinct().Order().ToArray(), sizes, _options.MaxSourcePixels, avif, avifQuality);
     }
 }

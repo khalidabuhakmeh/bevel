@@ -22,7 +22,9 @@ internal sealed record PrepareRequest(
     bool? Lossless = null,
     string? SizesOverride = null,
     bool Markdown = false,
-    UnresolvedPolicy Unresolved = UnresolvedPolicy.ThrowOnExport);
+    UnresolvedPolicy Unresolved = UnresolvedPolicy.ThrowOnExport,
+    bool? Avif = null,
+    int? AvifQuality = null);
 
 /// <summary>One kept variant as it appears in <c>srcset</c>.</summary>
 internal sealed record PreparedVariant(string Url, int Width);
@@ -37,7 +39,12 @@ internal sealed record PreparedImage(
     int? Height,
     IReadOnlyList<PreparedVariant> Variants,
     string SrcSet,
-    string Sizes);
+    string Sizes)
+{
+    public IReadOnlyList<PreparedVariant> AvifVariants { get; init; } = [];
+
+    public string AvifSrcSet { get; init; } = "";
+}
 
 /// <summary>
 ///     The one place that turns an image URL into responsive variants: resolve, apply settings, probe, encode every
@@ -91,12 +98,13 @@ internal sealed class ResponsiveImagePreparer(
     internal int DirectoryListings => _identity.DirectoryListings;
 
     // The key's path is the file's canonical on-disk spelling, not the URL's (see SourceFileIdentity).
-    private readonly record struct MemoKey(string PhysicalPath, string Widths, int Quality, bool Lossless, UnresolvedPolicy Policy);
+    private readonly record struct MemoKey(string PhysicalPath, string Widths, int Quality, bool Lossless, UnresolvedPolicy Policy, int AvifQuality);
 
     private readonly record struct SiteKey(MemoKey File, string DecodedPath);
 
     /// <summary>Everything that depends only on the file and the settings, never on the URL that reached it.</summary>
-    private sealed record FileWork(int? Width, int? Height, IReadOnlyList<KeptVariant> Kept, long SourceBytes);
+    private sealed record FileWork(int? Width, int? Height, IReadOnlyList<KeptVariant> Kept, long SourceBytes,
+        IReadOnlyList<KeptVariant>? KeptAvif = null);
 
     private sealed record KeptVariant(VariantSpec Spec, string CachePath, string CacheKey, int Width);
 
@@ -143,6 +151,12 @@ internal sealed class ResponsiveImagePreparer(
         var quality = request.Quality ?? s.Quality;
         if (quality is < 1 or > 100) throw new ImageDiagnosticException(Diagnostics.InvalidOptions, $"BevelImage Quality must be 1-100, got {quality}.");
         var lossless = request.Lossless ?? s.Lossless;
+        var avif = request.Avif ?? s.Avif;
+        var avifQuality = request.AvifQuality ?? s.AvifQuality;
+        if (avif && avifQuality is < 1 or > 100)
+            throw new ImageDiagnosticException(Diagnostics.InvalidOptions, $"BevelImage AvifQuality must be 1-100, got {avifQuality}.");
+        // 0 means "no AVIF" so that the memo is shared by every image that does not ask for it, whatever its quality setting.
+        var avifKey = avif ? (lossless ? -1 : avifQuality) : 0;
         // The component passes its own (validated by the caller) parameter. For content (Markdown) the value may come from an
         // author's attribute: blank means "not set", anything else is returned unchanged and never causes a throw.
         var sizes = request.Markdown && string.IsNullOrWhiteSpace(request.SizesOverride)
@@ -150,7 +164,7 @@ internal sealed class ResponsiveImagePreparer(
             : request.SizesOverride ?? s.Sizes;
 
         var contentPolicy = request.Unresolved == UnresolvedPolicy.Warn;
-        var fileKey = new MemoKey(_identity.Canonical(source.Root, source.PhysicalPath), string.Join(',', widths), quality, lossless, request.Unresolved);
+        var fileKey = new MemoKey(_identity.Canonical(source.Root, source.PhysicalPath), string.Join(',', widths), quality, lossless, request.Unresolved, avifKey);
         var siteKey = new SiteKey(fileKey, source.DecodedPath);
         Lazy<Task<FileWork>> fileLazy;
         Lazy<Task<PreparedImage>> siteLazy;
@@ -159,7 +173,7 @@ internal sealed class ResponsiveImagePreparer(
             if (!_files.TryGetValue(fileKey, out fileLazy!))
             {
                 // The shared work uses no caller's token: one caller cancelling must not fail another.
-                fileLazy = Memoize(_files, fileKey, () => PrepareFileAsync(source, widths, quality, lossless, contentPolicy, exporting));
+                fileLazy = Memoize(_files, fileKey, () => PrepareFileAsync(source, widths, quality, lossless, avif, avifQuality, contentPolicy, exporting));
             }
 
             if (!_sites.TryGetValue(siteKey, out siteLazy!))
@@ -252,7 +266,7 @@ internal sealed class ResponsiveImagePreparer(
 
     /// <summary>The file-dependent work: probe and one cache call per candidate width. No URL, no recording.</summary>
     private async Task<FileWork> PrepareFileAsync(ResolvedImageSource source, int[] widths, int quality, bool lossless,
-        bool contentPolicy, bool exporting)
+        bool avif, int avifQuality, bool contentPolicy, bool exporting)
     {
         ImageProbe probe;
         try
@@ -307,6 +321,38 @@ internal sealed class ResponsiveImagePreparer(
             kept.Add(new KeptVariant(spec, r.Path, r.Key, r.Width > 0 ? r.Width : spec.Width));
         }
 
+        // AVIF rides along with WebP: it is only offered for an image that has WebP variants (a <source> list needs the fallback),
+        // never fails the image, and never records anything by itself. A failure drops the AVIF sources and keeps WebP.
+        var keptAvif = new List<KeptVariant>();
+        if (avif && kept.Count > 0)
+        {
+            foreach (var width in kept.Select(static k => k.Width).Distinct())
+            {
+                var spec = new VariantSpec(width, avifQuality, lossless, OutputFormat.Avif);
+                ImageVariantResult r;
+                try
+                {
+                    r = await cache.GetOrCreateAsync(source.PhysicalPath, spec, CancellationToken.None);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    WarnAvifSkipped(source.SitePath, ex.Message);
+                    keptAvif.Clear();
+                    break;
+                }
+
+                if (r.PassThrough is not PassThroughReason.None)
+                {
+                    WarnAvifSkipped(source.SitePath, r.Message);
+                    keptAvif.Clear();
+                    break;
+                }
+
+                if (!r.Kept || r.Path is null || r.Key is null) continue; // not smaller than the original: this width has no AVIF
+                keptAvif.Add(new KeptVariant(spec, r.Path, r.Key, r.Width > 0 ? r.Width : spec.Width));
+            }
+        }
+
         // Every file-system access happens before anything is recorded or registered. For content a failure here (the
         // source vanished or became unreadable after the cache calls) means "served as-is", never a failed export.
         long sourceBytes = 0;
@@ -323,7 +369,7 @@ internal sealed class ResponsiveImagePreparer(
             }
         }
 
-        return new FileWork(probe.Width, probe.Height, kept, sourceBytes);
+        return new FileWork(probe.Width, probe.Height, kept, sourceBytes, keptAvif);
     }
 
     /// <summary>True when this scope is the request scope of a live HTTP request (not a captured or unrelated scope).</summary>
@@ -365,6 +411,8 @@ internal sealed class ResponsiveImagePreparer(
         if (work.Kept.Count == 0) return Plain(fallback, work.Width, work.Height);
 
         var items = work.Kept.Select(k => (Rel: VariantPathBuilder.Build(source.DecodedPath, k.Width, k.CacheKey), Variant: k)).ToList();
+        var avifItems = (work.KeptAvif ?? []).Select(k => (Rel: VariantPathBuilder.Build(source.DecodedPath, k.Width, k.CacheKey, OutputFormat.Avif), Variant: k)).ToList();
+        items.AddRange(avifItems);
         if (exporting)
         {
             var run = export.Run ?? throw new InvalidOperationException(
@@ -388,10 +436,21 @@ internal sealed class ResponsiveImagePreparer(
             foreach (var (rel, v) in items) devRegistry.Register(rel, source.PhysicalPath, v.Spec, v.CacheKey, source.SitePath);
         }
 
-        var variants = items.Select(i => new PreparedVariant(Links.Asset(VariantPathBuilder.ToUrl(i.Rel)), i.Variant.Width)).ToList();
-        var srcset = string.Join(", ", variants.Select(v => string.Create(CultureInfo.InvariantCulture, $"{v.Url} {v.Width}w")));
-        return new PreparedImage(fallback, work.Width, work.Height, variants, srcset, "100vw");
+        var variants = items.Take(work.Kept.Count).Select(i => new PreparedVariant(Links.Asset(VariantPathBuilder.ToUrl(i.Rel)), i.Variant.Width)).ToList();
+        var avifVariants = avifItems.Select(i => new PreparedVariant(Links.Asset(VariantPathBuilder.ToUrl(i.Rel)), i.Variant.Width)).ToList();
+        return new PreparedImage(fallback, work.Width, work.Height, variants, SrcSetOf(variants), "100vw")
+        {
+            AvifVariants = avifVariants,
+            AvifSrcSet = SrcSetOf(avifVariants),
+        };
     }
+
+    private static string SrcSetOf(IEnumerable<PreparedVariant> variants) =>
+        string.Join(", ", variants.Select(v => string.Create(CultureInfo.InvariantCulture, $"{v.Url} {v.Width}w")));
+
+    private void WarnAvifSkipped(string sitePath, string? message) =>
+        _logger.LogWarning(Diagnostics.EventFor(Diagnostics.EncodeFailed), "{Message}",
+            Diagnostics.FormatAs("warning", Diagnostics.EncodeFailed, $"AVIF variants of '{sitePath}' were skipped; WebP is used. {message}"));
 
     private void WarnServedAsIs(string code, string sitePath, string? message) =>
         _logger.LogWarning(Diagnostics.EventFor(code), "{Message}",

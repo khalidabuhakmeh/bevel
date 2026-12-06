@@ -12,6 +12,22 @@ public sealed class BevelImagesOptions
     /// <summary>Encode lossless WebP. Default <c>false</c>.</summary>
     public bool Lossless { get; set; }
 
+    /// <summary>
+    ///     Also encode AVIF variants and list them in a <c>&lt;source type="image/avif"&gt;</c> before the WebP one. Default
+    ///     <c>false</c>: output is WebP only and unchanged. AVIF is typically 20 to 30 percent smaller than WebP at similar quality
+    ///     but encodes several times slower (about 5x at the pinned effort); results are cached by content hash, so the cost is paid
+    ///     once per image and setting. Variants that are not smaller than the original are dropped, as for WebP. Overridable per rule
+    ///     (<see cref="BevelImageRule.Avif" />) and per image (<see cref="BevelImageRequest.Avif" />).
+    /// </summary>
+    public bool Avif { get; set; }
+
+    /// <summary>
+    ///     AVIF quality, 1 to 100. Default 60, which looks similar to WebP at <see cref="Quality" /> 80. AVIF quality is not
+    ///     comparable number for number with WebP quality. Ignored when <see cref="Lossless" /> (lossless AVIF is encoded, which is
+    ///     large and slow; prefer WebP lossless or PNG for such images).
+    /// </summary>
+    public int AvifQuality { get; set; } = 60;
+
     /// <summary>Default <c>sizes</c> attribute. Default <c>100vw</c>.</summary>
     public string Sizes { get; set; } = "100vw";
 

@@ -18,6 +18,7 @@ internal sealed class ImagesOptionsValidator : IValidateOptions<BevelImagesOptio
         var errors = new List<string>();
         CheckWidths(o.Widths, "Widths", errors, allowNullOrEmptyMeansUnset: false);
         CheckQuality(o.Quality, "Quality", errors);
+        CheckQuality(o.AvifQuality, "AvifQuality", errors);
         if (string.IsNullOrWhiteSpace(o.Sizes)) errors.Add("Sizes cannot be empty.");
         if (o.MarkdownSizes is not null && string.IsNullOrWhiteSpace(o.MarkdownSizes))
             errors.Add("MarkdownSizes cannot be empty or whitespace (use null to fall back to Sizes).");
@@ -29,6 +30,7 @@ internal sealed class ImagesOptionsValidator : IValidateOptions<BevelImagesOptio
             var label = $"Rules[{i++}] ('{entry.Glob}')";
             if (!IsValidGlob(entry.Glob, out var why)) errors.Add($"{label}: {why}");
             if (entry.Rule.Quality is { } q) CheckQuality(q, label + " Quality", errors);
+            if (entry.Rule.AvifQuality is { } aq) CheckQuality(aq, label + " AvifQuality", errors);
             if (entry.Rule.Sizes is not null && string.IsNullOrWhiteSpace(entry.Rule.Sizes))
                 errors.Add($"{label} Sizes cannot be empty or whitespace.");
             if (entry.Rule.Widths is not null) CheckWidths(entry.Rule.Widths, label + " Widths", errors, false);
