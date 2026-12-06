@@ -323,15 +323,6 @@ Only these components are allowed. Put each on its own line, outside code fences
 
 Any other tag, an unknown parameter, a missing required parameter or a bad value fails the build (DOCS030, DOCS031, DOCS032) with the file and line. An unknown tag lists the allowed names. To add a component, add it to `Data/Markdown/ComponentRegistry.cs` and create the Razor file in `Components/Docs/`.
 
-#### Screenshots are optimized at export
-
-`<Screenshot>` renders each image with `<BevelImage>` (Bevel.Images, registered in `Program.cs`). It emits a `<picture>` with WebP variants at 480, 800, 1280 and 1920 px (quality 85), the PNG as the fallback `<img>`, and intrinsic `width`/`height`. `sizes` matches the 640 px article column. The theme switch stays CSS: the hidden light or dark wrapper is `display:none` with `loading="lazy"`, so the browser never fetches it.
-
-- **Commit the PNG only.** Put it under `wwwroot/img/` as before, about 2560 px wide for a 1280 px capture at 2x. Never commit `.webp` files: variants are encoded into `obj/bevel-images` and written only to the export (`artifacts/docs-site`). In Development they are served by a middleware, so nothing lands in the source tree.
-- **Strip PNG text chunks** (`tEXt`, `iTXt`, `tIME`, for example ImageMagick's `date:create`). Bevel.Images cannot encode a PNG that carries them, serves it as-is and logs BEVEL133. Save with `magick in.png -strip out.png`.
-- **Keep it under 40 megapixels** (the `MaxSourcePixels` default), or it is served unoptimized.
-- Raw `<img>` in Razor (and the `Showcase` Markdig extension) is not optimized. Use `<Screenshot>` or `<BevelImage>` for any raster over a few KB. SVG and small logos stay plain `<img>`.
-
 The data behind the tables lives in `Data/Diagnostics/diagnostics.yml` (one entry per `BEVELnnn` code; each code also gets a page at `/reference/diagnostics/bevelnnn/`) and `Data/Options/*.yml`. Edit the YAML, not the pages.
 
 ### Cross-references

@@ -1,18 +1,17 @@
-@using Bevel.Images
+@inject ISiteLinks Links
 
-@* Light and dark variants are two wrappers; CSS (docs-components.css) shows the one that matches :root[data-theme] or, without a choice,
-   prefers-color-scheme. No JS needed. Each wrapper holds a <BevelImage> (responsive WebP <picture> with width/height and the PNG as fallback).
-   The hidden variant is loading="lazy" inside display:none, so the browser never fetches it. A wrapper, not <picture class>, because
-   BevelImage renders its own <picture>. *@
+@* Light and dark variants are two <picture> elements; CSS (docs-components.css) shows the one that matches
+   :root[data-theme] or, without a choice, prefers-color-scheme. No JS needed. *@
 <figure class="shot@(HasDark ? " shot--themed" : "")">
-  <div class="shot__light">
-    <BevelImage Src="@ImageSrc(Src)" Alt="@Alt"/>
-  </div>
+  <picture class="shot__light">
+    <img src="@Links.Asset(Src)" alt="@Alt" loading="lazy" decoding="async"/>
+  </picture>
   @if (HasDark)
   {
-    <div class="shot__dark">
-      <BevelImage Src="@ImageSrc(Dark!)" Alt="@Alt"/>
-    </div>
+    <picture class="shot__dark">
+      <source media="(prefers-color-scheme: dark)" srcset="@Links.Asset(Dark!)"/>
+      <img src="@Links.Asset(Dark!)" alt="@Alt" loading="lazy" decoding="async"/>
+    </picture>
   }
   @if (!string.IsNullOrWhiteSpace(Caption))
   {
@@ -28,9 +27,6 @@
   /// <summary>Optional image for dark mode.</summary>
   [Parameter]
   public string? Dark { get; set; }
-
-  // BevelImage resolves a site-relative path against wwwroot and adds the PathBase itself, so pass it un-prefixed.
-  private static string ImageSrc(string path) => path.StartsWith('/') ? path : "/" + path;
 
   private bool HasDark => !string.IsNullOrWhiteSpace(Dark);
 }
