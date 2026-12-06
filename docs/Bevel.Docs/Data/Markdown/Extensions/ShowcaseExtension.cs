@@ -83,6 +83,7 @@ public sealed class ShowcaseExtension : IDocsMarkdownExtension
                 // One marker per item: Bevel.Images rewrites it at render time (PageBody -> <BevelHtml>) into two sibling
                 // <picture data-bevel-theme="light|dark"> that site.css switches. Raw text in, the marker encodes it.
                 var marker = BevelImageMarkers.Img($"/img/samples/{name}-light.png", altText, $"/img/samples/{name}-dark.png",
+                    sizes: "(min-width: 64rem) 22rem, min(32rem, 100vw)", // site.css: 3 columns >= 1024px, else one <= 32rem
                     attributes: new Dictionary<string, string>
                     {
                         ["data-bevel-theme"] = "attribute", ["width"] = "800", ["height"] = "500", ["loading"] = "lazy",
