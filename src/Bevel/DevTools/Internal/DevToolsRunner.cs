@@ -266,8 +266,11 @@ internal sealed class DevToolsRunner(
             Task<DevToolsPanelResult> task;
             try
             {
-                // Task.Run so a panel that blocks synchronously is also covered by the timeout.
-                task = Task.Run(async () => await panel.GetAsync(context, cts.Token), CancellationToken.None);
+                // Task.Run so a panel that blocks synchronously is also covered by the timeout. The token is read here,
+                // not inside the lambda: on a busy thread pool the lambda can start after the timeout, when this method
+                // has already returned and disposed cts, and reading cts.Token then would throw instead of running the panel.
+                var panelToken = cts.Token;
+                task = Task.Run(async () => await panel.GetAsync(context, panelToken), CancellationToken.None);
             }
             catch
             {

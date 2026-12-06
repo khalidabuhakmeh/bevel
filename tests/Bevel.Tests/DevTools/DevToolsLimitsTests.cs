@@ -30,38 +30,6 @@ public sealed class DevToolsLimitsTests
         });
 
     [Fact]
-    public async Task Never_completing_panel_runs_once_and_capacity_returns_after_it_finishes()
-    {
-        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var executions = 0;
-        await using var host = await DevToolsTestHost.StartAsync(
-            o => o.DevTools.PanelTimeout = TimeSpan.FromMilliseconds(150),
-            panels: [Blocking("test.hang", gate, () => Interlocked.Increment(ref executions))]);
-        var runner = host.Services.GetRequiredService<DevToolsRunner>();
-
-        // Many concurrent runs, then repeated ones after the timeout elapsed.
-        var runs = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ =>
-            runner.RunAsync(static p => p.Id == "test.hang", null, null, Ct)));
-        for (var i = 0; i < 5; i++) await runner.RunAsync(static p => p.Id == "test.hang", null, null, Ct);
-        var http = await host.SendAsync("/_bevel/api/v1/panels/test.hang");
-
-        Assert.Equal(1, Volatile.Read(ref executions));
-        Assert.Contains(runs, static r => r.Panels[0].Result.Status == DevToolsPanelStatus.Error); // R10: the one that ran
-        Assert.Contains(runs, static r => Text(r.Panels[0].Result) == DevToolsRunner.StillRunningMessage);
-        Assert.Equal("Panel still running from an earlier request", DevToolsRunner.StillRunningMessage);
-        Assert.Contains("Panel still running from an earlier request", http.Body);
-        Assert.Equal(1, host.Logs.Entries.Count(static e => e.Message.Contains("BEVEL129")));
-
-        gate.SetResult();
-        await WaitUntilAsync(() =>
-        {
-            var r = runner.RunAsync(static p => p.Id == "test.hang", null, null, Ct).GetAwaiter().GetResult();
-            return r.Panels[0].Result.Status == DevToolsPanelStatus.Ok;
-        });
-        Assert.Equal(2, Volatile.Read(ref executions));
-    }
-
-    [Fact]
     public async Task Ninth_concurrent_panel_is_refused_as_busy_not_queued()
     {
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

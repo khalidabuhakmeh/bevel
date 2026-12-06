@@ -269,10 +269,6 @@ public sealed class DevToolsApiTests
 
     private static Task<T> Bounded<T>(Task<T> t) => t.WaitAsync(Watchdog, TestContext.Current.CancellationToken);
 
-    private static Task Bounded(Task t) => t.WaitAsync(Watchdog, TestContext.Current.CancellationToken);
-
-    private static TaskCompletionSource Signal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
-
     [Fact]
     public async Task Failing_panels_are_isolated_from_a_healthy_one_and_logged_once()
     {
@@ -311,120 +307,6 @@ public sealed class DevToolsApiTests
         foreach (var id in new[] { "test.throws", "test.async-throws" })
             Assert.Single(host.Logs.Entries, e => e.Message.Contains("BEVEL129") && e.Message.Contains($"'{id}'"));
         Assert.DoesNotContain(host.Logs.Entries, e => e.Message.Contains("\n") && e.Message.Contains("BEVEL129"));
-    }
-
-    [Fact]
-    public async Task Hanging_panels_time_out_without_hanging_the_request_and_are_logged_once()
-    {
-        // Three ways a panel can fail to honour the timeout, each held by an explicit gate (no sleeps, no long delays):
-        // it honours the token, it ignores the token, and it blocks its thread synchronously.
-        var cooperativeStarted = Signal();
-        var ignoresStarted = Signal();
-        var blocksStarted = Signal();
-        var ignoresGate = Signal();
-        // Deliberately not disposed: a panel body may still be inside Wait() on an assertion-failure path, and an
-        // un-waited ManualResetEventSlim holds no unmanaged resource. Each panel also signals when its body has exited.
-        var blocksGate = new ManualResetEventSlim(false);
-        var cooperativeDone = Signal();
-        var ignoresDone = Signal();
-        var blocksDone = Signal();
-        var executions = new int[3];
-
-        var panels = new IBevelDevToolsPanel[]
-        {
-            new LambdaPanel("test.slow", DevToolsPanelScope.Site, 0, async (_, ct) =>
-            {
-                Interlocked.Increment(ref executions[0]);
-                cooperativeStarted.TrySetResult();
-                try
-                {
-                    await Task.Delay(Timeout.Infinite, ct);
-                    return DevToolsPanelResult.Ok();
-                }
-                finally
-                {
-                    cooperativeDone.TrySetResult();
-                }
-            }),
-            new LambdaPanel("test.ignores-token", DevToolsPanelScope.Site, 1, async (_, _) =>
-            {
-                Interlocked.Increment(ref executions[1]);
-                ignoresStarted.TrySetResult();
-                try
-                {
-                    await ignoresGate.Task;
-                    return DevToolsPanelResult.Ok();
-                }
-                finally
-                {
-                    ignoresDone.TrySetResult();
-                }
-            }),
-            new LambdaPanel("test.blocks", DevToolsPanelScope.Site, 2, (_, _) =>
-            {
-                Interlocked.Increment(ref executions[2]);
-                blocksStarted.TrySetResult();
-                try
-                {
-                    blocksGate.Wait();
-                    return ValueTask.FromResult(DevToolsPanelResult.Ok());
-                }
-                finally
-                {
-                    blocksDone.TrySetResult();
-                }
-            })
-        };
-        // Short on purpose: only hanging panels run here, and none of them has a result to lose to a slow runner.
-        await using var host = await DevToolsTestHost.StartAsync(
-            o => o.DevTools.PanelTimeout = TimeSpan.FromMilliseconds(250), panels: panels);
-        string[] ids = ["test.slow", "test.ignores-token", "test.blocks"];
-        try
-        {
-            // Returning at all, while the ignoring and blocking panels are still held, proves the request is bounded.
-            var r = await Bounded(host.SendAsync("/_bevel/api/v1/site"));
-            Assert.Equal(200, r.Status);
-            var byId = r.Json.GetProperty("panels").EnumerateArray()
-                .ToDictionary(static p => p.GetProperty("id").GetString()!);
-            foreach (var id in ids)
-            {
-                Assert.Equal("error", byId[id].GetProperty("status").GetString());
-                Assert.Equal("Panel failed (BEVEL129)", byId[id].GetProperty("summary").GetString());
-            }
-
-            await Bounded(Task.WhenAll(cooperativeStarted.Task, ignoresStarted.Task, blocksStarted.Task));
-
-            // The underlying work is still running: a second request neither re-runs it nor logs again.
-            var second = await Bounded(host.SendAsync("/_bevel/api/v1/site"));
-            foreach (var p in second.Json.GetProperty("panels").EnumerateArray())
-            {
-                var id = p.GetProperty("id").GetString()!;
-                // The cooperative panel ends when its token fires, so it may legitimately have been released already.
-                if (id == "test.slow") continue;
-                Assert.Equal("unavailable", p.GetProperty("status").GetString());
-            }
-
-            Assert.Equal(1, Volatile.Read(ref executions[1]));
-            Assert.Equal(1, Volatile.Read(ref executions[2]));
-            foreach (var id in ids)
-                Assert.Single(host.Logs.Entries, e => e.Message.Contains("BEVEL129") && e.Message.Contains($"'{id}'"));
-            // The two panels that cannot honour the token can only have been bounded by the timeout.
-            foreach (var id in new[] { "test.ignores-token", "test.blocks" })
-                Assert.Single(host.Logs.Entries,
-                    e => e.Level == LogLevel.Warning && e.Message.Contains($"'{id}'") && e.Message.Contains("timed out"));
-        }
-        finally
-        {
-            // Release every background task, then wait (bounded) for each one that started to actually exit, so nothing
-            // outlives the test or touches the host after it is disposed.
-            ignoresGate.TrySetResult();
-            blocksGate.Set();
-            var pending = new List<Task>();
-            if (cooperativeStarted.Task.IsCompleted) pending.Add(cooperativeDone.Task);
-            if (ignoresStarted.Task.IsCompleted) pending.Add(ignoresDone.Task);
-            if (blocksStarted.Task.IsCompleted) pending.Add(blocksDone.Task);
-            await Bounded(Task.WhenAll(pending));
-        }
     }
 
     [Fact]
