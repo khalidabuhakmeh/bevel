@@ -197,7 +197,7 @@ Five kinds: `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`. Any other kind fai
 
 ### Steps
 
-Each `###` heading becomes one numbered step. Step headings keep their anchor but stay out of the "On this page" rail. The container must start with a `###` heading (DOCS011).
+Each `###` heading becomes one numbered step. Step headings keep their anchor but stay out of the "On this page" rail. The container must start with a `###` heading (DOCS011). Always write `###`: when no `##` heading comes before the container, the steps sit directly under the page title and their titles render as `h2`, so the heading outline never skips a level.
 
 ````markdown
 ::: steps
