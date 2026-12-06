@@ -75,16 +75,12 @@ public sealed class DocsSiteFixture : IAsyncLifetime
 
     private static async Task BuildExportAsync(string output)
     {
-        var psi = new ProcessStartInfo("dotnet",
-            $"run --project docs/Bevel.Docs -c Release --no-launch-profile -- --bevel-build \"{output}\"")
-        { WorkingDirectory = RepoRoot, RedirectStandardOutput = true, RedirectStandardError = true };
-        psi.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
-        using var p = Process.Start(psi)!;
-        var stdout = p.StandardOutput.ReadToEndAsync();
-        var stderr = p.StandardError.ReadToEndAsync();
-        await p.WaitForExitAsync();
-        if (p.ExitCode != 0)
-            throw new InvalidOperationException($"Docs export failed ({p.ExitCode}):\n{await stdout}\n{await stderr}");
+        var env = new Dictionary<string, string> { ["ASPNETCORE_ENVIRONMENT"] = "Production" };
+        // -nodeReuse:false is an MSBuild switch that `dotnet run` does not forward to its implicit build, so build explicitly first.
+        await Proc.RunAsync("dotnet", $"build docs/Bevel.Docs -c Release --nologo -v q {Proc.NoBuildServers}", RepoRoot, env);
+        await Proc.RunAsync("dotnet",
+            $"run --project docs/Bevel.Docs -c Release --no-build --no-launch-profile {Proc.RunNoBuildServers} -- --bevel-build \"{output}\"",
+            RepoRoot, env);
     }
 
     private static string FindRoot()
