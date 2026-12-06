@@ -69,6 +69,7 @@ internal sealed class ResponsiveImagePreparer(
     DevVariantRegistry devRegistry,
     BevelExportState export,
     BevelExportProgress progress,
+    Microsoft.Extensions.Options.IOptions<BevelOptions> bevelOptions,
     ILoggerFactory loggerFactory)
 {
     // Same category the component logged under before the extraction.
@@ -112,7 +113,8 @@ internal sealed class ResponsiveImagePreparer(
         EnsureRecordable();
         var fallback = Links.Asset(request.Src);
         var exporting = export.Active;
-        var result = resolver.TryResolve(request.Src);
+        var result = resolver.TryResolve(request.Src, BevelPathBase.Effective(bevelOptions.Value.PathBase, export.Active,
+            services.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext));
         if (result.Source is not { } source)
         {
             if (request.Unresolved == UnresolvedPolicy.ThrowOnExport && exporting)
@@ -136,6 +138,8 @@ internal sealed class ResponsiveImagePreparer(
 
         var widths = request.Widths is { Count: > 0 } w ? w.Distinct().Order().ToArray() : [.. s.Widths];
         if (widths.Any(static x => x <= 0)) throw new ImageDiagnosticException(Diagnostics.InvalidOptions, "BevelImage Widths must be positive.");
+        if (request.Widths is not null && !ImageLimits.WidthsAreWithinLimits(widths, out var widthsWhy))
+            throw new ImageDiagnosticException(Diagnostics.InvalidOptions, "BevelImage Widths " + widthsWhy);
         var quality = request.Quality ?? s.Quality;
         if (quality is < 1 or > 100) throw new ImageDiagnosticException(Diagnostics.InvalidOptions, $"BevelImage Quality must be 1-100, got {quality}.");
         var lossless = request.Lossless ?? s.Lossless;
@@ -322,14 +326,19 @@ internal sealed class ResponsiveImagePreparer(
         return new FileWork(probe.Width, probe.Height, kept, sourceBytes);
     }
 
+    /// <summary>True when this scope is the request scope of a live HTTP request (not a captured or unrelated scope).</summary>
+    private bool IsLiveRequestScope() =>
+        services.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext is { } http &&
+        ReferenceEquals(http.RequestServices, services);
+
     /// <summary>
-    ///     The scope contract. While a static export is running anywhere in the process, only scopes that belong to the export run
-    ///     (<see cref="BevelExportState.Run" /> set) may prepare images: anything else would register dev variants nothing exports.
-    ///     With no export running, an export scope records for its run and every other scope registers dev variants.
+    ///     The scope contract. A scope that carries an export run records for that run. While a static export is running anywhere in the
+    ///     process, any other scope throws, except the request scope of a live HTTP request, which registers dev variants as dev serving
+    ///     does. With no export running, every non-run scope registers dev variants. An export-activated scope without a run always throws.
     /// </summary>
     private void EnsureRecordable()
     {
-        if (export.Run is null && (progress.InProgress || export.Active))
+        if (export.Run is null && (export.Active || (progress.InProgress && !IsLiveRequestScope())))
             throw new InvalidOperationException(
                 "Bevel.Images: images were prepared from a scope that is not part of the running static export, so their variants would " +
                 "never be exported. Resolve IBevelImages / IBevelMarkdownRenderer inside the export's render scope (inject it into a " +

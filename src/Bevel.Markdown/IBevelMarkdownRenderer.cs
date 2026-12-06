@@ -13,8 +13,10 @@ namespace Bevel.Markdown;
 ///         Putting the async render here keeps <see cref="IBevelMarkdown"/> safe to capture anywhere.
 ///     </para>
 ///     <para>
-///         Outside a render or export scope, when an image would need to be prepared, <see cref="RenderAsync"/> throws
-///         <see cref="InvalidOperationException"/> instead of recording variants nothing will export. Content without
+///         While a static export is running, from a scope that is neither part of the export nor the request scope of a live HTTP
+///         request, when an image would need to be prepared, <see cref="RenderAsync"/> throws
+///         <see cref="InvalidOperationException"/> instead of recording variants nothing will export. Otherwise variants are recorded
+///         (export scope) or registered for development serving. Content without
 ///         images to optimize renders normally anywhere. When Bevel.Images is not registered, or
 ///         <see cref="BevelMarkdownRenderOptions.OptimizeImages"/> is <c>false</c>, the result equals
 ///         <see cref="IBevelMarkdown.Render"/>.
@@ -28,7 +30,7 @@ public interface IBevelMarkdownRenderer
     /// <param name="ct">Cancellation.</param>
     /// <returns>The final HTML and its headings, from one parse.</returns>
     /// <exception cref="InvalidOperationException">
-    /// A static export is running and this scope is not part of it, so optimized variants would never be exported. Without a running
+    /// A static export is running and this scope is neither part of it nor a live request scope, so optimized variants would never be exported. Without a running
     /// export, variants are registered for development serving instead (see <c>IBevelImages</c>).
     /// </exception>
     ValueTask<RenderedMarkdown> RenderAsync(string? markdown, BevelMarkdownRenderOptions? options = null, CancellationToken ct = default);

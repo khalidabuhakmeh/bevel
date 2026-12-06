@@ -288,8 +288,9 @@ Both modes keep the dark image even when it cannot be optimized: it is written a
 ## Rules that always hold
 
 - **It never fails an export for content.** Under `Warn` (the default for `PrepareAsync`, and always for the marker pass) a missing, too large or unreadable image logs a warning and comes back unoptimized. A malformed marker logs [[BEVEL136]] and is kept as you wrote it. Only `BevelImageFailureMode.Throw` fails an export, and only for an unresolved source, like `<BevelImage>`.
-- **Write the path without `PathBase`.** Pass `/img/a.png`, not `/docs/img/a.png`. Bevel adds `PathBase` once, to `src` and to every URL in `srcset`. Do not add it yourself.
-- **The service is scoped.** While a static export is running, calling it from a scope that is not part of the export throws `InvalidOperationException` rather than record variants that nothing exports. With no export running, such as under `dotnet watch`, variants are registered for the dev server.
+- **Write the path without `PathBase`.** Pass `/img/a.png`, not `/docs/img/a.png`. Bevel adds `PathBase` once, to `src` and to every URL in `srcset`. Do not add it yourself. If you do pass the effective base (the configured `PathBase`, or the request's `PathBase` in dev), it is stripped once; when nothing is served at the stripped path, a real folder of that name is tried as written.
+- **Widths are bounded.** At most 16 distinct widths, none above 16384; a `data-bevel-widths` marker beyond that (or longer than 256 characters) logs [[BEVEL136]] and is kept as written, and `PrepareAsync` throws for the same values.
+- **The service is scoped.** While a static export is running, calling it from a scope that is neither part of the export nor the request scope of a live HTTP request throws `InvalidOperationException` rather than record variants that nothing exports. A live request scope registers dev variants even then. With no export running, such as under `dotnet watch`, variants are registered for the dev server.
 - **Emit what you get.** A returned `SrcSet` is correct as is. Do not edit or add to it.
 
 > [!NOTE]

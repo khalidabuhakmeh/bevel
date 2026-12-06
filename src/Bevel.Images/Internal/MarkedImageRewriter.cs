@@ -177,6 +177,12 @@ internal static class MarkedImageRewriter
         if (Has("data-bevel-widths"))
         {
             var parsed = new List<int>();
+            if ((widthsRaw ?? "").Length > ImageLimits.MaxWidthsAttributeLength)
+            {
+                Malformed($"data-bevel-widths is longer than {ImageLimits.MaxWidthsAttributeLength} characters");
+                return null;
+            }
+
             foreach (var part in (widthsRaw ?? "").Split(',', StringSplitOptions.TrimEntries))
             {
                 if (!int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var w) || w <= 0)
@@ -186,6 +192,13 @@ internal static class MarkedImageRewriter
                 }
 
                 parsed.Add(w);
+            }
+
+            parsed = [.. parsed.Distinct()];
+            if (!ImageLimits.WidthsAreWithinLimits(parsed, out var limitWhy))
+            {
+                Malformed("data-bevel-widths " + limitWhy);
+                return null;
             }
 
             widths = parsed;

@@ -88,7 +88,7 @@ public sealed class Example(IBevelMarkdownRenderer renderer)
 }
 ```
 
-`IBevelMarkdownRenderer` is **scoped**, while `IBevelMarkdown` is a singleton. Preparing images records variants against one render or export scope, so the service that does it has to be scoped. While a static export is running, calling `RenderAsync` from a scope that is not part of the export throws `InvalidOperationException` when an image would need optimizing, rather than recording variants nothing exports. With no export running (dev serving, tests), variants are registered for the dev server. Without `Bevel.Images`, it returns what `Render` returns. See <xref:extensions/bevel-images/setup#markdown-images>.
+`IBevelMarkdownRenderer` is **scoped**, while `IBevelMarkdown` is a singleton. Preparing images records variants against one render or export scope, so the service that does it has to be scoped. While a static export is running, calling `RenderAsync` from a scope that is neither part of the export nor the request scope of a live HTTP request throws `InvalidOperationException` when an image would need optimizing, rather than recording variants nothing exports. A live request scope registers dev variants even then. With no export running (dev serving, tests), variants are registered for the dev server. Without `Bevel.Images`, it returns what `Render` returns. See <xref:extensions/bevel-images/setup#markdown-images>.
 
 ### Excerpt
 

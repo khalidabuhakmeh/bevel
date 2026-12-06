@@ -111,6 +111,8 @@ internal static class ImageMarkupWriter
         };
         if (attributes is not null)
         {
+            var index = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (var n = 0; n < attrs.Count; n++) index[attrs[n].Name] = n;
             foreach (var (name, raw) in attributes)
             {
                 if (!HtmlAttributeName.IsValid(name))
@@ -124,13 +126,13 @@ internal static class ImageMarkupWriter
                     var o => o.ToString(),
                 };
                 var present = raw is not (null or false);
-                var at = attrs.FindIndex(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
-                if (at >= 0)
+                if (index.TryGetValue(name, out var at))
                 {
                     attrs[at] = (attrs[at].Name, present ? value : null, raw is true);
                 }
                 else if (present)
                 {
+                    index[name] = attrs.Count;
                     attrs.Add((name, value, raw is true));
                 }
             }
