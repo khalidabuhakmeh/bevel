@@ -172,6 +172,8 @@ run_case card bevel
 dotnet add Foocard.csproj package Bevel.SocialCards --version "$VER" --no-restore >/dev/null
 dotnet new bevel-socialcard -n SocialCard --style bevel --debug:custom-hive "$HIVE" >/dev/null
 [[ -f Components/SocialCard.razor && -f wwwroot/cards/style.css ]] || fail "bevel-socialcard did not generate its files"
+grep -q "'bevel'" wwwroot/cards/style.css || fail "--style bevel: style.css is not the bevel copy"
+! grep -rq BEVEL_STYLE_NAME . || fail "BEVEL_STYLE_NAME left in generated files"
 python3 - <<'PY'
 p = "Program.cs"
 t = open(p).read()
