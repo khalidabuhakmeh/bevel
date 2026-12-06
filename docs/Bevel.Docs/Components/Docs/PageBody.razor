@@ -1,7 +1,8 @@
 @using Bevel.Docs.Data.Markdown
+@using Bevel.Images
 @inject ISiteLinks Links
 
-@* Single integration point for a page body: HTML segments as-is, allow-listed components via DynamicComponent. *@
+@* Single integration point for a page body: HTML segments through <BevelHtml> (rewrites only <img data-bevel-image> markers, other bytes as-is), allow-listed components via DynamicComponent. *@
 <link rel="stylesheet" href="@Links.Asset("/css/docs-components.css")"/>
 @if (Page.Segments is { Count: > 0 } segments)
 {
@@ -13,13 +14,13 @@
     }
     else if (segment.Html is { } html)
     {
-      @((MarkupString)html)
+      <BevelHtml Html="@html" Theme="BevelImageTheme.Attribute"/>
     }
   }
 }
 else
 {
-  @((MarkupString)Page.BodyHtml)
+  <BevelHtml Html="@Page.BodyHtml" Theme="BevelImageTheme.Attribute"/>
 }
 
 @code {

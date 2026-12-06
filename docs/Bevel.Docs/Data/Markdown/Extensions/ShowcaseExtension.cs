@@ -1,9 +1,10 @@
-// Classes: showcase (ul); showcase__item (li); showcase__shot (span, holds both themed images); showcase__light / showcase__dark (img);
+// Classes: showcase (ul); showcase__item (li); showcase__shot (span, holds both themed images); data-bevel-theme="light|dark" (picture, from Bevel.Images);
 // showcase__title (p) > showcase__link (a, stretched with ::after); showcase__desc (p).
 // Source: "- [Title](link){img=name} — description". {img=name} names a pair under wwwroot/img/samples: name-light.png and name-dark.png (800x500).
 // DOCS012: malformed ::: showcase.
 
 using System.Text.RegularExpressions;
+using Bevel.Images;
 using Markdig;
 using Markdig.Extensions.CustomContainers;
 using Markdig.Helpers;
@@ -15,8 +16,8 @@ using Markdig.Syntax.Inlines;
 namespace Bevel.Docs.Data.Markdown;
 
 /// <summary>
-///     <c>::: showcase</c>: a short row of linked screenshots. Light and dark images are two plain <c>&lt;img&gt;</c>s and CSS
-///     shows the one that matches the theme, so a hidden one is never fetched (lazy loading). Width and height are fixed
+///     <c>::: showcase</c>: a short row of linked screenshots. Each item emits one Bevel.Images marker <c>&lt;img&gt;</c> with a dark pair; the render-time rewrite turns it into two
+///     <c>&lt;picture data-bevel-theme&gt;</c> and CSS shows the one that matches the theme, so a hidden one is never fetched (lazy loading). Width and height are fixed
 ///     (800x500) so the page does not shift while images load.
 /// </summary>
 public sealed class ShowcaseExtension : IDocsMarkdownExtension
@@ -60,7 +61,7 @@ public sealed class ShowcaseExtension : IDocsMarkdownExtension
                     break;
                 }
 
-                var alt = ComponentBlocks.Esc($"Home page of {link.FirstChild?.ToString() ?? "the sample"}");
+                var altText = $"Home page of {link.FirstChild?.ToString() ?? "the sample"}";
                 var rest = new List<Inline>();
                 for (var next = link.NextSibling; next is not null; next = next.NextSibling) rest.Add(next);
                 foreach (var node in rest) node.Remove();
@@ -79,10 +80,16 @@ public sealed class ShowcaseExtension : IDocsMarkdownExtension
                 var desc = new ParagraphBlock { Inline = descInline };
                 desc.GetAttributes().AddClass("showcase__desc");
 
-                var img = "<img class=\"showcase__{0}\" src=\"/img/samples/" + name + "-{0}.png\" alt=\"" + alt +
-                          "\" width=\"800\" height=\"500\" loading=\"lazy\" decoding=\"async\"/>";
+                // One marker per item: Bevel.Images rewrites it at render time (PageBody -> <BevelHtml>) into two sibling
+                // <picture data-bevel-theme="light|dark"> that site.css switches. Raw text in, the marker encodes it.
+                var marker = BevelImageMarkers.Img($"/img/samples/{name}-light.png", altText, $"/img/samples/{name}-dark.png",
+                    attributes: new Dictionary<string, string>
+                    {
+                        ["data-bevel-theme"] = "attribute", ["width"] = "800", ["height"] = "500", ["loading"] = "lazy",
+                        ["decoding"] = "async"
+                    });
                 blocks.Add(ComponentBlocks.Html("<li class=\"showcase__item\"><span class=\"showcase__shot\">" +
-                                                string.Format(img, "light") + string.Format(img, "dark") +
+                                                marker +
                                                 "</span><div class=\"showcase__text\">"));
                 blocks.Add(title);
                 blocks.Add(desc);

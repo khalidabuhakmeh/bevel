@@ -1,4 +1,5 @@
 @using System.Text.Json
+@using Bevel.Images
 @inject ISiteData Data
 @inject ISiteLinks Links
 
@@ -13,10 +14,8 @@
 
   <div class="scb__fallback" data-scb-fallback>
     <figure class="shot">
-      <picture class="shot__light">
-        <img src="@Links.Asset("/img/social-card-styles/minimal-light.png")" width="1200" height="630" loading="lazy" decoding="async"
-             alt="The default social card: a white card with a blue accent bar, a title, a description and tag chips."/>
-      </picture>
+      <BevelImage Src="/img/social-card-styles/minimal-light.png"
+                  Alt="The default social card: a white card with a blue accent bar, a title, a description and tag chips."/>
       <figcaption>The default card. Turn on JavaScript to change the style, colors, fonts and layout and watch the preview update.</figcaption>
     </figure>
     <p>These are the files for the default card. With JavaScript on, this page builds all of them for your own choices.</p>
