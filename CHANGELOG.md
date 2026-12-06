@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2 (2026-12-06)
+
+### Fixed
+
+- `Bevel.Images` and `Bevel.SocialCards`: on x64, encoding images could crash the process with `SIGSEGV` or an `AccessViolationException`, or hang under `dotnet run`. It happened intermittently during an export, more often with many large PNGs. The PNG decoder in `Meziantou.Framework.Imaging` 1.2.23 could write past its output buffer through AVX2 stores and corrupt the heap; arm64 was not affected. Bevel now pins `Meziantou.Framework.Imaging` 1.2.24, which fixes it (upstream [e12c965](https://github.com/meziantou/Meziantou.Framework/commit/e12c965091d985448a57140161ad61c07e1439f0)), and `Meziantou.Framework.Fonts` 1.0.16, which 1.2.24 requires. WebP output is byte-identical. The variant cache is rebuilt once, because the encoder fingerprint includes the library version.
+
 ## 0.8.1 (2026-12-05)
 
 ### Fixed
