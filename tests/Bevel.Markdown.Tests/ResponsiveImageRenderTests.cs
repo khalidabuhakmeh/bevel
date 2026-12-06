@@ -15,6 +15,16 @@ public class ResponsiveImageRenderTests
             return ValueTask.FromResult(map is null ? Default(request.Src) : map(request.Src));
         }
 
+        public List<(string Html, string? Sizes)> MarkedCalls { get; } = [];
+
+        public Func<string, string>? Rewrite { get; set; }
+
+        public ValueTask<string> RewriteMarkedHtmlAsync(string html, string? sizes, CancellationToken ct)
+        {
+            MarkedCalls.Add((html, sizes));
+            return ValueTask.FromResult(Rewrite is null ? html : Rewrite(html));
+        }
+
         public static BevelResponsiveImage Default(string src) =>
             new("/sub" + src, 800, 600, "/sub/v.400w.abc.webp 400w, /sub/v.800w.abc.webp 800w", "100vw");
     }

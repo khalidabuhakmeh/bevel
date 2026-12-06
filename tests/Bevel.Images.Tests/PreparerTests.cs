@@ -174,4 +174,148 @@ public sealed class PreparerTests : IDisposable
             await p.PrepareAsync(new PrepareRequest("/pics/baseline.jpg"), TestContext.Current.CancellationToken));
         Assert.Equal(0, root.GetRequiredService<ImageRequirementCollector>().TotalCount);
     }
+
+    [Fact]
+    public async Task During_an_export_a_scope_outside_the_run_throws_and_records_and_registers_nothing()
+    {
+        var (root, scope, p, _) = Start(export: false);
+        using var _r = root;
+        using var _s = scope;
+        using var running = root.GetRequiredService<BevelExportProgress>().Begin();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await p.PrepareAsync(new PrepareRequest("/pics/baseline.jpg"), TestContext.Current.CancellationToken));
+        Assert.Contains("not part of the running static export", ex.Message);
+        // Through the public surface too, from a fresh unrelated scope.
+        using var other = root.CreateScope();
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await other.ServiceProvider.GetRequiredService<IBevelImages>().PrepareAsync(new BevelImageRequest("/pics/baseline.jpg"),
+                TestContext.Current.CancellationToken));
+        Assert.Equal(0, root.GetRequiredService<ImageRequirementCollector>().TotalCount);
+        Assert.Equal(0, root.GetRequiredService<DevVariantRegistry>().Count);
+    }
+
+    [Fact]
+    public async Task During_an_export_a_scope_with_the_run_still_records()
+    {
+        var (root, scope, p, run) = Start(export: true);
+        using var _r = root;
+        using var _s = scope;
+        using var running = root.GetRequiredService<BevelExportProgress>().Begin();
+        var r = await p.PrepareAsync(new PrepareRequest("/pics/baseline.jpg"), TestContext.Current.CancellationToken);
+        Assert.NotEmpty(r.Variants);
+        Assert.NotEmpty(root.GetRequiredService<ImageRequirementCollector>().Snapshot(run));
+    }
+
+    [Fact]
+    public async Task Without_an_export_a_request_scope_registers_dev_variants_and_ends_of_export_restore_that()
+    {
+        var (root, scope, p, _) = Start(export: false);
+        using var _r = root;
+        using var _s = scope;
+        var progress = root.GetRequiredService<BevelExportProgress>();
+        progress.Begin().Dispose(); // an export that finished leaves nothing behind
+        Assert.False(progress.InProgress);
+        var r = await p.PrepareAsync(new PrepareRequest("/pics/baseline.jpg"), TestContext.Current.CancellationToken);
+        Assert.NotEmpty(r.Variants);
+        Assert.True(root.GetRequiredService<DevVariantRegistry>().Count > 0);
+        Assert.Equal(0, root.GetRequiredService<ImageRequirementCollector>().TotalCount);
+    }
+
+    // Passthrough images keep their intrinsic size.
+    private static byte[] AnimatedGif()
+    {
+        byte[] frame = [0x21, 0xF9, 0x04, 0x00, 0x0A, 0x00, 0x00, 0x00, 0x2C, 0, 0, 0, 0, 3, 0, 2, 0, 0, 0x02, 0x03, 0x04, 0x00, 0xA0, 0x00];
+        byte[] head = [.. "GIF89a"u8, 3, 0, 2, 0, 0x80, 0, 0, 0, 0, 0, 0xFF, 0xFF, 0xFF];
+        return [.. head, .. frame, .. frame, 0x3B];
+    }
+
+    private void Put(string name, byte[] bytes) => File.WriteAllBytes(Path.Combine(_web, "pics", name), bytes);
+
+    private async Task<PreparedImage> PrepareAsync(Func<ResponsiveImagePreparer, Task<PreparedImage>> act, Action<BevelImagesOptions>? configure = null)
+    {
+        var (root, scope, p, _) = Start(export: true, configure);
+        using (root) using (scope) return await act(p);
+    }
+
+    [Fact]
+    public async Task An_animated_gif_passes_through_with_its_intrinsic_size()
+    {
+        Put("anim.gif", AnimatedGif());
+        var r = await PrepareAsync(p => p.PrepareAsync(new PrepareRequest("/pics/anim.gif"), TestContext.Current.CancellationToken).AsTask());
+        Assert.Empty(r.Variants);
+        Assert.Equal((3, 2), (r.Width, r.Height));
+        Assert.DoesNotContain(_log, static m => m.Contains("BEVEL13", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_already_webp_source_passes_through_with_its_intrinsic_size()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using (var src = File.OpenRead(Path.Combine(_web, "pics", "baseline.jpg")))
+        await using (var dst = File.Create(Path.Combine(_web, "pics", "already.webp")))
+            Assert.True((await new MeziantouImageEncoder().EncodeAsync(src, new VariantSpec(320, 80, false), dst, "baseline.jpg", ct)).Encoded);
+        var r = await PrepareAsync(p => p.PrepareAsync(new PrepareRequest("/pics/already.webp"), ct).AsTask());
+        Assert.Empty(r.Variants);
+        Assert.Equal((320, 240), (r.Width, r.Height));
+    }
+
+    [Fact]
+    public async Task An_over_limit_source_keeps_its_size_and_still_warns()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var r = await PrepareAsync(p => p.PrepareAsync(new PrepareRequest("/pics/baseline.jpg"), ct).AsTask(), o => o.MaxSourcePixels = 1000);
+        Assert.Empty(r.Variants);
+        Assert.Equal((640, 480), (r.Width, r.Height));
+        Assert.Contains(_log, static m => m.StartsWith("warning BEVEL132:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_rule_skipped_raster_keeps_its_size()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var r = await PrepareAsync(p => p.PrepareAsync(new PrepareRequest("/pics/baseline.jpg"), ct).AsTask(), o => o.Rules.Add("pics/**", x => x.Skip = true));
+        Assert.Empty(r.Variants);
+        Assert.Equal((640, 480), (r.Width, r.Height));
+    }
+
+    [Theory]
+    [InlineData("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\"/>", 120, 60)]
+    [InlineData("<?xml version=\"1.0\"?><!-- c --><svg viewBox=\"0 0 24 12\" xmlns=\"http://www.w3.org/2000/svg\"><path/></svg>", 24, 12)]
+    [InlineData("<svg width='10.4px' height='20' viewBox='0 0 1 1'/>", 10, 20)]
+    [InlineData("<svg width=\"100%\" height=\"100%\" viewBox=\"0,0,50,25\"/>", 50, 25)]
+    public async Task An_svg_gets_dimensions_from_width_height_or_viewBox(string svg, int w, int h)
+    {
+        Put("v.svg", System.Text.Encoding.UTF8.GetBytes(svg));
+        var r = await PrepareAsync(p => p.PrepareAsync(new PrepareRequest("/pics/v.svg"), TestContext.Current.CancellationToken).AsTask());
+        Assert.Empty(r.Variants);
+        Assert.Equal((w, h), (r.Width, r.Height));
+    }
+
+    [Theory]
+    [InlineData("<svg xmlns=\"http://www.w3.org/2000/svg\"/>")]
+    [InlineData("<svg width=\"abc\" viewBox=\"0 0 x y\"")]
+    [InlineData("<svg viewBox=\"0 0 0 0\"/>")]
+    [InlineData("not an svg at all <svg")]
+    public async Task A_malformed_or_unsized_svg_gets_no_dimensions_and_no_warning(string svg)
+    {
+        Put("bad.svg", System.Text.Encoding.UTF8.GetBytes(svg));
+        var r = await PrepareAsync(p => p.PrepareAsync(new PrepareRequest("/pics/bad.svg"), TestContext.Current.CancellationToken).AsTask());
+        Assert.Empty(r.Variants);
+        Assert.Null(r.Width);
+        Assert.Null(r.Height);
+        Assert.Empty(_log);
+    }
+
+    [Fact]
+    public async Task Passthrough_dimensions_are_probed_once_per_file_in_a_scope()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (root, scope, p, _) = Start(export: true, o => o.Rules.Add("pics/**", x => x.Skip = true));
+        using (root) using (scope)
+        {
+            var a = await p.PrepareAsync(new PrepareRequest("/pics/baseline.jpg"), ct);
+            var b = await p.PrepareAsync(new PrepareRequest("/pics/baseline.jpg?x=1"), ct);
+            Assert.Equal((a.Width, a.Height), (b.Width, b.Height));
+        }
+    }
 }

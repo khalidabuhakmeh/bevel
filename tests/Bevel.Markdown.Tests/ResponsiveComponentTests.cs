@@ -117,6 +117,8 @@ public class ResponsiveComponentTests
             return new ValueTask<BevelResponsiveImage?>(tcs.Task);
         }
 
+        public ValueTask<string> RewriteMarkedHtmlAsync(string html, string? sizes, CancellationToken ct) => ValueTask.FromResult(html);
+
         public static BevelResponsiveImage For(string src) => new("/fb" + src, 1, 1, "/set" + src + " 1w", "1px");
     }
 

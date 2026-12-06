@@ -1,0 +1,19 @@
+{
+  "solution": {
+    "path": "../Bevel.slnx",
+    "projects": [
+      "src/Bevel/Bevel.csproj",
+      "src/Bevel.Csv/Bevel.Csv.csproj",
+      "src/Bevel.Toml/Bevel.Toml.csproj",
+      "src/Bevel.Formats/Bevel.Formats.csproj",
+      "src/Bevel.Markdown/Bevel.Markdown.csproj",
+      "src/Bevel.SocialCards/Bevel.SocialCards.csproj",
+      "src/Bevel.Images/Bevel.Images.csproj",
+      "src/Bevel.Pagefind/Bevel.Pagefind.csproj",
+      "src/Bevel.StructuredData/Bevel.StructuredData.csproj",
+      "src/Bevel.BuildTasks/Bevel.BuildTasks.csproj",
+      "src/Bevel.Prebuild/Bevel.Prebuild.csproj",
+      "src/Bevel.Templates/Bevel.Templates.csproj"
+    ]
+  }
+}

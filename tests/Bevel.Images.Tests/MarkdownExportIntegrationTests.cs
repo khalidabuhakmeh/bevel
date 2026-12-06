@@ -247,6 +247,21 @@ public sealed class MarkdownExportIntegrationTests : IDisposable
 
     // ---- tests ----
 
+    private sealed class PreparingContributor(IBevelImages images) : IBevelExportFileContributor
+    {
+        public async ValueTask ContributeAsync(BevelExportContributionContext context, CancellationToken cancellationToken) =>
+            await images.PrepareAsync(new BevelImageRequest("/posts/a/hero.jpg"), cancellationToken);
+    }
+
+    [Fact]
+    public async Task Preparing_images_in_a_file_contributor_fails_the_export_clearly()
+    {
+        await using var app = Build(PlanOf(("/p1", Md("hi"))), services: s => s.AddBevelExportFileContributor<PreparingContributor>());
+        var ex = await Assert.ThrowsAnyAsync<InvalidOperationException>(() => Export(app));
+        Assert.Contains("file-contributor phase", ex.Message);
+        Assert.Contains("while the page renders", ex.Message);
+    }
+
     [Fact]
     public async Task Asset_folder_image_on_two_pages_shares_variants_and_bad_images_do_not_fail_the_export()
     {
@@ -271,6 +286,33 @@ public sealed class MarkdownExportIntegrationTests : IDisposable
         var warn = Assert.Single(_log, m => m.Contains("BEVEL131"));
         Assert.StartsWith("warning BEVEL131:", warn);
         Assert.Contains("missing.jpg", warn);
+    }
+
+    [Fact]
+    public async Task Marked_html_block_image_exports_a_picture_and_its_variants()
+    {
+        var plan = PlanOf(("/p1", Md("Intro\n\n<img data-bevel-image src=\"/posts/a/hero.jpg\" alt=\"\">\n")));
+        await using var app = Build(plan);
+        await Export(app);
+
+        var p1 = Page(Dist, "p1");
+        Assert.Contains("<picture><source type=\"image/webp\" srcset=\"/posts/a/hero.480w.", p1);
+        Assert.DoesNotContain("data-bevel-image", p1);
+        Assert.Equal(2, Variants(Dist).Length);
+        AssertIntegrity(Dist);
+    }
+
+    [Fact]
+    public async Task Marked_html_image_is_left_as_written_when_ProcessMarkedHtmlImages_is_off()
+    {
+        var plan = PlanOf(("/p1", Md("<img data-bevel-image src=\"/posts/a/hero.jpg\" alt=\"\">\n")));
+        await using var app = Build(plan, img: o => o.ProcessMarkedHtmlImages = false);
+        await Export(app);
+
+        var p1 = Page(Dist, "p1");
+        Assert.DoesNotContain("<picture", p1);
+        Assert.Contains("data-bevel-image", p1);
+        Assert.Empty(Variants(Dist));
     }
 
     [Fact]

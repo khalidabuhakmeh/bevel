@@ -1,5 +1,4 @@
 @namespace Bevel.Markdown
-@using Bevel.Markdown.Internal
 @using Microsoft.Extensions.DependencyInjection
 @inject IServiceProvider Services
 
@@ -10,8 +9,6 @@
 
 @code {
     private RenderedMarkdown? _rendered;
-    private string? _lastContent, _lastAssetBase;
-    private RenderedMarkdown? _lastRenderedParam;
 
     /// <summary>Markdown source. Ignored when <see cref="Rendered"/> is supplied.</summary>
     [Parameter] public string? Content { get; set; }
@@ -19,7 +16,10 @@
     /// <summary>Prefix for relative link and image URLs (applied on the AST).</summary>
     [Parameter] public string? AssetBase { get; set; }
 
-    /// <summary>A result from <c>IBevelMarkdown.Render</c>; skips parsing here.</summary>
+    /// <summary>
+    ///     A finished result (for example from <see cref="IBevelMarkdownRenderer.RenderAsync"/>), emitted exactly as given:
+    ///     nothing is parsed or optimized here. Lets a page share one render with <c>&lt;TableOfContents/&gt;</c>.
+    /// </summary>
     [Parameter] public RenderedMarkdown? Rendered { get; set; }
 
     /// <summary>CSS class of the wrapper div.</summary>
@@ -37,12 +37,13 @@
     /// <summary>Overrides the <c>sizes</c> attribute used for images in this content. Ignored when images are not optimized.</summary>
     [Parameter] public string? ImageSizes { get; set; }
 
-    // The parameters of the latest render request, recorded only once it has been started successfully (sync: committed;
-    // async: in flight) and cleared again if it fails, so identical parameters are retried after a failure.
+    // The parameters of the latest request, recorded once it has started and cleared if it fails, so identical
+    // parameters are retried after a failure.
+    private string? _lastContent, _lastAssetBase, _lastSizes;
+    private RenderedMarkdown? _lastRenderedParam;
     private bool? _lastOptimize;
-    private string? _lastSizes;
     private bool _hasRequest;
-    // Bumped by every new request (sync or async). An async render commits only while its version is still current.
+    // Bumped by every new request. An async render commits only while its version is still current.
     private int _version;
 
     protected override Task OnParametersSetAsync()
@@ -53,40 +54,26 @@
             return Task.CompletedTask;
         }
 
-        // Any new request invalidates an in-flight async render, including one that completes synchronously below.
         var version = ++_version;
         _hasRequest = false;
-        var images = OptimizeImages == false ? null : Services.GetService<IBevelResponsiveImages>();
-        var sizes = ImageSizes;
         if (Rendered is { } given)
         {
-            // A result the built-in service produced remembers its source and asset base, so its images can be
-            // processed. Anything else is emitted exactly as supplied, synchronously.
-            if (images is null || Services.GetService<IBevelMarkdown>() is not BevelMarkdown owner || !owner.HasOrigin(given))
-            {
-                _rendered = given;
-                Record();
-                return Task.CompletedTask;
-            }
-
-            Record();
-            return CommitAsync(version, () => owner.ReRenderAsync(given, images, sizes, CancellationToken.None).AsTask());
-        }
-
-        var markdown = ComponentServices.Require(Services);
-        if (images is null || markdown is not BevelMarkdown builtIn)
-        {
-            // Synchronous path: no await, so there is no intermediate empty render.
-            _rendered = markdown.Render(Content ?? "", AssetBase);
+            _rendered = given;
             Record();
             return Task.CompletedTask;
         }
 
-        var content = Content ?? "";
-        var assetBase = AssetBase;
+        var renderer = Services.GetService<IBevelMarkdownRenderer>() ?? throw MissingService();
+        var options = new BevelMarkdownRenderOptions { AssetBase = AssetBase, OptimizeImages = OptimizeImages, ImageSizes = ImageSizes };
         Record();
-        return CommitAsync(version, () => builtIn.RenderAsync(content, assetBase, images, sizes, CancellationToken.None).AsTask());
+        return CommitAsync(version, renderer.RenderAsync(Content ?? "", options, CancellationToken.None));
     }
+
+    private static BevelMarkdownException MissingService() => new(
+        Internal.Diagnostics.MissingAtRender,
+        Internal.Diagnostics.Format(
+            Internal.Diagnostics.MissingAtRender,
+            "Bevel.Markdown components need IBevelMarkdownRenderer. Put builder.Services.AddBevelMarkdown(...) in one shared extension method under Data/ (for example AddSiteMarkdown()) and call it from both your IBevelDataStartup and Program.cs, or pass a pre-rendered Rendered value."));
 
     private void Record()
     {
@@ -98,12 +85,12 @@
         _lastSizes = ImageSizes;
     }
 
-    private async Task CommitAsync(int version, Func<Task<RenderedMarkdown>> render)
+    private async Task CommitAsync(int version, ValueTask<RenderedMarkdown> render)
     {
         RenderedMarkdown result;
         try
         {
-            result = await render();
+            result = await render;
         }
         catch when (version != _version)
         {
@@ -112,7 +99,6 @@
         }
         catch
         {
-            // The current render failed: forget the request so the same parameters are retried, then let it propagate.
             _hasRequest = false;
             throw;
         }

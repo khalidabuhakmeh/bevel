@@ -46,12 +46,15 @@ internal sealed class ImageSourceResolver
 
     public ImageSourceResult TryResolve(string? src, string? pathBase = null)
     {
-        if (!TryNormalize(src, pathBase ?? _options.PathBase, out var segments, out var sitePath, out var why))
+        if (!TryNormalize(src, pathBase ?? _options.PathBase, out var segments, out var sitePath, out var why, out var literal))
             return Failure(src, why!);
 
         try
         {
             if (Lookup(sitePath, segments) is { } found) return new ImageSourceResult(found, null);
+            // The base was stripped but nothing is served there: the URL may name a real folder that happens to equal the base
+            // (the base is stripped at most once, and only ever tried first).
+            if (literal is { } lit && Lookup(lit.SitePath, lit.Segments) is { } literalFound) return new ImageSourceResult(literalFound, null);
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException or UnauthorizedAccessException
                                        or System.Security.SecurityException)
@@ -109,8 +112,9 @@ internal sealed class ImageSourceResolver
             $"Cannot use image source '{src}': {why}. Use a site-relative path such as '/images/photo.jpg' that Bevel serves."), normalizedPath);
 
     private static bool TryNormalize(string? src, string pathBase, out string[] segments, out string sitePath,
-        out string? why)
+        out string? why, out (string[] Segments, string SitePath)? literal)
     {
+        literal = null;
         segments = [];
         sitePath = "";
         if (string.IsNullOrWhiteSpace(src)) { why = "the source is empty"; return false; }
@@ -140,7 +144,10 @@ internal sealed class ImageSourceResolver
             var baseParts = pathBase.Trim('/').Split('/');
             if (decoded.Count > baseParts.Length &&
                 baseParts.Select((b, i) => string.Equals(b, decoded[i], StringComparison.OrdinalIgnoreCase)).All(static x => x))
+            {
+                literal = ([.. decoded], "/" + string.Join('/', decoded.Select(Uri.EscapeDataString)));
                 decoded = decoded.Skip(baseParts.Length).ToList();
+            }
         }
 
         segments = [.. decoded];

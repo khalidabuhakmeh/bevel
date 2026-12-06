@@ -108,7 +108,8 @@ public sealed class ExportParallelismTests : IDisposable
     [InlineData(8)]
     public async Task SeveralFailingPages_SurfaceTheLowestIndexFailure(int parallelism)
     {
-        for (var attempt = 0; attempt < 5; attempt++)
+        // Serial rendering is deterministic (one attempt); the racy parallel case keeps 5 attempts.
+        for (var attempt = 0; attempt < (parallelism == 1 ? 1 : 5); attempt++)
         {
             await using var app = Build(a =>
             {

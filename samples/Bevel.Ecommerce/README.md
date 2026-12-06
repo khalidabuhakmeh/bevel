@@ -61,7 +61,7 @@ Restart the app after changing `wwwroot/css/card.css` to regenerate cached socia
 | Build info | `Data.Build` in the footer |
 | Dev tools | Built-in panels plus `ShopDevToolsPanel` (`shop.catalog`) at `/_bevel` in Development |
 | Export | `--bevel-build`, `OutputStyle = DirectoryIndex`, `PathBase`, `MapSitemap`, `MapRobots`, `ExcludeFromSitemap` |
-| Markdown | Product and category bodies through `Md.Render` and `<MarkdownContent>` |
+| Markdown | Product and category bodies through `IBevelMarkdownRenderer.RenderAsync` and `<MarkdownContent>` |
 | Images | `<BevelImage>` with `Widths` and `Sizes`, a `**/hero*.jpg` rule, `MarkdownSizes`, and `![alt](x.jpg){sizes="..."}` in product bodies |
 | Social cards | `MapSocialCards<Product>`, `MapSocialCards<Category>`, `MapSocialCard("/cards/home.png")`, with the product photo as `Background` and a card stylesheet |
 | Structured data | Organization and WebSite (options); `ProductNode` with `OfferNode`, and `BreadcrumbNode` on pages; a generic `<JsonLd>` `ItemList` on category pages |

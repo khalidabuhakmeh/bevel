@@ -9,33 +9,35 @@ namespace Bevel.Tests.BuildInfo;
 /// <summary>
 ///     Builds a tiny fixture project that imports the in-repo Bevel props/targets, against a hermetic git repository,
 ///     and checks the generated <c>BevelBuildInfo.g.cs</c> and MSBuild incrementality. Skipped without git.
+///     Split across several classes (one shared base) purely so xUnit runs them in parallel: every test here spawns
+///     real <c>dotnet build</c> processes, and tests inside one class run serially.
 /// </summary>
-public sealed class BuildInfoMsBuildTests : IDisposable
+public abstract class BuildInfoMsBuildTestBase : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), $"bevel-bi-msbuild-{Guid.NewGuid():N}");
-    private string _projName = "Fx";
-    private string Proj => Path.Combine(_root, _projName);
-    private string Generated => Path.Combine(Proj, "obj", "Debug", "net10.0", "Bevel", "BevelBuildInfo.g.cs");
+    protected readonly string _root = Path.Combine(Path.GetTempPath(), $"bevel-bi-msbuild-{Guid.NewGuid():N}");
+    protected string _projName = "Fx";
+    protected string Proj => Path.Combine(_root, _projName);
+    protected string Generated => Path.Combine(Proj, "obj", "Debug", "net10.0", "Bevel", "BevelBuildInfo.g.cs");
 
     public void Dispose()
     {
         if (Environment.GetEnvironmentVariable("BEVEL_KEEP") is null) try { Directory.Delete(_root, true); } catch { /* best effort */ }
     }
 
-    private static readonly Lazy<bool> GitOk = new(() =>
+    protected static readonly Lazy<bool> GitOk = new(() =>
     {
         try { return Run("git", ["--version"], Path.GetTempPath()).Exit == 0; }
         catch { return false; }
     });
 
-    private static string RepoRoot()
+    protected static string RepoRoot()
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory);
         while (d is not null && !Directory.Exists(Path.Combine(d.FullName, "src", "Bevel.Prebuild"))) d = d.Parent;
         return d?.FullName ?? throw new InvalidOperationException("Repo root not found.");
     }
 
-    private static (int Exit, string Output) Run(string file, IEnumerable<string> args, string dir,
+    protected static (int Exit, string Output) Run(string file, IEnumerable<string> args, string dir,
         IDictionary<string, string>? extraEnv = null)
     {
         var psi = new ProcessStartInfo(file)
@@ -70,14 +72,14 @@ public sealed class BuildInfoMsBuildTests : IDisposable
         return (p.ExitCode, o.Result + e.Result);
     }
 
-    private string Git(params string[] args)
+    protected string Git(params string[] args)
     {
         var r = Run("git", args, Proj);
         Assert.True(r.Exit == 0, $"git {string.Join(' ', args)} failed: {r.Output}");
         return r.Output.Trim();
     }
 
-    private void CreateProject(bool initGit, bool tag = true, string extraProperties = "")
+    protected void CreateProject(bool initGit, bool tag = true, string extraProperties = "")
     {
         var root = RepoRoot();
         var cfg = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}")
@@ -121,28 +123,61 @@ public sealed class BuildInfoMsBuildTests : IDisposable
         if (tag) Git("tag", "v0.1.0");
     }
 
-    private (int Exit, string Log) Build(params string[] extra) => BuildWithEnv(null, extra);
+    protected (int Exit, string Log) Build(params string[] extra) => BuildWithEnv(null, extra);
 
-    private (int Exit, string Log) BuildWithEnv(IDictionary<string, string>? env, params string[] extra)
+    protected (int Exit, string Log) BuildWithEnv(IDictionary<string, string>? env, params string[] extra)
     {
         var r = Run("dotnet", ["build", "-v:n", "-nologo", "-clp:NoSummary", .. extra], Proj, env);
         return (r.Exit, r.Output);
     }
 
-    private string BuildOk(params string[] extra)
+    protected string BuildOk(params string[] extra)
     {
         var (exit, log) = Build(extra);
         Assert.True(exit == 0, log);
         return log;
     }
 
-    private static List<string> Literals(string source) =>
+    protected static List<string> Literals(string source) =>
         CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().OfType<LiteralExpressionSyntax>()
             .Where(l => l.Kind() == Microsoft.CodeAnalysis.CSharp.SyntaxKind.StringLiteralExpression)
             .Select(l => l.Token.ValueText).ToList();
 
-    private static void SkipIfNoGit() => Assert.SkipUnless(GitOk.Value, "git is not available");
+    protected static void SkipIfNoGit() => Assert.SkipUnless(GitOk.Value, "git is not available");
 
+    protected bool PwnedAnywhere() => Directory.Exists(_root) &&
+        Directory.GetFileSystemEntries(_root, "PWN*", SearchOption.AllDirectories).Length > 0;
+
+    protected void HostileProjectPathCase(string dirName)
+    {
+        // The project directory (hence obj/, the arguments files and the tool's own paths) is attacker-controlled text.
+        _projName = dirName;
+        CreateProject(false);
+        BuildOk();
+        Assert.False(PwnedAnywhere(), "an injected command ran");
+        Assert.Contains("Enabled = true", File.ReadAllText(Generated));
+        Assert.True(File.Exists(Path.Combine(Proj, "obj", "Debug", "net10.0", "Bevel", "BevelData.g.cs")));
+        // Incremental behaviour is unchanged for these paths.
+        Assert.Contains("Skipping target \"BevelPrebuild\"", BuildOk());
+    }
+
+    protected static TheoryData<string> HostileNames(int part)
+    {
+        var all = new List<string>
+        {
+            "with space", "semi;colon", "amp&er and | pipe", "dollar$(touch PWN)", "back`touch PWN`tick", "ünï-日本語-é",
+            "sq'uote", "at@sign#hash!bang", "([{braces}])"
+        };
+        if (!OperatingSystem.IsWindows()) all.Add("q\"; touch PWN; \"");
+        var names = new TheoryData<string>();
+        for (var i = part; i < all.Count; i += 3) names.Add(all[i]);
+        return names;
+    }
+}
+
+
+public sealed class BuildInfoMsBuildTests : BuildInfoMsBuildTestBase
+{
     [Fact]
     public void TaggedRepo_Deterministic_Regenerates_OnCommitAndDirtyToggle()
     {
@@ -289,6 +324,10 @@ public sealed class BuildInfoMsBuildTests : IDisposable
         Assert.False(File.Exists(Generated));
     }
 
+}
+
+public sealed class BuildInfoMsBuildInjectionTests : BuildInfoMsBuildTestBase
+{
     [Fact]
     public void ShellMetacharactersInProperties_AreInert_AndRoundTrip()
     {
@@ -353,63 +392,6 @@ public sealed class BuildInfoMsBuildTests : IDisposable
         Assert.Contains("Enabled = true", File.ReadAllText(Generated));
     }
 
-    private bool PwnedAnywhere() => Directory.Exists(_root) &&
-        Directory.GetFileSystemEntries(_root, "PWN*", SearchOption.AllDirectories).Length > 0;
-
-    public static TheoryData<string> HostileDirectoryNames()
-    {
-        var names = new TheoryData<string>
-        {
-            "with space", "semi;colon", "amp&er and | pipe", "dollar$(touch PWN)", "back`touch PWN`tick", "ünï-日本語-é",
-            "sq'uote", "at@sign#hash!bang", "([{braces}])"
-        };
-        if (!OperatingSystem.IsWindows()) names.Add("q\"; touch PWN; \"");
-        return names;
-    }
-
-    [Theory]
-    [MemberData(nameof(HostileDirectoryNames))]
-    public void ShellMetacharactersInProjectPath_NeverRunACommand_AndBuildInfoIsStillGenerated(string dirName)
-    {
-        // The project directory (hence obj/, the arguments files and the tool's own paths) is attacker-controlled text.
-        _projName = dirName;
-        CreateProject(false);
-        BuildOk();
-        Assert.False(PwnedAnywhere(), "an injected command ran");
-        Assert.Contains("Enabled = true", File.ReadAllText(Generated));
-        Assert.True(File.Exists(Path.Combine(Proj, "obj", "Debug", "net10.0", "Bevel", "BevelData.g.cs")));
-        // Incremental behaviour is unchanged for these paths.
-        Assert.Contains("Skipping target \"BevelPrebuild\"", BuildOk());
-    }
-
-    [Theory]
-    [InlineData("q\"; touch PWN; \"")]
-    [InlineData("dollar$(touch PWN)")]
-    [InlineData("back`touch PWN`tick")]
-    [InlineData("semi;colon & amp")]
-    public void PublishExport_WithHostilePaths_RunsNoShell_AndExports(string dirName)
-    {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "POSIX shell payloads (and '\"' is illegal in Windows paths)");
-        _projName = dirName;
-        CreateProject(false);
-        // A stand-in app: records its arguments the way the real export mode receives them.
-        var csproj = Path.Combine(Proj, "Fx.csproj");
-        File.WriteAllText(csproj, File.ReadAllText(csproj).Replace("<TargetFramework>", "<OutputType>Exe</OutputType><TargetFramework>"));
-        File.WriteAllText(Path.Combine(Proj, "Program.cs"), """
-            if (args.Length == 2 && args[0] == "--bevel-build")
-            {
-                Directory.CreateDirectory(args[1]);
-                File.WriteAllText(Path.Combine(args[1], "exported.txt"), args[1] + "|" + Environment.GetEnvironmentVariable("DOTNET_gcServer"));
-            }
-            """);
-        var pub = Path.Combine(_root, "pub out");
-        var r = Run("dotnet", ["publish", "-c", "Debug", "-nologo", "-p:BevelExportOnPublish=true", "-o", pub], Proj);
-        Assert.True(r.Exit == 0, r.Output);
-        Assert.False(PwnedAnywhere(), "an injected command ran");
-        var exported = File.ReadAllText(Path.Combine(pub, "wwwroot", "exported.txt"));
-        Assert.Equal(Path.Combine(pub, "wwwroot") + Path.DirectorySeparatorChar + "|0", exported);
-    }
-
     [Fact]
     public void ShellMetacharactersInPrebuildProperties_NeverRunACommand()
     {
@@ -466,5 +448,66 @@ public sealed class BuildInfoMsBuildTests : IDisposable
         File.Delete(Path.Combine(Proj, "Data", "posts.json"));
         BuildOk();
         Assert.False(File.Exists(Generated));
+    }
+}
+
+public sealed class BuildInfoMsBuildHostilePathTests1 : BuildInfoMsBuildTestBase
+{
+    public static TheoryData<string> HostileDirectoryNames() => HostileNames(0);
+
+    [Theory]
+    [MemberData(nameof(HostileDirectoryNames))]
+    public void ShellMetacharactersInProjectPath_NeverRunACommand_AndBuildInfoIsStillGenerated(string dirName) =>
+        HostileProjectPathCase(dirName);
+}
+
+public sealed class BuildInfoMsBuildHostilePathTests2 : BuildInfoMsBuildTestBase
+{
+    public static TheoryData<string> HostileDirectoryNames() => HostileNames(1);
+
+    [Theory]
+    [MemberData(nameof(HostileDirectoryNames))]
+    public void ShellMetacharactersInProjectPath_NeverRunACommand_AndBuildInfoIsStillGenerated(string dirName) =>
+        HostileProjectPathCase(dirName);
+}
+
+public sealed class BuildInfoMsBuildHostilePathTests3 : BuildInfoMsBuildTestBase
+{
+    public static TheoryData<string> HostileDirectoryNames() => HostileNames(2);
+
+    [Theory]
+    [MemberData(nameof(HostileDirectoryNames))]
+    public void ShellMetacharactersInProjectPath_NeverRunACommand_AndBuildInfoIsStillGenerated(string dirName) =>
+        HostileProjectPathCase(dirName);
+}
+
+public sealed class BuildInfoMsBuildPublishExportTests : BuildInfoMsBuildTestBase
+{
+    [Theory]
+    [InlineData("q\"; touch PWN; \"")]
+    [InlineData("dollar$(touch PWN)")]
+    [InlineData("back`touch PWN`tick")]
+    [InlineData("semi;colon & amp")]
+    public void PublishExport_WithHostilePaths_RunsNoShell_AndExports(string dirName)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "POSIX shell payloads (and '\"' is illegal in Windows paths)");
+        _projName = dirName;
+        CreateProject(false);
+        // A stand-in app: records its arguments the way the real export mode receives them.
+        var csproj = Path.Combine(Proj, "Fx.csproj");
+        File.WriteAllText(csproj, File.ReadAllText(csproj).Replace("<TargetFramework>", "<OutputType>Exe</OutputType><TargetFramework>"));
+        File.WriteAllText(Path.Combine(Proj, "Program.cs"), """
+            if (args.Length == 2 && args[0] == "--bevel-build")
+            {
+                Directory.CreateDirectory(args[1]);
+                File.WriteAllText(Path.Combine(args[1], "exported.txt"), args[1] + "|" + Environment.GetEnvironmentVariable("DOTNET_gcServer"));
+            }
+            """);
+        var pub = Path.Combine(_root, "pub out");
+        var r = Run("dotnet", ["publish", "-c", "Debug", "-nologo", "-p:BevelExportOnPublish=true", "-o", pub], Proj);
+        Assert.True(r.Exit == 0, r.Output);
+        Assert.False(PwnedAnywhere(), "an injected command ran");
+        var exported = File.ReadAllText(Path.Combine(pub, "wwwroot", "exported.txt"));
+        Assert.Equal(Path.Combine(pub, "wwwroot") + Path.DirectorySeparatorChar + "|0", exported);
     }
 }

@@ -10,11 +10,22 @@ These two components print rendered Markdown and its table of contents. Use them
 
 ```razor title="Pages/PostPage.razor"
 @using Bevel.Markdown
-@inject IBevelMarkdown Md
+@inject IBevelMarkdownRenderer Md
 
-@{ var rendered = Md.Render(Post.RawMarkdown, AssetBase); }
-<TableOfContents Rendered="rendered" />
-<MarkdownContent Rendered="rendered" />
+<TableOfContents Rendered="_rendered" />
+<MarkdownContent Rendered="_rendered" />
+
+@code {
+    private RenderedMarkdown? _rendered;
+
+    protected override async Task OnParametersSetAsync() =>
+        _rendered = await Md.RenderAsync(
+            Post.RawMarkdown,
+            new BevelMarkdownRenderOptions
+            {
+                AssetBase = AssetBase
+            });
+}
 ```
 
 Both components need `AddBevelMarkdown` in `Program.cs` ([[BEVELMD002]] if it is missing).
@@ -29,7 +40,7 @@ They ship no CSS. The class names below are stable, so you can style them.
 | --- | --- | --- | --- |
 | `Content` | `string?` | none | The Markdown. Ignored when `Rendered` is set. |
 | `AssetBase` | `string?` | none | Prefix for relative URLs. |
-| `Rendered` | `RenderedMarkdown?` | none | A result from `IBevelMarkdown.Render`. Skips parsing. |
+| `Rendered` | `RenderedMarkdown?` | none | A finished result, usually from `IBevelMarkdownRenderer.RenderAsync`. It is emitted exactly as given: nothing is parsed or optimized here. |
 | `Class` | `string?` | `prose` | Class of the wrapper `div`. Pass `null` for none. |
 | `OptimizeImages` | `bool?` | `null` | `false` turns off responsive images for this component, with `Content` or `Rendered`. `null` follows the site default. `true` cannot enable them when `Bevel.Images` is not registered. |
 | `ImageSizes` | `string?` | none | The `sizes` attribute for images in this content. Ignored when images are not optimized. |
@@ -37,7 +48,7 @@ They ship no CSS. The class names below are stable, so you can style them.
 
 It renders `<div class="prose">…html…</div>`.
 
-When `Bevel.Images` is registered too, `![]()` images in `Content` become responsive WebP `<picture>` elements. This also works for a `Rendered` result that came straight from the built-in `Render`. `OptimizeImages` and `ImageSizes` control it for one component. Everything else is explained in one place: <xref:extensions/bevel-images/setup#markdown-images>.
+When `Bevel.Images` is registered too, `![]()` images in `Content` become responsive WebP `<picture>` elements. A `Rendered` result is emitted as given, so render it with `IBevelMarkdownRenderer.RenderAsync` to get the same images. `OptimizeImages` and `ImageSizes` control it for one component (and are the `OptimizeImages` and `ImageSizes` options of `RenderAsync`). Everything else is explained in one place: <xref:extensions/bevel-images/setup#markdown-images>.
 
 ## TableOfContents
 
@@ -63,7 +74,7 @@ It renders this, and nothing at all when no heading is in range:
 
 ## Share one parse
 
-Call `Render` once and pass the result to both components, so the links match the ids in the HTML. If you also use `Bevel.Images`, `<MarkdownContent>` parses the source a second time to add responsive images; heading ids are deterministic, so they still match. This is the sample blog's post page:
+Call `IBevelMarkdownRenderer.RenderAsync` once and pass the result to both components, so the links match the ids in the HTML. The result already holds the final HTML, including responsive images when `Bevel.Images` is registered. This is the sample blog's post page:
 
 <<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor#render title="Pages/PostPage.razor"
 

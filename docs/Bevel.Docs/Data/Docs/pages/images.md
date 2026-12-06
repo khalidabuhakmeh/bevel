@@ -77,7 +77,7 @@ static string RewriteImages(
             + m.Groups[2].Value + "\"");
 ```
 
-The `Bevel.Markdown` package does this for you. Pass `AssetBase` to `<MarkdownContent>`; the sample blog calls `Md.Render(post.RawMarkdown, assetBase)` in its post page:
+The `Bevel.Markdown` package does this for you. Pass `AssetBase` to `<MarkdownContent>`; the sample blog calls `Md.RenderAsync(post.RawMarkdown, new BevelMarkdownRenderOptions { AssetBase = assetBase })` in its post page:
 
 <<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor
 

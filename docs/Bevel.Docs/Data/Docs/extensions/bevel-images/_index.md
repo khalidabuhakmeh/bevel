@@ -25,7 +25,7 @@ builder.Services.AddBevelImages();
 
 A photo straight from a camera can be several megabytes, and a phone does not need all of them. `Bevel.Images` makes smaller [WebP](https://developers.google.com/speed/webp) copies of an image at a few widths and renders a `<picture>` with a `srcset`, so each visitor downloads the size that fits. Your original file stays as the `<img>` fallback and is never changed.
 
-It works only on images you ask for. An image gets variants when it is rendered through `<BevelImage>`, or written as `![]()` in Markdown that `<MarkdownContent>` renders, and only if it is a file Bevel serves from `wwwroot` or from an [asset folder](xref:pages/images). Nothing scans your folders, and a plain `<img>` is left alone.
+It works only on images you ask for. An image gets variants when it is rendered through `<BevelImage>`, written as `![]()` in Markdown that `<MarkdownContent>` renders, or marked with `data-bevel-image` (see [Optimize your own images](xref:extensions/bevel-images/extending)), and only if it is a file Bevel serves from `wwwroot` or from an [asset folder](xref:pages/images). Nothing scans your folders, and an unmarked `<img>` is left alone.
 
 > [!NOTE]
 > **Preview.** The package is new and its API may change before 1.0. It is not required: core Bevel serves and exports images without it.
@@ -48,14 +48,15 @@ You run your normal export. The variants are written next to the image, for exam
 
 ## What it does not do
 
-- It makes WebP only. There is no AVIF.
-- It does not do art direction (different crops for different screens).
-- It does not change raw `<img>` HTML inside Markdown, a `RenderedMarkdown` you built or changed yourself, or `Render(...).Html` that you write into your own markup without `<MarkdownContent>`.
-- It does not find images by itself. An image needs `<BevelImage>` or `![]()` in Markdown that `<MarkdownContent>` renders.
+- It makes WebP only. AVIF is not emitted yet.
+- It does not do art direction, such as a different crop for each breakpoint. A light and dark pair is the only choice between two images.
+- It does not change a raw `<img>` that has no `data-bevel-image` marker, a `RenderedMarkdown` you built or changed yourself, or `IBevelMarkdown.Render(...).Html` (use `IBevelMarkdownRenderer.RenderAsync` for the final HTML).
+- It does not find images by itself. An image needs `<BevelImage>`, `![]()` in Markdown that `<MarkdownContent>` renders, or a `data-bevel-image` marker, as in [Optimize your own images](xref:extensions/bevel-images/extending).
 
 ::: cards
+- [Optimize your own images](/extensions/bevel-images/extending/){icon=extension} — Use `IBevelImages`, marker tags, `<BevelHtml>` and light and dark pairs from your own components and Markdig extensions.
 - [Set it up](/extensions/bevel-images/setup/){icon=build} — Register the package, use the component, set options and rules, and learn where variants and the cache live.
-- [Troubleshooting](/extensions/bevel-images/troubleshooting/){icon=bug_report} — [[BEVEL130]] to [[BEVEL135]], and the usual surprises.
+- [Troubleshooting](/extensions/bevel-images/troubleshooting/){icon=bug_report} — [[BEVEL130]] to [[BEVEL136]], and the usual surprises.
 :::
 
 ## Further reading

@@ -259,6 +259,17 @@ internal static class BevelPathBase
         return "/" + v;
     }
 
+    /// <summary>
+    ///     The base links are written with: the configured one wins; otherwise, outside an export, the current request's
+    ///     <c>PathBase</c>. The single rule behind <c>ISiteLinks.Asset</c> and image source resolution.
+    /// </summary>
+    public static string Effective(string configured, bool exportActive, Microsoft.AspNetCore.Http.HttpContext? http)
+    {
+        if (configured.Length > 0 || exportActive) return configured;
+        var requestBase = http?.Request.PathBase.Value;
+        return string.IsNullOrEmpty(requestBase) ? "" : Normalize(requestBase);
+    }
+
     /// <summary>Prefixes <paramref name="url" /> (root-relative) with <paramref name="pathBase" />.</summary>
     public static string Apply(string pathBase, string url)
     {

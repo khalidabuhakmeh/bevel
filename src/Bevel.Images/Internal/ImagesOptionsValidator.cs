@@ -89,5 +89,7 @@ internal sealed class ImagesOptionsValidator : IValidateOptions<BevelImagesOptio
 
         foreach (var v in w.Where(static v => v <= 0).Distinct())
             errors.Add($"{label} entry {v} must be greater than zero.");
+        if (!ImageLimits.WidthsAreWithinLimits([.. w.Where(static v => v > 0).Distinct()], out var why))
+            errors.Add($"{label} {why}");
     }
 }
