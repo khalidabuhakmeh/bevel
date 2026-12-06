@@ -51,4 +51,32 @@ public sealed class PathBaseResolutionTests : ImagesScopeTestBase
         var twice = await Prep(scope).PrepareAsync(new PrepareRequest("/sub/sub/pics/baseline.jpg"), Ct);
         Assert.Empty(twice.Variants);
     }
+
+    [Fact]
+    public async Task With_the_real_SiteLinks_a_request_PathBase_prefixes_src_and_srcset_exactly_once()
+    {
+        var s = new ServiceCollection();
+        s.AddLogging();
+        s.Configure<BevelOptions>(o => o.ExportOnStart = false);
+        s.AddSingleton<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>(new Env(_root, _web));
+        s.AddBevel();
+        s.AddBevelImages();
+        await using var root = s.BuildServiceProvider();
+        await using var scope = root.CreateAsyncScope();
+        root.GetRequiredService<IHttpContextAccessor>().HttpContext =
+            new DefaultHttpContext { RequestServices = scope.ServiceProvider, Request = { PathBase = "/sub2" } };
+        try
+        {
+            var images = scope.ServiceProvider.GetRequiredService<IBevelImages>();
+            foreach (var src in new[] { "/pics/baseline.jpg", "/sub2/pics/baseline.jpg" })
+            {
+                var r = await images.PrepareAsync(new BevelImageRequest(src), Ct);
+                Assert.Equal("/sub2/pics/baseline.jpg", r.Src);
+                Assert.StartsWith("/sub2/pics/baseline.480w.", r.SrcSet);
+                Assert.DoesNotContain("/sub2/sub2", r.SrcSet);
+                Assert.All(r.Variants, v => Assert.StartsWith("/sub2/pics/", v.Url));
+            }
+        }
+        finally { root.GetRequiredService<IHttpContextAccessor>().HttpContext = null; }
+    }
 }

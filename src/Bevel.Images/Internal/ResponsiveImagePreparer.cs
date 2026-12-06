@@ -334,10 +334,19 @@ internal sealed class ResponsiveImagePreparer(
     /// <summary>
     ///     The scope contract. A scope that carries an export run records for that run. While a static export is running anywhere in the
     ///     process, any other scope throws, except the request scope of a live HTTP request, which registers dev variants as dev serving
-    ///     does. With no export running, every non-run scope registers dev variants. An export-activated scope without a run always throws.
+    ///     does. With no export running, every non-run scope registers dev variants. An export-activated scope without a run always throws, and so does
+    ///     the file-contributor scope (a run attached but not activated): it runs after rendering, so nothing it prepares could be exported.
     /// </summary>
     private void EnsureRecordable()
     {
+        // The file-contributor phase has a run but is not an export render scope: the images contributor may already have collected
+        // its snapshot (or run later and miss nothing it could not know about), so variants prepared here could not be guaranteed
+        // to be written. Refuse rather than return a srcset whose files may never be exported.
+        if (export is { Run: not null, Active: false })
+            throw new InvalidOperationException(
+                "Bevel.Images: images were prepared during the export's file-contributor phase (IBevelExportFileContributor), which runs " +
+                "after pages are rendered, so the variants could not be exported. Prepare images while the page renders (a component or " +
+                "page that injects IBevelImages / IBevelMarkdownRenderer), or add the files you need from the contributor yourself.");
         if (export.Run is null && (export.Active || (progress.InProgress && !IsLiveRequestScope())))
             throw new InvalidOperationException(
                 "Bevel.Images: images were prepared from a scope that is not part of the running static export, so their variants would " +

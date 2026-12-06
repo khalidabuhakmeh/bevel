@@ -86,7 +86,7 @@ These render a plain `<img>` pointing to the original, with `width` and `height`
 - from `wwwroot`, or
 - from an [asset folder](xref:pages/images) whose patterns match the file.
 
-The path does not include `PathBase`. External URLs, `data:` URLs, files that do not exist and files reached through a symbolic link are not processed. An export fails with [[BEVEL131]] so a broken image cannot ship.
+Write the path without `PathBase`; Bevel adds it. A path that already starts with the effective base (the configured `PathBase`, or the request's in development) also resolves, and the base is stripped once. External URLs, `data:` URLs, files that do not exist and files reached through a symbolic link are not processed. An export fails with [[BEVEL131]] so a broken image cannot ship.
 
 Only images rendered through `<BevelImage>`, or written as `![]()` in Markdown that `<MarkdownContent>` renders ([see below](#markdown-images)), get variants.
 

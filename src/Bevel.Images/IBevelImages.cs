@@ -7,7 +7,8 @@ namespace Bevel.Images;
 ///         <b>Scope contract.</b> (1) In an export render scope the variants are recorded for that export run. (2) While a static export is
 ///         running, a scope that is neither part of the run nor the request scope of a live HTTP request (the root provider, a singleton,
 ///         an unrelated or captured scope) throws <see cref="InvalidOperationException" />: its variants would never be exported. A live
-///         request scope registers development variants, as in dev serving. (3) With no export running (development
+///         request scope registers development variants, as in dev serving. The scope an <c>IBevelExportFileContributor</c> runs in also
+///         throws: it runs after pages render, so prepare images in the page or component instead. (3) With no export running (development
 ///         serving, unit tests) variants are registered for the development middleware to serve; nothing is recorded for export.
 ///     </para>
 /// </summary>

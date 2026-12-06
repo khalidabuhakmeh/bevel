@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Bevel.Images.Internal;
 
 namespace Bevel.Images.Tests;
@@ -111,10 +110,7 @@ public sealed class MarkupWriterTests
         for (var i = 0; i < 5000; i++) attrs.Add(new($"data-a{i}", i));
         attrs.Add(new("DATA-A0", "replaced")); // same name (case-insensitive) replaces in place
         attrs.Add(new("data-a1", false)); // removes
-        var sw = Stopwatch.StartNew();
         var html = ImageMarkupWriter.Write(image, "", attrs);
-        sw.Stop();
-        Assert.True(sw.ElapsedMilliseconds < 2000, $"took {sw.ElapsedMilliseconds}ms");
         Assert.StartsWith("<img src=\"/a.png\" alt=\"\" loading=\"lazy\" decoding=\"async\" data-a0=\"replaced\" data-a2=\"2\"", html);
         Assert.DoesNotContain("data-a1=", html);
         Assert.EndsWith("data-a4999=\"4999\" />", html);

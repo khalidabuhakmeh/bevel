@@ -40,7 +40,7 @@ public abstract class ImagesScopeTestBase : IDisposable
         public string Asset(string path) => path;
     }
 
-    private sealed class Env(string root, string web) : IWebHostEnvironment
+    internal sealed class Env(string root, string web) : IWebHostEnvironment
     {
         public string ApplicationName { get; set; } = "t";
         public IFileProvider WebRootFileProvider { get; set; } = new PhysicalFileProvider(web);

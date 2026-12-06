@@ -247,6 +247,21 @@ public sealed class MarkdownExportIntegrationTests : IDisposable
 
     // ---- tests ----
 
+    private sealed class PreparingContributor(IBevelImages images) : IBevelExportFileContributor
+    {
+        public async ValueTask ContributeAsync(BevelExportContributionContext context, CancellationToken cancellationToken) =>
+            await images.PrepareAsync(new BevelImageRequest("/posts/a/hero.jpg"), cancellationToken);
+    }
+
+    [Fact]
+    public async Task Preparing_images_in_a_file_contributor_fails_the_export_clearly()
+    {
+        await using var app = Build(PlanOf(("/p1", Md("hi"))), services: s => s.AddBevelExportFileContributor<PreparingContributor>());
+        var ex = await Assert.ThrowsAnyAsync<InvalidOperationException>(() => Export(app));
+        Assert.Contains("file-contributor phase", ex.Message);
+        Assert.Contains("while the page renders", ex.Message);
+    }
+
     [Fact]
     public async Task Asset_folder_image_on_two_pages_shares_variants_and_bad_images_do_not_fail_the_export()
     {
