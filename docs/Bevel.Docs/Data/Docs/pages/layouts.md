@@ -5,6 +5,9 @@ order: 4
 since: "0.1"
 ---
 
+A layout holds the HTML every page shares: the head, the header and the footer. Set it once instead of repeating it on each page.
+
+
 ```razor title="Pages/SchedulePage.razor" nocompile
 @layout MainLayout
 

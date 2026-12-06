@@ -5,6 +5,9 @@ order: 5
 since: "0.7"
 ---
 
+The export fails when a JSON-LD block is broken, so bad markup never reaches production. Read this to tune that check and to find the report files.
+
+
 ```csharp title="Program.cs" nocompile
 builder.Services.AddBevelStructuredData(o =>
 {

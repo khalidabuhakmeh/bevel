@@ -5,6 +5,9 @@ order: 5
 since: "0.1"
 ---
 
+A static site can search without a server. This recipe shows the small JSON index you write yourself, and when Pagefind is the better choice.
+
+
 ```csharp title="Program.cs"
 app.MapStatic(
     "/search-index.json",
@@ -71,7 +74,7 @@ If you generate a sitemap with `MapSitemap()`, it skips non-HTML routes such as 
 
 The optional `Bevel.Pagefind` package runs Pagefind for you after each export and gives you a search box to drop into a layout. It downloads a pinned Pagefind release and checks its SHA-256 first.
 
-```bash
+```bash title="Terminal"
 dotnet add package Bevel.Pagefind
 ```
 

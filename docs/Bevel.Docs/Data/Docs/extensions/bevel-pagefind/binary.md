@@ -5,7 +5,10 @@ order: 3
 since: "0.7"
 ---
 
-```bash
+Bevel.Pagefind needs the Pagefind program to build the index. This page explains where it comes from and how to control that in CI or on a machine with no network.
+
+
+```bash title="Terminal"
 export BEVEL_PAGEFIND_CACHE="$HOME/.cache/bevel/pagefind"
 mkdir -p -m 0700 "$BEVEL_PAGEFIND_CACHE"
 dotnet run -- --bevel-build
@@ -68,7 +71,7 @@ The binary itself must be a regular file under the same rules.
 
 Fix an unsafe path by making the folder private, or by choosing a folder under your home directory:
 
-```bash
+```bash title="Terminal"
 chmod 700 "$HOME/.cache/bevel/pagefind"
 export BEVEL_PAGEFIND_CACHE="$HOME/.cache/bevel/pagefind"
 ```
@@ -99,7 +102,7 @@ Change the cache key (`v1` here) when you change `BEVEL_PAGEFIND_VERSION`, so CI
 
 ## Use your own binary
 
-```bash
+```bash title="Terminal"
 export BEVEL_PAGEFIND_PATH=/usr/local/bin/pagefind
 ```
 
@@ -117,7 +120,7 @@ Bevel trusts this path as given. It does not verify the file, does not cache it 
 > [!WARNING]
 > **Other Pagefind versions may be incompatible.** `<PagefindSearch />` and its UI files are written against Pagefind `1.6.0`. A different version can change the index format or the UI, and search can break without an export error. Bevel logs [[BEVEL115]] whenever you override. Test your search after any change.
 
-```bash
+```bash title="Terminal"
 export BEVEL_PAGEFIND_VERSION=1.7.0
 export BEVEL_PAGEFIND_SHA256=<64 hex characters>
 ```

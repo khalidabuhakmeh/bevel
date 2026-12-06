@@ -5,6 +5,8 @@ order: 1
 since: "0.1"
 ---
 
+`MapStatic` is how a Razor component becomes a page. You call it once per route in `Program.cs`.
+
 ```csharp title="Program.cs"
 var builder = WebApplication.CreateBuilder(args);
 builder.AddBevel();

@@ -5,6 +5,9 @@ order: 2
 since: "0.1"
 ---
 
+Markdown is the usual shape for posts and docs. Bevel binds the front matter to your record and hands you the body as a string, so you choose how to render it.
+
+
 ```csharp
 [DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
 public sealed record BlogPost(

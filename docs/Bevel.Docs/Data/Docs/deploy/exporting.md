@@ -5,7 +5,10 @@ order: 1
 since: "0.1"
 ---
 
-```bash
+Run this when you are ready to publish. It writes the finished HTML, and you upload the folder.
+
+
+```bash title="Terminal"
 dotnet run -c Release -- --bevel-build dist
 ```
 

@@ -5,7 +5,10 @@ order: 4
 since: "0.5"
 ---
 
-```bash
+Bevel.Formats is the shortest way to read CSV, TSV and TOML together. Install the package, add one call, and the file extensions work in any `[DataSource]`.
+
+
+```bash title="Terminal"
 dotnet add package Bevel.Formats
 ```
 

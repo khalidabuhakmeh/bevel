@@ -5,6 +5,9 @@ order: 3
 since: "0.7"
 ---
 
+This page shows how to describe the things most sites have: articles, authors, events and breadcrumbs. Start with the Razor example, then read the sections for the nodes you need.
+
+
 ```razor title="Pages/PostPage.razor" nocompile
 <StructuredDataNode Item="Post" Node="@(new ArticleNode
   {

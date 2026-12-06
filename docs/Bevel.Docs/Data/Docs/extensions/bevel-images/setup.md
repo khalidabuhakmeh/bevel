@@ -5,6 +5,9 @@ order: 2
 since: "0.8"
 ---
 
+Set up Bevel.Images once in `Program.cs`, then swap your `<img>` tags for `BevelImage`. The rest of this page covers the options you can tune.
+
+
 ```csharp title="Program.cs" nocompile
 using Bevel.Images;
 
@@ -25,7 +28,7 @@ builder.Services.AddBevelImages(o =>
 
 ::: steps
 ### Install the package
-```bash
+```bash title="Terminal"
 dotnet add package Bevel.Images
 ```
 
@@ -258,7 +261,7 @@ Encoding is slow, so Bevel keeps every encoded variant under `obj/bevel-images` 
 
 To clear it, delete the folder. The next run encodes everything again.
 
-```bash
+```bash title="Terminal"
 rm -rf obj/bevel-images
 ```
 

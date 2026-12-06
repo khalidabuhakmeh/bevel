@@ -5,6 +5,9 @@ order: 4
 since: "0.1"
 ---
 
+Turn on `LogStats` when you want to confirm what a build or export actually produced: how many datasets, routes and files.
+
+
 ```csharp title="Program.cs"
 builder.AddBevel(options => options.LogStats = true);
 ```
@@ -31,7 +34,7 @@ Bevel (built for Production, data step 808 ms, last data run)
 
 | Part | Meaning |
 | --- | --- |
-| Header | The environment the data was built for, how long the data step took, and whether it ran in the last build. |
+| Header | The environment the data was built for, how long the prebuild took, and whether it ran in the last build. |
 | `Kind` | `markdown`, `json`, `yaml`, `xml`, `loader` or `group`. |
 | `Items` | How many items. A single object counts as 1. |
 | `Files` | Source files read. For a loader, the files it registered. |
@@ -40,7 +43,7 @@ Bevel (built for Production, data step 808 ms, last data run)
 | `Routes` | Pages and other files mapped, and how many exported or were excluded. |
 | `Export` | Files written, unchanged and deleted, and the total size. |
 
-A group dataset is named `Posts.Tags`. The header describes the last time the data step ran. A build that found nothing changed skips the step and keeps those numbers.
+A group dataset is named `Posts.Tags`. The header describes the last time the prebuild ran. A build that found nothing changed skips the step and keeps those numbers.
 
 ## Read it in code
 
@@ -53,9 +56,9 @@ stats.WriteTo(Console.Out); // or stats.ToString()
 
 | Member | Meaning |
 | --- | --- |
-| `Environment`, `DataStepDuration` | The build environment and how long the whole data step took, including compiling `Data/**/*.cs`. |
+| `Environment`, `DataStepDuration` | The build environment and how long the whole prebuild took, including compiling `Data/**/*.cs`. |
 | `Datasets` | One `BevelDatasetStats` per dataset, in build order: `Name`, `Kind`, `Items`, `Files`, `Removed`, `LoadTime` and `ProcessorTime`. |
-| `Warnings` | `BevelWarningStats` (`Code`, `Message`) raised during the data step. |
+| `Warnings` | `BevelWarningStats` (`Code`, `Message`) raised during the prebuild. |
 | `Routes` | `BevelRouteStats`: `Pages`, `Files`, `Exported`, `Excluded`. |
 | `Export` | `BevelExportStats` (`Written`, `Unchanged`, `Deleted`, `TotalBytes`) for the last export in this process, otherwise `null`. |
 
@@ -66,7 +69,7 @@ stats.WriteTo(Console.Out); // or stats.ToString()
 The build records the dataset numbers, timings and warnings as JSON in a generated file, `BevelStats.g.cs`. It sits apart from the data file, so changing timings never counts as a data change. If several data assemblies exist, you get one entry per assembly.
 
 > [!NOTE]
-> **Why it works this way.** The data step runs before your code compiles, so it cannot hand you objects. It writes the numbers down, and `GetBevelStatsAsync` reads them back at run time.
+> **Why it works this way.** The prebuild runs before your code compiles, so it cannot hand you objects. It writes the numbers down, and `GetBevelStatsAsync` reads them back at run time.
 
 ## See it live in Development
 

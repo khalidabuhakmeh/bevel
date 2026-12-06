@@ -4,7 +4,10 @@ description: The bevel and bevel-blog dotnet new templates, their options and wh
 order: 4
 ---
 
-```bash
+The templates give you a working Bevel site in one command. Pick one below, or add the social card item template to an existing project.
+
+
+```bash title="Terminal"
 dotnet new install Bevel.Templates
 dotnet new bevel-blog -n MyBlog --site-title "My Blog"
 ```
@@ -92,7 +95,7 @@ MyBlog/
 
 <Since Version="0.6" />
 
-```bash
+```bash title="Terminal"
 dotnet new bevel-socialcard -n SocialCard
 dotnet new bevel-socialcard -n SocialCard --style blueprint
 ```
@@ -115,7 +118,7 @@ The stylesheet is plain CSS on purpose: scoped `.razor.css` does not apply to a 
 
 ## Preview and export
 
-```bash
+```bash title="Terminal"
 # live pages, reload on every edit
 dotnet watch --no-hot-reload
 # static HTML into wwwroot/

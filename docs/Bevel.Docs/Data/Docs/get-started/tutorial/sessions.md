@@ -5,9 +5,9 @@ order: 3
 since: "0.1"
 ---
 
-<<< @/samples/Bevel.Conference/Data/Sessions/forty-seconds.md title="Data/Sessions/forty-seconds.md"
+A talk is a document, so it gets a Markdown file. The block below is one real session. The `speakerId` line connects it to a speaker from step 2.
 
-A talk is a document, so it gets a Markdown file. The block above is one real session. The `speakerId` line connects it to a speaker from step 2.
+<<< @/samples/Bevel.Conference/Data/Sessions/forty-seconds.md title="Data/Sessions/forty-seconds.md"
 
 ::: steps
 ### Describe a session
@@ -26,14 +26,15 @@ Here is what Bevel does with it:
 The `[GroupByDate]` line on `Start` builds the `Days` group you use in step 4. Include it now.
 
 ### Write your sessions
-Create one `.md` file per session in `Data/Sessions/`. The sample has eight. Copy them from [`samples/Bevel.Conference/Data/Sessions`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference/Data/Sessions), or write your own. Make them funny. Make them yours.
+Create one `.md` file per session in `Data/Sessions/`. The sample has eight. Copy them from [`samples/Bevel.Conference/Data/Sessions`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference/Data/Sessions), or write your own with the same front matter.
 
 ### Prove it works
-Add a sessions list to the bottom of `Pages/HomePage.razor`. You will replace it in the next step. The whole file now reads:
+Add a sessions list to the bottom of `Pages/HomePage.razor`. The schedule page replaces it in the next step. The whole file now reads:
 
 ```razor title="Pages/HomePage.razor"
 @layout MainLayout
 @inject ISiteData Data
+@inject ISiteLinks Links
 
 <SectionContent SectionName="head">
   <title>@Data.Site.Title</title>
@@ -45,11 +46,20 @@ Add a sessions list to the bottom of `Pages/HomePage.razor`. You will replace it
   <p class="lead">@Data.Site.Tagline</p>
 </section>
 
+<figure class="photo banner">
+  <img src="@Links.Asset("/img/atmosphere.jpg")"
+       width="2000" height="900" fetchpriority="high"
+       decoding="async"
+       alt="Silhouetted heads of an audience in a darkened hall,
+            facing a large lit screen with a speaker on it."/>
+</figure>
+
 <h2>Speakers</h2>
 <ul class="speakers">
   @foreach (var speaker in Data.Speakers)
   {
     <li>
+      <SpeakerAvatar Speaker="speaker" Size="40"/>
       <strong>@speaker.Name</strong>
       <span>@speaker.Role</span>
     </li>
@@ -73,7 +83,7 @@ Add a sessions list to the bottom of `Pages/HomePage.razor`. You will replace it
 
 Save and refresh. You should see a list of sessions in time order. Each line shows the speaker's name, and you never wrote a lookup.
 
-<Screenshot Src="/img/tutorial/sessions.png" Alt="The home page with a Sessions list under the speakers. Each line shows a day and time, the session title in bold, and the speaker's name." Caption="Step 3: sessions from Markdown, each with its speaker." />
+<Screenshot Src="/img/tutorial/sessions-light.png" Dark="/img/tutorial/sessions-dark.png" Alt="The home page with the hero, audience photo and the speakers list with monogram avatars, then a Sessions heading above a plain bulleted list of eight lines. Each line shows a day and time, the session title in bold, and the speaker name, from Wed 09:30 Keynote: Static First to Thu 15:00 Closing Panel." Caption="Step 3: sessions from Markdown, each with its speaker." />
 
 Try it: change `speakerId: priya` to `speakerId: nobody` and save. The build fails and names the file and the missing key. A broken link in your data cannot reach your readers.
 

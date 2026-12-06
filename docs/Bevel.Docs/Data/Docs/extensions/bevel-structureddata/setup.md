@@ -5,6 +5,9 @@ order: 2
 since: "0.7"
 ---
 
+Setup is a package, one registration, your site URL and one tag in the layout. The steps below walk through each, then list every option.
+
+
 ```csharp title="Program.cs"
 using Bevel.StructuredData;
 
@@ -22,7 +25,7 @@ builder.Services.AddBevelStructuredData(o =>
 
 ::: steps
 ### Install the package
-```bash
+```bash title="Terminal"
 dotnet add package Bevel.StructuredData
 ```
 

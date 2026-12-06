@@ -5,6 +5,9 @@ order: 3
 since: "0.5"
 ---
 
+JSON Lines, `.env` and INI cover logs, feeds and settings files. They work out of the box, with no package to add.
+
+
 ```csharp
 [DataSource(
     "Announcements",

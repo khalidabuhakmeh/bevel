@@ -9,7 +9,7 @@ since: "0.6"
 
 The package brings about 31 MB of managed engine assemblies. Core Bevel keeps its single dependency.
 
-```bash
+```bash title="Terminal"
 dotnet add package Bevel.SocialCards
 ```
 
@@ -32,7 +32,7 @@ Each page's head links to its card:
 <SocialCardMeta Item="Post" />
 ```
 
-Bevel's data step does not read `_Imports.razor`, so a data file that mentions `SocialCardData` needs its own `using`:
+Bevel's prebuild does not read `_Imports.razor`, so a data file that mentions `SocialCardData` needs its own `using`:
 
 ```csharp title="Data/Posts/Post.cs" nocompile
 using Bevel.SocialCards;

@@ -196,7 +196,7 @@ This recipe builds social cards for a blog from start to finish. The sections af
 ### Add the package and register it
 Add the package, then call `AddBevelSocialCards` as above.
 
-```bash
+```bash title="Terminal"
 dotnet add package Bevel.SocialCards
 ```
 
@@ -213,7 +213,7 @@ Put the tag in the post page's head content. Set `SiteUrl` in `AddBevel` so the 
 ### Preview and export
 Open the card under `dotnet watch`, then export to write the PNGs. A second export logs `Social cards: 0 generated, N skipped`.
 
-```bash
+```bash title="Terminal"
 dotnet watch                       # open /cards/hello-world.png
 dotnet run -c Release -- --bevel-build
 ```
@@ -247,6 +247,7 @@ Set only what you want to change. Everything you leave out comes from the mappin
 
 ```yaml title="Data/Posts/launch.md (front matter)"
 ---
+
 title: Bevel 1.0
 card:
   title: Bevel 1.0 is here

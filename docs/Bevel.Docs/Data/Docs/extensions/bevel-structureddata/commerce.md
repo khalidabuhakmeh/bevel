@@ -5,6 +5,9 @@ order: 4
 since: "0.7"
 ---
 
+Product pages are where structured data pays off most, and where wrong data is most costly. This page shows each product-related node and what Google expects from it.
+
+
 ```csharp title="A product page"
 var product = new ProductNode
 {

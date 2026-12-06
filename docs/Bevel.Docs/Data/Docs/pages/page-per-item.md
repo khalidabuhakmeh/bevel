@@ -5,6 +5,9 @@ order: 2
 since: "0.1"
 ---
 
+One route can produce many pages. Put a token in the pattern and Bevel renders the page once for each item in your data.
+
+
 ```csharp title="Program.cs"
 app.MapStatic<PostPage>(
     "/posts/{Slug}",

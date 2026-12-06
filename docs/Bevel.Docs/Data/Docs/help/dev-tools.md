@@ -5,7 +5,10 @@ order: 5
 since: "0.7"
 ---
 
-```bash
+While you work, the dev tools show what Bevel found: routes, datasets, diagnostics and build details. They are on by default in Development, so start your site as usual.
+
+
+```bash title="Terminal"
 dotnet watch
 ```
 
@@ -84,25 +87,25 @@ The same data is available as JSON under `/_bevel/api/v1`. The API is `GET` only
 
 ::: tabs
 ### List panels
-```bash
+```bash title="Terminal"
 curl -s -H "X-Bevel-DevTools: 1" \
   http://localhost:5000/_bevel/api/v1/panels
 ```
 
 ### Site panels
-```bash
+```bash title="Terminal"
 curl -s -H "X-Bevel-DevTools: 1" \
   http://localhost:5000/_bevel/api/v1/site
 ```
 
 ### One page
-```bash
+```bash title="Terminal"
 curl -s -H "X-Bevel-DevTools: 1" \
   "http://localhost:5000/_bevel/api/v1/page?path=/posts/hello"
 ```
 
 ### One panel
-```bash
+```bash title="Terminal"
 curl -s -H "X-Bevel-DevTools: 1" \
   "http://localhost:5000/_bevel/api/v1/panels/structureddata.report\
 ?path=/posts/hello"
@@ -175,7 +178,7 @@ Every response carries `schemaVersion`. It is `1`. New fields can appear in vers
 
 Start the app, wait for it, then read the panel you care about. This fails the step when any panel for the home page reports an error:
 
-```bash
+```bash title="Terminal"
 curl -fs -H "X-Bevel-DevTools: 1" \
   "http://localhost:5000/_bevel/api/v1/page?path=/" \
   | jq -e '[.panels[] | select(.status == "error")] | length == 0'

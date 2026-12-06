@@ -5,13 +5,13 @@ order: 1
 since: "0.1"
 ---
 
-```bash
+By the end of this step you have a home page that shows your conference name, date, city and tagline. All of it comes from a settings file.
+
+```bash title="Terminal"
 mkdir Bevel.Conference && cd Bevel.Conference
 dotnet new web -n Bevel.Conference -f net10.0 -o .
 dotnet add package Bevel
 ```
-
-By the end of this step you have a home page that shows your conference name, date, city and tagline. All of it comes from a settings file.
 
 > [!NOTE]
 > The tutorial names the project `Bevel.Conference`, so every namespace matches the code blocks. Use another name if you like, and change the namespaces to match.
@@ -59,6 +59,15 @@ Create `Components/MainLayout.razor`. It holds the `<html>` shell that every pag
 <footer class="site-footer">
   <p>@Data.Site.Title · @Data.Site.City · Made with
     <a href="https://github.com/khalidabuhakmeh/bevel">Bevel</a></p>
+  <p class="fine">
+    A fictional conference. Nothing here is for sale.
+  </p>
+  <p class="fine">Photos by
+    <a href="https://unsplash.com/@@typegon">Kevin Gonzalez</a>
+    and <a href="https://unsplash.com/@@novaspark">yanzheng xia</a>
+    on <a href="https://unsplash.com">Unsplash</a>, used under the
+    <a href="https://unsplash.com/license">Unsplash License</a>.
+    They are illustrative, not of the fictional venue.</p>
 </footer>
 </body>
 </html>
@@ -84,14 +93,17 @@ Create `_Imports.razor` in the project root so every component sees the same nam
 ```
 
 ### Add the styles
-Copy [`wwwroot/css/site.css`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Conference/wwwroot/css/site.css) from the sample into your `wwwroot/css/` folder. It is 51 lines of plain CSS. You do not need to read it.
+Copy [`wwwroot/css/site.css`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Conference/wwwroot/css/site.css) from the sample into your `wwwroot/css/` folder. It is about 600 lines of plain CSS: design tokens, a type scale and a light and dark theme. You do not need to read it. The tutorial uses only its class names, such as `hero`, `speakers` and `session`.
+
+Also copy the [`wwwroot/img`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference/wwwroot/img) folder. It holds two stock photos from Unsplash. The home page uses `atmosphere.jpg` as a banner under the hero. Use your own photos if you like, and keep the credit line in the footer for any photo that needs one.
 
 ### Write the home page
-Create `Pages/HomePage.razor`:
+Create `Pages/HomePage.razor`. It injects `ISiteLinks` because `Links.Asset` adds your path base to the photo, the same way it does for the stylesheet:
 
 ```razor title="Pages/HomePage.razor"
 @layout MainLayout
 @inject ISiteData Data
+@inject ISiteLinks Links
 
 <SectionContent SectionName="head">
   <title>@Data.Site.Title</title>
@@ -102,6 +114,14 @@ Create `Pages/HomePage.razor`:
   <h1>@Data.Site.Title</h1>
   <p class="lead">@Data.Site.Tagline</p>
 </section>
+
+<figure class="photo banner">
+  <img src="@Links.Asset("/img/atmosphere.jpg")"
+       width="2000" height="900" fetchpriority="high"
+       decoding="async"
+       alt="Silhouetted heads of an audience in a darkened hall,
+            facing a large lit screen with a speaker on it."/>
+</figure>
 ```
 
 ### Map it
@@ -148,13 +168,20 @@ Bevel.Conference/
 
 ## Run it
 
-```bash
+```bash title="Terminal"
 dotnet watch
 ```
 
-Open the URL it prints. You should see the page below: the conference name, a tagline, and nothing else yet.
+The output ends with the address to open:
 
-<Screenshot Src="/img/tutorial/create-site.png" Alt="A cream-colored page with the Bevel Conf 2027 logo, a date and city line, a large title and the tagline Two days of static sites, written in C#." Caption="Step 1: a home page driven by site.yaml." />
+```text title="Terminal"
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://localhost:5123
+```
+
+Open that URL. You should see the page below: the conference name, a tagline and the banner photo, and nothing else yet.
+
+<Screenshot Src="/img/tutorial/create-site-light.png" Dark="/img/tutorial/create-site-dark.png" Alt="The home page in the Bevel Conf 2027 design: the logo in the header, a date and city line, the title Bevel Conf 2027, the tagline Two days of static sites, written in C#, and a wide photo of a darkened audience facing a lit screen. The footer carries the photo credit." Caption="Step 1: a home page driven by site.yaml." />
 
 Change `tagline` in `site.yaml` and save. The page updates. That is the whole loop: edit a file, see a page.
 

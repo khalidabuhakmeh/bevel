@@ -1,19 +1,22 @@
 ---
 title: Performance
-description: Speed up rebuilds with the incremental data step and speed up exports with parallel rendering and workstation GC.
+description: Speed up rebuilds with the incremental prebuild and speed up exports with parallel rendering and workstation GC.
 order: 3
 since: "0.1"
 ---
 
-```bash
+Use this page when `dotnet build` or the export feels slow. Most sites need no changes, and the commands below are for the ones that do.
+
+
+```bash title="Terminal"
 DOTNET_gcServer=0 dotnet run -c Release -- --bevel-build
 ```
 
-Two things can be slow: the data step during `dotnet build`, and the export. Bevel makes both fast by default. This page shows you what to change when you need more.
+Two things can be slow: the prebuild during `dotnet build`, and the export. Bevel makes both fast by default. This page shows you what to change when you need more.
 
 ## Fast rebuilds and `dotnet watch`
 
-The data step skips itself when nothing changed, so a second `dotnet build` is quick. It runs again when any of these change:
+The prebuild skips itself when nothing changed, so a second `dotnet build` is quick. It runs again when any of these change:
 
 - A file under `Data/`, such as `.cs`, `.md` or `.json`.
 - A file a data source read, including files outside `Data/`, and a file added to or removed from a wildcard folder.
@@ -69,7 +72,7 @@ If several pages fail, Bevel throws the error of the first failing route in rout
 
 The Web SDK turns on server GC. It suits a busy site, but an export is short-lived and the garbage piles up to gigabytes. Turn it off for the export and in CI, or cap the heap at 1 GB:
 
-```bash
+```bash title="Terminal"
 DOTNET_gcServer=0 dotnet run -c Release -- --bevel-build
 # or
 DOTNET_GCHeapHardLimit=0x40000000 \
@@ -91,9 +94,9 @@ A stress site with 1,000 and 10,000 generated posts, on an Apple M4 Pro with 14 
 
 Parallel rendering uses more CPU in total, about 1.7 times the user time at 10,000 posts, and a larger heap. That is why workstation GC matters more now. If memory is tight, lower `ExportParallelism`.
 
-### The data step
+### The prebuild
 
-The data step also got faster. On the same 10,000-post site, it went from 7.7 s to 4.2 s, and peak memory from 1.9 GB to 1.4 GB. You do not need to change anything.
+The prebuild also got faster. On the same 10,000-post site, it went from 7.7 s to 4.2 s, and peak memory from 1.9 GB to 1.4 GB. You do not need to change anything.
 
 > [!NOTE]
 > **Why it works this way.** Export output has to be the same every time, or your deploys would show false changes. Bevel renders in parallel but writes in route order, so speed never changes the files.

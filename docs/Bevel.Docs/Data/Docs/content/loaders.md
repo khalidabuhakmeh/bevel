@@ -5,6 +5,9 @@ order: 11
 since: "0.1"
 ---
 
+A loader is the escape hatch for data that has no file, such as a computed count or a database query. It runs in the prebuild and shows up on `ISiteData` like any dataset.
+
+
 ```csharp
 [DependsOn("Posts")]
 public sealed class PostCountLoader : IBevelDataLoader<int>
@@ -74,7 +77,7 @@ The shared method is a convention. Bevel does not run `DataStartup` for the runn
 
 ## Tell Bevel which files a loader reads
 
-The data step skips itself when no input changed.
+The prebuild skips itself when no input changed.
 
 - Files read through `context.Read*Async` helpers (`ReadJsonAsync`, `ReadYamlAsync`, `ReadMarkdownAsync`, `ReadXmlAsync` and their directory variants) are tracked automatically.
 - A file you read yourself needs `context.RegisterInputFile(path)`. Use `RegisterInputDirectory` for a folder whose listing you read, and `RegisterRecursiveInputDirectory` when you read it recursively, so added and removed files count too.
@@ -106,7 +109,7 @@ public sealed class CountriesLoader
 The `BevelPrebuild` target has inputs and outputs, so MSBuild skips it when nothing changed. Inputs are `Data/**/*` (all formats), `appsettings*.json`, `bevel.json`, the project file, the prebuild tool, the generated `.rsp` files, and every file the prebuild recorded in `obj/.../Bevel/bevel-inputs.txt`. The generated `BevelData.g.cs` stays in `Compile` when the target is skipped.
 
 - `dotnet build --no-incremental` and rebuilds also run it.
-- `dotnet watch` watches `Data/**/*` (except `.cs`, which are already compile items) and `bevel.json`. Plain `dotnet watch` only hot reloads code and never reruns the data step for a Markdown edit. Use `dotnet watch --no-hot-reload`, which rebuilds, restarts and refreshes the browser. See <xref:deploy/dev-vs-production>.
+- `dotnet watch` watches `Data/**/*` (except `.cs`, which are already compile items) and `bevel.json`. Plain `dotnet watch` only hot reloads code and never reruns the prebuild for a Markdown edit. Use `dotnet watch --no-hot-reload`, which rebuilds, restarts and refreshes the browser. See <xref:deploy/dev-vs-production>.
 
 ## Example: a CSV loader
 
@@ -155,7 +158,7 @@ public sealed class DotNetReleasesLoader
 }
 ```
 
-The output is `data.Releases` in any page. Types and packages the loader uses must be declared under `Data/` or be package references, because the data step compiles only `Data/**/*.cs`.
+The output is `data.Releases` in any page. Types and packages the loader uses must be declared under `Data/` or be package references, because the prebuild compiles only `Data/**/*.cs`.
 
 ## Related
 

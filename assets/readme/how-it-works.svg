@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 831 206" width="831" role="img" aria-labelledby="t d">
 <title id="t">How Bevel works</title>
-<desc id="d">Files under Data/ (Markdown, JSON, YAML, XML) are read by the data step at build time into typed ISiteData. Razor pages mapped with MapStatic use it. While developing they render live; on export they are written as static files.</desc>
+<desc id="d">Files under Data/ (Markdown, JSON, YAML, XML) are read by the prebuild step at build time into typed ISiteData. Razor pages mapped with MapStatic use it. While developing they render live; on export they are written as static files.</desc>
 <rect x="1.5" y="1.5" width="828" height="203" fill="#FBF6EE" stroke="#16161D" stroke-width="3"/>
 <g text-anchor="middle">
 <text x="24" y="36" text-anchor="start" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="1" fill="#16161D">01 — HOW IT WORKS</text>
@@ -12,7 +12,7 @@
 <polygon points="182,110.0 172,104.0 172,116.0" fill="#16161D"/>
 <polygon points="187,83 299,83 311,95 311,147 187,147" fill="#16161D"/>
 <polygon points="182,78 294,78 306,90 306,142 182,142" fill="#FFC21A" stroke="#16161D" stroke-width="3" stroke-linejoin="miter"/>
-<text x="244.0" y="107.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Data step</text>
+<text x="244.0" y="107.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="800" fill="#16161D">Prebuild</text>
 <text x="244.0" y="125.0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#5B5B66">at build time</text>
 <path d="M306 110.0H332" stroke="#16161D" stroke-width="3" fill="none" stroke-linejoin="miter"/>
 <polygon points="340,110.0 330,104.0 330,116.0" fill="#16161D"/>

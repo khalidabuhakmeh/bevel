@@ -5,6 +5,9 @@ order: 3
 since: "0.1"
 ---
 
+A site at `you.github.io/repo/` breaks every link that starts with `/`. Set a path base once and Bevel fixes links and assets for you.
+
+
 ```csharp title="Program.cs" nocompile
 var builder = WebApplication.CreateBuilder(args);
 builder.AddBevel(options =>
@@ -30,7 +33,7 @@ Pass the path base from the environment, so the same code works locally and in C
 
 Then export with the variable set:
 
-```bash
+```bash title="Terminal"
 BEVEL_PATH_BASE=/bevel-conf \
     dotnet run -c Release -- --bevel-build dist
 ```

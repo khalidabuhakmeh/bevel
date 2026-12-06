@@ -5,6 +5,8 @@ order: 8
 since: "0.1"
 ---
 
+A processor turns a field you already have into a value you want, such as a word count from raw Markdown. This one counts words and stores the result on each post.
+
 ```csharp
 public sealed class WordCounter : IProcessor<string, int>
 {
@@ -77,7 +79,7 @@ public sealed class PostStats : IProcessor<BlogPost>
 
 ## The order things run
 
-![Diagram: the data step reads files, binds them to records, runs processors that can remove items, then applies OrderBy, [Unique], references and groups, and writes a snapshot.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/data-step.svg)
+![Diagram: the prebuild reads files, binds them to records, runs processors that can remove items, then applies OrderBy, [Unique], references and groups, and writes a snapshot.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/data-step.svg)
 
 1. Bevel binds the file.
 2. Member processors run.
@@ -124,7 +126,7 @@ public sealed class DescriptionCheck(BevelLoadContext ctx)
 - An error fails the build after all datasets have loaded. One run lists every problem.
 - Codes use letters, digits, `_` and `-`. Use your own prefix so they never clash with `BEVELnnn`.
 - `file` is relative to the content root, or starts with `@/` for the repo root.
-- Warnings appear when the data step runs. An up-to-date incremental build skips the step and does not repeat them.
+- Warnings appear when the prebuild runs. An up-to-date incremental build skips the step and does not repeat them.
 
 ## Read files from the repo :since[0.3]
 
@@ -136,7 +138,7 @@ var sample = ctx.ReadAllText("@/samples/App/Program.cs");
 
 - `ctx.RepoRootPath` is the nearest parent directory with `.git`, else with a `.sln`/`.slnx`, else the content root. Set `Bevel:RepoRoot` in configuration to override it.
 - `ctx.ResolvePath("@/samples/App/Program.cs")` resolves against the repo root. Other relative paths use the content root. `ctx.ResolveRepoPath(path)` is the repo-only form.
-- `ctx.ReadAllText(path)`, `ctx.ReadTextAsync(path)` and `ctx.FileExists(path)` read through the context and register the file as a build input. Changing it (or creating a missing one) reruns the data step.
+- `ctx.ReadAllText(path)`, `ctx.ReadTextAsync(path)` and `ctx.FileExists(path)` read through the context and register the file as a build input. Changing it (or creating a missing one) reruns the prebuild.
 - If you read a file yourself, call `ctx.RegisterInputFile(path)`.
 
 ## Process a whole dataset :since[0.3]

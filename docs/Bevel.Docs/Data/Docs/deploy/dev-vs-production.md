@@ -5,6 +5,9 @@ order: 5
 since: "0.1"
 ---
 
+This matters only if an ASP.NET Core app, not a static host, serves your site. It decides whether visitors get live-rendered pages or the files from your last export.
+
+
 ```csharp title="Program.cs"
 // the default
 builder.AddBevel(options => options.IsDevelopment = null);
@@ -57,17 +60,17 @@ Build with `-c Release`, or set `ASPNETCORE_ENVIRONMENT=Production`, to export p
 
 ## Live reload :since[0.4.1]
 
-Run the site with `dotnet watch --no-hot-reload`. Edit a Markdown, JSON or `.cs` file under `Data/`, or `bevel.json`, and the data step runs again, the app restarts and the browser refreshes by itself. On this docs site that takes about 5 to 8 seconds.
+Run the site with `dotnet watch --no-hot-reload`. Edit a Markdown, JSON or `.cs` file under `Data/`, or `bevel.json`, and the prebuild runs again, the app restarts and the browser refreshes by itself. On this docs site that takes about 5 to 8 seconds.
 
-```bash
+```bash title="Terminal"
 dotnet watch --no-hot-reload
 ```
 
-Plain `dotnet watch` does not do this for `Data/` files. It hot reloads C# and Razor and sees the change in your `.md` file, but it has nothing to apply: it reports `No managed code changes to apply`, builds nothing and the data step never runs. `--no-hot-reload` rebuilds and restarts on source and data changes, so the data step runs and the page changes.
+Plain `dotnet watch` does not do this for `Data/` files. It hot reloads C# and Razor and sees the change in your `.md` file, but it has nothing to apply: it reports `No managed code changes to apply`, builds nothing and the prebuild never runs. `--no-hot-reload` rebuilds and restarts on source and data changes, so the prebuild runs and the page changes.
 
 | You edit | What happens |
 | --- | --- |
-| `Data/**/*` (Markdown, JSON, YAML, `.cs`) or `bevel.json` | Rebuild, data step runs, app restarts, browser refreshes. |
+| `Data/**/*` (Markdown, JSON, YAML, `.cs`) or `bevel.json` | Rebuild, prebuild runs, app restarts, browser refreshes. |
 | `.razor`, `.cs` in `Pages/` or `Components/` | Rebuild, restart, browser refreshes. |
 | `wwwroot` CSS and JS | Static asset update applied in place; browser refreshes. |
 

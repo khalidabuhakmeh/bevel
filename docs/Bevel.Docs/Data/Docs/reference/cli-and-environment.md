@@ -1,10 +1,13 @@
 ---
 title: CLI and environment
-description: The --bevel-build flag, environment variables, build environment and exit codes that control exports and the data step.
+description: The --bevel-build flag, environment variables, build environment and exit codes that control exports and the prebuild.
 order: 6
 ---
 
-```bash
+The export is a flag on your own app, not a separate tool. These are the flags, variables and exit codes, starting with the commands you will use most.
+
+
+```bash title="Terminal"
 # export to the default folder
 dotnet run -c Release -- --bevel-build
 dotnet run -c Release -- --bevel-build dist       # export to ./dist
@@ -30,13 +33,13 @@ Flags are case-insensitive. A relative `<dir>` resolves against the content root
 | --- | --- |
 | `BEVEL_BUILD` | `true` or `1` turns on export mode when no flag is given. |
 | `BEVEL_OUT` | Output folder for `BEVEL_BUILD`. |
-| `ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT` | Build environment for the data step, ahead of `BevelEnvironment`. Also decides live or exported serving at run time. |
+| `ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT` | Build environment for the prebuild, ahead of `BevelEnvironment`. Also decides live or exported serving at run time. |
 | `DOTNET_gcServer` | Set to `0` to cut peak memory during an export. |
 | `DOTNET_GCHeapHardLimit` | Cap the heap, such as `0x40000000` for 1 GB. |
 
 Common invocations:
 
-```bash
+```bash title="Terminal"
 # export to ./wwwroot
 dotnet run -c Release -- --bevel-build
 # export to a folder
@@ -69,7 +72,7 @@ Bevel refuses unsafe folders: a filesystem root, your home directory, the conten
 
 ## Build environment
 
-The data step runs as `Development` in a Debug build and `Production` in a Release build. Bevel resolves it from, in order, `ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT`, then <xref:MSBuild.BevelEnvironment>. Changing it reruns the data step.
+The prebuild runs as `Development` in a Debug build and `Production` in a Release build. Bevel resolves it from, in order, `ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT`, then <xref:MSBuild.BevelEnvironment>. Changing it reruns the prebuild.
 
 > [!WARNING]
 > Exporting data built for `Development` logs a warning. A processor that keeps drafts in `Development` will publish them. Export with `-c Release`.

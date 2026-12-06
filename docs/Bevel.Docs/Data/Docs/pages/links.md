@@ -5,6 +5,9 @@ order: 5
 since: "0.1"
 ---
 
+Build every link from your routes, not from strings. If a route changes, the links follow, and a link to a missing page fails the export.
+
+
 ```razor title="Components/MainLayout.razor" nocompile
 @inject ISiteLinks Links
 

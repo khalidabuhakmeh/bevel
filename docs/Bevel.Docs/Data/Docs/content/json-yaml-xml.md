@@ -5,6 +5,9 @@ order: 3
 since: "0.1"
 ---
 
+Use these formats for structured data that is not prose: authors, site settings, product lists. The same record reads all three.
+
+
 ```csharp
 [DataSource("Authors", "./authors.json")]
 public sealed record Author(string Id, string Name);

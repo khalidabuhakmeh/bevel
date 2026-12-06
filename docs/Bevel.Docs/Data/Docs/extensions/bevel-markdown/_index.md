@@ -5,7 +5,10 @@ order: 1
 since: "0.4"
 ---
 
-```bash
+Bevel gives you Markdown as text and leaves rendering to you. Install Bevel.Markdown if you would rather start with a working setup.
+
+
+```bash title="Terminal"
 dotnet add package Bevel.Markdown
 ```
 

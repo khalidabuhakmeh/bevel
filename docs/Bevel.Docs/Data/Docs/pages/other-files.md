@@ -5,6 +5,9 @@ order: 7
 since: "0.1"
 ---
 
+Not every output is a page. Use these routes for the feed, sitemap, robots file or calendar your site publishes next to its HTML.
+
+
 ```csharp title="Program.cs"
 app.MapStatic(
     "/rss.xml",

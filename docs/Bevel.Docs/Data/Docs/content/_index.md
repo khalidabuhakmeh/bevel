@@ -5,6 +5,9 @@ order: 2
 since: "0.1"
 ---
 
+Everything your pages show starts as a file under `Data/`. These pages cover how to turn those files into typed records, in the order you will need them.
+
+
 ```csharp
 [DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
 public sealed record BlogPost(

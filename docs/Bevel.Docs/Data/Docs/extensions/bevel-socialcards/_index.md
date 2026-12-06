@@ -5,8 +5,9 @@ order: 5
 since: "0.6"
 ---
 
+Bevel.SocialCards renders a social card image for every page. Add the package, then map the cards in `Program.cs`.
 
-```bash
+```bash title="Terminal"
 dotnet add package Bevel.SocialCards
 ```
 

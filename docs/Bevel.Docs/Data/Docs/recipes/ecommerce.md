@@ -5,9 +5,14 @@ order: 2
 since: "0.8"
 ---
 
-```bash
+Run the sample first to see what the recipe builds: a small shop with products in Markdown, a cart, and search. The sections after that explain how each part works.
+
+
+```bash title="Terminal"
 dotnet run --project samples/Bevel.Ecommerce
 ```
+
+<Screenshot Src="/img/samples/ecommerce-home-light.png" Dark="/img/samples/ecommerce-home-dark.png" Alt="The Bevel & Bottle home page. A header sits above a Quiet supplements hero with a photo of a supplement bottle, then a From the shelf grid of four products." Caption="The home page of the sample shop." />
 
 This page walks through [`samples/Bevel.Ecommerce`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Ecommerce), a fictional shop called Bevel & Bottle. It has six products in three categories. Each product is one Markdown file. That file drives the shop page, the product page, the search index, the social card, the structured data and `catalog.json`.
 
@@ -27,6 +32,8 @@ This page walks through [`samples/Bevel.Ecommerce`](https://github.com/khalidabu
 | `/products/{slug}` | Photo, price, Markdown copy and an add-to-cart button. |
 | `/cart`, `/checkout`, `/checkout/confirmation` | The demo cart and a simulated checkout. |
 | `/credits` | Photo credits, read from a CSV file. |
+
+<Screenshot Src="/img/samples/ecommerce-product-light.png" Dark="/img/samples/ecommerce-product-dark.png" Alt="The Amber Reserve Softgels product page. Breadcrumbs sit above a photo of the jar, the title, a price of $42.00, an In stock label, an Add to cart button and shipping notes." Caption="A product page, rendered from one Markdown file." />
 
 It also exports `catalog.json`, `sitemap.xml`, `robots.txt`, a Pagefind index and a social card for the home page, each product and each category.
 
@@ -130,13 +137,13 @@ A static page cannot check a price or a stock level on its own. For a real shop,
 
 Run the sample, edit a product file and Bevel reloads the Markdown, the same way it does for this site.
 
-```bash
+```bash title="Terminal"
 dotnet run --project samples/Bevel.Ecommerce
 ```
 
 Export with a Release build, so build-time code runs as `Production`:
 
-```bash
+```bash title="Terminal"
 dotnet run -c Release --project samples/Bevel.Ecommerce \
     -- --bevel-build
 ```

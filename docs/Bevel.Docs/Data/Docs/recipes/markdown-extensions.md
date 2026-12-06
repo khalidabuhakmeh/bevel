@@ -5,6 +5,9 @@ order: 7
 since: "0.1"
 ---
 
+Use this recipe when plain Markdown is not enough: alerts, custom containers or your own syntax. It starts with the one-line setup for Bevel.Markdown.
+
+
 ```csharp title="Data/SiteMarkdown.cs" nocompile
 services.AddBevelMarkdown(o => o.Pipeline(b => b.UseAlertBlocks()));
 ```
@@ -55,7 +58,7 @@ public sealed class MyMarkdown
 }
 ```
 
-The data step cannot see your Razor or the generated `ISiteData`, so keep build-time code under `Data/`. A processor takes `MyMarkdown` in its constructor and is created from the build-time services (see <xref:content/loaders#build-time-services>).
+The prebuild cannot see your Razor or the generated `ISiteData`, so keep build-time code under `Data/`. A processor takes `MyMarkdown` in its constructor and is created from the build-time services (see <xref:content/loaders#build-time-services>).
 
 > [!WARNING]
 > Links in Markdown HTML are plain strings, so they miss your `PathBase`. Turn on link rewriting <Since Version="0.3" /> and Bevel prefixes root-relative `href`, `src` and similar values for you. See <xref:BevelOptions.RewriteHtmlLinks>.

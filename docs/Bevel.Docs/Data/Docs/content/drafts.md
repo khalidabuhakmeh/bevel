@@ -5,6 +5,9 @@ order: 9
 since: "0.1"
 ---
 
+Bevel has no draft switch, so you add one. This is how to hide unfinished items from a production build and still preview them while you write.
+
+
 ```csharp
 [Process<DropDrafts>]
 public sealed record BlogPost(

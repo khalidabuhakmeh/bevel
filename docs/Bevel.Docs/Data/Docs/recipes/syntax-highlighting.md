@@ -5,6 +5,9 @@ order: 6
 since: "0.1"
 ---
 
+Bevel leaves code highlighting to you. Add this script to your layout for browser-side highlighting that keeps the exported HTML clean.
+
+
 ```html title="Layout"
 <script type="module">
   import { highlightAll } from "/vendor/microlighter/index.js";

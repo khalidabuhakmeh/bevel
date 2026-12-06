@@ -5,6 +5,9 @@ order: 7
 since: "0.1"
 ---
 
+Tag pages, category pages and monthly archives all need your posts regrouped. A grouping attribute does that at build time, so you do not write the loops.
+
+
 ```csharp
 [DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
 public sealed record BlogPost(

@@ -5,6 +5,9 @@ order: 4
 since: "0.3"
 ---
 
+If your data is in a format Bevel does not read, such as a `.kv` file, write a format reader. It is one small class, and your record and `[DataSource]` stay as they are.
+
+
 ```csharp title="Data/KeyValueReader.cs"
 using System.Text.Json.Nodes;
 
@@ -53,7 +56,7 @@ A reader turns the text of one file into a `JsonNode`. Return the same shapes Be
 | a `JsonObject` | a single `T` for a file path, one item per file for a glob |
 | a `JsonArray` of `JsonObject` | an `IReadOnlyList<T>` for a file path |
 
-Bevel reads the file for you, so it is already tracked as a build input. Editing it, adding a file that matches a glob (also in a new nested folder) and deleting one all rerun the data step.
+Bevel reads the file for you, so it is already tracked as a build input. Editing it, adding a file that matches a glob (also in a new nested folder) and deleting one all rerun the prebuild.
 
 If the file is invalid, throw `BevelFormatException` with a message, and a line and column when you know them:
 
@@ -90,7 +93,7 @@ Readers are singletons. They can take other registered services in their constru
 
 ## Example: TOML
 
-A TOML reader needs a TOML parser. This one uses [Tomlyn](https://github.com/xoofx/Tomlyn). Add the package to the project that holds the reader. The data step compiles `Data/**/*.cs` against the project's package references, so a site can keep the reader in `Data/` and add the package to its `.csproj`.
+A TOML reader needs a TOML parser. This one uses [Tomlyn](https://github.com/xoofx/Tomlyn). Add the package to the project that holds the reader. The prebuild compiles `Data/**/*.cs` against the project's package references, so a site can keep the reader in `Data/` and add the package to its `.csproj`.
 
 ```xml title="MySite.csproj" nocompile
 <ItemGroup>

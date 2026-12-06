@@ -5,6 +5,9 @@ order: 6
 since: "0.4"
 ---
 
+These two components print rendered Markdown and its table of contents. Use them on a post or doc page when you want ready-made markup.
+
+
 ```razor title="Pages/PostPage.razor"
 @using Bevel.Markdown
 @inject IBevelMarkdown Md

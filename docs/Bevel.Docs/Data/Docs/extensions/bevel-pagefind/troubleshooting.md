@@ -5,7 +5,10 @@ order: 4
 since: "0.7"
 ---
 
-```bash
+If search is missing after an export, or the build fails with a `BEVEL11x` code, start with the export log. The commands and fixes are below.
+
+
+```bash title="Terminal"
 dotnet run -- --bevel-build --bevel-out obj/bevel/site-preview
 ```
 

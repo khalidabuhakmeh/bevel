@@ -5,6 +5,9 @@ order: 6
 since: "0.1"
 ---
 
+Images that sit beside your Markdown need to be served live and copied into the export. Register their folder once and both happen.
+
+
 ```csharp title="Program.cs"
 builder.AddBevel(options =>
 {
@@ -33,7 +36,7 @@ Put images in the post's folder and register the folder once. To serve responsiv
 - At least one pattern is required. There is no default, so `index.md` and `.cs` files are never published.
 - Patterns are file globs. They match at any depth (a pattern without `/` gets `**/`) and ignore case.
 - Only files that match are served. Everything else, hidden files and directory listings are `404`.
-- Asset folders are not data. The data step never reads them.
+- Asset folders are not data. The prebuild never reads them.
 
 ## Live and exported behavior
 

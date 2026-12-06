@@ -4,6 +4,9 @@ description: Every public Bevel attribute with its arguments, properties, target
 order: 3
 ---
 
+Look here for the exact arguments of each attribute. The record below shows the common ones working together on a real blog post.
+
+
 <<< @/samples/Bevel.SampleBlog/Data/Posts/BlogPost.cs#post-record
 
 You describe your data with attributes. Bevel reads them during `dotnet build` and generates the typed `ISiteData`. All attributes live in the `Bevel` namespace. `using Bevel;` is added for you when `ImplicitUsings` is on (see <xref:MSBuild.BevelImplicitUsings>).
