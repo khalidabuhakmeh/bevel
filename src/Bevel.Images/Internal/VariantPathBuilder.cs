@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Bevel.Images.Internal;
 
-/// <summary>Builds <c>{dir}/{name}.{width}w.{hash8}.webp</c> next to the source URL. Never includes the PathBase.</summary>
+/// <summary>Builds <c>{dir}/{name}.{width}w.{hash8}.webp|avif</c> next to the source URL. Never includes the PathBase.</summary>
 internal static class VariantPathBuilder
 {
     /// <summary>
@@ -12,7 +12,8 @@ internal static class VariantPathBuilder
     /// <param name="sourcePath">Normalized, decoded site-relative source path (<see cref="ResolvedImageSource.DecodedPath" />: leading <c>/</c>, no PathBase, query or fragment).</param>
     /// <param name="width">Variant width in pixels.</param>
     /// <param name="cacheKey">Cache key (hex); its first 8 characters are used.</param>
-    public static string Build(string sourcePath, int width, string cacheKey)
+    /// <param name="format">Output format; decides the extension (<c>.webp</c> or <c>.avif</c>).</param>
+    public static string Build(string sourcePath, int width, string cacheKey, OutputFormat format = OutputFormat.WebP)
     {
         ArgumentNullException.ThrowIfNull(sourcePath);
         ArgumentNullException.ThrowIfNull(cacheKey);
@@ -31,7 +32,7 @@ internal static class VariantPathBuilder
         var dot = file.LastIndexOf('.');
         var name = dot > 0 ? file[..dot] : file;
         return string.Create(CultureInfo.InvariantCulture,
-            $"{dir}{name}.{width}w.{cacheKey[..8].ToLowerInvariant()}.webp");
+            $"{dir}{name}.{width}w.{cacheKey[..8].ToLowerInvariant()}{(format == OutputFormat.Avif ? ".avif" : ".webp")}");
     }
 
     /// <summary>

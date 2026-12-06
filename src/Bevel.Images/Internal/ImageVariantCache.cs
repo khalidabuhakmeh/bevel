@@ -36,7 +36,7 @@ internal sealed record ImageVariantResult(
 internal sealed record ImageVariantSidecar(string Outcome, int Width, int Height, long Bytes, string? Sha256 = null);
 
 /// <summary>
-/// Persistent content-addressed cache at <c>{ContentRoot}/obj/bevel-images/v1/{key[0..2]}/{key}.webp</c> with a JSON sidecar.
+/// Persistent content-addressed cache at <c>{ContentRoot}/obj/bevel-images/v1/{key[0..2]}/{key}.webp|avif</c> with a JSON sidecar.
 /// Key = SHA-256(source bytes, EncoderVersion, VariantSpec.CacheKey) as lowercase hex. Concurrent callers for one key
 /// share one encode; writes are temp-file + atomic rename, so two processes may share the directory.
 /// </summary>
@@ -88,11 +88,15 @@ internal sealed class ImageVariantCache
     /// <summary>Cache key for a source content hash and spec.</summary>
     public string ComputeKey(string contentHash, VariantSpec spec)
     {
-        var text = $"{contentHash}\n{_encoder.EncoderVersion}\n{spec.CacheKey}";
+        var text = $"{contentHash}\n{_encoder.EncoderVersionFor(spec.Format)}\n{spec.CacheKey}";
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
     }
 
-    public string WebPPath(string key) => System.IO.Path.Combine(_directory, key[..2], key + ".webp");
+    public string WebPPath(string key) => VariantPath(key, OutputFormat.WebP);
+
+    /// <summary>Cache file of a key: <c>{key}.webp</c> or <c>{key}.avif</c> (keys already differ per format; the extension makes the file self-describing).</summary>
+    public string VariantPath(string key, OutputFormat format) =>
+        System.IO.Path.Combine(_directory, key[..2], key + (format == OutputFormat.Avif ? ".avif" : ".webp"));
 
     private string SidecarPath(string key) => System.IO.Path.Combine(_directory, key[..2], key + ".json");
 
@@ -238,7 +242,7 @@ internal sealed class ImageVariantCache
     {
         // Shared work runs without any single caller's token so one cancelled caller cannot fail the others.
         var ct = CancellationToken.None;
-        var cached = await TryReadAsync(key, snapshot.Length, ct).ConfigureAwait(false);
+        var cached = await TryReadAsync(key, snapshot.Length, spec.Format, ct).ConfigureAwait(false);
         if (cached is not null) return cached;
 
         var probe = await ProbeAsync(snapshot.Path, sourcePath, snapshot.Hash, ct).ConfigureAwait(false);
@@ -266,35 +270,35 @@ internal sealed class ImageVariantCache
         }
 
         var bytes = output.ToArray();
-        Directory_Create(key);
+        Directory_Create(key, spec.Format);
         if (bytes.Length >= sourceLength)
         {
             var dropped = new ImageVariantSidecar(nameof(VariantOutcome.DroppedLarger), encoded.Width, encoded.Height,
                 bytes.Length);
             await WriteAtomicAsync(SidecarPath(key), JsonSerializer.SerializeToUtf8Bytes(dropped), ct)
                 .ConfigureAwait(false);
-            // Stale WebP from an earlier invalid entry must not linger beside a dropped sidecar.
-            DeleteQuiet(WebPPath(key));
+            // A stale variant from an earlier invalid entry must not linger beside a dropped sidecar.
+            DeleteQuiet(VariantPath(key, spec.Format));
             return new ImageVariantResult(VariantOutcome.DroppedLarger, null, encoded.Width, encoded.Height,
                 bytes.Length, key, false);
         }
 
-        // WebP first, sidecar second: a sidecar never points at a missing file.
-        await WriteAtomicAsync(WebPPath(key), bytes, ct).ConfigureAwait(false);
+        // The variant first, sidecar second: a sidecar never points at a missing file.
+        await WriteAtomicAsync(VariantPath(key, spec.Format), bytes, ct).ConfigureAwait(false);
         var kept = new ImageVariantSidecar(nameof(VariantOutcome.Kept), encoded.Width, encoded.Height, bytes.Length,
             Convert.ToHexStringLower(SHA256.HashData(bytes)));
         await WriteAtomicAsync(SidecarPath(key), JsonSerializer.SerializeToUtf8Bytes(kept), ct).ConfigureAwait(false);
-        return new ImageVariantResult(VariantOutcome.Kept, WebPPath(key), encoded.Width, encoded.Height, bytes.Length,
+        return new ImageVariantResult(VariantOutcome.Kept, VariantPath(key, spec.Format), encoded.Width, encoded.Height, bytes.Length,
             key, false);
     }
 
-    private void Directory_Create(string key) =>
-        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(WebPPath(key))!);
+    private void Directory_Create(string key, OutputFormat format) =>
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(VariantPath(key, format))!);
 
     /// <summary>Largest sidecar accepted; real ones are ~150 bytes.</summary>
     internal const int MaxSidecarBytes = 4096;
 
-    private async Task<ImageVariantResult?> TryReadAsync(string key, long sourceLength, CancellationToken ct)
+    private async Task<ImageVariantResult?> TryReadAsync(string key, long sourceLength, OutputFormat format, CancellationToken ct)
     {
         try
         {
@@ -329,9 +333,9 @@ internal sealed class ImageVariantCache
             {
                 if (s.Bytes >= sourceLength || s.Bytes > MeziantouImageEncoder.MaxSourceBytes) return null;
                 if (s.Sha256 is not { Length: 64 } || !s.Sha256.All(Uri.IsHexDigit)) return null;
-                if (!await VerifyWebPAsync(WebPPath(key), s, ct).ConfigureAwait(false)) return null;
+                if (!await VerifyAsync(VariantPath(key, format), format, s, ct).ConfigureAwait(false)) return null;
                 Interlocked.Increment(ref _hitCount);
-                return new ImageVariantResult(VariantOutcome.Kept, WebPPath(key), s.Width, s.Height, s.Bytes, key,
+                return new ImageVariantResult(VariantOutcome.Kept, VariantPath(key, format), s.Width, s.Height, s.Bytes, key,
                     true);
             }
         }
@@ -344,8 +348,8 @@ internal sealed class ImageVariantCache
         return null;
     }
 
-    /// <summary>Checks size, SHA-256 and (via the encoder's bounded probe) that the file is a still WebP of the recorded dimensions.</summary>
-    private async Task<bool> VerifyWebPAsync(string path, ImageVariantSidecar s, CancellationToken ct)
+    /// <summary>Checks size, SHA-256 and (via the encoder's bounded probe) that the file is a still a (non-animated) file of <paramref name="format"/> with the recorded dimensions.</summary>
+    private async Task<bool> VerifyAsync(string path, OutputFormat format, ImageVariantSidecar s, CancellationToken ct)
     {
         var info = new FileInfo(path);
         if (!info.Exists || info.Length != s.Bytes) return false;
@@ -359,7 +363,7 @@ internal sealed class ImageVariantCache
         await using var probeStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920,
             FileOptions.Asynchronous | FileOptions.SequentialScan);
         var probe = await _encoder.ProbeAsync(probeStream, path, ct).ConfigureAwait(false);
-        return probe.Format == SourceImageFormat.WebP && !probe.IsAnimated && probe.Width == s.Width &&
+        return probe.Format == (format == OutputFormat.Avif ? SourceImageFormat.Avif : SourceImageFormat.WebP) && !probe.IsAnimated && probe.Width == s.Width &&
                probe.Height == s.Height;
     }
 

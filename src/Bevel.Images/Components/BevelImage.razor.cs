@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace Bevel.Images;
 
 /// <summary>
-///     Renders a responsive <c>&lt;picture&gt;</c> with WebP variants of a site image. Variants are encoded through the
+///     Renders a responsive <c>&lt;picture&gt;</c> with WebP (and, opt-in, AVIF) variants of a site image. Variants are encoded through the
 ///     content-hash cache while rendering, so <c>srcset</c> lists only files that exist. The original is always the
 ///     <c>&lt;img&gt;</c> fallback. SVG, animated, already-WebP and skipped images render a plain <c>&lt;img&gt;</c>.
 /// </summary>
@@ -27,6 +27,12 @@ public partial class BevelImage : ComponentBase
 
     /// <summary>Overrides lossless encoding.</summary>
     [Parameter] public bool? Lossless { get; set; }
+
+    /// <summary>Overrides whether AVIF variants are also encoded and listed before WebP (default from options, off).</summary>
+    [Parameter] public bool? Avif { get; set; }
+
+    /// <summary>Overrides the AVIF quality (1-100).</summary>
+    [Parameter] public int? AvifQuality { get; set; }
 
     /// <summary>Overrides the <c>sizes</c> attribute (default from options, <c>100vw</c>).</summary>
     [Parameter] public string? Sizes { get; set; }
@@ -66,6 +72,8 @@ public partial class BevelImage : ComponentBase
             Widths = Widths,
             Quality = Quality,
             Lossless = Lossless,
+            Avif = Avif,
+            AvifQuality = AvifQuality,
             Sizes = Sizes,
             DarkSrc = DarkSrc,
             OnUnresolved = BevelImageFailureMode.Throw,

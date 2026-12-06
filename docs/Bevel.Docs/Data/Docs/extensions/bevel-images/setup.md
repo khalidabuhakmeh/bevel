@@ -50,6 +50,8 @@ You use `<BevelImage>` where you would write an `<img>`. Add `@using Bevel.Image
 | `Widths` | `IReadOnlyList<int>?` | from options | Candidate widths for this image. Overrides options and rules. At most 16 distinct widths, each 1 to 16384. |
 | `Quality` | `int?` | from options | WebP quality, 1 to 100, for this image. |
 | `Lossless` | `bool?` | from options | Encode lossless WebP for this image. |
+| `Avif` | `bool?` | from options | Also encode AVIF for this image ([see below](#avif)). |
+| `AvifQuality` | `int?` | from options | AVIF quality, 1 to 100, for this image. |
 | `Sizes` | `string?` | from options | The `sizes` attribute for this image. |
 | `DarkSrc` | `string?` | `null` | A dark version of the image. Renders a light and dark pair. See [Light and dark pairs](xref:extensions/bevel-images/extending#light-and-dark-pairs). |
 | `Theme` | `BevelImageTheme` | `Media` | How a `DarkSrc` pair is switched: `Media` follows the operating system and needs no CSS, `Attribute` writes `data-bevel-theme` pictures for your CSS. Ignored without `DarkSrc`. |
@@ -102,6 +104,8 @@ Set these in `AddBevelImages`.
 | `Widths` | `IList<int>` | `480, 960, 1600` | Candidate widths in pixels. Each must be from 1 to 16384, and at most 16 distinct values. Sorted and de-duplicated. |
 | `Quality` | `int` | `80` | WebP quality, 1 to 100. |
 | `Lossless` | `bool` | `false` | Encode lossless WebP. |
+| `Avif` | `bool` | `false` | Also encode AVIF variants and list them before the WebP ones ([see below](#avif)). |
+| `AvifQuality` | `int` | `60` | AVIF quality, 1 to 100. |
 | `Sizes` | `string` | `100vw` | The default `sizes` attribute. It cannot be empty. |
 | `ProcessMarkdownImages` | `bool` | `true` | Turn `![]()` images in Markdown into `<picture>` ([see below](#markdown-images)). |
 | `ProcessMarkedHtmlImages` | `bool` | `true` | Rewrite `<img data-bevel-image>` tags in the final Markdown HTML ([see below](#marked-html-images)). Also off when `ProcessMarkdownImages` is `false`. |
@@ -127,6 +131,8 @@ builder.Services.AddBevelImages(o =>
 | `Skip` | `bool?` | `true` renders a plain `<img>` and writes no variants. |
 | `Lossless` | `bool?` | Overrides `Lossless`. |
 | `Quality` | `int?` | Overrides `Quality`. |
+| `Avif` | `bool?` | Overrides `Avif`. |
+| `AvifQuality` | `int?` | Overrides `AvifQuality`. |
 | `Widths` | `IList<int>?` | Overrides `Widths`. |
 | `Sizes` | `string?` | Overrides the `sizes` attribute. It cannot be empty. |
 
@@ -219,16 +225,48 @@ A non-blank `sizes` goes on the `<source>` and wins over everything above. Other
 
 With the feature off, or with no `Bevel.Images`, the HTML is identical to what Bevel.Markdown rendered before. The HTML for a page is built while the page renders, so a page that streams its HTML may show empty Markdown for a moment.
 
+## AVIF
+
+AVIF files are usually smaller than WebP at a similar look, but they are much slower to encode. So AVIF is off by default and the output stays WebP only until you turn it on:
+
+```csharp title="Program.cs" nocompile
+builder.Services.AddBevelImages(o =>
+{
+    o.Avif = true;               // everywhere
+    o.AvifQuality = 60;          // default
+    o.Rules.Add("/icons/**", r => r.Avif = false);
+});
+```
+
+```html
+<picture>
+  <source type="image/avif" sizes="100vw"
+    srcset="/images/hero.480w.9c8d7e6f.avif 480w, ...">
+  <source type="image/webp" sizes="100vw"
+    srcset="/images/hero.480w.1a2b3c4d.webp 480w, ...">
+  <img src="/images/hero.jpg" ...>
+</picture>
+```
+
+A browser uses the first `<source>` whose `type` it supports, so AVIF comes first and WebP is the fallback. With a [light and dark pair](xref:extensions/bevel-images/extending#light-and-dark-pairs) the dark AVIF and WebP sources come first, each AVIF before its WebP.
+
+- **Cost.** On the test photo (1600 px wide) AVIF took about 0.8 s against 0.13 s for WebP, around six times longer. A site with hundreds of large images adds minutes to the first export. Results are cached by content hash in `obj/bevel-images`, so later exports and `dotnet watch` reuse them; cache that folder in CI.
+- **Size.** On the same photo AVIF at the default quality was 59 KB against 109 KB for WebP at quality 80. Gains depend on the picture; small or flat images can gain little, and a width where AVIF is not smaller than your original gets no AVIF source.
+- **Quality.** `AvifQuality` is not comparable number for number with `Quality`. `60` looks close to WebP at `80`. The encoder uses a fixed effort (4) and 4:2:0 chroma, which are not options: the same input and settings give the same bytes, and a package update that changes the encoder changes the names.
+- **Lossless.** `Lossless` applies to AVIF too, but lossless AVIF is large and very slow to encode. For diagrams and screenshots prefer a rule that turns `Avif` off and keep lossless WebP.
+- **Failures.** AVIF is added next to WebP only for an image that has WebP variants. If an AVIF cannot be encoded, Bevel logs [[BEVEL133]] and that image keeps its WebP sources.
+- **Files.** AVIF variants are named like WebP ones with an `.avif` extension, are written by the export in the same all-or-nothing step as the WebP ones, and are served in development as `image/avif`.
+
 ## Variant files
 
-A variant is written next to its source, named `{name}.{width}w.{hash8}.webp`. For `/posts/my-post/hero.jpg` at 960 pixels:
+A variant is written next to its source, named `{name}.{width}w.{hash8}.webp` (or `.avif`). For `/posts/my-post/hero.jpg` at 960 pixels:
 
 ```text
 /posts/my-post/hero.jpg
 /posts/my-post/hero.960w.a1b2c3d4.webp
 ```
 
-`hash8` is the first eight characters of a hash of the source bytes, the encoder version and the settings (width, quality, lossless). Change the image or a setting and the name changes, so a name never changes meaning. The original keeps its own name.
+`hash8` is the first eight characters of a hash of the source bytes, the encoder version and the settings (width, quality, lossless, and the format). An AVIF and a WebP variant of the same image never share a name. Change the image or a setting and the name changes, so a name never changes meaning. The original keeps its own name.
 
 Variants are written only by the export. `PathBase` is added to the URLs in `srcset` but never to the file path, like any asset.
 
@@ -236,11 +274,12 @@ The export writes into `wwwroot` by default, so the variants of an image in `www
 
 ```text
 wwwroot/**/*.[0-9]*w.*.webp
+wwwroot/**/*.[0-9]*w.*.avif
 ```
 
 ### Caching on your host
 
-Because the name changes with the content, a variant file can be cached for a year. If your host lets you set headers, serve files that match `*.webp` with the hashed pattern with:
+Because the name changes with the content, a variant file can be cached for a year. If your host lets you set headers, serve files that match `*.webp` or `*.avif` with the hashed pattern with:
 
 ```text
 Cache-Control: public, max-age=31536000, immutable
@@ -256,7 +295,7 @@ Variants go through the same export checks as pages and assets. If a variant pat
 
 Under `dotnet watch` (the Development environment) nothing is written to your output folder. The first time a page renders `<BevelImage>`, Bevel encodes the variants through the cache and serves them at the URLs the page uses.
 
-- Only URLs that a rendered `<BevelImage>` registered are answered. Other `.webp` requests fall through to static files or a normal 404, and the URL never picks the source file.
+- Only URLs that a rendered `<BevelImage>` registered are answered. Other `.webp` and `.avif` requests fall through to static files or a normal 404, and the URL never picks the source file.
 - Variants are sent with `Cache-Control: no-cache`.
 - If you change the image after a page rendered, the old URL answers `404`. Reload the page and it renders the new URL.
 - If a variant cannot be encoded, Bevel logs [[BEVEL133]] and redirects the request to the original image.

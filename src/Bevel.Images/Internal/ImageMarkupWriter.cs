@@ -72,6 +72,10 @@ internal static class ImageMarkupWriter
         if (darkSources is not null)
         {
             const string dark = "(prefers-color-scheme: dark)";
+            // AVIF first: a browser takes the first <source> whose type it supports and skips the rest.
+            if (darkSources.SrcSet is not null && darkSources.AvifSrcSet is not null)
+                Source(sb, "image/avif", darkSources.AvifSrcSet, darkSources.Sizes, dark);
+
             if (darkSources.SrcSet is not null)
             {
                 sb.Append("<source");
@@ -88,6 +92,9 @@ internal static class ImageMarkupWriter
             Attr(sb, "srcset", darkSources.Src);
             sb.Append(" />");
         }
+
+        if (optimized && image.AvifSrcSet is not null)
+            Source(sb, "image/avif", image.AvifSrcSet, image.Sizes, null);
 
         if (optimized)
         {
@@ -147,6 +154,16 @@ internal static class ImageMarkupWriter
 
         sb.Append(" />");
         if (wrap) sb.Append("</picture>");
+    }
+
+    private static void Source(StringBuilder sb, string type, string srcset, string sizes, string? media)
+    {
+        sb.Append("<source");
+        if (media is not null) Attr(sb, "media", media);
+        Attr(sb, "type", type);
+        Attr(sb, "srcset", srcset);
+        Attr(sb, "sizes", sizes);
+        sb.Append(" />");
     }
 
     private static void Attr(StringBuilder sb, string name, string? value)

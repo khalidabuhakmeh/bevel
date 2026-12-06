@@ -1,6 +1,6 @@
 ---
 title: Bevel.Images
-description: Turn images into responsive WebP variants at build time with the optional Bevel.Images package and a drop-in BevelImage component.
+description: Turn images into responsive WebP (and optionally AVIF) variants at build time with the optional Bevel.Images package and a drop-in BevelImage component.
 order: 8
 since: "0.8"
 ---
@@ -48,7 +48,7 @@ You run your normal export. The variants are written next to the image, for exam
 
 ## What it does not do
 
-- It makes WebP only. AVIF is not emitted yet.
+- It makes WebP by default. [AVIF](xref:extensions/bevel-images/setup#avif) is opt-in, because it takes several times longer to encode.
 - It does not do art direction, such as a different crop for each breakpoint. A light and dark pair is the only choice between two images.
 - It does not change a raw `<img>` that has no `data-bevel-image` marker, a `RenderedMarkdown` you built or changed yourself, or `IBevelMarkdown.Render(...).Html` (use `IBevelMarkdownRenderer.RenderAsync` for the final HTML).
 - It does not find images by itself. An image needs `<BevelImage>`, `![]()` in Markdown that `<MarkdownContent>` renders, or a `data-bevel-image` marker, as in [Optimize your own images](xref:extensions/bevel-images/extending).

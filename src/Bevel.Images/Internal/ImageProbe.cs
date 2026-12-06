@@ -9,6 +9,7 @@ internal enum SourceImageFormat
     Gif,
     Svg,
     WebP,
+    Avif,
 }
 
 /// <summary>Why a source is not re-encoded.</summary>

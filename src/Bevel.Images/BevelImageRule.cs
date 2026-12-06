@@ -15,6 +15,12 @@ public sealed class BevelImageRule
     /// <summary>Overrides <see cref="BevelImagesOptions.Quality" /> (1 to 100).</summary>
     public int? Quality { get; set; }
 
+    /// <summary>Overrides <see cref="BevelImagesOptions.Avif" />.</summary>
+    public bool? Avif { get; set; }
+
+    /// <summary>Overrides <see cref="BevelImagesOptions.AvifQuality" /> (1 to 100).</summary>
+    public int? AvifQuality { get; set; }
+
     /// <summary>Overrides <see cref="BevelImagesOptions.Widths" />.</summary>
     public IList<int>? Widths { get; set; }
 

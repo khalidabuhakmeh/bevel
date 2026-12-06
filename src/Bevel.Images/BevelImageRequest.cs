@@ -23,6 +23,12 @@ public sealed record BevelImageRequest(string Src)
     /// <summary>Overrides lossless encoding.</summary>
     public bool? Lossless { get; init; }
 
+    /// <summary>Overrides whether AVIF variants are also encoded (see <see cref="BevelImagesOptions.Avif" />).</summary>
+    public bool? Avif { get; init; }
+
+    /// <summary>Overrides the AVIF quality (1-100).</summary>
+    public int? AvifQuality { get; init; }
+
     /// <summary>Overrides the <c>sizes</c> attribute.</summary>
     public string? Sizes { get; init; }
 
