@@ -5,6 +5,8 @@ order: 5
 since: "0.1"
 ---
 
+Two lines make thirteen pages: eight sessions and five speakers. Bevel renders one page for each item in the list.
+
 ```csharp
 app.MapStatic<SessionPage>(
     "/sessions/{Slug}",
@@ -14,17 +16,19 @@ app.MapStatic<SpeakerPage>(
     (ISiteData data) => data.Speakers);
 ```
 
-Two lines make thirteen pages: eight sessions and five speakers. Bevel renders one page for each item in the list.
-
 ::: steps
 ### Map the routes
 The handlers ask for `ISiteData`, so `Program.cs` needs a `using` for `Bevel.Conference.Data`. Add both routes after the schedule route. The file now reads:
 
 ```csharp title="Program.cs" nocompile
+using Bevel.Conference.Components;
 using Bevel.Conference.Data;
 using Bevel.Conference.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddScoped<CurrentPage>();
+
 builder.AddBevel();
 
 var app = builder.Build();
@@ -52,7 +56,7 @@ app.Run();
 ### Render the Markdown
 Bevel gives you the raw Markdown. The optional `Bevel.Markdown` package renders it, so you do not have to set up Markdig yourself. Add it:
 
-```bash
+```bash title="Terminal"
 dotnet add package Bevel.Markdown
 ```
 
@@ -64,7 +68,12 @@ Call it from `Program.cs`, before `AddBevel`:
 
 ```csharp title="Program.cs" nocompile
 var builder = WebApplication.CreateBuilder(args);
+
+// Render time: <MarkdownContent> needs IBevelMarkdown.
 builder.Services.AddSiteMarkdown();
+
+builder.Services.AddScoped<CurrentPage>();
+
 builder.AddBevel();
 ```
 
@@ -85,9 +94,43 @@ Add the package namespace to the end of `_Imports.razor`, so every component can
 The session page below renders the text with `<MarkdownContent Content="@Session.RawMarkdown" />`.
 
 ### Write the session page
-Create `Pages/SessionPage.razor`. This is the whole file. The `@code` block at the bottom is how the page receives its session:
+Create `Pages/SessionPage.razor`. The `@code` block at the bottom is how the page receives its session:
 
-<<< @/samples/Bevel.Conference/Pages/SessionPage.razor title="Pages/SessionPage.razor"
+```razor title="Pages/SessionPage.razor"
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <title>@Session.Title — @Data.Site.Title</title>
+  <meta name="description" content="@Session.Summary"/>
+</SectionContent>
+
+<p class="crumb">
+  <a href="@(Links.To<SchedulePage>())">← Schedule</a>
+</p>
+<p class="when">
+  @Session.Start.ToString("dddd, MMMM d") ·
+  @Session.Start.ToString("HH:mm") –
+  @Session.End.ToString("HH:mm") ·
+  @Session.Room
+</p>
+<h1>@Session.Title</h1>
+<p class="by">
+  with <SpeakerAvatar Speaker="Session.Speaker" Size="28"/>
+  <a href="@Links.To(Session.Speaker)">@Session.Speaker.Name</a>,
+  @Session.Speaker.Role
+</p>
+
+<MarkdownContent Content="@Session.RawMarkdown" Class="@null"/>
+
+@code {
+  [Parameter] [EditorRequired]
+  public Session Session { get; set; } = default!;
+}
+```
+
+The sample's [`SessionPage.razor`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Conference/Pages/SessionPage.razor) also adds JSON-LD for search engines with `Bevel.StructuredData`. The tutorial leaves it out, so you don't need that package. See <xref:extensions/bevel-structureddata>.
 
 > [!WARNING]
 > Keep the parentheses in `href="@(Links.To<SchedulePage>())"`. Without them Razor fails with CS8974. Calls with an argument, such as `@Links.To(speaker)`, need no parentheses.
@@ -97,25 +140,22 @@ Create `Pages/SpeakerPage.razor` the same way. It receives a `Speaker` instead:
 
 <<< @/samples/Bevel.Conference/Pages/SpeakerPage.razor title="Pages/SpeakerPage.razor"
 
-It lists the sessions that belong to this speaker with a plain LINQ `Where`.
+It lists the sessions that belong to this speaker with a plain LINQ `Where`. A large avatar sits next to the name. The session page and the session card use the same `SpeakerAvatar` component at smaller sizes, so a speaker looks the same everywhere.
 
 ### Link to the new pages
 Now you can link to them. Replace `Components/SessionCard.razor` with this version. It adds `@inject ISiteLinks Links` and two links:
 
 <<< @/samples/Bevel.Conference/Components/SessionCard.razor title="Components/SessionCard.razor"
 
-In `Pages/HomePage.razor`, inject `ISiteLinks` and make each speaker's name a link. The top of the file and the speakers list now read:
+In `Pages/HomePage.razor`, make each speaker's name a link. The page already injects `ISiteLinks`. The speakers list now reads:
 
 ```razor title="Pages/HomePage.razor"
-@layout MainLayout
-@inject ISiteData Data
-@inject ISiteLinks Links
-
 <h2>Speakers</h2>
 <ul class="speakers">
   @foreach (var speaker in Data.Speakers)
   {
     <li>
+      <SpeakerAvatar Speaker="speaker" Size="40"/>
       <a href="@Links.To(speaker)">
         <strong>@speaker.Name</strong>
       </a>
@@ -125,16 +165,16 @@ In `Pages/HomePage.razor`, inject `ISiteLinks` and make each speaker's name a li
 </ul>
 ```
 
-Keep the rest of the file (the `head` section, the hero and the sessions list) as it was.
+Keep the rest of the file (the `head` section, the hero and the banner) as it was.
 :::
 
 ## Run it
 
 Open the schedule and click a session title. You should land on a session page with the time, the room, the speaker's name and the talk text. Click the speaker.
 
-<Screenshot Src="/img/tutorial/session-page.png" Alt="A session page for From Forty Minutes to Forty Seconds with a time and room line, a title, the speaker Priya Raman and two paragraphs of text." Caption="Step 5: a session page. The text is Markdown rendered by Bevel.Markdown." />
+<Screenshot Src="/img/tutorial/session-page-light.png" Dark="/img/tutorial/session-page-dark.png" Alt="A session page for From Forty Minutes to Forty Seconds. A back link to the schedule sits above a line with the date, time and room, then the title, the speaker Priya Raman as a link with a small monogram avatar and her role, and two paragraphs of text." Caption="Step 5: a session page. The text is Markdown rendered by Bevel.Markdown." />
 
-<Screenshot Src="/img/tutorial/speaker-page.png" Alt="A speaker page for Priya Raman with her role, handle, bio and a list of her sessions." Caption="Step 5: a speaker page that lists the speaker's sessions." />
+<Screenshot Src="/img/tutorial/speaker-page-light.png" Dark="/img/tutorial/speaker-page-dark.png" Alt="A speaker page for Priya Raman with a back link to the home page, a large PR monogram tile beside her name, her role and handle, a short bio, and a Sessions heading above one card for her talk, From Forty Minutes to Forty Seconds." Caption="Step 5: a speaker page that lists the speaker's sessions." />
 
 Try it: add a new session file, save, and open `/sessions/your-file-name`. It exists.
 

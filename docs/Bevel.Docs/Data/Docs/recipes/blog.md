@@ -5,7 +5,9 @@ order: 1
 since: "0.1"
 ---
 
-```bash
+Start a blog from the `bevel-blog` template. These four commands install it, create the site and run it live.
+
+```bash title="Terminal"
 dotnet new install Bevel.Templates
 dotnet new bevel-blog -n MyBlog
 cd MyBlog
@@ -31,6 +33,7 @@ A post file looks like this:
 
 ```markdown title="Data/Posts/getting-started-with-bevel.md"
 ---
+
 title: Getting Started with Bevel and ASP.NET Core
 date: 2026-11-25
 authorId: khalid
@@ -48,6 +51,12 @@ You shouldn't have to leave ASP.NET Core to build a static site.
 ## Authors and site settings
 
 Smaller datasets sit next to the posts. `Data/Authors/authors.json` fills `data.Authors`, and `Data/Site/site.yaml` fills a single `data.Site` object with the title, description and `baseUrl`. A root array in a file makes a list. A root object makes one item.
+
+## Releases from a CSV file
+
+The sample's `/releases` page is not Markdown. `Data/Releases/dotnet-releases.csv` holds the .NET release history, and `DotNetReleasesLoader` turns it into a typed list at build time. See <xref:content/loaders> for how a loader works.
+
+<Screenshot Src="/img/samples/blog-releases-light.png" Dark="/img/samples/blog-releases-dark.png" Alt="The Bevel Dispatch .NET release history page. A table lists each release with its date and support phase, marked with STS, LTS and support badges." Caption="The /releases page of the sample, built from the CSV file." />
 
 ## Drafts and build-time work
 
@@ -82,6 +91,8 @@ The page renders once and shares the result:
 
 See <xref:extensions/bevel-markdown> for setup and <xref:extensions/bevel-markdown/service> for the service.
 
+<Screenshot Src="/img/samples/blog-post-light.png" Dark="/img/samples/blog-post-dark.png" Alt="The post Getting Started with Bevel and ASP.NET Core. Below the title is an On this page list, then the intro, a numbered list and the first code block." Caption="A rendered post page. The on-this-page list comes from the same Render call." />
+
 Images in a post folder are served and exported with an asset folder:
 
 ```csharp title="Program.cs"
@@ -108,7 +119,7 @@ To add JSON-LD for each post (an `Article` with its author and a breadcrumb trai
 
 ## Export and deploy
 
-```bash
+```bash title="Terminal"
 dotnet run -c Release --project samples/Bevel.SampleBlog \
     -- --bevel-build
 ```

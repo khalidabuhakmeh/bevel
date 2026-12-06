@@ -5,6 +5,9 @@ order: 12
 since: "0.7"
 ---
 
+Use `Data.Build` to put the version and commit in a footer, so anyone can tell which build they are looking at.
+
+
 ```razor
 Built v@Data.Build.Version
 (<a href="@Data.Build.Git.CommitUrl">@Data.Build.Git.ShortHash</a>)
@@ -125,7 +128,7 @@ public sealed class BuiltAtLoader : IBevelDataLoader<DateTimeOffset>
 It appears as `Data.BuiltAt`. Bevel finds loaders in `Data/` by their interface, as for any <xref:content/loaders>.
 
 > [!WARNING]
-> Loaders run only when the data step runs, and the data step skips itself when no input changed. The value is the time of the last data step, not of every build. To refresh it on every build, set `BevelPrebuildAlwaysRun` (<xref:MSBuild.BevelPrebuildAlwaysRun>), which reruns every loader each time.
+> Loaders run only when the prebuild runs, and the prebuild skips itself when no input changed. The value is the time of the last prebuild, not of every build. To refresh it on every build, set `BevelPrebuildAlwaysRun` (<xref:MSBuild.BevelPrebuildAlwaysRun>), which reruns every loader each time.
 
 For a value computed per item, use a processor (<xref:content/processors>). Do not name the dataset `Build` while build info is on. That is `BEVEL125`.
 

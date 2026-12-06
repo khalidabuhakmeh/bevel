@@ -1,25 +1,68 @@
+/* Bevel Conf 2027. Tokens follow the Bevel family (see DESIGN.md). System fonts, no downloads. */
 :root {
-    --paper: #FBF6EE;
-    --ink: #16161D;
-    --citrine: #FFC21A;
-    --cream: #F2EADC;
-    --citrine-deep: #C77A00;
-    --link: #8A5300;
-    --mint: #2FD18B;
-    --graphite: #5B5B66;
-    --line: #E4DACA;
+    color-scheme: light dark;
+    --ink: #16161d;
+    --paper: #fbf6ee;
+    --cream: #f2eadc;
+    --card: #ffffff;
+    --line: #e4daca;
+    --graphite: #5b5b66;
+    --citrine: #ffc21a; /* fills and underlines only, never text */
+    --citrine-light: #ffeaa6;
+    --link: #8a5300;
+    --mint: #2fd18b; /* fills only */
+    --night: #16161d; /* text on citrine and mint, same in both schemes */
+    --shade: #16161d;
+    --foot-bg: #16161d;
+    --foot-fg: #fbf6ee;
+    --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-* {
+@media (prefers-color-scheme: dark) {
+    :root {
+        --ink: #fbf6ee;
+        --paper: #16161d;
+        --cream: #22222b;
+        --card: #1c1c25;
+        --line: #34343f;
+        --graphite: #aaaab6;
+        --citrine-light: #3d3414;
+        --link: #ffc21a;
+        --shade: #4a4a58; /* near-black shadows vanish on dark */
+        --foot-bg: #0d0d12;
+    }
+}
+
+@property --sh {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+*, *::before, *::after {
     box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
 }
 
 body {
     margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
     background: var(--paper);
     color: var(--ink);
+    font-family: var(--sans);
+    font-size: 1.0625rem;
     line-height: 1.6;
-    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+::selection {
+    background: var(--citrine);
+    color: var(--night);
 }
 
 a {
@@ -27,42 +70,88 @@ a {
     text-underline-offset: 3px;
 }
 
-a:hover {
+/* :where keeps the specificity at a:hover, and the :not stops the shorthand
+   from wiping the bevel fill that .button draws with background-image. */
+a:where(:not(.button)):hover {
     color: var(--ink);
+    background-color: var(--citrine-light);
+}
+
+a:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--citrine);
+    clip-path: none;
 }
 
 h1, h2, h3 {
-    line-height: 1.2;
     letter-spacing: -0.02em;
+    text-wrap: balance;
 }
 
 h1 {
-    font-size: clamp(2rem, 6vw, 3.25rem);
-    margin: 0.25em 0;
+    font-size: clamp(2.25rem, 6vw, 3.5rem);
+    line-height: 1.05;
+    font-weight: 800;
+    margin: 0.25em 0 0.35em;
 }
 
 h2 {
-    margin-top: 2.5rem;
+    font-size: 1.75rem;
+    line-height: 1.2;
+    font-weight: 750;
+    margin: 3rem 0 1rem;
+}
+
+h3 {
+    font-size: 1.25rem;
+    line-height: 1.3;
+    font-weight: 700;
+}
+
+p {
+    max-width: 68ch;
 }
 
 main {
-    max-width: 44rem;
+    flex: 1;
+    width: 100%;
+    max-width: 52rem;
     margin: 0 auto;
     padding: 2rem 1.25rem 4rem;
 }
 
-code {
-    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
-    background: var(--cream);
-    padding: 0.1em 0.35em;
-    border-radius: 4px;
+/* ---------- The bevel: a 45-degree cut at the top-right, ink border, hard shadow.
+   The clip-path includes the shadow area so the cut runs through border and shadow alike. ---------- */
+.session, .button, .photo {
+    --cut: 20px;
+    --bw: 2px;
+    --sh: 5px;
+    --fill: var(--card);
+    --edge: var(--ink);
+    position: relative;
+    border: var(--bw) solid var(--edge);
+    background-image: linear-gradient(to bottom left, transparent calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071 + var(--bw)), transparent calc(var(--cut) * 0.7071 + var(--bw))),
+    linear-gradient(var(--fill), var(--fill));
+    background-size: calc(var(--cut) + var(--bw) * 2) calc(var(--cut) + var(--bw) * 2), auto;
+    background-position: top right, 0 0;
+    background-repeat: no-repeat;
+    background-origin: border-box, padding-box;
+    background-clip: border-box, padding-box;
+    box-shadow: var(--sh) var(--sh) 0 var(--shade);
+    clip-path: polygon(0 0, calc(100% - var(--cut)) 0, calc(100% + var(--sh)) calc(var(--cut) + var(--sh)), calc(100% + var(--sh)) calc(100% + var(--sh)), var(--sh) calc(100% + var(--sh)), var(--sh) 100%, 0 100%);
+    border-radius: 0;
 }
 
+/* ---------- Header and nav ---------- */
 .site-header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    max-width: 44rem;
+    gap: 0.5rem 1.5rem;
+    max-width: 52rem;
+    width: 100%;
     margin: 0 auto;
     padding: 1rem 1.25rem;
     border-bottom: 1px solid var(--line);
@@ -70,117 +159,278 @@ code {
 
 .brand {
     font-weight: 800;
+    font-size: 1.125rem;
     color: var(--ink);
     text-decoration: none;
+}
+
+.brand:hover {
+    background: none;
 }
 
 .brand span {
     background: var(--citrine);
+    color: var(--night);
     padding: 0 0.35em;
     border-radius: 4px;
 }
 
+.site-header nav {
+    display: flex;
+    gap: 1.25rem;
+}
+
 .site-header nav a {
-    margin-left: 1.25rem;
     color: var(--graphite);
     text-decoration: none;
-    font-weight: 500;
+    font-weight: 600;
+    padding: 0.5rem 0;
+    border-bottom: 3px solid transparent;
 }
 
 .site-header nav a:hover {
     color: var(--ink);
+    background: none;
+    border-bottom-color: var(--citrine);
 }
 
+.site-header nav a[aria-current="page"] {
+    color: var(--ink);
+    border-bottom-color: var(--citrine);
+}
+
+/* ---------- Hero ---------- */
 .hero {
-    padding: 2.5rem 0 1rem;
+    padding: 2rem 0 0.5rem;
 }
 
 .eyebrow, .when {
-    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
-    font-size: 0.85rem;
+    font-family: var(--mono);
+    font-size: 0.875rem;
     color: var(--graphite);
     margin: 0;
 }
 
 .lead {
     font-size: 1.25rem;
+    line-height: 1.55;
     color: var(--graphite);
 }
 
 .button {
+    --cut: 12px;
+    --sh: 4px;
+    --fill: var(--citrine);
     display: inline-block;
-    padding: 0.6rem 1.1rem;
-    margin: 0 0.5rem 0.5rem 0;
-    border-radius: 8px;
-    background: var(--citrine);
-    color: var(--ink);
+    padding: 0.65rem 1.15rem;
+    margin: 0 0.9rem 0.9rem 0;
+    color: var(--night);
     font-weight: 700;
     text-decoration: none;
-    border: 2px solid var(--ink);
-}
-
-.button:hover {
-    background: var(--ink);
-    color: var(--paper);
 }
 
 .button.ghost {
-    background: transparent;
+    --fill: var(--paper);
+    color: var(--ink);
+}
+
+.button:hover {
+    color: var(--night);
 }
 
 .button.ghost:hover {
-    background: var(--ink);
-    color: var(--paper);
+    color: var(--ink);
 }
 
-.button:focus-visible, a:focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: 3px;
+@media (prefers-reduced-motion: no-preference) {
+    .button, .session {
+        transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .button:hover, .session:hover {
+        transform: translate(-2px, -2px);
+    }
 }
 
+.lost {
+    padding-top: 4rem;
+}
+
+/* ---------- Speakers: a lineup, one row each, so any count ends cleanly ---------- */
 .speakers {
     list-style: none;
+    margin: 0;
     padding: 0;
-    display: grid;
-    gap: 0.75rem;
-    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    border-top: 2px solid var(--ink);
 }
 
 .speakers li {
-    background: var(--cream);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 0.85rem 1rem;
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    align-items: center;
+    gap: 0.1rem 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--line);
 }
 
 .speakers a {
     color: var(--ink);
+    font-size: 1.125rem;
     text-decoration: none;
 }
 
-.speakers span {
-    display: block;
-    color: var(--graphite);
-    font-size: 0.9rem;
+.speakers a:hover {
+    background: var(--citrine-light);
 }
 
+.speakers span {
+    color: var(--graphite);
+    font-size: 0.9375rem;
+}
+
+/* ---------- Venue ---------- */
+.venue {
+    display: grid;
+    gap: 1.5rem;
+    align-items: center;
+    background: var(--cream);
+    border: 1px solid var(--line);
+    padding: 1.25rem;
+}
+
+.venue-photo {
+    --fill: var(--paper);
+    margin-right: 5px;
+    margin-bottom: 5px;
+}
+
+.venue-photo img {
+    aspect-ratio: 3 / 2;
+}
+
+@media (min-width: 48rem) {
+    .venue {
+        grid-template-columns: 1.15fr 1fr;
+    }
+}
+
+.venue-name {
+    margin: 0 0 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.venue dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.35rem 1.5rem;
+    margin: 0 0 1rem;
+}
+
+.venue dt {
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    color: var(--graphite);
+}
+
+.venue dd {
+    margin: 0;
+}
+
+.chips {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+}
+
+.chips li {
+    background: var(--mint);
+    color: var(--night);
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 0.2rem 0.7rem;
+    border: 2px solid var(--ink);
+}
+
+/* ---------- Sponsors ---------- */
+.tiers {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.tier {
+    background: var(--cream);
+    border: 1px solid var(--line);
+    padding: 1rem 1.25rem;
+}
+
+.tier h3 {
+    margin: 0 0 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--graphite);
+}
+
+.sponsors {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sponsors li {
+    padding: 0.3rem 0;
+    color: var(--graphite);
+    font-size: 0.9375rem;
+}
+
+.sponsors a {
+    font-weight: 700;
+    font-size: 1.0625rem;
+}
+
+/* ---------- Announcements ---------- */
+.announcements {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.announcements li {
+    display: grid;
+    grid-template-columns: 8.5rem 1fr;
+    gap: 0.25rem 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.announcements time {
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    color: var(--graphite);
+    padding-top: 0.15rem;
+}
+
+/* ---------- Schedule ---------- */
 .day h2 {
-    border-bottom: 3px solid var(--citrine);
+    border-bottom: 4px solid var(--citrine);
     display: inline-block;
     padding-bottom: 0.15rem;
 }
 
 .session {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-left: 4px solid var(--mint);
-    border-radius: 10px;
-    padding: 0.9rem 1.1rem;
-    margin: 0.9rem 0;
+    padding: 0.9rem 1.25rem 1rem;
+    margin: 1.25rem 5px 1.5rem 0;
+    max-width: 100%;
 }
 
 .session h3 {
-    margin: 0.2rem 0;
+    margin: 0.3rem 0;
 }
 
 .session h3 a {
@@ -189,12 +439,11 @@ code {
 }
 
 .session h3 a:hover {
-    color: var(--link);
-    text-decoration: underline;
+    background: var(--citrine-light);
 }
 
 .session p {
-    margin: 0.25rem 0;
+    margin: 0.3rem 0;
 }
 
 .by {
@@ -205,10 +454,152 @@ code {
     margin: 0 0 1rem;
 }
 
+/* ---------- Footer ---------- */
 .site-footer {
-    border-top: 1px solid var(--line);
+    background: var(--foot-bg);
+    color: var(--foot-fg);
     text-align: center;
-    color: var(--graphite);
-    font-size: 0.9rem;
-    padding: 1.5rem 1rem;
+    font-size: 0.9375rem;
+    padding: 1.75rem 1rem;
+}
+
+.site-footer p {
+    margin: 0.25rem auto;
+    max-width: none;
+}
+
+.site-footer .fine {
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    opacity: 0.8;
+}
+
+.site-footer a {
+    color: var(--foot-fg);
+    text-decoration-color: var(--citrine);
+    text-decoration-thickness: 3px;
+}
+
+.site-footer a:focus-visible {
+    outline-color: var(--foot-fg);
+}
+
+.site-footer a:hover {
+    background: none;
+    color: var(--citrine);
+}
+
+@media (max-width: 36rem) {
+    .speakers li {
+        grid-template-columns: 40px 1fr;
+    }
+
+    .speakers span {
+        grid-column: 2;
+    }
+
+    .announcements li {
+        grid-template-columns: 1fr;
+    }
+
+    .venue dl {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .venue dd {
+        margin-bottom: 0.6rem;
+    }
+}
+
+/* ---------- Photos: a bevel frame. The img covers the padding box, so the diagonal edge is drawn on top. ---------- */
+.photo {
+    --fill: var(--cream);
+    margin: 0;
+}
+
+.photo::after {
+    content: "";
+    position: absolute;
+    top: calc(var(--bw) * -1);
+    right: calc(var(--bw) * -1);
+    width: calc(var(--cut) + var(--bw) * 2);
+    height: calc(var(--cut) + var(--bw) * 2);
+    background-image: linear-gradient(to bottom left, transparent calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071 + var(--bw)), transparent calc(var(--cut) * 0.7071 + var(--bw)));
+    pointer-events: none;
+}
+
+.photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.banner {
+    margin: 1.5rem 5px 0.5rem 0;
+}
+
+.banner img {
+    aspect-ratio: 20 / 9;
+}
+
+@media (max-width: 36rem) {
+    .banner img {
+        aspect-ratio: 4 / 3;
+    }
+}
+
+/* ---------- Avatars: monogram tile or photo, always a square with the cut corner ---------- */
+.avatar {
+    flex: none;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.avatar-photo {
+    object-fit: cover;
+    border: 2px solid var(--ink);
+    clip-path: polygon(0 0, 72% 0, 100% 28%, 100% 100%, 0 100%);
+}
+
+.person {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin: 0.5rem 0 1rem;
+}
+
+.person h1 {
+    margin: 0 0 0.2em;
+}
+
+.person .by {
+    margin: 0;
+}
+
+.speakers li > .avatar {
+    align-self: center;
+}
+
+.by .avatar {
+    margin-right: 0.35rem;
+    vertical-align: -0.4em;
+}
+
+.session .by {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.session .by .avatar {
+    margin: 0;
+}
+
+@media (max-width: 36rem) {
+    .person {
+        flex-direction: column;
+        align-items: flex-start;
+    }
 }

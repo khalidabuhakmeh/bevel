@@ -5,7 +5,10 @@ order: 6
 since: "0.7"
 ---
 
-```bash
+A static site has no server to search, so Bevel.Pagefind builds the index after the export and gives you a search box that reads it in the browser.
+
+
+```bash title="Terminal"
 dotnet add package Bevel.Pagefind
 ```
 
@@ -23,7 +26,7 @@ builder.Services.AddBevelPagefind(o => o.ForceLanguage = "en");
 
 Export as usual. Bevel writes the search index to `pagefind/` inside the output folder:
 
-```bash
+```bash title="Terminal"
 dotnet run -- --bevel-build
 ```
 

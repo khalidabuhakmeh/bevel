@@ -78,9 +78,9 @@ Forbidden pairings (they fail): citrine text on paper (1.5), citrine deep text o
 
 | Token | Face | Size / line-height | Weight | Tracking | Used for |
 |---|---|---|---|---|---|
-| `display` | Inter | 88 / 90 | 900 | -0.025em | Home hero h1 |
-| `h1-section` | Inter | 48 / 54 | 900 | -0.03em | Home section titles, sheet title (44/50) |
-| `h1` | Inter | 52 / 56 | 900 | -0.03em | Article title (mobile: 38 / 42) |
+| `display` | Inter | 88 / 90 | 900 | -0.02em | Home hero h1 |
+| `h1-section` | Inter | 48 / 54 | 900 | -0.02em | Home section titles, sheet title (44/50) |
+| `h1` | Inter | 52 / 56 | 900 | -0.02em | Article title (mobile: 38 / 42) |
 | `h2` | Inter | 32 / 38 | 800 | -0.02em | Article section heading |
 | `card-title` | Inter | 24 / 28 | 800 | -0.017em | Card title (art 22 for prev/next, steps) |
 | `h3` | Inter | 22 / 28 | 700 | 0 | Subsection, step title |
@@ -94,6 +94,8 @@ Forbidden pairings (they fail): citrine text on paper (1.5), citrine deep text o
 | `tag` | Mono | 13 | 700 | 0 | Badges, chips (12 for `DOCS` chip) |
 | `label` | Mono | 12 | 700 | 0.08em | Alert labels, prev/next labels, UPPERCASE |
 | `breadcrumb` | Mono | 13 | 400 | 0 | Breadcrumb, in `--muted` |
+
+**Display tracking.** Never tighter than -0.02em at display sizes (`display`, `h1-section`, `h1`). Black-weight Inter at -0.03em closes up letter pairs. `h2` and `card-title` already sit at or looser than -0.02em; keep them there.
 
 Links are `--text` with a 3px `--accent` underline. Hover swaps in an `--accent-tint` highlight. There are no eyebrows or kickers above headings; the breadcrumb carries location.
 
@@ -180,18 +182,39 @@ Interaction (production, `prefers-reduced-motion: no-preference` only): hover li
 
 No blur shadows, no gradients, no rounded corners. The only radius in the system is none.
 
+## Surface tiers
+
+Not every panel earns the full bevel. On a dense article page, a hard shadow on every code block, alert and card competes with the text. Surfaces have two tiers.
+
+| | Full bevel | Quiet |
+|---|---|---|
+| Use for | Home hero, the primary cards on landing and section pages, primary CTAs (the filled `--accent` button), the TL;DR panel | Code blocks, alerts, file trees, cards and prev/next links on article pages |
+| Cut | Per the table above (14-40) | 0 (square, no `clip-path`) |
+| Border | 3px `--edge` | 1px `--line` |
+| Hard shadow | 6-8 `--shadow` (buttons 5) | none (`--sh: 0`) |
+| Fill | Per the table above | `--surface` (code blocks, file trees, cards) or the alert body tint |
+| Hover | Lift -2px/-2px, grow shadow 1-2px | Border becomes `--muted`. No movement |
+
+Rules:
+
+- **Tier by context, not by component.** A card is full bevel on `/` and section index pages (`SectionLanding`), and quiet inside an article. One page shows at most a few full-bevel surfaces, so they read as the primary actions.
+- **Quiet surfaces keep their meaning.** Alerts keep the 46px rail, icon and text label. The rail replaces the 2px edge on its side; the other three sides use the 1px `--line` hairline. Code blocks keep the title bar, copy button and the 1px `--line` rule under the bar.
+- **Secondary and ink buttons** (`--bg` and `--snippet-bg` fills) use the quiet tier except when they sit beside a primary CTA in a hero, where they match it.
+- **Implementation.** A modifier on the shared recipe (`.bevel--quiet`, or a `--tier: quiet` set by the page layout) sets `--cut: 0; --bw: 1px; --sh: 0; --edge: var(--line)`. It uses the existing inputs. Add no new colors. Focus styling is unchanged.
+- **As shipped.** The quiet rules live at the end of `site.css` (doubled selectors lift them over the component rules). Code blocks, alerts, file trees, prev/next links and the `btn--plain`/`btn--ink` buttons are always quiet. Cards are quiet inside `article.doc--article` (a `page` doc) and full bevel on the home page and section/folder landings. Code blocks keep their `--cb-bg` fill (equal to `--surface` in light, one step darker than `--surface` in dark) so the syntax palette contrast stays verified. Hero terminal block is quiet too.
+
 ## Components
 
-- **Header**: gem + `Bevel` wordmark (Inter 900 24) + `DOCS` citrine chip, nav (`Guides`, `Recipes`, `Reference`, `GitHub`; active link has a 3px citrine underline), search input (260 wide, shows a `⌘ K` key hint), a sponsor icon button (`favorite` heart in `--brick`, links to GitHub Sponsors, accessible name "Sponsor Bevel on GitHub"; hidden below 768 where the footer link remains), theme toggle button. 1px `--line` bottom rule. Dark mode: the gem's ink outline disappears on `--bg`, so the production site should use `Logo/Gem Line` or put the gem on a small paper chip.
+- **Header**: gem + `Bevel` wordmark (Inter 900 24) + `DOCS` citrine chip, nav (`Guides`, `Recipes`, `Reference`, `GitHub`; active link has a 3px citrine underline), search input (260 wide, shows a `⌘ K` key hint), a sponsor icon button (`favorite` heart, outline (FILL 0) in `--muted` at rest and `--brick` on hover and focus, so it stays quiet until the reader reaches for it; links to GitHub Sponsors, accessible name "Sponsor Bevel on GitHub"; hidden below 768 where the footer link remains), theme toggle button. 1px `--line` bottom rule. Dark mode: the gem's ink outline disappears on `--bg`, so the production site should use `Logo/Gem Line` or put the gem on a small paper chip.
 - **Sidebar**: 7 sections in this order: Get started, Content & data, Pages & routing, Build & deploy, Recipes, Reference, Help. Each has an icon and a chevron. The open section gets a `--surface` row, a 2px `--line` guide for its children, and the active child has a 4px `--accent` bar plus an `--accent-tint` row with weight 700.
 - **Article**: quiet mono breadcrumb, h1 (reading scale, no underline bar), lead, meta row only when meaningful (Since > 0.1, Experimental; diagnostics: severity · code · Since), **TL;DR panel** first, then content, then a single muted footer row ("Edit this page on GitHub", "Report a problem"), then prev/next, then footer.
 - **"On this page" rail**: title with a `toc` icon, a 2px `--line` rule, the active item has a 4px `--accent` bar and weight 700, others are `--muted`. Below it one muted "Edit this page" link (no divider). Mobile: a plain disclosure row with hairline borders, no bevel.
-- **Footer**: `--snippet-bg` band, gem, "Bevel docs", mono tagline "Razor in. Plain HTML out. Built with Bevel.", links with citrine underlines; the last link is "Sponsor" with a small `favorite` heart.
+- **Footer**: `--snippet-bg` band, gem, "Bevel docs", mono tagline "Razor in. Plain HTML out. Built with Bevel.", links with citrine underlines; the last link is "Sponsor" with a small outline `favorite` heart in `--snippet-muted` that turns `--brick` on hover (use dark `--brick` `#FF8F7D` on the footer).
 - **Nav drawer** (mobile): 334 wide, `--bg`, 3px edge border and a 6px hard `--shadow` on the right, scrim over the rest, close button top right, search input, the same sidebar list, theme toggle pinned at the bottom.
-- **Code block**: 48px title bar (file icon, filename in Mono 700 14, language label in `--muted`, copy button), a 1px `--line` rule under it, then a line-number gutter (52 wide, `--muted`, right-aligned, 1px `--line` rule). Lines are 26px tall. Highlighted lines: `--accent-tint` fill plus a 4px `--accent` bar. Diff lines: `+` on `--mint-tint` with a `--mint` bar, `-` on `--brick-tint` with a `--brick` bar. The `+` and `-` signs are real characters (Mono 700), so diffs never rely on color alone. Code text stays `--text`; only comments use `--muted`. The token palette for syntax highlighting is chosen in the highlighting task and must keep 4.5:1 on `--surface`.
+- **Code block**: 48px title bar (file icon, filename in Mono 700 14, language label in `--muted`, copy button), a 1px `--line` rule under it, then a line-number gutter (52 wide, `--muted`, right-aligned, 1px `--line` rule). Lines are 26px tall. Highlighted lines: a full-row `--accent-tint` fill with a 1px hairline above and below (`--cb-mark`) and a bold line number, no side stripe. Diff lines: `+` on `--mint-tint` and `-` on `--brick-tint`, each with a 1px hairline above and below in `--mint` / `--brick`. The `+` and `-` signs are real characters (Mono 700), so diffs never rely on color alone. Code text stays `--text`; only comments use `--muted`. The token palette for syntax highlighting is chosen in the highlighting task and must keep 4.5:1 on `--surface`.
 - **Tabs**: 46px bar, 2px `--line` rule; the active tab has a `--surface` fill, a 5px `--accent` bottom bar and weight 800; inactive tabs are `--muted`. The panel is a titleless code block.
 - **Steps**: 44px `--accent` bevel tile with `01`, `02`… in Mono 700, a 2px `--line` connector, title in `h3`, text in `body-sm`.
-- **File tree**: Mono 15 on `--surface`, 32px rows, 24px indent, 1px guides, the highlighted row uses `--accent-tint` plus a 4px `--accent` bar, with an optional right-aligned mono note.
+- **File tree**: Mono 15 on `--surface`, 32px rows, 24px indent, 1px guides, the highlighted row uses an `--accent-tint` fill and weight 700 (no side stripe), with an optional right-aligned mono note.
 - **Search**: focused input shows a 6px `--accent` ring behind the bevel. Results panel: breadcrumb in Mono 12 `--muted`, title in Inter 700 17 with the matched prefix on an `--accent` mark (ink text), excerpt in 14 `--muted`. The active row has an `--accent-tint` fill and a 5px `--accent` bar. Footer row shows `↑ ↓ move  ↵ open  esc close`.
 - **Badges**: `Since 1.2` (`--surface`, icon `history`), `Experimental` (`--accent-tint`, icon `science`), `New` (`--mint`, icon `new_releases`), `Deprecated` (`--brick-tint`, icon `block`). Mono 700 13, 2px edge, icon plus text, never color alone.
 

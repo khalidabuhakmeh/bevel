@@ -1,0 +1,16 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <title>Page not found — @Data.Site.Title</title>
+</SectionContent>
+
+<section class="hero lost">
+  <h1>Nothing at this address.</h1>
+  <p class="lead">This page is not on the program. Try the schedule, or head back to the start.</p>
+  <p>
+    <a class="button" href="@(Links.To<SchedulePage>())">See the schedule</a>
+    <a class="button ghost" href="@(Links.To<HomePage>())">Back to the home page</a>
+  </p>
+</section>

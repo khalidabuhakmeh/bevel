@@ -489,8 +489,12 @@ a:hover {
     align-items: center;
 }
 
-/* Sponsor heart: brick on the header button (non-text contrast >= 3:1 in both themes). */
+/* Sponsor heart: an outline in --muted at rest (it stays quiet), --brick once the reader reaches for it (hover, focus). */
 .sponsor-btn .icon {
+    color: var(--muted);
+}
+
+.sponsor-btn:hover .icon, .sponsor-btn:focus-visible .icon {
     color: var(--brick);
 }
 
@@ -716,7 +720,7 @@ a:hover {
     font-weight: 800;
     font-size: clamp(2rem, 1.4rem + 1.9vw, 2.75rem);
     line-height: 1.1;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
     margin: 0;
     text-wrap: balance;
     overflow-wrap: anywhere;
@@ -1201,6 +1205,12 @@ a:hover {
 .site-footer__sponsor .icon {
     font-size: 18px;
     text-decoration: none;
+    color: var(--snippet-muted);
+}
+
+/* The footer band is dark in both themes, so use the dark-theme --brick. */
+.site-footer__sponsor:hover .icon, .site-footer__sponsor:focus-visible .icon {
+    color: #FF8F7D;
 }
 
 .site-footer :focus-visible {
@@ -1429,7 +1439,7 @@ a:hover {
     }
 }
 
-/* ---------- Cards: ul.cards > li.card (.card__icon, .card__content > .card__title a.card__link, .card__desc, .card__more) ---------- */
+/* ---------- Cards: ul.cards > li.card (.card__icon, .card__content > .card__title a.card__link, .card__desc) ---------- */
 .cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -1516,16 +1526,48 @@ a:hover {
     line-height: 24px;
 }
 
-.card__more {
-    margin-top: auto;
-    padding-top: var(--s-2);
-    font-weight: 600;
-    font-size: 16px;
-    text-decoration: underline;
-    text-decoration-color: var(--accent);
-    text-decoration-thickness: 3px;
-    text-underline-offset: 3px;
-    align-self: flex-start;
+/* Secondary links: a quiet row (hairline, no hard shadow) so the two primary cards stay the primary starts. */
+.cards.cards--compact {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--s-4);
+    padding: 0 !important;
+}
+
+.cards--compact > .card {
+    --cut: 0px;
+    --bw: 1px;
+    --sh: 0px;
+    --edge: var(--line);
+    --fill: var(--surface);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    column-gap: var(--s-3);
+    padding: var(--s-3) var(--s-4);
+    clip-path: none;
+}
+
+.cards--compact > .card:hover {
+    --edge: var(--muted);
+    translate: none;
+}
+
+.cards--compact .card__icon {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    background: none;
+    color: var(--text);
+}
+
+.cards--compact .card__title {
+    font-size: 18px;
+    line-height: 24px;
+}
+
+.cards--compact .card__desc {
+    font-size: 15px;
+    line-height: 22px;
 }
 
 /* ---------- Alerts: aside.alert.alert--note|tip|important|warning|caution > .alert__rail(.icon) + .alert__body(.alert__label) ---------- */
@@ -1568,6 +1610,11 @@ a:hover {
 
 .alert__body p {
     margin: 0 0 var(--s-2);
+}
+
+/* A long URL or unbroken token in an alert must wrap inside the alert, not push the page wider than the viewport. */
+.alert__body {
+    overflow-wrap: anywhere;
 }
 
 .alert .alert__label {
@@ -1843,7 +1890,7 @@ a:hover {
     font-weight: 900;
     font-size: 88px;
     line-height: 88px;
-    letter-spacing: -0.045em;
+    letter-spacing: -0.02em;
     margin: var(--s-4) 0 0;
     text-wrap: balance;
 }
@@ -1924,7 +1971,7 @@ a:hover {
     font-weight: 900;
     font-size: 48px;
     line-height: 52px;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.02em;
     margin: 0 0 var(--s-4);
 }
 
@@ -1933,26 +1980,434 @@ a:hover {
     color: var(--muted);
 }
 
-.home-section .steps {
-    max-width: var(--measure);
+/* "How it works": three step columns with the data-flow diagram directly beneath, stages aligned to the columns.
+   Scoped to the home sections, so ::: steps on article pages is untouched. Quiet-tier diagram nodes (hairline, no shadow);
+   only the prebuild stage carries the accent. Below 720px both stack into one vertical list. */
+.home-section:has(.flow) {
+    padding: var(--s-12) 0;
+    --flow-gap: var(--s-10);
 }
 
-.home-section img[src$="how-it-works.svg"] {
-    display: block;
-    width: 100%;
-    max-width: 831px;
+.home-section:has(.flow) h2 {
+    margin-bottom: var(--s-2);
+}
+
+.home-section .steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--flow-gap, var(--s-10));
+    margin: var(--s-8) 0 var(--s-6) !important;
+}
+
+.home-section .step {
+    padding: 60px 0 0;
+}
+
+.home-section .step::after {
+    left: 52px;
+    top: 21px;
+    bottom: auto;
+    width: calc(100% - 60px + var(--flow-gap, var(--s-10)));
+    height: 2px;
+}
+
+.home-section .step:last-child::after {
+    display: none;
+}
+
+.home-section .step__body > :is(h3, h4) {
+    font-size: 20px;
+    line-height: 26px;
+}
+
+.home-section .step__body > p {
+    font-size: 16px;
+    line-height: 24px;
+    margin: 0;
+}
+
+.flow {
+    list-style: none;
+    margin: var(--s-10) 0 0 !important;
+    padding: 0 !important;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--flow-gap, var(--s-10));
+    align-items: stretch;
+}
+
+.flow__col {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.flow__node {
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+    padding: var(--s-3) var(--s-4);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--text);
+    list-style: none;
+    margin: 0;
+}
+
+.flow__node b {
+    font: 800 16px/22px var(--sans);
+}
+
+.flow__node b code {
+    font: inherit;
+    background: none;
+    padding: 0;
+}
+
+.flow__node small {
+    font: 400 12px/16px var(--mono);
+    color: var(--muted);
+}
+
+.flow__node--key {
+    background: var(--accent);
+    border: 2px solid var(--edge);
+    color: var(--on-accent);
+}
+
+.flow__node--key small {
+    color: var(--on-accent);
+}
+
+.flow__node--out {
+    background: var(--accent-tint);
+}
+
+.flow__out {
+    flex: 1 1 0;
+    min-width: 0;
+    list-style: none;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: grid;
+    gap: var(--s-3);
+}
+
+/* arrows: a 2px shaft with a CSS triangle head. In a column they sit between nodes; between columns they hang in the gap. */
+.flow__arrow, .flow__col:not(:last-child)::after {
+    flex: none;
+    position: relative;
+    width: var(--s-6);
+    height: 2px;
+    background: var(--edge);
+}
+
+.flow__arrow::after, .flow__col:not(:last-child)::after {
+    content: "";
+}
+
+.flow__arrow::after {
+    position: absolute;
+    right: -1px;
+    top: -5px;
+    border: 6px solid transparent;
+    border-left: 8px solid var(--edge);
+    border-right: 0;
+}
+
+.flow__col:not(:last-child)::after {
+    position: absolute;
+    left: calc(100% + 1px);
+    top: 50%;
+    width: calc(var(--flow-gap, var(--s-10)) - 2px);
+    background: linear-gradient(var(--edge), var(--edge)) 0 5px / calc(100% - 7px) 2px no-repeat;
+    height: 12px;
+    translate: 0 -6px;
+    clip-path: none;
+}
+
+.flow__col:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: calc(100% + var(--flow-gap, var(--s-10)) - 9px);
+    top: 50%;
+    translate: 0 -6px;
+    border: 6px solid transparent;
+    border-left: 8px solid var(--edge);
+    border-right: 0;
+}
+
+/* fork: one stem splits to the two outputs */
+.flow__arrow--fork {
+    width: var(--s-6);
+    background: linear-gradient(var(--edge), var(--edge)) 0 50% / 12px 2px no-repeat;
+    align-self: stretch;
     height: auto;
-    margin-top: var(--s-6);
-    border: 3px solid var(--edge);
-    box-shadow: 6px 6px 0 var(--shadow);
+}
+
+.flow__arrow--fork::after {
+    display: none;
+}
+
+.flow__out > li {
+    position: relative;
+}
+
+/* each output draws its half of the spine (an L from the stem) plus its arrowhead */
+.flow__out > li::before {
+    content: "";
+    position: absolute;
+    right: 100%;
+    margin-right: 0;
+    width: 12px;
+    top: 50%;
+    bottom: calc(var(--s-3) / -2);
+    border-top: 2px solid var(--edge);
+    border-left: 2px solid var(--edge);
+}
+
+.flow__out > li:last-child::before {
+    top: calc(var(--s-3) / -2);
+    bottom: 50%;
+    border-top: 0;
+    border-bottom: 2px solid var(--edge);
+}
+
+.flow__out > li::after {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: calc(50% - 6px);
+    border: 6px solid transparent;
+    border-left: 8px solid var(--edge);
+    border-right: 0;
+}
+
+@media (max-width: 1099px) {
+    .home-section:has(.flow) {
+        --flow-gap: var(--s-8);
+    }
+
+    .flow__node {
+        padding: var(--s-2) var(--s-3);
+    }
+
+    .flow__node small {
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 719px) {
+    .flow {
+        margin-top: var(--s-8) !important;
+    }
+
+    .home-section:has(.flow) {
+        padding: var(--s-10) 0;
+    }
+
+    .home-section .steps {
+        display: block;
+        margin: var(--s-6) 0 var(--s-6) !important;
+    }
+
+    .home-section .step {
+        padding: 0 0 var(--s-6) 60px;
+    }
+
+    .home-section .step::after,
+    .home-section .step:last-child::after {
+        display: block;
+        left: 21px;
+        top: 44px;
+        bottom: 0;
+        width: 2px;
+        height: auto;
+    }
+
+    .home-section .step:last-child::after {
+        display: none;
+    }
+
+    .flow {
+        display: block;
+    }
+
+    .flow__col {
+        flex-direction: column;
+        align-items: stretch;
+        margin-bottom: var(--s-10) !important;
+    }
+
+    .flow__col:last-child {
+        margin-bottom: 0 !important;
+    }
+
+    /* vertical arrows */
+    .flow__arrow {
+        width: 2px;
+        height: var(--s-6);
+        align-self: center;
+    }
+
+    .flow__arrow::after {
+        right: auto;
+        left: -5px;
+        top: auto;
+        bottom: -1px;
+        border: 6px solid transparent;
+        border-top: 8px solid var(--edge);
+        border-bottom: 0;
+    }
+
+    .flow__col:not(:last-child)::after {
+        left: calc(50% - 1px);
+        top: calc(100% + 1px);
+        width: 12px;
+        height: calc(var(--s-10) - 2px);
+        translate: 0 0;
+        background: linear-gradient(var(--edge), var(--edge)) 0 0 / 2px calc(100% - 7px) no-repeat;
+    }
+
+    .flow__col:not(:last-child)::before {
+        left: calc(50% - 6px);
+        top: calc(100% + var(--s-10) - 9px);
+        translate: 0 0;
+        border: 6px solid transparent;
+        border-top: 8px solid var(--edge);
+        border-bottom: 0;
+    }
+
+    .flow__arrow--fork {
+        background: var(--edge);
+        width: 2px;
+        height: var(--s-6);
+    }
+
+    .flow__arrow--fork::after {
+        display: block;
+    }
+
+    .flow__out > li::before,
+    .flow__out > li::after {
+        display: none;
+    }
 }
 
 .home-section .cards {
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 }
 
-.home-section .tabs {
-    max-width: 920px;
+
+/* "See what people build" (::: showcase). Quiet tier: hairline border, no hard shadow, so the two full-bevel start cards
+   above stay the primary actions and these screenshots carry the visual weight. The title link stretches over the item. */
+.showcase {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-6);
+    margin: var(--s-8) 0 0 !important;
+    padding: 0 !important;
+    list-style: none;
+}
+
+.showcase__item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin: 0 !important;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+}
+
+.showcase__item:hover {
+    border-color: var(--muted);
+}
+
+.showcase__item:has(:focus-visible) {
+    outline: 3px solid var(--text);
+    outline-offset: 3px;
+}
+
+.showcase__shot {
+    display: block;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+}
+
+.showcase__shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 800 / 500;
+}
+
+.showcase__dark {
+    display: none !important;
+}
+
+:root[data-theme="dark"] .showcase__light {
+    display: none !important;
+}
+
+:root[data-theme="dark"] .showcase__dark {
+    display: block !important;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .showcase__light {
+        display: none !important;
+    }
+
+    :root:not([data-theme="light"]) .showcase__dark {
+        display: block !important;
+    }
+}
+
+.showcase__text {
+    padding: var(--s-4) var(--s-5) var(--s-5);
+}
+
+.showcase__title {
+    margin: 0 !important;
+    font: 800 20px/26px var(--sans);
+    letter-spacing: -0.01em;
+}
+
+.showcase__link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.showcase__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.showcase__item:hover .showcase__link {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 4px;
+}
+
+.showcase__desc {
+    margin: var(--s-2) 0 0 !important;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--muted);
+}
+
+@media (max-width: 1023px) {
+    .showcase {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 32rem;
+    }
 }
 
 /* The diagram uses fixed light colors; invert it in dark mode and keep the yellows yellow. */
@@ -1985,6 +2440,17 @@ a:hover {
     .home-hero__copy > p {
         font-size: 20px;
         line-height: 30px;
+    }
+
+    /* Stacked CTAs share one width. */
+    .home-hero__copy > p:has(> a) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--s-4);
+    }
+
+    .home-hero__copy > p > a {
+        justify-content: center;
     }
 
     .home-section {
@@ -2191,15 +2657,13 @@ a:hover {
 
 @media (max-width: 767px) {
     /* Keep the diagram readable: scroll sideways instead of shrinking it. */
-    .home-section p:has(> img[src$="how-it-works.svg"]) {
+    .diagram-scroll {
         overflow-x: auto;
         padding: 0 6px 6px 0;
-        margin: 0;
     }
 
-    .home-section img[src$="how-it-works.svg"] {
-        width: 680px;
-        max-width: none;
+    .diagram-scroll > p {
+        margin: 0;
     }
 }
 
@@ -2364,4 +2828,78 @@ a:hover {
 
 .docs-shell--tool .otp-disclosure {
     display: none;
+}
+
+/* ---------- Diagram scroll region (DiagramScroll in TableScrollExtension): focusable so a keyboard can scroll it ---------- */
+.diagram-scroll:focus-visible {
+    outline: 3px solid var(--text);
+    outline-offset: 2px;
+}
+
+/* ---------- Quiet tier (DESIGN.md "Surface tiers") ----------
+ * Square, a 1px --line border, no hard shadow. Code blocks, alerts, file trees and prev/next links are always quiet; cards
+ * are quiet on article pages (article.doc--article), full bevel on the home page and section landings. The doubled class
+ * lifts these over the component rules above without touching the shared recipe's inputs. */
+.bevel.bevel--quiet, .alert.alert, .file-tree.file-tree, .code-block.code-block, .scb__viewer.scb__viewer, .prev-next__link.prev-next__link,
+.doc--article .cards > .card, .btn.btn--plain, .btn.btn--ink {
+    --cut: 0px;
+    --bw: 1px;
+    --sh: 0px;
+    --edge: var(--line);
+    clip-path: none;
+    box-shadow: none;
+    background-image: linear-gradient(var(--fill), var(--fill));
+    background-size: auto;
+    background-position: 0 0;
+    background-origin: padding-box;
+    background-clip: padding-box;
+}
+
+.doc--article .cards > .card {
+    --fill: var(--surface);
+}
+
+.doc--article .cards {
+    padding: 0 !important;
+}
+
+.prev-next {
+    padding-right: 0;
+}
+
+.prev-next__link.prev-next__link {
+    --fill: var(--surface);
+}
+
+.alert.alert {
+    margin-right: 0;
+}
+
+.code-block.code-block, .file-tree.file-tree {
+    margin-right: 0;
+}
+
+.scb__viewer.scb__viewer {
+    margin-right: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .doc--article .cards > .card:hover, .prev-next__link:hover, .btn.btn--plain:hover, .btn.btn--ink:hover {
+        translate: none;
+        --sh: 0px;
+    }
+}
+
+.doc--article .cards > .card:hover, .prev-next__link:hover {
+    --edge: var(--muted);
+}
+
+.bevel--quiet:focus-visible, .btn.btn--plain:focus-visible, .btn.btn--ink:focus-visible {
+    box-shadow: 0 0 0 3px var(--accent);
+}
+
+/* The quiet file tree marks its highlighted row with a tint and weight, not a side stripe. */
+.file-tree__row--highlight {
+    box-shadow: none;
+    font-weight: 700;
 }

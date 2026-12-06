@@ -4,6 +4,9 @@ description: Every Bevel MSBuild property you can set in your project file, with
 order: 2
 ---
 
+Use these when a default does not fit your build, for example to export on `dotnet publish`. Set them in the project file, as below.
+
+
 ```xml title="MySite.csproj"
 <PropertyGroup>
   <BevelExportOnPublish>true</BevelExportOnPublish>
@@ -19,7 +22,7 @@ Set them in your `.csproj`, in a `Directory.Build.props` file, or on the command
     <TargetFramework>net10.0</TargetFramework>
     <!-- Export the site when you run dotnet publish -->
     <BevelExportOnPublish>true</BevelExportOnPublish>
-    <!-- Re-run the data step on every build -->
+    <!-- Re-run the prebuild on every build -->
     <BevelPrebuildAlwaysRun>true</BevelPrebuildAlwaysRun>
   </PropertyGroup>
 
@@ -28,16 +31,16 @@ Set them in your `.csproj`, in a `Directory.Build.props` file, or on the command
 
 The command line form:
 
-```bash
+```bash title="Terminal"
 dotnet publish -c Release -p:BevelExportOnPublish=true
 ```
 
-They control the build-time data step and the publish export. For settings you write in C#, see <xref:reference/options>. For build problems, see <xref:reference/diagnostics>.
+They control the prebuild and the publish export. For settings you write in C#, see <xref:reference/options>. For build problems, see <xref:reference/diagnostics>.
 
 <OptionsTable For="MSBuild" />
 
 > [!NOTE]
-> **Why it works this way.** The data step runs inside `dotnet build`, before your project compiles. That is why these are MSBuild properties and not C# options. Your code does not exist yet when the step runs.
+> **Why it works this way.** The prebuild runs inside `dotnet build`, before your project compiles. That is why these are MSBuild properties and not C# options. Your code does not exist yet when the step runs.
 
 ## Related
 

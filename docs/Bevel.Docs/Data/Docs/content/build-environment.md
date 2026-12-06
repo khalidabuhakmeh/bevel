@@ -5,7 +5,10 @@ order: 10
 since: "0.1"
 ---
 
-```bash
+Reach for this when a processor or loader behaves differently in Debug than in a release, or when you need production data from a Debug build. The one command below does that.
+
+
+```bash title="Terminal"
 ASPNETCORE_ENVIRONMENT=Production dotnet build
 ```
 
@@ -15,9 +18,9 @@ Build-time code runs under one environment name. That covers processors, loaders
 2. `DOTNET_ENVIRONMENT`
 3. The `BevelEnvironment` MSBuild property (`Development` for Debug builds, else `Production`)
 
-## Changing it reruns the data step
+## Changing it reruns the prebuild
 
-Bevel resolves the name in MSBuild once, passes it to the data step, and treats it as an input. Changing it (for example `ASPNETCORE_ENVIRONMENT=Staging dotnet build`) reruns the step. Switching back reruns it again.
+Bevel resolves the name in MSBuild once, passes it to the prebuild, and treats it as an input. Changing it (for example `ASPNETCORE_ENVIRONMENT=Staging dotnet build`) reruns the step. Switching back reruns it again.
 
 ## Exporting Development data
 

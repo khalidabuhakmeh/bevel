@@ -1,4 +1,4 @@
-// Classes: cards (ul); card (li); card__icon (.icon); card__title (p) > card__link (a, stretch it with ::after); card__desc (p); card__more ("Read the guide →").
+// Classes: cards (ul); card (li); card__icon (.icon); card__title (p) > card__link (a, stretch it with ::after); card__desc (p). "::: cards compact" adds cards--compact: a quiet inline row (hairline, no icon tile) for secondary links.
 // Source: "- [Title](link) — description", optional icon: "- [Title](link){icon=rocket_launch} — description". Default icon: article.
 // DOCS012: malformed ::: cards.
 
@@ -41,7 +41,8 @@ public sealed class CardsExtension : IDocsMarkdownExtension
             }
 
             var known = IconNames.Load(context);
-            var blocks = new List<Block> { ComponentBlocks.Html("<ul class=\"cards\">") };
+            var compact = string.Equals(container.Arguments?.Trim(), "compact", StringComparison.Ordinal);
+            var blocks = new List<Block> { ComponentBlocks.Html(compact ? "<ul class=\"cards cards--compact\">" : "<ul class=\"cards\">") };
             var ok = true;
             foreach (var item in list.OfType<ListItemBlock>().ToList())
             {
@@ -101,8 +102,7 @@ public sealed class CardsExtension : IDocsMarkdownExtension
                     $"<li class=\"card\"><span class=\"card__icon\">{ComponentBlocks.Icon(icon)}</span><div class=\"card__content\">"));
                 blocks.Add(title);
                 blocks.Add(desc);
-                blocks.Add(ComponentBlocks.Html(
-                    "<span class=\"card__more\" aria-hidden=\"true\">Read the guide \u2192</span></div></li>"));
+                blocks.Add(ComponentBlocks.Html("</div></li>"));
             }
 
             if (!ok) continue;

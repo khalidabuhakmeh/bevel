@@ -5,9 +5,9 @@ order: 6
 since: "0.1"
 ---
 
-<<< @/samples/Bevel.Conference/Program.cs#ics-route title="Program.cs"
-
 Not every file is a web page. Calendar apps read `.ics` files. Bevel can export those too: `MapStatic` takes a handler that returns text, XML or JSON, and the file name in the route names the exported file.
+
+<<< @/samples/Bevel.Conference/Program.cs#ics-route title="Program.cs"
 
 ::: steps
 ### Map the route
@@ -27,12 +27,12 @@ Here is what the parts do:
 - `Fold` splits lines longer than 75 bytes. It counts bytes, not characters, so a letter like "ã" stays whole. Both `Fold` and `Build` use the `NewLine` constant, because iCalendar lines end in `\r\n`.
 
 ### Add the using
-The route calls `CalendarFeed`, so `Program.cs` needs `using Bevel.Conference;` next to the other `using` lines. This is the finished `Program.cs` of the sample, with the Markdown setup from step 5 and the path base you add in step 7:
+The route calls `CalendarFeed`, so `Program.cs` needs `using Bevel.Conference;` next to the other `using` lines. This is the finished `Program.cs` of the sample, with the `CurrentPage` registration from step 4, the Markdown setup from step 5 and the path base and 404 page you add in step 7. It also registers `Bevel.StructuredData`, which adds JSON-LD for search engines. The tutorial does not cover it. See <xref:extensions/bevel-structureddata>.
 
 <<< @/samples/Bevel.Conference/Program.cs title="Program.cs"
 
 ### Link to it
-Add a link inside the `<nav>` of `Components/MainLayout.razor`. `Links.Route` links to a route that has no page behind it:
+Add a link inside the `<nav>` of `Components/MainLayout.razor`. `Links.Route` links to a route that has no page behind it. This is the finished `<nav>`, with the schedule link from step 4:
 
 <<< @/samples/Bevel.Conference/Components/MainLayout.razor#nav title="Components/MainLayout.razor"
 
@@ -67,7 +67,7 @@ UID:keynote-static-first@bevel-conf.example
 
 Your browser may download it instead of showing it. That is fine. Open the file and your calendar app offers to import eight events.
 
-<Screenshot Src="/img/tutorial/home-final.png" Alt="The finished home page with the Add to your calendar button next to See the schedule." Caption="Step 6: the home page with a calendar button. The feed is a file, so it has no screenshot of its own." />
+<Screenshot Src="/img/tutorial/calendar-link-light.png" Dark="/img/tutorial/calendar-link-dark.png" Alt="The top of the home page. The header nav now has Schedule and Calendar links, and the hero has two buttons under the tagline: See the schedule and Add to your calendar." Caption="Step 6: the two places that link to calendar.ics. The feed itself is a text file, so it has no page to show." />
 
 > [!NOTE]
 > **Why it works this way.** `Links.Route` throws if no such route is mapped. A typo in `"/calendar.ics"` fails the export instead of shipping a dead link. Use `Links.To<TPage>()` for pages and `Links.Route` for everything else.

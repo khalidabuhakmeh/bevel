@@ -11,7 +11,7 @@ Every static host needs the same three facts from you:
 2. **The base path.** Set <xref:BevelOptions.PathBase> only if the site is not at the domain root.
 3. **A 404 page.** Map `/404.html` and tell the host to serve it for unknown URLs.
 
-```bash
+```bash title="Terminal"
 dotnet run -c Release -- --bevel-build dist
 ```
 
@@ -70,7 +70,7 @@ server {
 
 Run the app instead of uploading files when the site lives next to live endpoints such as APIs or sign-in pages. Export first, then publish with the exported `wwwroot`:
 
-```bash
+```bash title="Terminal"
 dotnet run -c Release -- --bevel-build
 dotnet publish -c Release
 ```

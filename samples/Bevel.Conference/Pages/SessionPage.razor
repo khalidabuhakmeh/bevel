@@ -21,7 +21,7 @@
 </p>
 <h1>@Session.Title</h1>
 <p class="by">
-  with <a href="@Links.To(Session.Speaker)">@Session.Speaker.Name</a>, @Session.Speaker.Role
+  with <SpeakerAvatar Speaker="Session.Speaker" Size="28"/> <a href="@Links.To(Session.Speaker)">@Session.Speaker.Name</a>, @Session.Speaker.Role
 </p>
 
 <MarkdownContent Content="@Session.RawMarkdown" Class="@null"/>

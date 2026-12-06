@@ -5,6 +5,9 @@ order: 4
 since: "0.1"
 ---
 
+Use a `**` pattern when your content is organized in folders, such as docs with sections. One dataset then reads the whole tree.
+
+
 ```csharp title="Data/Guides/Guide.cs"
 [DataSource("Guides", "./**/*.md")]
 public sealed record Guide(

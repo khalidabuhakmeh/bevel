@@ -6,6 +6,9 @@ layout: tool
 since: "0.6"
 ---
 
+Use the builder to design a social card without writing the template by hand. You get the files to paste into your project.
+
+
 <SocialCardBuilder />
 
 ## About the builder

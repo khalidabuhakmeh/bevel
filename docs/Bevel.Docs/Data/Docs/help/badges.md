@@ -6,6 +6,9 @@ since: "0.5"
 ogImage: /img/badges-social-card.png
 ---
 
+Show where your site came from with a "Built with Bevel" badge. Copy the markup, point it at the image, and you are done.
+
+
 ```html
 <a href="https://khalidabuhakmeh.github.io/bevel/">
   <img src="/img/badges/built-with.gif"

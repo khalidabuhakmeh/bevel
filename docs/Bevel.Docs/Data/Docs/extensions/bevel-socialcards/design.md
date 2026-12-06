@@ -11,7 +11,7 @@ Starter looks are in [Styles](#styles). To draw your own background, see [Design
 
 The built-in `DefaultSocialCard` is a clean card with a title, description, footer and tag chips. To change it, copy the item template into your project:
 
-```bash
+```bash title="Terminal"
 dotnet new bevel-socialcard -n SocialCard
 dotnet new bevel-socialcard -n SocialCard --style blueprint
 ```
@@ -132,7 +132,7 @@ Bevel.SocialCards ships seven starter styles. Each has an Open in builder link, 
 
 **An editable copy** lives in your project. Run the item template with `--style`:
 
-```bash
+```bash title="Terminal"
 dotnet new bevel-socialcard -n SocialCard --style blueprint
 ```
 

@@ -13,6 +13,8 @@ description: Serve your Bevel site from /docs instead of the domain root.
 order: 3
 ---
 
+Serve your site from `/docs` by setting the path base before you map pages.
+
 ```csharp title="Program.cs"
 app.UsePathBase("/docs");
 ```
@@ -39,9 +41,11 @@ Bevel's tone is plain and direct. You talk to the reader. You tell them what to 
 2. **Keep sentences short.** One idea each.
 3. **Use plain words.** Explain jargon the first time, or skip it.
 4. **Name the task.** Titles say what the reader wants to do, not how Bevel works inside.
-5. **Show the snippet first.** Put the shortest working code at the top, then explain it.
+5. **Show the snippet early.** After the lead, put the shortest working code, then explain it.
 6. **Do not compare Bevel to other tools.** Describe what Bevel does. Stop there.
 7. **Show, don't describe.** See below.
+8. **Lead with purpose.** The first thing under the front matter is a sentence or two that says what the page is for and what the reader gets. Never open a page with a bare code block. Then show the snippet.
+9. **Title every shell block.** Give each `bash` block `title="Terminal"`. Titles on other blocks name the file (`Program.cs`). A block with no title renders a slim bar with only the language and Copy, so leave the title off only for output or a tree.
 
 ### Show, don't describe
 
@@ -216,6 +220,16 @@ One list. Each item is `[Title](link) — description`. Add an icon (a Material 
 :::
 ```
 
+### Showcase
+
+A short row of linked screenshots, used on the home page ("See what people build"). One list. Each item is `[Title](link){img=name} — description`. `{img=name}` names a pair of 800x500 images, `wwwroot/img/samples/name-light.png` and `name-dark.png`. The images lazy-load, carry width and height, and switch with the theme. It is a quiet-tier surface (see DESIGN.md, "Surface tiers"). A malformed item fails the build (DOCS012). Use it on the home page only.
+
+```markdown
+::: showcase
+- [Bevel Dispatch](/recipes/blog/){img=blog-home-thumb} — A blog with Markdown posts and tags.
+:::
+```
+
 ### Adding an icon
 
 The icon font is a subset, so a name only works if it is in the manifest. To add one: (1) find the name on https://fonts.google.com/icons (Rounded style); (2) add it to `docs/Bevel.Docs/wwwroot/fonts/material-symbols.icons.txt`; (3) run `eng/fetch-icons.sh`, which sorts the manifest, fetches the subset from the Google Fonts API and rewrites `wwwroot/fonts/material-symbols-rounded.woff2`. It also stamps the font's content hash (`?v=…`) onto the font URL in `wwwroot/css/site.css` and the preload in `Components/App.razor`, so browsers never keep an old subset (a missing icon renders as its name, such as "favorite" showing as "F"). Commit the manifest, the font and those two files. Reuse existing names for the same concept (for example `publish` for deploying, `bolt` for quickstart, `account_tree` for how it works). `IconManifestTests` fails if Razor, C#, JS or Markdown uses an icon that is not in the manifest.
@@ -267,7 +281,7 @@ Add `render` to include a Markdown file as page content, not as a code block. Th
 - The first H1 is dropped, so the page keeps its own title. Any other H1 becomes an H2. H2 and below keep their level, so write the intro above the include and keep the file's headings at H2 or lower.
 - Relative links become GitHub `blob/main` URLs, and relative images become `raw.githubusercontent.com` URLs. Root-relative (`/content/`), `#anchor`, `xref:` and absolute links stay as written.
 - A region (`#name`) works too. No other options are allowed (DOCS025).
-- The file is a build input, so editing it reruns the docs data step.
+- The file is a build input, so editing it reruns the docs prebuild.
 - Only extensions that run after the include (code blocks, xrefs) process the included blocks. Do not use tabs, cards, steps or badges in a file you render this way.
 
 ### Code block options
@@ -303,7 +317,7 @@ Only these components are allowed. Put each on its own line, outside code fences
 | `<Since Version="0.2" />` | `Version` (required) | A "since version" badge. |
 | `<DiagnosticTable />` | none | The list of diagnostic codes, each linked to its page. |
 | `<OptionsTable For="BevelOptions" />` | `For`: `BevelOptions` or `MSBuild` (required) | The options or MSBuild properties table. |
-| `<Screenshot Src="/img/a.png" Alt="..." Caption="..." Dark="/img/a-dark.png" />` | `Src`, `Alt` (required); `Caption`, `Dark` | A screenshot with an optional dark-mode image. |
+| `<Screenshot Src="/img/a.png" Alt="..." Caption="..." Dark="/img/a-dark.png" />` | `Src`, `Alt` (required); `Caption`, `Dark` | A screenshot with an optional dark-mode image. Rendered through `Bevel.Images` (see below). |
 | `<TemplatePicker />` | none | A `dotnet new` command builder with a copy button. |
 | `<SocialCardBuilder />` | none | The social card builder (`wwwroot/js/social-card-builder.js`). Only on `extensions/bevel-socialcards/builder`. |
 

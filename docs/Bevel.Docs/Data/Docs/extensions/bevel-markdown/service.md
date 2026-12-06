@@ -5,6 +5,9 @@ order: 4
 since: "0.4"
 ---
 
+Reach for `IBevelMarkdown` when a component, processor or route needs to render Markdown itself. This page lists every member and option.
+
+
 ```razor title="Pages/PostPage.razor" nocompile
 @using Bevel.Markdown
 @inject IBevelMarkdown Md

@@ -5,6 +5,9 @@ order: 3
 since: "0.1"
 ---
 
+A long list should not be one long page. `MapStaticPaged` splits it into numbered pages and gives each one links to its neighbors.
+
+
 <<< @/samples/Bevel.SampleBlog/Program.cs#pages-paged-route title="Program.cs"
 
 With `mapFirstPageAtRoot: true`, page 1 lives at `/` and the rest at `/page/2`, `/page/3`.

@@ -22,9 +22,9 @@ public sealed class SidebarTests(DocsSiteFixture site) : UiTest(site)
     }
 
     [Fact]
-    public async Task Tutorial_steps_are_listed_on_get_started_because_the_folder_is_expanded()
+    public async Task Tutorial_steps_are_listed_on_a_tutorial_step()
     {
-        await Page.GotoAsync(Site.BaseUrl + "/get-started/");
+        await Page.GotoAsync(Site.BaseUrl + "/get-started/tutorial/speakers/");
         var group = Nav.Locator("li.nav-group:has(> a[href$='/get-started/tutorial/'])");
         await Assertions.Expect(group).ToHaveCountAsync(1);
         Assert.True(await group.Locator(".nav-sub a").CountAsync() >= 2);

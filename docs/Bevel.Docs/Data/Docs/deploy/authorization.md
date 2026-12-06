@@ -5,6 +5,9 @@ order: 6
 since: "0.1"
 ---
 
+If a mapped route needs sign-in, Bevel refuses to export it, because a static file cannot check a user. Choose here whether to serve it live only, publish it anyway, or allow anonymous access.
+
+
 ```csharp title="Program.cs"
 app.MapStatic<AdminPage>("/admin", (ISiteData d) => d.Reports)
    .RequireAuthorization()

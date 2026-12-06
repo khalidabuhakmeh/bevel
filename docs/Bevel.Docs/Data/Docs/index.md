@@ -18,7 +18,7 @@ dotnet new bevel -n MySite
 
 ## How it works
 
-You keep your content in files. Bevel does the rest.
+Your content stays in plain files. Bevel turns it into typed data and HTML in three steps.
 
 ::: steps
 ### You add files
@@ -27,26 +27,47 @@ You put Markdown, JSON, YAML, or XML under `Data/`. You describe each collection
 
 ### Bevel types them
 
-At build time, Bevel reads every file and checks it. You get `ISiteData` with one typed property per collection.
+At build time, Bevel reads every file and checks it. You get [`ISiteData`](xref:content/datasets) with one typed property per collection.
 
 ### You export plain HTML
 
-You map Razor pages with `MapStatic`. While you work, they render live. One command writes them as static files.
+You map Razor pages with [`MapStatic`](xref:pages/map-static). While you work, they render live. One command writes them as static files.
 :::
 
-![Diagram: files under Data/ go through a build-time data step into typed ISiteData. Razor pages mapped with MapStatic read it and render live while you develop, or as static files on export.](/img/how-it-works.svg)
+<ol class="flow" aria-label="From files to plain HTML">
+<li class="flow__col"><span class="flow__node"><b>Data/ files</b><small>md·json·yaml·xml</small></span></li>
+<li class="flow__col"><span class="flow__node flow__node--key"><b>Prebuild</b><small>at build time</small></span><i class="flow__arrow" aria-hidden="true"></i><span class="flow__node"><b><code>ISiteData</code></b><small>typed C# data</small></span></li>
+<li class="flow__col"><span class="flow__node"><b>Razor pages</b><small>MapStatic routes</small></span><i class="flow__arrow flow__arrow--fork" aria-hidden="true"></i><ul class="flow__out"><li class="flow__node flow__node--out"><b>Live pages</b><small>while developing</small></li><li class="flow__node flow__node--out"><b>Static files</b><small>on export</small></li></ul></li>
+</ol>
 
 ---
 
 ## Start here
 
-Pick the path that fits where you are.
+Run a working site in five minutes, or build a full one step by step.
 
 ::: cards
-- [Quickstart](/get-started/quickstart/){icon=bolt} — You create a site and see it run in five minutes.
-- [Tutorial](/get-started/tutorial/){icon=format_list_numbered} — You build a conference site from empty folder to published pages.
-- [Extensions](/extensions/){icon=extension} — You add optional packages, like Bevel.Markdown, to get going faster.
-- [Guides](/content/){icon=menu_book} — You learn data, pages, and deployment one task at a time.
+- [Quickstart](/get-started/quickstart/){icon=bolt} — Create a site from a template and see it run in five minutes.
+- [Tutorial](/get-started/tutorial/){icon=format_list_numbered} — Build a conference site from an empty folder to published pages.
+:::
+
+Already running a site? Go straight to these.
+
+::: cards compact
+- [Extensions](/extensions/){icon=extension} — Optional packages, like Bevel.Markdown, that save you setup work.
+- [Content and data](/content/){icon=menu_book} — Load Markdown, JSON and YAML into typed data, one task at a time.
+:::
+
+---
+
+## See what people build
+
+Three sites, all built with Bevel and exported as plain HTML. Each one is a project you can read, run and copy.
+
+::: showcase
+- [Bevel Conf](/get-started/tutorial/){img=conference-home-thumb} — A conference site with speakers, a schedule and a calendar feed. You build it in the tutorial.
+- [Bevel Dispatch](/recipes/blog/){img=blog-home-thumb} — A blog with Markdown posts, tags and a release table loaded from CSV.
+- [Bevel & Bottle](/recipes/ecommerce/){img=ecommerce-home-thumb} — A small shop with products, collections and a page for every item.
 :::
 
 ---

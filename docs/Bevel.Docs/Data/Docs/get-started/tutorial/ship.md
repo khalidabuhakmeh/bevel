@@ -5,15 +5,11 @@ order: 7
 since: "0.1"
 ---
 
-```bash
-dotnet run -c Release -- --bevel-build
-```
-
 This is the last step. You export the site as plain files and put them on GitHub Pages. You can host the same files anywhere that serves static files.
 
 ::: steps
 ### Export once by hand
-```bash
+```bash title="Terminal"
 dotnet run -c Release -- --bevel-build
 ```
 
@@ -28,13 +24,28 @@ A GitHub *project* site lives at `https://you.github.io/bevel-conf/`, not at the
 
 Export with a path base:
 
-```bash
+```bash title="Terminal"
 BEVEL_PATH_BASE=/bevel-conf \
 BEVEL_SITE_URL=https://you.github.io \
     dotnet run -c Release -- --bevel-build
 ```
 
 Open `wwwroot/schedule/index.html` and look at the links. They start with `/bevel-conf/`. The files are not moved. Bevel still writes `schedule/index.html`. You upload the folder to the `/bevel-conf/` location.
+
+### Add a 404 page
+A host shows its own bland error page for a URL that does not exist. Give visitors one that matches your site. Create `Pages/NotFoundPage.razor`. It is an ordinary page with the shared layout:
+
+<<< @/samples/Bevel.Conference/Pages/NotFoundPage.razor title="Pages/NotFoundPage.razor"
+
+Two lines in `Program.cs` wire it up. The first re-runs the request against `/404.html` for any unknown URL and keeps the 404 status while you run the site live:
+
+<<< @/samples/Bevel.Conference/Program.cs#not-found title="Program.cs"
+
+The second exports the page as `404.html`. Add it before `app.Run()`:
+
+<<< @/samples/Bevel.Conference/Program.cs#not-found-route title="Program.cs"
+
+Export again. `wwwroot/404.html` now exists next to `index.html`. GitHub Pages serves a root `404.html` for every unknown URL on your site.
 
 ### Add the workflow
 Create `.github/workflows/pages.yml`:
@@ -97,9 +108,9 @@ In your repository, open **Settings → Pages**. Under **Build and deployment**,
 
 ## Run it
 
-Open `https://<you>.github.io/<repo>/`. You should see the finished site: speakers, schedule, session pages and a calendar link that works.
+Open `https://<you>.github.io/<repo>/`. You should see the finished site: speakers, schedule, session pages and a calendar link that works. A made-up address such as `/nope` shows your 404 page.
 
-<Screenshot Src="/img/tutorial/home-final.png" Alt="The finished Bevel Conf 2027 home page." Caption="Step 7: the finished site, live." />
+<Screenshot Src="/img/tutorial/not-found-light.png" Dark="/img/tutorial/not-found-dark.png" Alt="The exported 404 page in the site design: the headline Nothing at this address, a line saying the page is not on the program, and two buttons, See the schedule and Back to the home page." Caption="Step 7: the 404 page, exported as 404.html. GitHub Pages serves it for any unknown address." />
 
 ## When something is off
 

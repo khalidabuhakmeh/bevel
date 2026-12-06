@@ -7,5 +7,7 @@ public sealed record Speaker(
     string Name,
     string Role,
     string Bio,
-    string Handle);
+    string Handle,
+    // Optional headshot, a path under wwwroot such as "/img/speakers/ada.jpg". Without one, SpeakerAvatar draws a monogram.
+    string? Photo = null);
 #endregion speakers-record

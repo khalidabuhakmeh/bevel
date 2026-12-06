@@ -5,7 +5,10 @@ order: 1
 since: "0.1"
 ---
 
-```bash
+Find your symptom below. Each entry names the cause and the fix. For a specific error code, look it up in the diagnostics reference first.
+
+
+```bash title="Terminal"
 dotnet build -c Release 2>&1 | grep -E "error|warning"
 ```
 
@@ -19,7 +22,7 @@ SDK 11.0.100's Razor generator has a bug. When you build through a symlinked pro
 
 Build from the real path, or use SDK 10.
 
-```bash
+```bash title="Terminal"
 cd -P .
 dotnet build
 ```
@@ -44,7 +47,7 @@ using Bevel;
 public sealed record Post(string Title, string RawMarkdown);
 ```
 
-```bash
+```bash title="Terminal"
 dotnet build 2>&1 | grep BEVEL
 ```
 
@@ -54,11 +57,11 @@ Then make sure <xref:MSBuild.BevelPrebuildEnabled> is not `false` in your projec
 
 Under `dotnet watch`, check the terminal. `No managed code changes to apply` means hot reload ignored your data edit. Restart without hot reload (see <xref:deploy/dev-vs-production>). Otherwise:
 
-```bash
+```bash title="Terminal"
 dotnet watch --no-hot-reload
 ```
 
-The data step skips itself when no input changed. It tracks everything under `Data/`, files a data source read, `appsettings*.json` and `bevel.json`. If a loader reads a database, an API or a file it did not register, force the run:
+The prebuild skips itself when no input changed. It tracks everything under `Data/`, files a data source read, `appsettings*.json` and `bevel.json`. If a loader reads a database, an API or a file it did not register, force the run:
 
 ```xml title="MySite.csproj"
 <PropertyGroup>
@@ -68,7 +71,7 @@ The data step skips itself when no input changed. It tracks everything under `Da
 
 See <xref:MSBuild.BevelPrebuildAlwaysRun>. `dotnet build --no-incremental` also forces a run once:
 
-```bash
+```bash title="Terminal"
 dotnet build --no-incremental
 ```
 
@@ -76,11 +79,11 @@ dotnet build --no-incremental
 
 The build-time tool compiles only `Data/**/*.cs`. A processor, grouper or loader declared in another project folder fails with [[BEVEL074]]. Move it under `Data/` or into a package the project references.
 
-A type that uses the generated `ISiteData` cannot live there either, because the data step has not made it yet. Put those classes outside `Data/`.
+A type that uses the generated `ISiteData` cannot live there either, because the prebuild has not made it yet. Put those classes outside `Data/`.
 
 ### A `Bevel.Markdown` processor gives BEVEL074
 
-The data step compiles `Data/**/*.cs` on its own and does not read the `using` lines in `_Imports.razor`. Add the `using` to each `Data/` file that uses `ExcerptProcessor` and the others. The error text names the namespace to import when the type exists in a referenced package.
+The prebuild compiles `Data/**/*.cs` on its own and does not read the `using` lines in `_Imports.razor`. Add the `using` to each `Data/` file that uses `ExcerptProcessor` and the others. The error text names the namespace to import when the type exists in a referenced package.
 
 ### BEVELMD001 or BEVELMD002
 
@@ -159,7 +162,7 @@ app.MapStatic<PostPage>(
 
 You exported from a Debug build. Debug builds run build-time code as `Development`, so a processor that keeps drafts there keeps them. Bevel logs a warning when it exports data built for `Development`. Export in Release, or force Production:
 
-```bash
+```bash title="Terminal"
 dotnet run -c Release -- --bevel-build
 # or
 ASPNETCORE_ENVIRONMENT=Production dotnet run -- --bevel-build

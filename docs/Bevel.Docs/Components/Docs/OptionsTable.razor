@@ -6,7 +6,7 @@
   var typeLabel = set.Kind switch { "Types" => "Result", _ => "Type" };
   var defLabel = set.Kind switch { "Members" => "Parameters", "Types" => "Options used", _ => "Default" };
   <dl class="options-list">
-    @foreach (var o in set.Entries)
+    @foreach (var o in Entries(set))
     {
       <div class="options-entry" id="@OptionSet.AnchorFor(set.Id, o.Name)">
         <dt class="options-entry__name"><code>@o.Name</code><span class="options-since"><span class="options-since__label">since</span> @o.Since</span></dt>
@@ -31,6 +31,17 @@
   /// <summary>The option set id, such as <c>BevelOptions</c>, <c>MSBuild</c> or <c>IBevelMarkdown</c>.</summary>
   [Parameter, EditorRequired]
   public string For { get; set; } = "";
+
+  /// <summary>Optional comma-separated entry names. Lets one page split a set under several headings; anchors stay the same.</summary>
+  [Parameter]
+  public string? Only { get; set; }
+
+  private IEnumerable<OptionEntry> Entries(OptionSet set)
+  {
+    if (string.IsNullOrWhiteSpace(Only)) return set.Entries;
+    var names = Only.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    return names.Select(n => set.Entries.First(e => e.Name == n));
+  }
 
   private OptionSet? Set => Data.Options.FirstOrDefault(s => string.Equals(s.Id, For, StringComparison.OrdinalIgnoreCase));
 }

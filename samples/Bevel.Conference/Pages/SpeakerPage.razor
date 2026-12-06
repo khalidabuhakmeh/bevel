@@ -9,8 +9,13 @@
 
 @* #region speaker-page *@
 <p class="crumb"><a href="@(Links.To<HomePage>())">← Home</a></p>
-<h1>@Speaker.Name</h1>
-<p class="by">@Speaker.Role · @@@Speaker.Handle</p>
+<header class="person">
+  <SpeakerAvatar Speaker="Speaker" Size="104"/>
+  <div>
+    <h1>@Speaker.Name</h1>
+    <p class="by">@Speaker.Role · @@@Speaker.Handle</p>
+  </div>
+</header>
 <p class="lead">@Speaker.Bio</p>
 
 <h2>Sessions</h2>

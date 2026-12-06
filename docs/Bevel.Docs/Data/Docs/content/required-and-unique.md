@@ -5,6 +5,9 @@ order: 5
 since: "0.1"
 ---
 
+Bevel fails the build on missing values and duplicate slugs, so you hear about them before your readers do. This page shows how to mark what is optional and what must be unique.
+
+
 ```csharp
 public sealed record Guide(
     [Unique(IgnoreCase = true)] string Slug,

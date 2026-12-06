@@ -4,6 +4,9 @@ description: Every BevelOptions setting with its type, default and meaning.
 order: 1
 ---
 
+Most sites set a few of these in `AddBevel`: where the site is hosted and how the export behaves. The example below shows the common ones, and the sections after it list every option.
+
+
 ```csharp title="Program.cs"
 builder.AddBevel(options =>
 {
@@ -45,7 +48,41 @@ Each row below shows the type, the default and what the setting does. Project-fi
 
 Use `AddBevel` on the `WebApplicationBuilder`, not on `IServiceCollection`. The builder version makes export mode work.
 
-<OptionsTable For="BevelOptions" />
+## Development mode
+
+Whether the site renders live or serves exported files, and the dev tools toolbar.
+
+<OptionsTable For="BevelOptions" Only="IsDevelopment, DevTools" />
+
+## Output
+
+Where the export goes, how files are laid out, and when it runs.
+
+<OptionsTable For="BevelOptions" Only="OutputPath, OutputStyle, CleanOutputDirectory, ExportOnStart, ExportOutputPath" />
+
+## Pages
+
+How pages are wrapped when they are written.
+
+<OptionsTable For="BevelOptions" Only="DefaultLayout, PrependDoctype" />
+
+## Static assets
+
+Which files from your static folders reach the output.
+
+<OptionsTable For="BevelOptions" Only="CopyStaticAssets, StaticAssetsPath, AssetFolders, ExcludeAssets" />
+
+## Hosting and links
+
+Where the exported site will live, so links and absolute URLs come out right.
+
+<OptionsTable For="BevelOptions" Only="PathBase, SiteUrl, RewriteHtmlLinks" />
+
+## Export run
+
+Speed, logging and a hook that runs after the files are written.
+
+<OptionsTable For="BevelOptions" Only="ExportParallelism, LogStats, AfterExport" />
 
 > [!NOTE]
 > **Why it works this way.** Bevel decides export mode lazily, from your options plus the command line. It never runs your callback early, so the values you set are the values it uses.

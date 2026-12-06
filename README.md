@@ -4,7 +4,7 @@
 
 Bevel adds static pages to your ASP.NET Core app. You write pages as Razor components and keep your content in files under `Data/`: Markdown, JSON, YAML, XML, JSON Lines, `.env`, INI, or C# loaders (plus CSV, TSV and TOML with optional packages). Bevel reads those files at build time and turns them into typed C# data. While you develop, the app renders pages live. When you are ready, one command writes plain HTML files you can host anywhere.
 
-![Diagram: files under Data/ go through a build-time data step into a typed ISiteData. Razor pages mapped with MapStatic read it and render live while developing or as static files on export.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/how-it-works.svg)
+![Diagram: files under Data/ go through the build-time prebuild step into a typed ISiteData. Razor pages mapped with MapStatic read it and render live while developing or as static files on export.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/how-it-works.svg)
 
 ## Install
 
@@ -84,7 +84,7 @@ dotnet test Bevel.slnx
 ./eng/smoke-test.sh      # packs Bevel and installs it into a fresh app
 ```
 
-Source is in `src/Bevel` (runtime and MSBuild targets) and `src/Bevel.Prebuild` (the build-time data step). Tests are in `tests/Bevel.Tests`. Browser UI tests (`tests/Bevel.Docs.UiTests`, Playwright) skip unless Chromium is installed; see the folder's README.
+Source is in `src/Bevel` (runtime and MSBuild targets) and `src/Bevel.Prebuild` (the build-time prebuild step). Tests are in `tests/Bevel.Tests`. Browser UI tests (`tests/Bevel.Docs.UiTests`, Playwright) skip unless Chromium is installed; see the folder's README.
 
 ### Documenting an extension
 

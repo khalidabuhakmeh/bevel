@@ -4,6 +4,10 @@ A fictional boutique supplement shop, built as a Bevel sample. Six invented prod
 
 It targets the current repository source (the upcoming 0.8.0 release) through project references, like the other samples. It is not a published package or template.
 
+## Docs
+
+The walkthrough for this sample is the [Ecommerce recipe](https://khalidabuhakmeh.github.io/bevel/recipes/ecommerce/). `TUTORIAL.md` lists the code regions it quotes.
+
 ## Run it
 
 ```sh

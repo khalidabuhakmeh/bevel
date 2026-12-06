@@ -5,55 +5,44 @@ order: 2
 since: "0.1"
 ---
 
-```bash
-dotnet new install Bevel.Templates
-dotnet new bevel -n MySite
-cd MySite
-# live pages, reload on every edit
-dotnet watch --no-hot-reload
-# static export into wwwroot/
-dotnet run -c Release -- --bevel-build
-```
-
-That is the whole loop. You need the .NET 10 SDK first (see <xref:get-started/install>).
+Create a Bevel site from a template, run it live, and export it as static HTML. You need the .NET 10 SDK first (see <xref:get-started/install>).
 
 ## Create the site
 
 ::: steps
 ### Install the templates :since[0.2]
-You install them once.
+Install the templates once per machine. Every new site uses them.
 
-```bash
+```bash title="Terminal"
 dotnet new install Bevel.Templates
 ```
 
 ### Create a site
 Use `bevel` for a minimal site, or `bevel-blog` for a blog with sample posts.
 
-```bash
+```bash title="Terminal"
 dotnet new bevel -n MySite     # or: dotnet new bevel-blog -n MyBlog
 cd MySite
 ```
 
 ### Run it live
-`dotnet watch --no-hot-reload` renders pages on demand. When you edit a page, a component or a file under `Data/`, it rebuilds, restarts and refreshes the browser. See <xref:deploy/dev-vs-production#live-reload>.
+`dotnet watch` renders pages on demand and refreshes the browser when you edit a page, a component or a file under `Data/`. Keep `--no-hot-reload`: without it, watch skips `Data/` edits. See <xref:deploy/dev-vs-production#live-reload>.
 
-```bash
+```bash title="Terminal"
 dotnet watch --no-hot-reload
 ```
 
 Open the URL it prints. You see your home page.
 
 ### Export it
-```bash
+Export with `-c Release`. A Debug build runs build-time code as `Development`, which keeps drafts. `dotnet watch` runs Debug, so drafts stay visible while you write. See <xref:content/drafts>.
+
+```bash title="Terminal"
 dotnet run -c Release -- --bevel-build
 ```
 
 The app binds no port and exits when it is done. You find `index.html` in `wwwroot/`.
 :::
-
-> [!WARNING]
-> Export with `-c Release`. A Debug build runs build-time code as `Development`, which keeps drafts. `dotnet watch` runs Debug, so drafts stay visible while you write. See <xref:content/drafts>.
 
 ## Template options
 
@@ -63,7 +52,7 @@ The app binds no port and exits when it is done. You find `index.html` in `wwwro
 | `--base-path /repo` | `bevel`, `bevel-blog` | Sets `BevelOptions.PathBase` for hosting under a sub-path such as GitHub project pages. |
 | `--no-sample-content` | `bevel-blog` | Only one `welcome.md` starter post instead of the sample posts. |
 
-```bash
+```bash title="Terminal"
 dotnet new bevel-blog -n MyBlog \
     --site-title "My Blog" \
     --base-path /my-blog \
@@ -84,7 +73,7 @@ The `bevel-blog` template uses `Bevel.Markdown`, an optional package that gets y
 
 You don't need it. Bevel itself doesn't render Markdown: it hands you the body as `RawMarkdown`, so you can use any renderer you like. To add the package to another site:
 
-```bash
+```bash title="Terminal"
 dotnet add package Bevel.Markdown
 ```
 
@@ -96,7 +85,7 @@ This walkthrough starts from nothing and ends with `wwwroot/index.html`. It is w
 
 ::: steps
 ### Create an app
-```bash
+```bash title="Terminal"
 mkdir MySite && cd MySite
 dotnet new web -n MySite -f net10.0 -o .
 dotnet add package Bevel
@@ -109,7 +98,7 @@ Bevel loads anything under `Data/` at build time. Create `Data/Site/site.json`:
 { "title": "My Site" }
 ```
 
-Next to it, create `Data/Site/SiteInfo.cs`. The attribute names the dataset (`Site`) and points at the file, relative to this `.cs` file:
+Next to it, create `Data/Site/SiteInfo.cs`. The [`[DataSource]`](xref:reference/attributes#datasource) attribute names the dataset (`Site`) and points at the file, relative to this `.cs` file:
 
 ```csharp title="Data/Site/SiteInfo.cs"
 namespace MySite.Data.Site;
@@ -118,7 +107,7 @@ namespace MySite.Data.Site;
 public sealed record SiteInfo(string Title);
 ```
 
-When you build, Bevel generates an `ISiteData` interface with a `Site` property of type `SiteInfo`.
+When you build, Bevel generates an [`ISiteData`](xref:content/datasets) interface with a `Site` property of type `SiteInfo`.
 
 ### Add a page
 Create `_Imports.razor` in the project root:
@@ -139,7 +128,7 @@ Then create `Pages/HomePage.razor`:
 ```
 
 ### Map the page
-Replace `Program.cs`:
+Replace `Program.cs`. [`MapStatic`](xref:pages/map-static) gives the page a URL:
 
 ```csharp title="Program.cs"
 using MySite.Pages;
@@ -169,14 +158,14 @@ MySite/
 ```
 
 ### Run it
-```bash
+```bash title="Terminal"
 dotnet run
 ```
 
 Open the URL it prints. In the Development environment the page renders live. Edit `HomePage.razor` or `site.json`, rebuild (or use `dotnet watch --no-hot-reload`), and refresh.
 
 ### Export it
-```bash
+```bash title="Terminal"
 dotnet run -- --bevel-build
 ```
 

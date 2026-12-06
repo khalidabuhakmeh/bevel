@@ -5,7 +5,10 @@ order: 2
 since: "0.5"
 ---
 
-```bash
+Use Bevel.Csv when your data lives in a spreadsheet. Each row becomes one typed record.
+
+
+```bash title="Terminal"
 dotnet add package Bevel.Csv
 ```
 

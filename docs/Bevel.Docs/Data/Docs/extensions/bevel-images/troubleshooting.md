@@ -5,7 +5,10 @@ order: 4
 since: "0.8"
 ---
 
-```bash
+When an image looks wrong or the export warns about one, clear the cache first. If that does not help, the table below explains each message.
+
+
+```bash title="Terminal"
 rm -rf obj/bevel-images
 ```
 

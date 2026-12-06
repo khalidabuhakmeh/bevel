@@ -5,7 +5,10 @@ order: 2
 since: "0.7"
 ---
 
-```bash
+Search results come from the exported site, so under `dotnet watch` they can lag behind your edits. One command rebuilds the preview index.
+
+
+```bash title="Terminal"
 dotnet run -- --bevel-build --bevel-out obj/bevel/site-preview
 ```
 
@@ -26,7 +29,7 @@ Pagefind indexes exported HTML, and `dotnet watch` does not export. So in the De
 
 Use a throwaway export. It indexes the preview output and refreshes the dev copy, and it does not touch your real output folder.
 
-```bash
+```bash title="Terminal"
 dotnet run -- --bevel-build --bevel-out obj/bevel/site-preview
 ```
 

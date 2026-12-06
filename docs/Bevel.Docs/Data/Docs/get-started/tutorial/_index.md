@@ -1,14 +1,13 @@
 ---
 title: Your first site
 description: Build Bevel Conf 2027, a small conference site with speakers, a schedule and a calendar feed, in seven short steps.
-order: 3
+order: 4
 since: "0.1"
-expanded: true
 ---
 
 You are about to build the website for **Bevel Conf 2027**, a made-up two-day conference in Lisbon. It has five speakers, eight sessions, a schedule grouped by day, and a calendar feed attendees can subscribe to.
 
-<Screenshot Src="/img/tutorial/home-final.png" Alt="The finished Bevel Conf 2027 home page with a hero, two buttons and a grid of five speakers." Caption="Where you end up: the finished home page." />
+<Screenshot Src="/img/tutorial/home-final-light.png" Dark="/img/tutorial/home-final-dark.png" Alt="The finished Bevel Conf 2027 home page: a header with Schedule and Calendar links, a hero with the title, tagline and two buttons above a wide photo of a darkened audience facing a lit screen." Caption="Where you end up: the finished home page." />
 
 Each step is short. Each step ends with a site you can run, and tells you what you should see.
 
@@ -30,7 +29,7 @@ Each step is short. Each step ends with a site you can run, and tells you what y
 
 ## Skip ahead
 
-The finished project lives in the repo at [`samples/Bevel.Conference`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference). Every code block in this tutorial comes straight from it. If a step goes sideways, compare your files with the sample.
+The finished project lives in the repo at [`samples/Bevel.Conference`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference). Every code block in this tutorial comes straight from it. If a step goes sideways, compare your files with the sample. The sample's home page also shows a venue photo, the venue details, sponsors and announcements. They come from three more datasets that work like speakers, so the tutorial skips them.
 
 > [!NOTE]
 > **Why a conference?** A conference site has the shapes most sites have: people, items that belong to people, a list grouped by something, and pages for each thing. Learn these and you can build a blog, a docs site or a portfolio.

@@ -5,7 +5,10 @@ order: 7
 since: "0.7"
 ---
 
-```bash
+Search engines read JSON-LD to show rich results for your pages. Bevel.StructuredData writes it from typed nodes and fails the export when the markup is invalid.
+
+
+```bash title="Terminal"
 dotnet add package Bevel.StructuredData
 ```
 

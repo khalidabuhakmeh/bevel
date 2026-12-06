@@ -5,6 +5,9 @@ order: 4
 since: "0.1"
 ---
 
+Add tag pages, category pages and monthly archives to a blog. The record below declares the groups, and the route that follows makes a page for each.
+
+
 ```csharp
 public sealed record BlogPost(
     string Slug,
@@ -85,7 +88,7 @@ public interface IPostTaxonomy
 }
 ```
 
-Then a link is `Links.To(Taxonomy.CategoryOf(Post))`. The class lives in `Services/`, not `Data/`, because it uses the generated `ISiteData`, which the data step cannot see.
+Then a link is `Links.To(Taxonomy.CategoryOf(Post))`. The class lives in `Services/`, not `Data/`, because it uses the generated `ISiteData`, which the prebuild cannot see.
 
 > [!TIP]
 > Groups that differ only in spelling (`Node.js` and `Node js`) merge into one group and raise a warning, [[BEVEL077]]. Pick one spelling in your posts.

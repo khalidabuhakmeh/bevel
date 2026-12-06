@@ -5,6 +5,9 @@ order: 1
 since: "0.7"
 ---
 
+Change these when the defaults do not fit your site, for example to index a different language or skip the navigation. Each option maps to a Pagefind flag.
+
+
 ```csharp title="Program.cs"
 using Bevel.Pagefind;
 

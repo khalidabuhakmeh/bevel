@@ -5,6 +5,9 @@ order: 1
 since: "0.1"
 ---
 
+A dataset is the unit Bevel works in: one record type, one path, one property on `ISiteData`. Start here before the other content pages.
+
+
 ```csharp
 [DataSource("Authors", "./authors.json")]
 public sealed record Author(string Id, string Name);

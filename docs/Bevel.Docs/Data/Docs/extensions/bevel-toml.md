@@ -5,7 +5,10 @@ order: 3
 since: "0.5"
 ---
 
-```bash
+Use Bevel.Toml for settings and content kept in TOML. Each file binds to a typed record, like JSON or YAML.
+
+
+```bash title="Terminal"
 dotnet add package Bevel.Toml
 ```
 

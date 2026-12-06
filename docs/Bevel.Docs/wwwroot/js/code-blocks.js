@@ -66,7 +66,9 @@ function enhanceLayout(figure) {
     body.append(pre);
     pre.tabIndex = 0; // keyboard-scrollable long lines
     pre.setAttribute("role", "region");
-    pre.setAttribute("aria-label", (figure.querySelector(".code-block__title")?.textContent || "Code") + " code");
+    const titleEl = figure.querySelector(".code-block__title");
+    if (titleEl) titleEl.title = titleEl.textContent; // the bar ellipsizes long names on narrow screens
+    pre.setAttribute("aria-label", (titleEl?.textContent || "Code") + " code");
 
     const clsFor = i => del.has(i) ? "is-del" : add.has(i) ? "is-add" : hl.has(i) ? "is-hl" : "";
     if (hl.size || diff) {

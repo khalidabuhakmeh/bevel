@@ -5,7 +5,10 @@ order: 4
 since: "0.1"
 ---
 
-```bash
+Deploying a Bevel site is one command and an upload. The pages below cover the command, then the host.
+
+
+```bash title="Terminal"
 dotnet run -c Release -- --bevel-build dist
 ```
 

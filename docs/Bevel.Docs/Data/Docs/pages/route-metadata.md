@@ -5,6 +5,9 @@ order: 8
 since: "0.1"
 ---
 
+When you need your own sitemap or link check, ask Bevel which routes exist instead of keeping a second list.
+
+
 ```csharp
 var routes = await registry.GetRoutesAsync(serviceProvider);
 var pages = routes.Where(r =>

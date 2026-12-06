@@ -35,7 +35,7 @@ Yes. Plain `app.MapGet` endpoints are not Bevel routes. They are never exported 
 
 ## How does Bevel know to rebuild my data?
 
-The data step skips itself when no input changed. It tracks files under `Data/`, files a data source read, `appsettings*.json`, `bevel.json` and the build environment. Set `BevelPrebuildAlwaysRun` for a loader that reads a database. See <xref:help/performance>.
+The prebuild skips itself when no input changed. It tracks files under `Data/`, files a data source read, `appsettings*.json`, `bevel.json` and the build environment. Set `BevelPrebuildAlwaysRun` for a loader that reads a database. See <xref:help/performance>.
 
 ## Why are my drafts in the export?
 

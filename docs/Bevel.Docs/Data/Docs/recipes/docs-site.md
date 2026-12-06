@@ -5,7 +5,10 @@ order: 2
 since: "0.3"
 ---
 
-```bash
+This recipe shows how the docs you are reading are built, so you can copy the approach for your own project. Run the commands to see it locally.
+
+
+```bash title="Terminal"
 # live preview
 dotnet watch --no-hot-reload --project docs/Bevel.Docs
 # build, export, index, check links
@@ -78,7 +81,7 @@ The processor reports problems with `BevelLoadContext`, using `DOCS###` codes. T
 | `DOCS005` | Two pages with one URL. |
 | `DOCS006` | A section or folder with no `_index.md`. |
 
-The same processor reads files outside `Data/`. A snippet include like `<<< @/samples/...` goes through `ctx.ReadAllText`, which registers the file as a build input. Edit the sample and the data step runs again.
+The same processor reads files outside `Data/`. A snippet include like `<<< @/samples/...` goes through `ctx.ReadAllText`, which registers the file as a build input. Edit the sample and the prebuild runs again.
 
 ## Markdown extensions
 
@@ -185,7 +188,7 @@ dotnet run --project "$PROJ" -c Release --no-build -- --bevel-build
 "$ROOT/eng/link-check.sh" "$SITE"
 ```
 
-1. **Build.** The data step reads the Markdown and fails on any `DOCS` or `BEVEL` error.
+1. **Build.** The prebuild reads the Markdown and fails on any `DOCS` or `BEVEL` error.
 2. **Export and index.** `--bevel-build` renders every page into `artifacts/docs-site`, then the Pagefind step writes `artifacts/docs-site/pagefind/`.
 3. **Check.** An offline link checker, [lychee](https://lychee.cli.rs), follows every internal link and fragment with the `/bevel/` path base in place.
 

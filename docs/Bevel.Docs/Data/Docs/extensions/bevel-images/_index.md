@@ -5,7 +5,10 @@ order: 8
 since: "0.8"
 ---
 
-```bash
+Large photos slow a page down. Bevel.Images resizes them at build time, so each visitor downloads one that fits their screen.
+
+
+```bash title="Terminal"
 dotnet add package Bevel.Images
 ```
 

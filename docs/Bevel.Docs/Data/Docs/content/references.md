@@ -5,6 +5,8 @@ order: 6
 since: "0.1"
 ---
 
+A reference lets one dataset point at an item in another, such as a post at its author. You mark the member and Bevel resolves it.
+
 ```csharp
 public sealed record BlogPost(
     string Slug,
@@ -16,6 +18,7 @@ public sealed record BlogPost(
 
 ```markdown title="Data/Posts/hello.md"
 ---
+
 title: Hello
 authorId: ada
 ---
