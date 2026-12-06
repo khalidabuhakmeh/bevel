@@ -42,6 +42,7 @@
     --cb-shadow: #16161D;
     --cb-accent: #FFC21A;
     --cb-hl: #FFEAA6;
+    --cb-mark: #C99A0F;
     --cb-add: #D6F5E7;
     --cb-add-bar: #2FD18B;
     --cb-del: #F6E0DA;
@@ -64,6 +65,7 @@
     --cb-edge: #FBF6EE;
     --cb-shadow: #4A4A58;
     --cb-hl: #3D3414;
+    --cb-mark: #7A6420;
     --cb-add: #123A2B;
     --cb-del: #3F1E19;
     --cb-del-bar: #FF8F7D;
@@ -86,6 +88,7 @@
         --cb-edge: #FBF6EE;
         --cb-shadow: #4A4A58;
         --cb-hl: #3D3414;
+        --cb-mark: #7A6420;
         --cb-add: #123A2B;
         --cb-del: #3F1E19;
         --cb-del-bar: #FF8F7D;
@@ -180,9 +183,10 @@
 }
 
 .code-block__title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    /* A block (not flex) so text-overflow can ellipsize the name; the icon is an inline-block. The full name is also the
+       title attribute (code-blocks.js), so a truncated name is readable on hover and long-press. */
+    display: block;
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -192,7 +196,9 @@
 
 .code-block__title::before {
     content: "";
-    flex: none;
+    display: inline-block;
+    vertical-align: -3px;
+    margin-right: 10px;
     width: 18px;
     height: 18px;
     background: currentColor;
@@ -338,25 +344,31 @@
     font-weight: 700;
 }
 
+/* Marked rows are a full-row tint plus a hairline above and below (no side stripe). Highlighted rows also set the line
+   number in bold, so the mark never relies on color alone; added and removed rows carry a real + or - sign. */
 .code-block__row.is-hl {
     background: var(--cb-hl);
-    box-shadow: inset 3px 0 0 var(--cb-accent);
+    box-shadow: inset 0 1px 0 var(--cb-mark), inset 0 -1px 0 var(--cb-mark);
 }
 
 .code-block__row.is-add {
     background: var(--cb-add);
-    box-shadow: inset 3px 0 0 var(--cb-add-bar);
+    box-shadow: inset 0 1px 0 var(--cb-add-bar), inset 0 -1px 0 var(--cb-add-bar);
     color: var(--cb-text);
 }
 
 .code-block__row.is-del {
     background: var(--cb-del);
-    box-shadow: inset 3px 0 0 var(--cb-del-bar);
+    box-shadow: inset 0 1px 0 var(--cb-del-bar), inset 0 -1px 0 var(--cb-del-bar);
     color: var(--cb-text);
 }
 
 .code-block__row.is-hl .code-block__ln, .code-block__row.is-add .code-block__ln, .code-block__row.is-del .code-block__ln {
     color: var(--cb-text);
+}
+
+.code-block__row.is-hl .code-block__ln {
+    font-weight: 800;
 }
 
 @media (max-width: 767px) {
@@ -366,6 +378,15 @@
 
     .code-block__pre, .code-block__gutter, .code-block__bands {
         font-size: 13px;
+    }
+
+    /* Give the file name the room: the language is implied by the extension, and the name carries the meaning. */
+    .code-block__title ~ .code-block__lang {
+        display: none;
+    }
+
+    .code-block__title {
+        margin-right: auto;
     }
 }
 

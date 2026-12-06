@@ -312,14 +312,14 @@
     box-shadow: 0 3px 0 #FFC21A;
 }
 
-.hh__page h3 {
+.hh__page .hh__day {
     margin: 12px 0 8px;
     font: 900 18px/22px var(--sans);
     letter-spacing: -0.02em;
     color: #16161D;
 }
 
-.hh__page h3::after {
+.hh__page .hh__day::after {
     content: "";
     display: block;
     width: 32px;

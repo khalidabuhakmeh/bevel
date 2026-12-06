@@ -20,7 +20,7 @@ public sealed class CardsExtensionTests
         Assert.DoesNotContain("icon=", html);
         Assert.Contains("<p class=\"card__desc\">Load files into <strong>typed</strong> C#.</p>", html);
         Assert.Contains("<p class=\"card__desc\">Write static HTML.</p>", html);
-        Assert.Contains("Read the guide \u2192", html);
+        Assert.DoesNotContain("Read the guide", html);
     }
 
     [Theory]
