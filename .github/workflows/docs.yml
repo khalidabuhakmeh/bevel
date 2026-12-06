@@ -109,31 +109,27 @@ jobs:
       - name: Export the docs site (the UI tests serve artifacts/docs-site)
         run: |
           dotnet build docs/Bevel.Docs -c Release --nologo -v q
-          # TEMP DIAGNOSTIC (revert before merge): capture a crash report, then retry without AVX-512.
-          lscpu | grep -iE "model name|^flags" | sed -E 's/(flags:).*/\1 '"$(grep -o -w -E 'avx512[a-z_]*|avx2' /proc/cpuinfo | sort -u | tr '\n' ' ')"'/' || true
+          # TEMP DIAGNOSTIC (revert before merge): raw crash report of the crashing thread.
           export DOTNET_DbgEnableMiniDump=1 DOTNET_DbgMiniDumpType=1 DOTNET_EnableCrashReport=1 DOTNET_DbgMiniDumpName=/tmp/bevel-crash.%p
           set +e
-          ASPNETCORE_ENVIRONMENT=Production timeout 300 dotnet run --project docs/Bevel.Docs -c Release --no-build --no-launch-profile -- --bevel-build > /tmp/export1.log 2>&1
+          ASPNETCORE_ENVIRONMENT=Production Logging__Console__FormatterName=simple Logging__LogLevel__Default=Information Logging__LogLevel__Microsoft=Warning timeout 300 dotnet run --project docs/Bevel.Docs -c Release --no-build --no-launch-profile -- --bevel-build > /tmp/export1.log 2>&1
           code=$?
-          echo "export attempt 1 exit=$code"; tail -20 /tmp/export1.log
-          for f in /tmp/bevel-crash.*.crashreport.json; do [ -f "$f" ] && { echo "=== $f"; python3 -c "
+          echo "export exit=$code"; grep -v pagefind /tmp/export1.log | tail -40
+          for f in /tmp/bevel-crash.*.crashreport.json; do [ -f "$f" ] || continue; echo "=== $f"; python3 -c "
           import json,sys
           r=json.load(open(sys.argv[1]))
           p=r.get('payload',r)
-          print('signal/exception:', p.get('ExceptionType'), p.get('signal'), p.get('ExceptionMessage'))
-          for t in p.get('threads',[]):
-              if t.get('crashed'):
-                  print('crashed thread', t.get('native_thread_id'), t.get('managed_exception'))
-                  for fr in t.get('stack_frames',[])[:60]:
-                      print('  ', fr.get('module_name') or fr.get('filename'), fr.get('method_name') or fr.get('unmanaged_name'))
-          " "$f"; }; done
-          if [ $code -ne 0 ]; then
-            echo "=== attempt 2 with DOTNET_EnableAVX512F=0"
-            rm -rf docs/Bevel.Docs/obj/bevel-images
-            DOTNET_EnableAVX512F=0 ASPNETCORE_ENVIRONMENT=Production timeout 300 dotnet run --project docs/Bevel.Docs -c Release --no-build --no-launch-profile -- --bevel-build > /tmp/export2.log 2>&1
-            echo "export attempt 2 exit=$?"; tail -5 /tmp/export2.log
-            exit 1
-          fi
+          print('top-level keys:', list(p.keys()))
+          for k,v in p.items():
+              if k!='threads': print(k, '=', str(v)[:300])
+          ts=p.get('threads',[])
+          crashed=[t for t in ts if str(t.get('crashed')).lower()=='true']
+          print('threads:', len(ts), 'crashed:', [t.get('native_thread_id') for t in crashed])
+          for t in crashed or ts[:1]:
+              print(json.dumps(t)[:9000])
+          " "$f"; done
+          ps -eo pid,args | grep -iE "pagefind|chrom|bevel" | grep -v grep || true
+          exit $code
       - name: Build UI tests
         run: |
           dotnet build tests/Bevel.Docs.UiTests -c Release --nologo -v q
