@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Bevel.Images`: a public, scoped `IBevelImages` service. `PrepareAsync(BevelImageRequest)` returns a `BevelPreparedImage` (`Src`, `Width`, `Height`, `SrcSet`, `Sizes`, `Type`, `Dark`, `Variants`, `IsOptimized`) with the same guarantees as `<BevelImage>`: variants are recorded for the export (or registered for development), a returned `SrcSet` must be emitted as given, and `BevelImageFailureMode.Warn` (default) never fails an export. `BevelImageRequest` takes `Widths`, `Quality`, `Lossless`, `Sizes`, `DarkSrc` and `OnUnresolved`. Using it in an export scope that has no export run throws `InvalidOperationException`. `RewriteHtmlAsync` and `BevelHtmlRewriteOptions` are declared but not implemented yet.
+- `Bevel.Images`: `BevelImageMarkers.Img(...)` builds an encoded `<img data-bevel-image ...>` marker tag for synchronous producers such as Markdig extensions. `BevelImageTheme` (`Media`, `Attribute`) is declared for the upcoming light and dark pair support.
+- `Bevel.Images`: images that are served as they are now carry intrinsic `width` and `height` when they can be known: animated GIF, PNG and WebP, already-WebP, over-limit and rule-skipped images (read from the file header, never decoded), and SVG (numeric `width` and `height`, else `viewBox`). A malformed or unsized SVG gets none and logs nothing.
+
+### Changed
+
+- `Bevel.Images`: `<BevelImage>` and the Markdown integration now go through `IBevelImages`. `<BevelImage>` injects `IBevelImages` instead of an internal type (matters only for custom DI test doubles). Its markup is unchanged for optimized images; a passthrough `<img>` now includes `width` and `height` when known (see above), and an author's `width` or `height` attribute still wins.
+- `Bevel.Images`: an over-limit source (`BEVEL132`) now reports its intrinsic size; the warning is unchanged.
+
 ## 0.8.1 (2026-12-05)
 
 ### Fixed

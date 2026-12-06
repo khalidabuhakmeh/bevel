@@ -102,6 +102,7 @@ internal sealed class ResponsiveImagePreparer(
     private readonly SourceFileIdentity _identity = new();
     private readonly Dictionary<MemoKey, Lazy<Task<FileWork>>> _files = [];
     private readonly Dictionary<SiteKey, Lazy<Task<PreparedImage>>> _sites = [];
+    private readonly Dictionary<string, Lazy<Task<(int Width, int Height)?>>> _dimensions = new(StringComparer.Ordinal);
     private readonly HashSet<string> _warnedUnresolved = new(StringComparer.Ordinal);
 
     public async ValueTask<PreparedImage> PrepareAsync(PrepareRequest request, CancellationToken ct = default)
@@ -124,7 +125,12 @@ internal sealed class ResponsiveImagePreparer(
 
         fallback = Links.Asset(source.SitePath);
         var s = settings.Resolve(source.SitePath, request.Markdown);
-        if (s.Skip) return Plain(fallback, null, null);
+        if (s.Skip)
+        {
+            // A deliberately skipped image is served as-is, but still gets its intrinsic size when the header allows it.
+            var skipDims = await DimensionsAsync(source, ct).ConfigureAwait(false);
+            return Plain(fallback, skipDims?.Width, skipDims?.Height);
+        }
 
         var widths = request.Widths is { Count: > 0 } w ? w.Distinct().Order().ToArray() : [.. s.Widths];
         if (widths.Any(static x => x <= 0)) throw new ImageDiagnosticException(Diagnostics.InvalidOptions, "BevelImage Widths must be positive.");
@@ -203,6 +209,41 @@ internal sealed class ResponsiveImagePreparer(
         return self;
     }
 
+    /// <summary>
+    ///     Intrinsic size of a source that is not processed (a skipped image), memoized per file identity for this scope.
+    ///     Never warns: a header that cannot be read just means no dimensions.
+    /// </summary>
+    private async Task<(int Width, int Height)?> DimensionsAsync(ResolvedImageSource source, CancellationToken ct)
+    {
+        var key = _identity.Canonical(source.Root, source.PhysicalPath);
+        Lazy<Task<(int Width, int Height)?>> lazy;
+        lock (_lock)
+        {
+            if (!_dimensions.TryGetValue(key, out lazy!))
+            {
+                lazy = new Lazy<Task<(int Width, int Height)?>>(() => ReadDimensionsAsync(source), LazyThreadSafetyMode.ExecutionAndPublication);
+                _dimensions[key] = lazy;
+            }
+        }
+
+        return await lazy.Value.WaitAsync(ct).ConfigureAwait(false);
+    }
+
+    private async Task<(int Width, int Height)?> ReadDimensionsAsync(ResolvedImageSource source)
+    {
+        try
+        {
+            await using var stream = new FileStream(source.PhysicalPath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
+            var probe = await encoder.ProbeAsync(stream, source.PhysicalPath, CancellationToken.None).ConfigureAwait(false);
+            if (probe.Width > 0 && probe.Height > 0) return (probe.Width, probe.Height);
+            return probe.PassThrough == PassThroughReason.Svg ? SvgDimensions.TryRead(source.PhysicalPath) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The file-dependent work: probe and one cache call per candidate width. No URL, no recording.</summary>
     private async Task<FileWork> PrepareFileAsync(ResolvedImageSource source, int[] widths, int quality, bool lossless,
         bool contentPolicy, bool exporting)
@@ -223,7 +264,12 @@ internal sealed class ResponsiveImagePreparer(
         if (probe.ShouldPassThrough)
         {
             if (probe.DiagnosticCode is { } code) WarnServedAsIs(code, source.SitePath, probe.Message);
-            return new FileWork(null, null, [], 0);
+            // Passthrough images keep their intrinsic size when it is known (raster header) or readable (SVG), so the
+            // page does not shift as they load. Unknown stays null.
+            var dims = probe.Width > 0 && probe.Height > 0
+                ? (probe.Width, probe.Height)
+                : probe.PassThrough == PassThroughReason.Svg ? SvgDimensions.TryRead(source.PhysicalPath) : null;
+            return new FileWork(dims?.Item1, dims?.Item2, [], 0);
         }
 
         // Never upscale: keep configured widths below the source width, and add the source width itself.

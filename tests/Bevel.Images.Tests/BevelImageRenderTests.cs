@@ -161,7 +161,7 @@ public sealed class BevelImageRenderTests : IDisposable
     {
         await using var sp = Services(true, configure: o => o.Rules.Add("pics/alpha.png", r => r.Skip = true));
         var svg = await Render(sp, new() { ["Src"] = "/pics/logo.svg", ["Alt"] = "logo" });
-        Assert.Equal("<img src=\"/pics/logo.svg\" alt=\"logo\" loading=\"lazy\" decoding=\"async\" />", svg);
+        Assert.Equal("<img src=\"/pics/logo.svg\" width=\"10\" height=\"10\" alt=\"logo\" loading=\"lazy\" decoding=\"async\" />", svg);
         var skipped = await Render(sp, new() { ["Src"] = "/pics/alpha.png", ["Alt"] = "" });
         Assert.DoesNotContain("<picture", skipped);
         Assert.Empty(sp.GetRequiredService<ImageRequirementCollector>().Snapshot());

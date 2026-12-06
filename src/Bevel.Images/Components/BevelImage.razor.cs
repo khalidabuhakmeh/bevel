@@ -10,14 +10,7 @@ namespace Bevel.Images;
 /// </summary>
 public partial class BevelImage : ComponentBase
 {
-    private readonly List<(string Url, int Width)> _variants = [];
-    private string _fallbackSrc = "";
-    private string? _fetchPriority;
-    private int? _height;
-    private string _loading = "lazy";
-    private string _sizes = "100vw";
-    private string _srcset = "";
-    private int? _width;
+    private string _html = "";
 
     /// <summary>Site-relative source such as <c>/images/hero.jpg</c> (a wwwroot or asset folder file). Required.</summary>
     [Parameter, EditorRequired] public string Src { get; set; } = "";
@@ -46,22 +39,20 @@ public partial class BevelImage : ComponentBase
     /// <summary>Extra attributes, splatted on the <c>&lt;img&gt;</c>.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
-    [Inject] private ResponsiveImagePreparer Preparer { get; set; } = null!;
+    [Inject] private IBevelImages Images { get; set; } = null!;
 
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
     {
-        _loading = Priority ? "eager" : "lazy";
-        _fetchPriority = Priority ? "high" : null;
-
-        var p = await Preparer.PrepareAsync(new PrepareRequest(Src, Widths, Quality, Lossless, Sizes,
-            Markdown: false, Unresolved: UnresolvedPolicy.ThrowOnExport));
-        _fallbackSrc = p.FallbackSrc;
-        _width = p.Width;
-        _height = p.Height;
-        _sizes = p.Sizes;
-        _srcset = p.SrcSet;
-        _variants.Clear();
-        _variants.AddRange(p.Variants.Select(static v => (v.Url, v.Width)));
+        var p = await Images.PrepareAsync(new BevelImageRequest(Src)
+        {
+            Widths = Widths,
+            Quality = Quality,
+            Lossless = Lossless,
+            Sizes = Sizes,
+            OnUnresolved = BevelImageFailureMode.Throw,
+        });
+        var extra = AdditionalAttributes?.Select(static kv => new KeyValuePair<string, object?>(kv.Key, kv.Value));
+        _html = ImageMarkupWriter.Write(p, Alt, extra, Priority ? "eager" : "lazy", Priority ? "high" : null, Class);
     }
 }
