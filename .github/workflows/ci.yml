@@ -24,6 +24,13 @@ jobs:
       - run: dotnet test Bevel.slnx -c Release --no-build
       - run: dotnet pack src/Bevel -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Markdown -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.Csv -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.Toml -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.Formats -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.SocialCards -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.Pagefind -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.StructuredData -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.Images -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Templates -c Release --no-build -o artifacts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -94,8 +101,14 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: artifacts
       - name: Install the packed package into a fresh ASP.NET Core app
         run: ./eng/smoke-test.sh
+        env:
+          SKIP_PACK: "1"
 
   template-test:
     needs: build
@@ -107,5 +120,11 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: artifacts
       - name: Install the template pack and build/export every template
         run: ./eng/template-test.sh
+        env:
+          SKIP_PACK: "1"

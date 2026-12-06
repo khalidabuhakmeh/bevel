@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Packs Bevel, Bevel.Markdown, Bevel.SocialCards, Bevel.Images (and the templates) and proves it installs into a brand-new ASP.NET Core app from the produced .nupkg:
 # add package -> build (prebuild generates typed data) -> static export -> run in Production.
+#
+# SKIP_PACK=1 reuses already-packed .nupkg files instead of wiping artifacts/ and repacking (same convention as eng/template-test.sh).
+# PACKAGES_DIR (default: <repo>/artifacts) is the directory holding them; it must contain Bevel, Bevel.Markdown, Bevel.SocialCards, Bevel.Images and
+# Bevel.Templates nupkgs that all share exactly one version. Nothing in PACKAGES_DIR is ever deleted in this mode. Without SKIP_PACK, behaviour is unchanged.
 set -euo pipefail
 
 # BEVEL_SMOKE_SDK=11.0.100 runs the whole smoke test under another SDK; BEVEL_SMOKE_TFM overrides the app's target framework.
@@ -15,17 +19,34 @@ write_global_json() {
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ARTIFACTS="$ROOT/artifacts"
+if [[ -n "${SKIP_PACK:-}" ]]; then
+  ARTIFACTS="$(cd "${PACKAGES_DIR:-$ROOT/artifacts}" 2>/dev/null && pwd)" || { echo "FAIL: PACKAGES_DIR '${PACKAGES_DIR:-$ROOT/artifacts}' does not exist"; exit 1; }
+fi
 # Resolve symlinks (macOS /var -> /private/var): the SDK 11 Razor generator derives component namespaces from relative paths and breaks on symlinked project dirs.
 WORK="$(cd "$(mktemp -d)" && pwd -P)"
 trap '[[ -z "${KEEP:-}" ]] && rm -rf "$WORK"; [[ -n "${APP_PID:-}" ]] && kill "$APP_PID" 2>/dev/null || true' EXIT
 
-echo "==> Packing Bevel"
-rm -rf "$ARTIFACTS"
-dotnet pack "$ROOT/src/Bevel" -c Release -o "$ARTIFACTS" --nologo -v q
-dotnet pack "$ROOT/src/Bevel.Markdown" -c Release -o "$ARTIFACTS" --nologo -v q
-dotnet pack "$ROOT/src/Bevel.SocialCards" -c Release -o "$ARTIFACTS" --nologo -v q
-dotnet pack "$ROOT/src/Bevel.Images" -c Release -o "$ARTIFACTS" --nologo -v q
-dotnet pack "$ROOT/src/Bevel.Templates" -c Release -o "$ARTIFACTS" --nologo -v q
+if [[ -z "${SKIP_PACK:-}" ]]; then
+  echo "==> Packing Bevel"
+  rm -rf "$ARTIFACTS"
+  dotnet pack "$ROOT/src/Bevel" -c Release -o "$ARTIFACTS" --nologo -v q
+  dotnet pack "$ROOT/src/Bevel.Markdown" -c Release -o "$ARTIFACTS" --nologo -v q
+  dotnet pack "$ROOT/src/Bevel.SocialCards" -c Release -o "$ARTIFACTS" --nologo -v q
+  dotnet pack "$ROOT/src/Bevel.Images" -c Release -o "$ARTIFACTS" --nologo -v q
+  dotnet pack "$ROOT/src/Bevel.Templates" -c Release -o "$ARTIFACTS" --nologo -v q
+else
+  echo "==> Using prebuilt packages from $ARTIFACTS (SKIP_PACK)"
+  smoke_fail() { echo "FAIL: $*"; exit 1; }
+  shopt -s nullglob
+  SMOKE_VERSIONS=()
+  for id in Bevel Bevel.Markdown Bevel.SocialCards Bevel.Images Bevel.Templates; do
+    pk=("$ARTIFACTS/$id".[0-9]*.nupkg)
+    [[ ${#pk[@]} -eq 1 ]] || smoke_fail "expected exactly one $id nupkg in $ARTIFACTS, found ${#pk[@]}"
+    v="$(basename "${pk[0]}" .nupkg)"; SMOKE_VERSIONS+=("${v#"$id".}")
+  done
+  [[ "$(printf '%s\n' "${SMOKE_VERSIONS[@]}" | sort -u | wc -l | tr -d ' ')" -eq 1 ]] || smoke_fail "package versions differ in $ARTIFACTS: ${SMOKE_VERSIONS[*]}"
+  shopt -u nullglob
+fi
 
 # Make sure the freshly packed version is used, not a stale copy from the global packages cache.
 GLOBAL="$(dotnet nuget locals global-packages --list | sed 's/^global-packages: //')"
