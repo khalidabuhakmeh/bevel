@@ -8,7 +8,6 @@ on:
       - "src/**"
       - "samples/**"
       - "tests/Bevel.Docs.UiTests/**"
-      - "tests/Bevel.Ecommerce.UiTests/**"
       - "tests/Bevel.SocialCards.BuilderFixtures/**"
       - "tests/Bevel.Testing.Imaging/**"
       - "tests/Bevel.SocialCards.Tests/RepoPaths.cs"
@@ -91,7 +90,7 @@ jobs:
   docs-ui:
     # Playwright browser tests against the exported docs site (Linux only; Chromium cached by Playwright version).
     runs-on: ubuntu-latest
-    timeout-minutes: 30 # observed 242-262 s (docs UI tests; the ecommerce UI test step is being removed): ample headroom
+    timeout-minutes: 30 # observed 242-262 s (docs UI tests): ample headroom
     env:
       BEVEL_UI_TESTS_REQUIRED: "1"
     steps:
@@ -114,7 +113,6 @@ jobs:
       - name: Build UI tests
         run: |
           dotnet build tests/Bevel.Docs.UiTests -c Release --nologo -v q
-          dotnet build tests/Bevel.Ecommerce.UiTests -c Release --nologo -v q
       - name: Read Playwright version
         id: pw
         run: echo "version=$(grep -o 'Microsoft.Playwright.Xunit.v3" Version="[^"]*' tests/Bevel.Docs.UiTests/Bevel.Docs.UiTests.csproj | sed 's/.*Version="//')" >> "$GITHUB_OUTPUT"
@@ -131,16 +129,12 @@ jobs:
         env:
           BEVEL_DOCS_NO_BUILD: "1"
           BEVEL_DOCS_SITE: ${{ github.workspace }}/artifacts/docs-site
-      - name: Test the exported ecommerce sample
-        run: dotnet test tests/Bevel.Ecommerce.UiTests -c Release --no-build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: ui-test-traces
           path: |
             artifacts/ui-test-results/
-            artifacts/ecommerce-test-results/
-            artifacts/ecommerce-review/
             **/TestResults/**/Sequence_*.xml
             **/TestResults/**/*_hangdump*
           if-no-files-found: ignore
