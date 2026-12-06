@@ -2341,6 +2341,10 @@ a:hover {
     background: var(--bg);
 }
 
+.showcase__shot picture {
+    display: block;
+}
+
 .showcase__shot img {
     display: block;
     width: 100%;
@@ -2348,24 +2352,24 @@ a:hover {
     aspect-ratio: 800 / 500;
 }
 
-.showcase__dark {
+.showcase__shot [data-bevel-theme="dark"] {
     display: none !important;
 }
 
-:root[data-theme="dark"] .showcase__light {
+:root[data-theme="dark"] .showcase__shot [data-bevel-theme="light"] {
     display: none !important;
 }
 
-:root[data-theme="dark"] .showcase__dark {
+:root[data-theme="dark"] .showcase__shot [data-bevel-theme="dark"] {
     display: block !important;
 }
 
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .showcase__light {
+    :root:not([data-theme="light"]) .showcase__shot [data-bevel-theme="light"] {
         display: none !important;
     }
 
-    :root:not([data-theme="light"]) .showcase__dark {
+    :root:not([data-theme="light"]) .showcase__shot [data-bevel-theme="dark"] {
         display: block !important;
     }
 }

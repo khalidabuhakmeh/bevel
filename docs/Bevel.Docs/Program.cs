@@ -1,4 +1,5 @@
 using Bevel.Docs;
+using Bevel.Images;
 using Bevel.Pagefind;
 using Bevel.StructuredData;
 
@@ -19,6 +20,16 @@ builder.Services.AddBevelStructuredData(o =>
   // No ImageResolver: the home/section pages share a card route that SocialCardUrls.ForItem can't express, so SeoHead sets ArticleNode.Images itself.
 });
 builder.Services.AddBevelPagefind(o => o.ForceLanguage = "en");
+// Images: <Screenshot>, the Showcase extension and the social-card builder preview render their PNG sources as responsive WebP. Variants are
+// encoded into obj/bevel-images and written only to the export (artifacts/docs-site); in Development a middleware serves them. The PNGs in
+// wwwroot/img stay the sources and fallbacks.
+builder.Services.AddBevelImages(o =>
+{
+  // The article column is 640px (--measure), so 1280 is its 2x width; 1920 covers 3x phones and wide figures. 480/800 serve small viewports.
+  o.Widths = [480, 800, 1280, 1920];
+  o.Quality = 85;
+  o.Sizes = "(min-width: 768px) 640px, calc(100vw - 2rem)";
+});
 
 // Pipeline.
 var app = builder.Build();

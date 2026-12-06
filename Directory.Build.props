@@ -26,7 +26,7 @@
 
   <!-- Single pinned Meziantou.Framework.Imaging version shared by Bevel.Images and Bevel.SocialCards. -->
   <PropertyGroup>
-    <MeziantouImagingVersion>[1.2.23]</MeziantouImagingVersion>
+    <MeziantouImagingVersion>[1.2.24]</MeziantouImagingVersion>
   </PropertyGroup>
 
   <!-- Reproducible builds, symbols, SourceLink. -->

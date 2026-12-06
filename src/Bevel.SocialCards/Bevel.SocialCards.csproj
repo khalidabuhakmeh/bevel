@@ -19,7 +19,7 @@
     <PackageReference Include="Meziantou.Framework.WebPlatform.Imaging" Version="[1.0.21]" />
     <!-- Explicit lockstep with Bevel.Images so the transitive imaging version cannot drift. -->
     <PackageReference Include="Meziantou.Framework.Imaging" Version="$(MeziantouImagingVersion)" />
-    <PackageReference Include="Meziantou.Framework.Fonts" Version="[1.0.15]" />
+    <PackageReference Include="Meziantou.Framework.Fonts" Version="[1.0.16]" />
   </ItemGroup>
 
   <ItemGroup>

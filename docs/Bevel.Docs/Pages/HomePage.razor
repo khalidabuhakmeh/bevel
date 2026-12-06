@@ -1,7 +1,9 @@
 @layout App
 @using Bevel.Docs.Data
+@using Bevel.Images
 @inject ISiteData Data
 @inject ISiteLinks Links
+@inject IBevelImages Images
 
 <SectionContent SectionName="head">
   <Bevel.Docs.Components.Seo.SeoHead Doc="Home"/>
@@ -109,7 +111,20 @@
 @code {
   private DocPage Home => Data.Docs.First(static p => p.Kind == DocKind.Home);
 
-  private string[] Chunks => (Home.Segments is { Count: > 0 } s
+  private string[] _chunks = [];
+
+  // Image markers (the showcase) are rewritten into optimized markup first; the link rewrite then runs on the result (it is safe on prefixed HTML).
+  protected override async Task OnInitializedAsync()
+  {
+    var chunks = RawChunks;
+    for (var i = 0; i < chunks.Length; i++)
+      chunks[i] = await Images.RewriteHtmlAsync(chunks[i], new BevelHtmlRewriteOptions { Theme = BevelImageTheme.Attribute });
+    _chunks = chunks;
+  }
+
+  private string[] Chunks => _chunks;
+
+  private string[] RawChunks => (Home.Segments is { Count: > 0 } s
       ? string.Concat(s.Select(static x => x.Html))
       : Home.BodyHtml)
     .Split("<hr />", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

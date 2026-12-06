@@ -323,6 +323,17 @@ Only these components are allowed. Put each on its own line, outside code fences
 
 Any other tag, an unknown parameter, a missing required parameter or a bad value fails the build (DOCS030, DOCS031, DOCS032) with the file and line. An unknown tag lists the allowed names. To add a component, add it to `Data/Markdown/ComponentRegistry.cs` and create the Razor file in `Components/Docs/`.
 
+#### Screenshots are optimized at export
+
+`<Screenshot>`, the `::: showcase` container and the social-card builder preview render their PNGs with Bevel.Images (registered in `Program.cs`: widths 480, 800, 1280 and 1920, quality 85, `sizes` for the 640 px article column). Each emits a `<picture>` with WebP variants, the PNG as the fallback `<img>` and intrinsic `width`/`height`.
+
+- **Light and dark.** A pair is one `<BevelImage DarkSrc Theme="Attribute">` (or, from Markdown extensions, `BevelImageMarkers.Img(...)` with `data-bevel-theme="attribute"`). It renders two sibling `<picture data-bevel-theme="light|dark">`. CSS (`docs-components.css`, `site.css`) shows the one that matches `:root[data-theme]`, or `prefers-color-scheme` when the visitor has not chosen. The hidden one is `display:none` with `loading="lazy"`, so the browser never fetches it.
+- **Markers are rewritten at render time.** Markdown is rendered statically, so extensions emit an `<img data-bevel-image>` marker and `PageBody` (and the home page) pass the HTML through `<BevelHtml>`.
+- **Commit the PNG only.** Put it under `wwwroot/img/`, about 2560 px wide for a 1280 px capture at 2x. Never commit `.webp` files: variants are encoded into `obj/bevel-images` and written only to the export (`artifacts/docs-site`). In Development a middleware serves them, so nothing lands in the source tree.
+- **Strip PNG text chunks** (`tEXt`, `iTXt`, `tIME`, for example ImageMagick's `date:create`). Bevel.Images cannot encode a PNG that carries them, serves it as-is and logs BEVEL133. Save with `magick in.png -strip out.png`.
+- **Keep it under 40 megapixels** (the `MaxSourcePixels` default), or it is served unoptimized.
+- A hand-written raster `<img>` in Razor is not optimized. Use `<Screenshot>` or `<BevelImage>` for any raster over a few KB. SVG and small logos stay plain `<img>`.
+
 The data behind the tables lives in `Data/Diagnostics/diagnostics.yml` (one entry per `BEVELnnn` code; each code also gets a page at `/reference/diagnostics/bevelnnn/`) and `Data/Options/*.yml`. Edit the YAML, not the pages.
 
 ### Cross-references
