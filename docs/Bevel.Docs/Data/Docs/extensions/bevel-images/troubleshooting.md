@@ -23,7 +23,7 @@ Delete the cache first if a variant looks wrong, then run the export again. Ever
 
 ## BEVEL130: invalid option
 
-`Widths` is empty or has a value of zero or less, `Quality` is outside 1 to 100, `Sizes` is empty, `MaxSourcePixels` is zero or less, or a rule glob is empty, absolute or contains `..`. The same `Widths` and `Quality` checks apply to a `<BevelImage>`.
+`Widths` is empty, has a value of zero or less or above 16384, or has more than 16 distinct values (in the options, a rule or a `<BevelImage>`), `Quality` is outside 1 to 100, `Sizes` is empty, `MaxSourcePixels` is zero or less, or a rule glob is empty, absolute or contains `..`. The same `Widths` and `Quality` checks apply to a `<BevelImage>`.
 
 Fix: change the value the message names.
 
@@ -55,7 +55,7 @@ A variant path matches a route, an asset or another contributed file. The export
 
 ## BEVEL136: image marker is malformed
 
-Bevel found `<img data-bevel-image>` but could not use it. The tag has no `src`, `data-bevel-widths` is not a comma-separated list of positive whole numbers, `data-bevel-theme` is neither `media` nor `attribute`, or `data-bevel-dark` is set on an image that is not a site-local path. The tag is kept exactly as written, so the page still works, but it is not optimized. The build succeeds.
+Bevel found `<img data-bevel-image>` but could not use it. The tag has no `src`, `data-bevel-widths` is not a comma-separated list of at most 16 distinct whole numbers from 1 to 16384 (and at most 256 characters), `data-bevel-theme` is neither `media` nor `attribute`, or `data-bevel-dark` is set on an image that is not a site-local path. The tag is kept exactly as written, so the page still works, but it is not optimized. The build succeeds.
 
 Fix: correct the attribute the message shows, or remove `data-bevel-image`. See [Marker attributes](xref:extensions/bevel-images/extending#marker-attributes).
 

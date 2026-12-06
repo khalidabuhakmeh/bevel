@@ -44,7 +44,7 @@ You use `<BevelImage>` where you would write an `<img>`. Add `@using Bevel.Image
 | --- | --- | --- | --- |
 | `Src` | `string` | required | Site-relative path to the image, such as `/images/hero.jpg`. |
 | `Alt` | `string` | required | Alternative text. Use `""` for a decorative image. |
-| `Widths` | `IReadOnlyList<int>?` | from options | Candidate widths for this image. Overrides options and rules. |
+| `Widths` | `IReadOnlyList<int>?` | from options | Candidate widths for this image. Overrides options and rules. At most 16 distinct widths, each 1 to 16384. |
 | `Quality` | `int?` | from options | WebP quality, 1 to 100, for this image. |
 | `Lossless` | `bool?` | from options | Encode lossless WebP for this image. |
 | `Sizes` | `string?` | from options | The `sizes` attribute for this image. |
@@ -53,7 +53,7 @@ You use `<BevelImage>` where you would write an `<img>`. Add `@using Bevel.Image
 | `Priority` | `bool` | `false` | For an image above the fold: `loading="eager"` and `fetchpriority="high"`. Otherwise `loading="lazy"`. |
 | `Class` | `string?` | `null` | CSS class on the `<img>`. |
 
-Any other attribute, such as `id` or `data-*`, is passed to the `<img>`. The `<img>` also gets `width` and `height` (the size of the original, so the page does not jump while loading; an image that is served as it is carries them too when Bevel can read its size, and a `width` or `height` you set wins) and `decoding="async"`. Attribute values are HTML-encoded, but attribute names are written as given, so do not build the attribute names from content you do not trust.
+Any other attribute, such as `id` or `data-*`, is passed to the `<img>`. The `<img>` also gets `width` and `height` (the size of the original, so the page does not jump while loading; an image that is served as it is carries them too when Bevel can read its size, and a `width` or `height` you set wins) and `decoding="async"`. Attribute values are HTML-encoded, but attribute names are checked: a name that is empty or has whitespace, quotes, `<`, `>`, `/` or `=` throws `ArgumentException`, so it can never add an attribute. Any other valid name is written as given.
 
 ```html
 <picture>
@@ -96,7 +96,7 @@ Set these in `AddBevelImages`.
 
 | Option | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `Widths` | `IList<int>` | `480, 960, 1600` | Candidate widths in pixels. Each must be greater than zero. Sorted and de-duplicated. |
+| `Widths` | `IList<int>` | `480, 960, 1600` | Candidate widths in pixels. Each must be from 1 to 16384, and at most 16 distinct values. Sorted and de-duplicated. |
 | `Quality` | `int` | `80` | WebP quality, 1 to 100. |
 | `Lossless` | `bool` | `false` | Encode lossless WebP. |
 | `Sizes` | `string` | `100vw` | The default `sizes` attribute. It cannot be empty. |

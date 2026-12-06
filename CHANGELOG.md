@@ -8,6 +8,7 @@
 - `Bevel.Markdown`: `IBevelMarkdown.Render(...)` is documented as synchronous and never optimizing images. Code that wrote `Render(...).Html` into its own markup, or passed the result to `Rendered=` expecting responsive images, now gets plain `<img>` elements. Use `IBevelMarkdownRenderer.RenderAsync` for the final HTML.
 - `Bevel.Markdown`: `<MarkdownContent>` now resolves `IBevelMarkdownRenderer` (registered by `AddBevelMarkdown`) instead of `IBevelMarkdown`. A custom DI setup that replaced `IBevelMarkdown` keeps working: the renderer then calls its `Render` and does not optimize images. The `BEVELMD002` message now names `IBevelMarkdownRenderer`.
 - `Bevel.Markdown` (internal seam, `InternalsVisibleTo` only): `IBevelResponsiveImages` gained `RewriteMarkedHtmlAsync`, and the internal `BevelMarkdown.ReRenderAsync` and `HasOrigin` were removed.
+- `Bevel.Images`: widths are now bounded. `<BevelImage Widths>`, `BevelImageRequest.Widths`, `BevelImagesOptions.Widths` and rule `Widths` reject more than 16 distinct widths or any width above 16384 px (previously accepted); options fail validation with `BEVEL130`, a request or component throws. A `data-bevel-widths` marker over those limits, or longer than 256 characters, logs `BEVEL136` and is kept as written.
 
 ### Added
 
