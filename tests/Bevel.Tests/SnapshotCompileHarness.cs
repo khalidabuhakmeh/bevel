@@ -53,6 +53,23 @@ internal static class SnapshotCompileHarness
         return list;
     }
 
+    // MetadataReferences are immutable and expensive to build; share them across all compilations (thread-safe).
+    private static readonly Lazy<IReadOnlyList<MetadataReference>> References = new(() =>
+    {
+        var refs = new List<MetadataReference>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void AddRef(string path)
+        {
+            if (File.Exists(path) && seen.Add(Path.GetFileName(path))) refs.Add(MetadataReference.CreateFromFile(path));
+        }
+
+        AddRef(typeof(IBevelDataLoader).Assembly.Location);
+        var tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
+        foreach (var path in tpa.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)) AddRef(path);
+        return refs;
+    }, LazyThreadSafetyMode.ExecutionAndPublication);
+
     public static CSharpCompilation CreateCompilation(string dataCode, string generatedCode,
         OutputKind kind = OutputKind.DynamicallyLinkedLibrary, string? extraCode = null)
     {
@@ -67,22 +84,10 @@ internal static class SnapshotCompileHarness
         if (!string.IsNullOrWhiteSpace(extraCode))
             trees.Add(CSharpSyntaxTree.ParseText(extraCode, parse, encoding: Encoding.UTF8));
 
-        var refs = new List<MetadataReference>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        void AddRef(string path)
-        {
-            if (File.Exists(path) && seen.Add(Path.GetFileName(path))) refs.Add(MetadataReference.CreateFromFile(path));
-        }
-
-        AddRef(typeof(IBevelDataLoader).Assembly.Location);
-        var tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
-        foreach (var path in tpa.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)) AddRef(path);
-
         return CSharpCompilation.Create(
             $"Compiled_{Guid.NewGuid():N}",
             trees,
-            refs,
+            References.Value,
             new CSharpCompilationOptions(kind, nullableContextOptions: NullableContextOptions.Enable));
     }
 
