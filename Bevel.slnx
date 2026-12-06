@@ -26,7 +26,6 @@
     <Project Path="tests/Bevel.Pagefind.Tests/Bevel.Pagefind.Tests.csproj" />
     <Project Path="tests/Bevel.StructuredData.Tests/Bevel.StructuredData.Tests.csproj" />
     <Project Path="tests/Bevel.Docs.UiTests/Bevel.Docs.UiTests.csproj" />
-    <Project Path="tests/Bevel.Ecommerce.UiTests/Bevel.Ecommerce.UiTests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Bevel.SampleBlog/Bevel.SampleBlog.csproj" />

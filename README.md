@@ -84,7 +84,7 @@ dotnet test Bevel.slnx
 ./eng/smoke-test.sh      # packs Bevel and installs it into a fresh app
 ```
 
-Source is in `src/Bevel` (runtime and MSBuild targets) and `src/Bevel.Prebuild` (the build-time data step). Tests are in `tests/Bevel.Tests`. Browser UI tests (`tests/Bevel.Docs.UiTests` and `tests/Bevel.Ecommerce.UiTests`, Playwright) skip unless Chromium is installed; see each folder's README.
+Source is in `src/Bevel` (runtime and MSBuild targets) and `src/Bevel.Prebuild` (the build-time data step). Tests are in `tests/Bevel.Tests`. Browser UI tests (`tests/Bevel.Docs.UiTests`, Playwright) skip unless Chromium is installed; see the folder's README.
 
 ### Documenting an extension
 
