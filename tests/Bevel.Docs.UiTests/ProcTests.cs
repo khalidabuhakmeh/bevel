@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace Bevel.Ecommerce.UiTests;
+namespace Bevel.Docs.UiTests;
 
 /// <summary>Plain (no browser, no fixture) tests: run in the CI build job.</summary>
 public sealed class ProcTests

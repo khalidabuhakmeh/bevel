@@ -43,7 +43,7 @@ public sealed class EcommerceSiteFixture : IAsyncLifetime
         {
             SiteDirectory = Path.Combine(RepoRoot, "artifacts", "ecommerce-test-site");
             if (Environment.GetEnvironmentVariable("BEVEL_ECOMMERCE_NO_BUILD") != "1")
-                await Proc.RunAsync("dotnet", "build samples/Bevel.Ecommerce -c Release " + Proc.NoBuildServers, RepoRoot, new());
+                await Proc.RunAsync("dotnet", "build samples/Bevel.Ecommerce -c Release", RepoRoot, new());
             if (Directory.Exists(SiteDirectory)) Directory.Delete(SiteDirectory, true);
             await ExportAsync(SampleDir, "Bevel.Ecommerce.csproj", SiteDirectory, PathBase, pagefind: true);
         }
@@ -90,7 +90,7 @@ public sealed class EcommerceSiteFixture : IAsyncLifetime
             ["ASPNETCORE_ENVIRONMENT"] = "Production",
         };
         await Proc.RunAsync("dotnet",
-            $"run --project \"{Path.Combine(projectDir, projectFile)}\" -c Release --no-build --no-launch-profile {Proc.RunNoBuildServers} -- --bevel-build \"{output}\"",
+            $"run --project \"{Path.Combine(projectDir, projectFile)}\" -c Release --no-build --no-launch-profile -- --bevel-build \"{output}\"",
             projectDir, env);
     }
 
@@ -99,6 +99,30 @@ public sealed class EcommerceSiteFixture : IAsyncLifetime
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Bevel.slnx"))) dir = dir.Parent;
         return dir?.FullName ?? throw new InvalidOperationException("Bevel.slnx not found above " + AppContext.BaseDirectory);
+    }
+}
+
+public sealed record ProcResult(int ExitCode, string Output);
+
+public static class Proc
+{
+    /// <summary>Throws on a non-zero exit code.</summary>
+    public static async Task<ProcResult> RunAsync(string file, string args, string cwd, Dictionary<string, string> env)
+    {
+        var r = await TryRunAsync(file, args, cwd, env);
+        if (r.ExitCode != 0) throw new InvalidOperationException($"`{file} {args}` failed ({r.ExitCode}):\n{r.Output}");
+        return r;
+    }
+
+    public static async Task<ProcResult> TryRunAsync(string file, string args, string cwd, Dictionary<string, string> env)
+    {
+        var psi = new ProcessStartInfo(file, args) { WorkingDirectory = cwd, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var (k, v) in env) psi.Environment[k] = v;
+        using var p = Process.Start(psi)!;
+        var o = p.StandardOutput.ReadToEndAsync();
+        var e = p.StandardError.ReadToEndAsync();
+        await p.WaitForExitAsync();
+        return new ProcResult(p.ExitCode, await o + await e);
     }
 }
 

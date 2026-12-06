@@ -30,7 +30,6 @@
   <ItemGroup>
     <!-- The golden-image comparer lives in Bevel.Testing.Imaging (shared with the engine tests) (exact SHA, then tolerance; writes diff images). -->
     <Compile Include="..\Bevel.SocialCards.Tests\RepoPaths.cs" Link="Shared\RepoPaths.cs" />
-    <Compile Include="..\Bevel.Ecommerce.UiTests\Proc.cs" Link="Shared\Proc.cs" />
     <None Include="Fixtures\**;Snapshots\**" />
   </ItemGroup>
 

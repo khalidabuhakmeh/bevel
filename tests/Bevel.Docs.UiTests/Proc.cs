@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace Bevel.Ecommerce.UiTests;
+namespace Bevel.Docs.UiTests;
 
 public sealed record ProcResult(int ExitCode, string Output);
 

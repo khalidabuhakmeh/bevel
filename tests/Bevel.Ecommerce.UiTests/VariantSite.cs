@@ -52,7 +52,7 @@ public sealed class VariantSite
     }
 
     public Task<ProcResult> BuildAsync() =>
-        Proc.TryRunAsync("dotnet", "build Bevel.Ecommerce.csproj -c Release --no-dependencies " + Proc.NoBuildServers, Dir, new());
+        Proc.TryRunAsync("dotnet", "build Bevel.Ecommerce.csproj -c Release --no-dependencies", Dir, new());
 
     public async Task ExportAsync(string pathBase = EcommerceSiteFixture.PathBase)
     {
