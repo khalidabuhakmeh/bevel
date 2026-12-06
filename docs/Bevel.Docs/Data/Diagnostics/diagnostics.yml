@@ -1785,13 +1785,19 @@
   severity: Warning
   since: "0.9"
   title: "Image marker is malformed"
-  summary: "A data-bevel-image tag has an unusable src or option value, so it is kept as authored."
+  summary: "A data-bevel-image tag has no src or an option value that cannot be used, so the tag is kept as written."
   meaning: |-
-    Bevel.Images rewrites `<img data-bevel-image>` tags into optimized markup. A tag it cannot understand, for example one with no `src`, a `data-bevel-widths` that is not a comma-separated list of numbers, a `data-bevel-theme` other than `media` or `attribute`, or a `data-bevel-dark` image that is not a site-local file, is left as the author wrote it, minus nothing. The build still succeeds.
+    Bevel.Images rewrites `<img data-bevel-image>` tags into optimized markup. It cannot rewrite a tag when the tag has no `src`, when `data-bevel-widths` is not a comma-separated list of positive whole numbers, when `data-bevel-theme` is neither `media` nor `attribute`, or when `data-bevel-dark` is set on an image whose `src` is not a site-local path. Bevel keeps the tag exactly as you wrote it, marker attributes included, and logs this warning. The page still works, the image is just not optimized, and the build still succeeds. A marker never fails an export.
   example: |-
-    warning BEVEL136: Image marker '<img data-bevel-image alt="x">' has no src. It is kept as authored. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel136/
+    warning BEVEL136: Malformed image marker (it has no src); the tag is kept as authored: <img data-bevel-image alt="x"> Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel136/
   fix: |-
-    Give the tag a site-local `src` and valid `data-bevel-*` values, or remove the `data-bevel-image` attribute.
+    Correct the attribute the message names, or remove `data-bevel-image` from the tag.
+
+    ```html
+    <img data-bevel-image src="/img/chart.png" alt="Sales by month"
+         data-bevel-widths="480,960">
+    ```
   related:
+    - extensions/bevel-images/extending
     - extensions/bevel-images/troubleshooting
     - BEVEL131
