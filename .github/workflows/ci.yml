@@ -21,6 +21,9 @@ jobs:
   # Tests are split across parallel shards to cut wall-clock time. The two Bevel.Tests filters are exact
   # complements (A = "X", B = "!X"), so every test runs exactly once. Shard "rest" also compiles the whole
   # solution (samples + docs) so a broken sample/docs project still fails CI.
+  # core-a lists the slow Bevel.Tests classes/namespaces (anchored with a trailing '.', since a test's
+  # FullyQualifiedName is Namespace.Class.Method); core-b is its exact complement. NEW CLASSES LAND IN
+  # core-b BY DEFAULT. To rebalance, edit the same names in BOTH filters below (A uses ~ and |, B uses !~ and &).
   test:
     name: test (${{ matrix.name }})
     runs-on: ubuntu-latest
@@ -31,10 +34,10 @@ jobs:
         include:
           - name: core-a
             project: tests/Bevel.Tests
-            filter: 'FullyQualifiedName~Bevel.Tests.BuildInfo.|FullyQualifiedName~Bevel.Tests.GroupDatasetTests|FullyQualifiedName~Bevel.Tests.SnapshotDataTests|FullyQualifiedName~Bevel.Tests.ProcessorTests|FullyQualifiedName~Bevel.Tests.ExportParallelismTests|FullyQualifiedName~Bevel.Tests.DevTools.|FullyQualifiedName~Bevel.Tests.ExportedFileServingTests'
+            filter: 'FullyQualifiedName~Bevel.Tests.BuildInfo.|FullyQualifiedName~Bevel.Tests.GroupDatasetTests.|FullyQualifiedName~Bevel.Tests.SnapshotDataTests.'
           - name: core-b
             project: tests/Bevel.Tests
-            filter: 'FullyQualifiedName!~Bevel.Tests.BuildInfo.&FullyQualifiedName!~Bevel.Tests.GroupDatasetTests&FullyQualifiedName!~Bevel.Tests.SnapshotDataTests&FullyQualifiedName!~Bevel.Tests.ProcessorTests&FullyQualifiedName!~Bevel.Tests.ExportParallelismTests&FullyQualifiedName!~Bevel.Tests.DevTools.&FullyQualifiedName!~Bevel.Tests.ExportedFileServingTests'
+            filter: 'FullyQualifiedName!~Bevel.Tests.BuildInfo.&FullyQualifiedName!~Bevel.Tests.GroupDatasetTests.&FullyQualifiedName!~Bevel.Tests.SnapshotDataTests.'
           - name: rest
             project: Bevel.slnx
             # Every test project except Bevel.Tests (its namespace is exactly Bevel.Tests.*).
