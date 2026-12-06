@@ -249,13 +249,26 @@ public sealed class ExportValidationTests : IDisposable
     public async Task Pathological_input_is_linear_and_fails_closed()
     {
         // Load-insensitive linearity check: 4x the input should take roughly 4x the time (quadratic would be ~16x).
-        // The absolute bound is only a hang guard for busy CI runners.
+        // Best of three per size filters GC/JIT/scheduler spikes on busy CI runners (a single 70 ms stall once failed
+        // the ratio); a quadratic scan stays slow on every attempt. The absolute bound is only a hang guard.
         Write("a.html", string.Concat(Enumerable.Repeat("<script ", 25_000)));
-        var small = await TimeFailure("BEVEL123");
+        var small = await BestOfThree("BEVEL123");
         Write("a.html", string.Concat(Enumerable.Repeat("<script ", 100_000)));
-        var large = await TimeFailure("BEVEL123");
+        var large = await BestOfThree("BEVEL123");
         Assert.True(large < TimeSpan.FromSeconds(30), $"took {large}");
         Assert.True(large.TotalMilliseconds < Math.Max(small.TotalMilliseconds, 5) * 10, $"not linear: {small} -> {large}");
+    }
+
+    private async Task<TimeSpan> BestOfThree(string code)
+    {
+        var best = TimeSpan.MaxValue;
+        for (var i = 0; i < 3; i++)
+        {
+            var t = await TimeFailure(code);
+            if (t < best) best = t;
+        }
+
+        return best;
     }
 
     [Fact]
