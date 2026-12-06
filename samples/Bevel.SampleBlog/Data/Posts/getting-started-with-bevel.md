@@ -23,7 +23,8 @@ Most static generators parse files while rendering templates. Bevel splits gathe
 
 ```csharp
 app.MapStatic<HomePage>("/");
-app.MapStatic<PostPage>("/posts/{Slug}", (ISiteData data) => data.Posts);
+app.MapStatic<PostPage>("/posts/{Slug}",
+    (ISiteData data) => data.Posts);
 ```
 
 ## Live in development, files in production

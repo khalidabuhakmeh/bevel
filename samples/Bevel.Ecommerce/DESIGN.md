@@ -19,6 +19,7 @@ Defined as CSS custom properties at the top of `wwwroot/css/site.css`.
 | `--graphite` / `--muted` | `#555560` | `#b4b1a9` | Secondary text (6.9:1 on paper) |
 | `--citrine` | `#ffc21a` | same | Primary buttons, cart count, bevel edge, selection |
 | `--citrine-deep` / `--accent-text` | `#7a4f00` | `#ffc21a` | The only accent that is safe as text |
+| `--citrine-soft` / `--warn-bg` | `#fff0bd` / `#fff3cf` | `--warn-bg` `#36300f` | Soft citrine fills (order reference, warning notices) |
 | `--ok-text`, `--danger-text` | `#1f6b4a`, `#a12b2b` | `#7fd9ae`, `#ff9d9d` | Status text |
 
 Dark follows `prefers-color-scheme` and a masthead toggle (stored as `bevel-bottle.theme`). Citrine fills always carry ink text.
@@ -36,16 +37,16 @@ One top-right cut per frame, drawn with `clip-path` plus a 4px citrine strip alo
 
 ## Components
 
-- **Product card**: no box. Image (4:5, bevelled), category link, title (stretched link), summary, price with size, compact add-to-cart. Sold out: desaturated photo, an ink "Sold out" badge, a disabled button.
+- **Product card**: no box. Image (4:5, bevelled), category link, title (stretched link), summary, price with size, compact add-to-cart. Titles clamp to two lines (reserved height) and the foot is pinned to the card bottom, so prices align across a row. A lone related product is capped at 22rem. Sold out: desaturated photo, an ink "Sold out" badge, a disabled button.
 - **Buttons**: primary citrine on ink text; ghost has an inset 1.5px ink edge and a matching diagonal; quiet is a surface fill; `link-btn` for low-priority actions. Minimum height 2.5 to 2.875rem.
 - **Quantity stepper**: one 1.5px bordered group, 2.75rem buttons, numeric input; the plus button turns citrine on hover.
 - **Summary panel**: cream surface, totals as a definition list, a hint for free shipping.
 - **Notices**: surface with a hairline; warnings use a pale citrine tint (`--warn-bg`) and a citrine border. Errors name the problem and the recovery.
-- **Masthead**: sticky on wide screens, static on narrow ones; wordmark, nav, Pagefind modal trigger, theme toggle, cart link with a count.
+- **Masthead**: sticky on wide screens (translucent with a blur), static below 44rem; wordmark, nav, Pagefind modal trigger, theme toggle, cart link with a count.
 
 ## Layout
 
-76rem wrap, fluid gutter (`clamp(1rem, 4vw, 2.5rem)`). Product grid is `auto-fill, minmax(16.5rem, 1fr)`. Hero and product pages are two columns from 60rem; cart from 56rem. Vertical rhythm: 3rem section padding, more above a heading than below it.
+76rem wrap, fluid gutter (`clamp(1rem, 4vw, 2.5rem)`). Product grid is `auto-fill, minmax(16.5rem, 1fr)`. Collections are three equal `minmax(0, 1fr)` columns from 48rem. The demo note is capped at 65ch. Hero and product pages are two columns from 60rem (on product pages the buy box is sticky and spans the photo and the details, so the right column never sits empty); cart from 56rem. Vertical rhythm: 3rem section padding, more above a heading than below it.
 
 ## Motion
 

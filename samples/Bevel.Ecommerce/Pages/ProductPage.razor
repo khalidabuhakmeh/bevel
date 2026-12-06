@@ -91,10 +91,9 @@
         <li><strong>Demo:</strong> nothing is sold, shipped or charged.</li>
       </ul>
     </div>
-  </div>
-
-  <div class="product__details">
-    <MarkdownContent Rendered="rendered"/>
+    <div class="product__details">
+      <MarkdownContent Rendered="rendered"/>
+    </div>
   </div>
 </article>
 
@@ -102,7 +101,7 @@
 {
   <section class="section" aria-labelledby="related-heading">
     <h2 id="related-heading">More in @Product.Category.Title</h2>
-    <ul class="product-grid" role="list">
+    <ul class="product-grid@(related.Count == 1 ? " product-grid--solo" : "")" role="list">
       @foreach (var other in related)
       {
         <li><ProductCard Product="other"/></li>

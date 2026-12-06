@@ -311,6 +311,7 @@ code {
 }
 
 .masthead-inner {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -331,6 +332,7 @@ code {
 }
 
 .brand-name {
+    white-space: nowrap;
     font-weight: 900;
     font-size: 1.35rem;
     letter-spacing: -0.03em;
@@ -345,6 +347,7 @@ code {
 }
 
 .masthead nav a {
+    white-space: nowrap;
     color: var(--ink);
     text-decoration: none;
     padding: 0.2rem 0.1rem;
@@ -356,6 +359,54 @@ code {
     text-decoration-color: var(--citrine);
     text-decoration-thickness: 3px;
     text-underline-offset: 6px;
+}
+
+/* Search. The trigger collapses to its icon so brand, nav and search share one line from 48rem up. */
+#bevel-pagefind {
+    flex: none;
+}
+
+/* Dev (no index yet): the script swaps the widget for a text note. Keep it a quiet hint above the bar, out of the flow. */
+#bevel-pagefind:not(:has(*)) {
+    position: absolute;
+    top: 0.15rem;
+    right: 1.25rem;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    color: var(--graphite);
+    pointer-events: none;
+}
+
+/* Pagefind's own light/dark values ignore the site's theme toggle; feed it the site tokens instead. */
+:root:root, :root:root [data-pf-theme] {
+    --pf-text: var(--ink);
+    --pf-text-secondary: var(--graphite);
+    --pf-text-muted: var(--graphite);
+    --pf-background: var(--paper);
+    --pf-border: var(--ink);
+    --pf-border-focus: var(--ink);
+    --pf-hover: var(--cream);
+}
+
+#bevel-pagefind .pf-trigger-text, #bevel-pagefind .pf-trigger-shortcut {
+    display: none !important; /* Pagefind's own rules use a stacked :is() specificity hack */
+}
+
+@media (min-width: 48rem) {
+    .masthead-inner {
+        flex-wrap: nowrap;
+        gap: 0 1.1rem;
+    }
+
+    .masthead nav {
+        order: 2;
+        margin-left: auto;
+        gap: 0.25rem 0.9rem;
+    }
+
+    #bevel-pagefind {
+        order: 3;
+    }
 }
 
 /* Theme toggle (masthead). Hidden until the script runs, so no-JS readers just get their OS scheme. */
@@ -507,11 +558,11 @@ main.wrap {
     }
 
     .lost .mascot-body {
-        animation: topple 1.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s backwards;
+        animation: topple 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards;
     }
 
     .hero-art .mascot-frame {
-        animation: pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+        animation: pop 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
     }
 
     .hero-art .mascot-frame:hover .mascot-body {
@@ -895,6 +946,47 @@ main.wrap {
     color: var(--ink);
 }
 
+/* Scroll cue: a visible, always-on scrollbar (overlay scrollbars hide until touched). */
+.prose pre, .table-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink) var(--line);
+}
+
+@supports selector(::-webkit-scrollbar) {
+    .prose pre, .table-scroll {
+        scrollbar-width: auto;
+        scrollbar-color: auto;
+    }
+
+    .prose pre::-webkit-scrollbar, .table-scroll::-webkit-scrollbar {
+        height: 10px;
+        background: var(--line);
+    }
+
+    .prose pre::-webkit-scrollbar-thumb, .table-scroll::-webkit-scrollbar-thumb {
+        background: var(--ink);
+        border: 2px solid var(--line);
+    }
+}
+
+/* Same edge fade as the table, layered over the bevel's corner tile and fill (the first two layers are local covers). */
+.prose pre {
+    --fade-ink: color-mix(in srgb, var(--ink) 28%, transparent);
+    background-image:
+        linear-gradient(to right, var(--fill) 60%, transparent),
+        linear-gradient(to left, var(--fill) 60%, transparent),
+        linear-gradient(to right, var(--fade-ink), transparent),
+        linear-gradient(to left, var(--fade-ink), transparent),
+        linear-gradient(to bottom left, transparent calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071 + var(--bw)), transparent calc(var(--cut) * 0.7071 + var(--bw))),
+        linear-gradient(var(--fill), var(--fill));
+    background-size: 2rem 100%, 2rem 100%, 1.1rem 100%, 1.1rem 100%, calc(var(--cut) + var(--bw) * 2) calc(var(--cut) + var(--bw) * 2), auto;
+    background-position: left center, right center, left center, right center, top right, 0 0;
+    background-repeat: no-repeat;
+    background-attachment: local, local, scroll, scroll, scroll, scroll;
+    background-origin: padding-box, padding-box, padding-box, padding-box, border-box, padding-box;
+    background-clip: padding-box, padding-box, padding-box, padding-box, border-box, padding-box;
+}
+
 .prose pre code {
     background: none;
     padding: 0;
@@ -1164,6 +1256,19 @@ main.wrap {
 .table-scroll {
     overflow-x: auto;
     margin: 1.5rem 0;
+    /* Edge fade: shadows show only on the side with more to scroll (background-attachment: local covers them at the ends; each cover is opaque for at least the full 1.1rem fade, 60% of 2rem, so no residue shows when nothing overflows). */
+    background:
+        linear-gradient(to right, var(--paper) 60%, transparent) left center / 2rem 100% no-repeat local,
+        linear-gradient(to left, var(--paper) 60%, transparent) right center / 2rem 100% no-repeat local,
+        linear-gradient(to right, color-mix(in srgb, var(--ink) 28%, transparent), transparent) left center / 1.1rem 100% no-repeat scroll,
+        linear-gradient(to left, color-mix(in srgb, var(--ink) 28%, transparent), transparent) right center / 1.1rem 100% no-repeat scroll;
+}
+
+/* The table is wider than the prose column; let it break out into the side margins when there is room. */
+@media (min-width: 48rem) {
+    .table-scroll {
+        margin-inline: calc(50% - min(31rem, 50vw - 1.25rem));
+    }
 }
 
 .releases {
