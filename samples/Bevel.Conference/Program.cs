@@ -1,5 +1,6 @@
 using Bevel.StructuredData;
 using Bevel.Conference;
+using Bevel.Conference.Components;
 using Bevel.Conference.Data;
 using Bevel.Conference.Pages;
 
@@ -7,6 +8,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Render time: <MarkdownContent> needs IBevelMarkdown. DataStartup calls the same method for build time.
 builder.Services.AddSiteMarkdown();
+
+// Lets a page mark its nav item as current (see Components/CurrentPage.cs).
+builder.Services.AddScoped<CurrentPage>();
 
 #region pathbase
 // Hosted under a sub-path (GitHub Pages project sites)? Set it here and every link and asset follows.
@@ -33,6 +37,11 @@ var app = builder.Build();
 
 app.UseStaticFiles();
 
+// Unknown URLs render the exported /404.html page and keep the 404 status.
+#region not-found
+app.UseStatusCodePagesWithReExecute("/404.html");
+#endregion not-found
+
 #region home-route
 app.MapStatic<HomePage>("/");
 #endregion home-route
@@ -55,5 +64,9 @@ app.MapStatic<SpeakerPage>("/speakers/{Id}", (ISiteData data) => data.Speakers);
 app.MapStatic("/calendar.ics", (ISiteData data, ISiteLinks links) =>
     BevelResults.Text(CalendarFeed.Build(data.Site, data.Sessions, links), "text/calendar; charset=utf-8"));
 #endregion ics-route
+
+#region not-found-route
+app.MapStatic<NotFoundPage>("/404.html");
+#endregion not-found-route
 
 app.Run();

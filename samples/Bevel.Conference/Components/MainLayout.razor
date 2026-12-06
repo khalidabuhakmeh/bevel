@@ -1,6 +1,8 @@
 @inherits LayoutComponentBase
 @inject ISiteData Data
 @inject ISiteLinks Links
+@inject CurrentPage Current
+@implements IDisposable
 
 <!DOCTYPE html>
 <StructuredDataScope>
@@ -19,8 +21,8 @@
 <header class="site-header">
   <a class="brand" href="@(Links.To<HomePage>())">Bevel Conf <span>2027</span></a>
   @* #region nav *@
-  <nav>
-    <a href="@(Links.To<SchedulePage>())">Schedule</a>
+  <nav aria-label="Main">
+    <a href="@(Links.To<SchedulePage>())" aria-current="@(Current.Key == "schedule" ? "page" : null)">Schedule</a>
     <a href="@Links.Route("/calendar.ics")">Calendar</a>
   </nav>
   @* #endregion nav *@
@@ -30,7 +32,18 @@
 </main>
 <footer class="site-footer">
   <p>@Data.Site.Title · @Data.Site.City · Made with <a href="https://github.com/khalidabuhakmeh/bevel">Bevel</a></p>
+  <p class="fine">A fictional conference. Nothing here is for sale.</p>
+  <p class="fine">Photos by <a href="https://unsplash.com/@@typegon">Kevin Gonzalez</a> and <a href="https://unsplash.com/@@novaspark">yanzheng xia</a> on <a href="https://unsplash.com">Unsplash</a>, used under the <a href="https://unsplash.com/license">Unsplash License</a>. They are illustrative, not of the fictional venue.</p>
 </footer>
 </body>
 </html>
 </StructuredDataScope>
+
+@code {
+  // A page tells CurrentPage which nav item it is. Re-render so the nav shows it.
+  protected override void OnInitialized() => Current.Changed += OnChanged;
+
+  private void OnChanged() => InvokeAsync(StateHasChanged);
+
+  public void Dispose() => Current.Changed -= OnChanged;
+}

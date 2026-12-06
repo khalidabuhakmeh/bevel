@@ -1,0 +1,56 @@
+@inject ISiteLinks Links
+
+@* A speaker's photo when the data has one, otherwise a monogram tile with the family bevel cut. *@
+@if (Speaker.Photo is { Length: > 0 } photo)
+{
+  <img class="avatar avatar-photo" src="@Links.Asset(photo)" alt="@(Decorative ? "" : Speaker.Name)"
+       width="@Size" height="@Size" loading="lazy" decoding="async"/>
+}
+else
+{
+  <svg class="avatar" width="@Size" height="@Size" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"
+       aria-hidden="@(Decorative ? "true" : null)" role="@(Decorative ? null : "img")" aria-label="@(Decorative ? null : Speaker.Name)">
+    <polygon points="1,1 34,1 47,14 47,47 1,47" fill="@Tone.Fill" stroke="var(--ink)" stroke-width="2" stroke-linejoin="miter"/>
+    <text x="24" y="31" text-anchor="middle" font-family="Inter, ui-sans-serif, system-ui, sans-serif"
+          font-size="19" font-weight="800" fill="#16161d">@Initials</text>
+  </svg>
+}
+
+@code {
+  [Parameter] [EditorRequired] public Speaker Speaker { get; set; } = default!;
+
+  /// <summary>Width and height in pixels.</summary>
+  [Parameter] public int Size { get; set; } = 40;
+
+  /// <summary>True when the name is printed next to the avatar, so screen readers skip it.</summary>
+  [Parameter] public bool Decorative { get; set; } = true;
+
+  // Fills from the Bevel family. The text is always the ink color #16161d, which reads at 7:1 or better on each.
+  private static readonly string[] Palette = ["#ffc21a", "#2fd18b", "#ff9b7a", "#b9a8f5"];
+
+  private (string Fill, int Index) Tone
+  {
+    get
+    {
+      // FNV-1a over the id, then a murmur3 finalizer to spread short ids. The same speaker gets the same
+      // color on every build; string.GetHashCode would change on every run.
+      uint hash = 2166136261;
+      unchecked
+      {
+        foreach (var c in Speaker.Id) hash = (hash ^ c) * 16777619;
+        hash ^= hash >> 16; hash *= 0x85ebca6b; hash ^= hash >> 13; hash *= 0xc2b2ae35; hash ^= hash >> 16;
+      }
+      var index = (int)(hash % (uint)Palette.Length);
+      return (Palette[index], index);
+    }
+  }
+
+  private string Initials
+  {
+    get
+    {
+      var parts = Speaker.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+      return parts.Length == 0 ? "?" : (parts[0][..1] + (parts.Length > 1 ? parts[^1][..1] : "")).ToUpperInvariant();
+    }
+  }
+}

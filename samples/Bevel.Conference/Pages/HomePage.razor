@@ -16,11 +16,17 @@
   </p>
 </section>
 
+<figure class="photo banner">
+  <img src="@Links.Asset("/img/atmosphere.jpg")" width="2000" height="900" fetchpriority="high" decoding="async"
+       alt="Silhouetted heads of an audience in a darkened hall, facing a large lit screen with a speaker on it."/>
+</figure>
+
 <h2>Speakers</h2>
 <ul class="speakers">
   @foreach (var speaker in Data.Speakers)
   {
     <li>
+      <SpeakerAvatar Speaker="speaker" Size="40"/>
       <a href="@Links.To(speaker)"><strong>@speaker.Name</strong></a>
       <span>@speaker.Role</span>
     </li>
@@ -28,21 +34,57 @@
 </ul>
 
 <h2>Venue</h2>
-<p><strong>@Data.Venue.Name</strong>, @Data.Venue.Address. Doors open @Data.Venue.DoorsOpen.</p>
-<p>Getting there: @string.Join(", ", Data.Venue.Transit)</p>
+<div class="venue">
+  <figure class="photo venue-photo">
+    <img src="@Links.Asset("/img/venue-hall.jpg")" width="1600" height="1066" loading="lazy" decoding="async"
+         alt="An empty event hall with a long brick wall of arched windows, a pale patterned carpet and a line of ceiling lights."/>
+  </figure>
+  <div class="venue-details">
+  <p class="venue-name">@Data.Venue.Name</p>
+  <dl>
+    <dt>Address</dt>
+    <dd>@Data.Venue.Address, @Data.Site.City</dd>
+    <dt>Doors open</dt>
+    <dd><time datetime="@Data.Venue.DoorsOpen">@Pretty(Data.Venue.DoorsOpen, "dddd, MMM d, h:mm tt")</time></dd>
+  </dl>
+  <ul class="chips" aria-label="Getting there">
+    @foreach (var stop in Data.Venue.Transit)
+    {
+      <li>@stop</li>
+    }
+  </ul>
+  </div>
+</div>
 
 <h2>Sponsors</h2>
-<ul class="sponsors">
-  @foreach (var sponsor in Data.Sponsors)
+<div class="tiers">
+  @foreach (var tier in Data.Sponsors.GroupBy(s => s.Tier).OrderBy(g => Array.IndexOf(TierOrder, g.Key)))
   {
-    <li><a href="@sponsor.Url">@sponsor.Name</a> <span>@sponsor.Tier@(sponsor.Booth is { } booth ? $" · booth {booth}" : "")</span></li>
+    <section class="tier">
+      <h3>@tier.Key</h3>
+      <ul class="sponsors">
+        @foreach (var sponsor in tier)
+        {
+          <li><a href="@sponsor.Url">@sponsor.Name</a>@(sponsor.Booth is { } booth ? $" · booth {booth}" : "")</li>
+        }
+      </ul>
+    </section>
   }
-</ul>
+</div>
 
 <h2>Announcements</h2>
 <ul class="announcements">
   @foreach (var item in Data.Announcements)
   {
-    <li><time datetime="@item.Date">@item.Date</time> @item.Text</li>
+    <li><time datetime="@item.Date">@Pretty(item.Date, "MMM d, yyyy")</time> <span>@item.Text</span></li>
   }
 </ul>
+
+@code {
+  private static readonly string[] TierOrder = ["gold", "silver", "community"];
+
+  // The data holds ISO text. Parse it for display and keep the ISO value in datetime=.
+  private static string Pretty(string iso, string format) =>
+      DateTime.Parse(iso, System.Globalization.CultureInfo.InvariantCulture)
+          .ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+}

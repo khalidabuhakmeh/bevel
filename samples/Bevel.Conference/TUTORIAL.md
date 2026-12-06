@@ -19,13 +19,15 @@ Names are unique across the project.
 
 | Step | Regions | Files |
 |---|---|---|
-| 1. Create the site | `site-record`, `home-route` | `Data/Site/SiteConfig.cs`, `Data/Site/site.yaml`, `Program.cs`, `Components/MainLayout.razor`, `Pages/HomePage.razor`, `wwwroot/css/site.css`, `Bevel.Conference.csproj` |
-| 2. Speakers from YAML | `speakers-record`, `speakers-yaml` | `Data/Speakers/Speaker.cs`, `Data/Speakers/speakers.yaml` |
+| 1. Create the site | `site-record`, `home-route` | `Data/Site/SiteConfig.cs`, `Data/Site/site.yaml`, `Program.cs`, `Components/MainLayout.razor`, `Pages/HomePage.razor`, `wwwroot/css/site.css`, `wwwroot/img/atmosphere.jpg` (banner), `Bevel.Conference.csproj` |
+| 2. Speakers from YAML | `speakers-record`, `speakers-yaml` | `Data/Speakers/Speaker.cs` (optional `Photo`), `Data/Speakers/speakers.yaml`, `Components/SpeakerAvatar.razor` (copied, not explained) |
 | 3. Sessions in Markdown | `sessions-record` | `Data/Sessions/Session.cs`, `Data/Sessions/*.md` (note `speakerId:` front matter) |
-| 4. Schedule grouped by day | `schedule-group`, `schedule-route`, `schedule-days` | `Data/Sessions/Session.cs`, `Pages/SchedulePage.razor`, `Components/SessionCard.razor`, `Program.cs` |
+| 4. Schedule grouped by day | `schedule-group`, `schedule-route`, `schedule-days` | `Data/Sessions/Session.cs`, `Pages/SchedulePage.razor`, `Components/SessionCard.razor`, `Components/CurrentPage.cs` (active nav item, registered in `Program.cs`), `Components/MainLayout.razor`, `Program.cs` |
 | 5. A page per session and speaker | `session-route`, `speaker-route`, `session-page`, `speaker-page` | `Program.cs`, `Pages/SessionPage.razor`, `Pages/SpeakerPage.razor`, `Components/Markdown.razor` |
-| 6. Calendar feed | `ics-route`, `ics-build`, `ics-escape`, `ics-fold` | `Program.cs`, `CalendarFeed.cs` |
-| 7. Ship to GitHub Pages | `pathbase` | `Program.cs` (set `BEVEL_PATH_BASE=/bevel-conf`) |
+| 6. Calendar feed | `ics-route`, `ics-build`, `ics-escape`, `ics-fold`, `nav` | `Program.cs`, `CalendarFeed.cs`, `Components/MainLayout.razor` |
+| 7. Ship to GitHub Pages | `pathbase`, `not-found`, `not-found-route` | `Program.cs` (set `BEVEL_PATH_BASE=/bevel-conf`), `Pages/NotFoundPage.razor` |
+
+Not in a step, but used by other docs pages: `nav` (the header links in `MainLayout.razor`, also used in step 6), `pages-head-outlet`, `structured-data`, `structured-data-event`, `structured-data-session`, `formats`, and the record regions `announcement-record`, `sponsor-record`, `venue-record`. The home page's venue photo (`wwwroot/img/venue-hall.jpg`), venue details, sponsors and announcements, `Components/CurrentPage.cs` and `Pages/NotFoundPage.razor` are whole-file includes.
 
 ## Try it
 
