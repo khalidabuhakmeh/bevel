@@ -44,14 +44,16 @@ You use `<BevelImage>` where you would write an `<img>`. Add `@using Bevel.Image
 | --- | --- | --- | --- |
 | `Src` | `string` | required | Site-relative path to the image, such as `/images/hero.jpg`. |
 | `Alt` | `string` | required | Alternative text. Use `""` for a decorative image. |
-| `Widths` | `IReadOnlyList<int>?` | from options | Candidate widths for this image. Overrides options and rules. |
+| `Widths` | `IReadOnlyList<int>?` | from options | Candidate widths for this image. Overrides options and rules. At most 16 distinct widths, each 1 to 16384. |
 | `Quality` | `int?` | from options | WebP quality, 1 to 100, for this image. |
 | `Lossless` | `bool?` | from options | Encode lossless WebP for this image. |
 | `Sizes` | `string?` | from options | The `sizes` attribute for this image. |
+| `DarkSrc` | `string?` | `null` | A dark version of the image. Renders a light and dark pair. See [Light and dark pairs](xref:extensions/bevel-images/extending#light-and-dark-pairs). |
+| `Theme` | `BevelImageTheme` | `Media` | How a `DarkSrc` pair is switched: `Media` follows the operating system and needs no CSS, `Attribute` writes `data-bevel-theme` pictures for your CSS. Ignored without `DarkSrc`. |
 | `Priority` | `bool` | `false` | For an image above the fold: `loading="eager"` and `fetchpriority="high"`. Otherwise `loading="lazy"`. |
 | `Class` | `string?` | `null` | CSS class on the `<img>`. |
 
-Any other attribute, such as `id` or `data-*`, is passed to the `<img>`. The `<img>` also gets `width` and `height` (the size of the original, so the page does not jump while loading) and `decoding="async"`. Attribute values are HTML-encoded, but attribute names are written as given, so do not build the attribute names from content you do not trust.
+Any other attribute, such as `id` or `data-*`, is passed to the `<img>`. The `<img>` also gets `width` and `height` (the size of the original, so the page does not jump while loading; an image that is served as it is carries them too when Bevel can read its size, and a `width` or `height` you set wins) and `decoding="async"`. Attribute values are HTML-encoded, but attribute names are checked: a name that is empty or has whitespace, quotes, `<`, `>`, `/` or `=` throws `ArgumentException`, so it can never add an attribute. Any other valid name is written as given.
 
 ```html
 <picture>
@@ -75,7 +77,7 @@ Any other attribute, such as `id` or `data-*`, is passed to the `<img>`. The `<i
 
 ### Images that stay as they are
 
-These render a plain `<img>` pointing to the original, and no variants are written: SVG, animated images (GIF, PNG or WebP), files that are already WebP, formats the package does not handle, and images skipped by a [rule](#rules). A source that is too large or cannot be read also stays as it is, with a warning ([[BEVEL132]], [[BEVEL133]]).
+These render a plain `<img>` pointing to the original, with `width` and `height` read from the file header when they can be known, and no variants are written: SVG, animated images (GIF, PNG or WebP), files that are already WebP, formats the package does not handle, and images skipped by a [rule](#rules). A source that is too large or cannot be read also stays as it is, with a warning ([[BEVEL132]], [[BEVEL133]]).
 
 ## Which images qualify
 
@@ -84,7 +86,7 @@ These render a plain `<img>` pointing to the original, and no variants are writt
 - from `wwwroot`, or
 - from an [asset folder](xref:pages/images) whose patterns match the file.
 
-The path does not include `PathBase`. External URLs, `data:` URLs, files that do not exist and files reached through a symbolic link are not processed. An export fails with [[BEVEL131]] so a broken image cannot ship.
+Write the path without `PathBase`; Bevel adds it. A path that already starts with the effective base (the configured `PathBase`, or the request's in development) also resolves, and the base is stripped once. External URLs, `data:` URLs, files that do not exist and files reached through a symbolic link are not processed. An export fails with [[BEVEL131]] so a broken image cannot ship.
 
 Only images rendered through `<BevelImage>`, or written as `![]()` in Markdown that `<MarkdownContent>` renders ([see below](#markdown-images)), get variants.
 
@@ -94,11 +96,12 @@ Set these in `AddBevelImages`.
 
 | Option | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `Widths` | `IList<int>` | `480, 960, 1600` | Candidate widths in pixels. Each must be greater than zero. Sorted and de-duplicated. |
+| `Widths` | `IList<int>` | `480, 960, 1600` | Candidate widths in pixels. Each must be from 1 to 16384, and at most 16 distinct values. Sorted and de-duplicated. |
 | `Quality` | `int` | `80` | WebP quality, 1 to 100. |
 | `Lossless` | `bool` | `false` | Encode lossless WebP. |
 | `Sizes` | `string` | `100vw` | The default `sizes` attribute. It cannot be empty. |
 | `ProcessMarkdownImages` | `bool` | `true` | Turn `![]()` images in Markdown into `<picture>` ([see below](#markdown-images)). |
+| `ProcessMarkedHtmlImages` | `bool` | `true` | Rewrite `<img data-bevel-image>` tags in the final Markdown HTML ([see below](#marked-html-images)). Also off when `ProcessMarkdownImages` is `false`. |
 | `MarkdownSizes` | `string?` | `null` | The `sizes` for Markdown images. With `null`, `Sizes` is used. It cannot be empty. |
 | `MaxSourcePixels` | `long` | `40000000` | A source with more pixels (width times height) is not optimized and is served as it is ([[BEVEL132]]). |
 | `Rules` | `BevelImageRuleCollection` | empty | Per-image overrides, below. |
@@ -152,9 +155,9 @@ Unlike `<BevelImage>`, a Markdown image never fails an export. Every case above 
 
 Also not processed:
 
-- raw `<img>` HTML inside Markdown;
-- a `RenderedMarkdown` you built yourself, copied with `with` (for example after changing its HTML), or loaded from build-time data;
-- `Render(...).Html` that you write into your own markup instead of passing the result to `<MarkdownContent>`;
+- raw `<img>` HTML inside Markdown, unless it carries `data-bevel-image` (see below);
+- a `RenderedMarkdown` you built yourself, copied with `with`, or loaded from build-time data: `<MarkdownContent Rendered>` emits it as given;
+- `IBevelMarkdown.Render(...).Html`: the synchronous `Render` never optimizes images. Use `IBevelMarkdownRenderer.RenderAsync` instead;
 - a result from a replaced `IBevelMarkdown`;
 - any Markdown rendered through a pipeline where an extension takes over how links and images are written (a custom link renderer, or a link "try-writer" other than Markdig's built-in media links). Bevel cannot know what such an extension will write, so the whole document is left as it is.
 
@@ -164,7 +167,11 @@ Repeating an image, or giving it different `sizes`, does not encode it again.
 
 ### Shared results
 
-The usual pattern, `Md.Render(...)` once and the result passed to `<TableOfContents Rendered="rendered">` and `<MarkdownContent Rendered="rendered">`, works with responsive images. Bevel's built-in service remembers the source and `AssetBase` of each result it returns. When images apply, `<MarkdownContent>` re-renders from them: an image service is registered, `OptimizeImages` is not `false`, the registered `IBevelMarkdown` is the built-in one, and the result is the very object it returned. The `AssetBase` you passed to `Render` is the one used. `Content` and `AssetBase` on the component stay ignored. The page parses the Markdown a second time, but heading ids are deterministic, so a table of contents placed outside still matches. If no image is processed, the HTML you supplied is emitted unchanged.
+Call `IBevelMarkdownRenderer.RenderAsync(...)` once and pass the result to `<TableOfContents Rendered="...">` and `<MarkdownContent Rendered="...">`. The result already holds the final HTML (`![]()` as `<picture>`, marked `<img>` tags rewritten, asset base applied), and `<MarkdownContent Rendered>` emits it unchanged, so the two components share one parse and their heading ids match. `<MarkdownContent Content>` calls the same renderer for you.
+
+### Marked HTML images
+
+`<img data-bevel-image src="/img/a.png" alt="">` written in Markdown (an HTML block or inline) or produced by an extension is rewritten after the `![]()` pass, with the same variants and markup as `<BevelImage>`. The attributes you can put on the tag are listed in <xref:extensions/bevel-images/extending#marker-attributes>. Turn it off with `ProcessMarkedHtmlImages = false`; the marker attributes then stay in the output. It is also off when `ProcessMarkdownImages` is `false` or `OptimizeImages="false"` is set on the component.
 
 ### Choose `sizes`
 
@@ -267,5 +274,6 @@ rm -rf obj/bevel-images
 ## Related
 
 - <xref:extensions/bevel-images>
+- <xref:extensions/bevel-images/extending>
 - <xref:extensions/bevel-images/troubleshooting>
 - <xref:pages/images>

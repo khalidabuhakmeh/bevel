@@ -193,6 +193,7 @@ internal sealed class MeziantouImageEncoder : IImageEncoder
 
     private async Task<ImageProbe> ProbeCoreAsync(Stream source, CancellationToken ct)
     {
+        var start = source.Position;
         try
         {
             var info = await ImagingImage.IdentifyAsync(source,
@@ -232,9 +233,42 @@ internal sealed class MeziantouImageEncoder : IImageEncoder
         {
             throw;
         }
+        catch (ImageResourceLimitException ex)
+        {
+            // Over the decode limits: still report the intrinsic size from the header (no pixels are allocated or decoded),
+            // so a page can keep a plain <img> from shifting. The pass-through reason and diagnostic are unchanged.
+            var failure = Failure(ex, SourceImageFormat.Other);
+            var size = await TryHeaderSizeAsync(source, start, ct).ConfigureAwait(false);
+            return size is { } sz ? failure with { Format = sz.Format, Width = sz.Width, Height = sz.Height } : failure;
+        }
         catch (Exception ex)
         {
             return Failure(ex, SourceImageFormat.Other);
+        }
+    }
+
+    /// <summary>Header-only identify under the library's default limits, applying EXIF orientation. <c>null</c> when it cannot be read.</summary>
+    private static async Task<(SourceImageFormat Format, int Width, int Height)?> TryHeaderSizeAsync(Stream source, long start, CancellationToken ct)
+    {
+        try
+        {
+            source.Position = start;
+            var info = await ImagingImage.IdentifyAsync(source,
+                new ImageIdentifyOptions { Mode = ImageIdentifyMode.Header }, ct).ConfigureAwait(false);
+            var swap = info.Metadata.Orientation is Meziantou.Framework.Imaging.Metadata.ExifOrientation.LeftTop
+                or Meziantou.Framework.Imaging.Metadata.ExifOrientation.RightTop
+                or Meziantou.Framework.Imaging.Metadata.ExifOrientation.RightBottom
+                or Meziantou.Framework.Imaging.Metadata.ExifOrientation.LeftBottom;
+            var (w, h) = swap ? (info.Height, info.Width) : (info.Width, info.Height);
+            return w > 0 && h > 0 ? (Map(info.Format), w, h) : null;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return null;
         }
     }
 

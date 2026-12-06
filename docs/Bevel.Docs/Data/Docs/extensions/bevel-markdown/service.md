@@ -64,7 +64,31 @@ public sealed class Example(IBevelMarkdown md)
 }
 ```
 
-`Render` returns a <xref:RenderedMarkdown.Html> and <xref:RenderedMarkdown.Headings> pair. Empty input gives empty HTML and no headings. With `Bevel.Images`, responsive images are added when you pass the result to `<MarkdownContent>`, not to the `Html` you read yourself (see <xref:extensions/bevel-images/setup#markdown-images>).
+`Render` returns a <xref:RenderedMarkdown.Html> and <xref:RenderedMarkdown.Headings> pair. Empty input gives empty HTML and no headings. `Render` is synchronous and **never optimizes images**, so use it where there is no render scope (prebuild processors, excerpts, plain text). For the HTML a page shows, with `Bevel.Images` responsive images included, use `IBevelMarkdownRenderer`:
+
+```csharp title="Services/Example.cs" nocompile
+using Bevel.Markdown;
+
+public sealed class Example(IBevelMarkdownRenderer renderer)
+{
+    public async Task<string> BodyAsync(
+        string markdown, CancellationToken ct)
+    {
+        var rendered = await renderer.RenderAsync(
+            markdown,
+            new BevelMarkdownRenderOptions
+            {
+                AssetBase = "/posts/hello"
+            },
+            ct);
+        // Same HTML as <MarkdownContent>: <picture> images,
+        // marked <img> tags, asset base.
+        return rendered.Html;
+    }
+}
+```
+
+`IBevelMarkdownRenderer` is **scoped**, while `IBevelMarkdown` is a singleton. Preparing images records variants against one render or export scope, so the service that does it has to be scoped. While a static export is running, calling `RenderAsync` from a scope that is neither part of the export nor the request scope of a live HTTP request throws `InvalidOperationException` when an image would need optimizing, rather than recording variants nothing exports. A live request scope registers dev variants even then. With no export running (dev serving, tests), variants are registered for the dev server. Without `Bevel.Images`, it returns what `Render` returns. See <xref:extensions/bevel-images/setup#markdown-images>.
 
 ### Excerpt
 

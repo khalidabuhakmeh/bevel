@@ -9,7 +9,7 @@ namespace Bevel.Markdown;
 public static class BevelMarkdownServiceCollectionExtensions
 {
     /// <summary>
-    ///     Registers <see cref="IBevelMarkdown"/>. Call it from <c>IBevelDataStartup.ConfigureServices</c> (processors)
+    ///     Registers <see cref="IBevelMarkdown"/> (singleton) and <see cref="IBevelMarkdownRenderer"/> (scoped). Call it from <c>IBevelDataStartup.ConfigureServices</c> (processors)
     ///     and <c>Program.cs</c> (components). Calling it more than once keeps one registration and applies every
     ///     <paramref name="configure"/> in order.
     /// </summary>
@@ -25,6 +25,7 @@ public static class BevelMarkdownServiceCollectionExtensions
         services.TryAddSingleton<BevelMarkdownMarker>();
         services.TryAddSingleton<IBevelMarkdown>(static sp =>
             new BevelMarkdown(sp.GetRequiredService<IOptions<BevelMarkdownOptions>>().Value));
+        services.TryAddScoped<IBevelMarkdownRenderer, BevelMarkdownRenderer>();
         return services;
     }
 }

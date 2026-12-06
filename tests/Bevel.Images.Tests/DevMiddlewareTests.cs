@@ -50,6 +50,13 @@ public sealed class DevMiddlewareTests : IDisposable
     private sealed class ListLogger : ILoggerProvider, ILogger
     {
         public List<string> Messages { get; } = [];
+
+        /// <summary>A copy taken under the lock the writers use: host threads may still be logging while a test inspects the log.</summary>
+        public string[] Snapshot()
+        {
+            lock (Messages) return [.. Messages];
+        }
+
         public ILogger CreateLogger(string c) => this;
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
         public bool IsEnabled(LogLevel l) => true;
@@ -174,7 +181,7 @@ public sealed class DevMiddlewareTests : IDisposable
         var resp = await s.Client.GetAsync("/repo" + url + "?next=https://evil.example/", TestContext.Current.CancellationToken);
         Assert.Equal(302, (int)resp.StatusCode);
         Assert.Equal("/pics/baseline.jpg", resp.Headers.Location?.OriginalString);
-        Assert.Contains(s.Log.Messages, m => m.Contains("BEVEL133"));
+        Assert.Contains(s.Log.Snapshot(), m => m.Contains("BEVEL133"));
     }
 
     [Fact]

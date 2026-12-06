@@ -15,7 +15,10 @@ public interface IBevelMarkdown
 
     /// <summary>
     ///     Renders HTML and collects headings from a single parse. When <paramref name="assetBase"/> is given,
-    ///     relative image and link URLs are prefixed with it.
+    ///     relative image and link URLs are prefixed with it. This is synchronous and <b>never optimizes images</b>:
+    ///     <c>![]()</c> stays a plain <c>&lt;img&gt;</c> and <c>data-bevel-image</c> markers are left as written. Use it
+    ///     where there is no render scope (prebuild processors, excerpts, plain text). For the HTML a page shows, use
+    ///     <see cref="IBevelMarkdownRenderer.RenderAsync"/>.
     /// </summary>
     RenderedMarkdown Render(string markdown, string? assetBase = null);
 

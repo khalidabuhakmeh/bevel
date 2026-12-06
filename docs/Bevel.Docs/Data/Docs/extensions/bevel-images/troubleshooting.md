@@ -1,7 +1,7 @@
 ---
 title: Troubleshooting
-description: Fix BEVEL130 to BEVEL135 from Bevel.Images, and the usual surprises, such as a plain img, a missing srcset entry or a stale cache.
-order: 3
+description: Fix BEVEL130 to BEVEL136 from Bevel.Images, and the usual surprises, such as a plain img, a missing srcset entry or a stale cache.
+order: 4
 since: "0.8"
 ---
 
@@ -19,10 +19,11 @@ Delete the cache first if a variant looks wrong, then run the export again. Ever
 | [[BEVEL133]] | Warning | Decode or encode failed, so the original is used. |
 | [[BEVEL134]] | Error (warning for a Markdown image) | Two different images or settings produce one variant path. |
 | [[BEVEL135]] | Error | A variant path collides with a route, an asset or another file. |
+| [[BEVEL136]] | Warning | A `data-bevel-image` tag has no `src` or an unusable option, so it is kept as written. |
 
 ## BEVEL130: invalid option
 
-`Widths` is empty or has a value of zero or less, `Quality` is outside 1 to 100, `Sizes` is empty, `MaxSourcePixels` is zero or less, or a rule glob is empty, absolute or contains `..`. The same `Widths` and `Quality` checks apply to a `<BevelImage>`.
+`Widths` is empty, has a value of zero or less or above 16384, or has more than 16 distinct values (in the options, a rule or a `<BevelImage>`), `Quality` is outside 1 to 100, `Sizes` is empty, `MaxSourcePixels` is zero or less, or a rule glob is empty, absolute or contains `..`. The same `Widths` and `Quality` checks apply to a `<BevelImage>`.
 
 Fix: change the value the message names.
 
@@ -52,11 +53,18 @@ The same variant path would be written from two different sources or settings. F
 
 A variant path matches a route, an asset or another contributed file. The export stops before it writes anything. Rename the colliding file, or the source image. See [Name collisions](xref:extensions/bevel-images/setup#name-collisions).
 
+## BEVEL136: image marker is malformed
+
+Bevel found `<img data-bevel-image>` but could not use it. The tag has no `src`, `data-bevel-widths` is not a comma-separated list of at most 16 distinct whole numbers from 1 to 16384 (and at most 256 characters), `data-bevel-theme` is neither `media` nor `attribute`, or `data-bevel-dark` is set on an image that is not a site-local path. The tag is kept exactly as written, so the page still works, but it is not optimized. The build succeeds.
+
+Fix: correct the attribute the message shows, or remove `data-bevel-image`. See [Marker attributes](xref:extensions/bevel-images/extending#marker-attributes).
+
 ## The image is a plain img
 
 No `<picture>` means no variant was kept. Common causes:
 
 - The image is an SVG, animated, already WebP, or skipped by a rule.
+- It is an `<img>` without `data-bevel-image` in Markdown or in your own markup, or a marker on an external image. See [Optimize your own images](xref:extensions/bevel-images/extending).
 - The image is narrower than the smallest width, so only the original fits, or every variant was larger than the original.
 - A warning was logged. Look for [[BEVEL131]], [[BEVEL132]] or [[BEVEL133]] in the log.
 
@@ -68,7 +76,7 @@ No `<picture>` means no variant was kept. Common causes:
 
 A `![]()` image is a plain `<img>` when:
 
-- `Bevel.Images` or `Bevel.Markdown` is not registered, or the image is not rendered by `<MarkdownContent>`: raw `<img>` HTML, `Render(...).Html` written into your own markup, and a `RenderedMarkdown` you built, copied with `with` or loaded from data are not processed. A result passed straight from the built-in `Render` is.
+- `Bevel.Images` or `Bevel.Markdown` is not registered, or the image is not rendered by `<MarkdownContent>`: raw `<img>` HTML without `data-bevel-image`, `IBevelMarkdown.Render(...).Html` (the synchronous `Render` never optimizes), and a `RenderedMarkdown` you built, copied with `with` or loaded from data are not processed. Use `IBevelMarkdownRenderer.RenderAsync` for the final HTML.
 - The registered `IBevelMarkdown` is not the built-in one.
 - Your Markdown pipeline has an extension that takes over how links and images are written: a custom link renderer, or a link "try-writer" other than Markdig's built-in media links. Then no image in the document is processed.
 - The feature is off: `ProcessMarkdownImages = false`, or `OptimizeImages="false"` on the component.
@@ -98,4 +106,5 @@ The cache is keyed by file content, so it should not be. If something is wrong, 
 ## Related
 
 - <xref:extensions/bevel-images/setup>
+- <xref:extensions/bevel-images/extending>
 - <xref:reference/diagnostics>

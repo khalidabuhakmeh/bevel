@@ -23,6 +23,15 @@ internal interface IBevelResponsiveImages
 {
     /// <summary>Prepares the variants of one image. <c>null</c>: not processed, the caller emits its normal <c>&lt;img&gt;</c> unchanged.</summary>
     ValueTask<BevelResponsiveImage?> PrepareAsync(BevelResponsiveImageRequest request, CancellationToken ct);
+
+    /// <summary>
+    ///     Rewrites <c>&lt;img data-bevel-image&gt;</c> tags in finished HTML. Returns <paramref name="html"/> itself when
+    ///     nothing is rewritten or marked-HTML processing is off. Never throws for a content problem.
+    /// </summary>
+    /// <param name="html">Final HTML, already past the Markdown image pass.</param>
+    /// <param name="sizes">A caller-chosen <c>sizes</c> default for markers that carry none, or <c>null</c>.</param>
+    /// <param name="ct">Cancellation.</param>
+    ValueTask<string> RewriteMarkedHtmlAsync(string html, string? sizes, CancellationToken ct);
 }
 
 /// <summary>One image to prepare.</summary>

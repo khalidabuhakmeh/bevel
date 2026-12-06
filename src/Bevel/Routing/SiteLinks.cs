@@ -96,9 +96,7 @@ internal sealed class SiteLinks(
     {
         var configured = options.Value.PathBase;
         if (configured.Length > 0 || exportState.Active) return configured;
-        var http = services.GetService<IHttpContextAccessor>()?.HttpContext;
-        var requestBase = http?.Request.PathBase.Value;
-        return string.IsNullOrEmpty(requestBase) ? "" : BevelPathBase.Normalize(requestBase);
+        return BevelPathBase.Effective(configured, exportState.Active, services.GetService<IHttpContextAccessor>()?.HttpContext);
     }
 
     public string RewriteHtmlLinks(string html)

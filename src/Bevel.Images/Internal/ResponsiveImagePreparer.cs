@@ -68,6 +68,8 @@ internal sealed class ResponsiveImagePreparer(
     ImageRequirementCollector collector,
     DevVariantRegistry devRegistry,
     BevelExportState export,
+    BevelExportProgress progress,
+    Microsoft.Extensions.Options.IOptions<BevelOptions> bevelOptions,
     ILoggerFactory loggerFactory)
 {
     // Same category the component logged under before the extraction.
@@ -102,14 +104,17 @@ internal sealed class ResponsiveImagePreparer(
     private readonly SourceFileIdentity _identity = new();
     private readonly Dictionary<MemoKey, Lazy<Task<FileWork>>> _files = [];
     private readonly Dictionary<SiteKey, Lazy<Task<PreparedImage>>> _sites = [];
+    private readonly Dictionary<string, Lazy<Task<(int Width, int Height)?>>> _dimensions = new(StringComparer.Ordinal);
     private readonly HashSet<string> _warnedUnresolved = new(StringComparer.Ordinal);
 
     public async ValueTask<PreparedImage> PrepareAsync(PrepareRequest request, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
+        EnsureRecordable();
         var fallback = Links.Asset(request.Src);
         var exporting = export.Active;
-        var result = resolver.TryResolve(request.Src);
+        var result = resolver.TryResolve(request.Src, BevelPathBase.Effective(bevelOptions.Value.PathBase, export.Active,
+            services.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext));
         if (result.Source is not { } source)
         {
             if (request.Unresolved == UnresolvedPolicy.ThrowOnExport && exporting)
@@ -124,10 +129,17 @@ internal sealed class ResponsiveImagePreparer(
 
         fallback = Links.Asset(source.SitePath);
         var s = settings.Resolve(source.SitePath, request.Markdown);
-        if (s.Skip) return Plain(fallback, null, null);
+        if (s.Skip)
+        {
+            // A deliberately skipped image is served as-is, but still gets its intrinsic size when the header allows it.
+            var skipDims = await DimensionsAsync(source, ct).ConfigureAwait(false);
+            return Plain(fallback, skipDims?.Width, skipDims?.Height);
+        }
 
         var widths = request.Widths is { Count: > 0 } w ? w.Distinct().Order().ToArray() : [.. s.Widths];
         if (widths.Any(static x => x <= 0)) throw new ImageDiagnosticException(Diagnostics.InvalidOptions, "BevelImage Widths must be positive.");
+        if (request.Widths is not null && !ImageLimits.WidthsAreWithinLimits(widths, out var widthsWhy))
+            throw new ImageDiagnosticException(Diagnostics.InvalidOptions, "BevelImage Widths " + widthsWhy);
         var quality = request.Quality ?? s.Quality;
         if (quality is < 1 or > 100) throw new ImageDiagnosticException(Diagnostics.InvalidOptions, $"BevelImage Quality must be 1-100, got {quality}.");
         var lossless = request.Lossless ?? s.Lossless;
@@ -203,6 +215,41 @@ internal sealed class ResponsiveImagePreparer(
         return self;
     }
 
+    /// <summary>
+    ///     Intrinsic size of a source that is not processed (a skipped image), memoized per file identity for this scope.
+    ///     Never warns: a header that cannot be read just means no dimensions.
+    /// </summary>
+    private async Task<(int Width, int Height)?> DimensionsAsync(ResolvedImageSource source, CancellationToken ct)
+    {
+        var key = _identity.Canonical(source.Root, source.PhysicalPath);
+        Lazy<Task<(int Width, int Height)?>> lazy;
+        lock (_lock)
+        {
+            if (!_dimensions.TryGetValue(key, out lazy!))
+            {
+                lazy = new Lazy<Task<(int Width, int Height)?>>(() => ReadDimensionsAsync(source), LazyThreadSafetyMode.ExecutionAndPublication);
+                _dimensions[key] = lazy;
+            }
+        }
+
+        return await lazy.Value.WaitAsync(ct).ConfigureAwait(false);
+    }
+
+    private async Task<(int Width, int Height)?> ReadDimensionsAsync(ResolvedImageSource source)
+    {
+        try
+        {
+            await using var stream = new FileStream(source.PhysicalPath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
+            var probe = await encoder.ProbeAsync(stream, source.PhysicalPath, CancellationToken.None).ConfigureAwait(false);
+            if (probe.Width > 0 && probe.Height > 0) return (probe.Width, probe.Height);
+            return probe.PassThrough == PassThroughReason.Svg ? SvgDimensions.TryRead(source.PhysicalPath) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The file-dependent work: probe and one cache call per candidate width. No URL, no recording.</summary>
     private async Task<FileWork> PrepareFileAsync(ResolvedImageSource source, int[] widths, int quality, bool lossless,
         bool contentPolicy, bool exporting)
@@ -223,7 +270,12 @@ internal sealed class ResponsiveImagePreparer(
         if (probe.ShouldPassThrough)
         {
             if (probe.DiagnosticCode is { } code) WarnServedAsIs(code, source.SitePath, probe.Message);
-            return new FileWork(null, null, [], 0);
+            // Passthrough images keep their intrinsic size when it is known (raster header) or readable (SVG), so the
+            // page does not shift as they load. Unknown stays null.
+            var dims = probe.Width > 0 && probe.Height > 0
+                ? (probe.Width, probe.Height)
+                : probe.PassThrough == PassThroughReason.Svg ? SvgDimensions.TryRead(source.PhysicalPath) : null;
+            return new FileWork(dims?.Item1, dims?.Item2, [], 0);
         }
 
         // Never upscale: keep configured widths below the source width, and add the source width itself.
@@ -272,6 +324,34 @@ internal sealed class ResponsiveImagePreparer(
         }
 
         return new FileWork(probe.Width, probe.Height, kept, sourceBytes);
+    }
+
+    /// <summary>True when this scope is the request scope of a live HTTP request (not a captured or unrelated scope).</summary>
+    private bool IsLiveRequestScope() =>
+        services.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext is { } http &&
+        ReferenceEquals(http.RequestServices, services);
+
+    /// <summary>
+    ///     The scope contract. A scope that carries an export run records for that run. While a static export is running anywhere in the
+    ///     process, any other scope throws, except the request scope of a live HTTP request, which registers dev variants as dev serving
+    ///     does. With no export running, every non-run scope registers dev variants. An export-activated scope without a run always throws, and so does
+    ///     the file-contributor scope (a run attached but not activated): it runs after rendering, so nothing it prepares could be exported.
+    /// </summary>
+    private void EnsureRecordable()
+    {
+        // The file-contributor phase has a run but is not an export render scope: the images contributor may already have collected
+        // its snapshot (or run later and miss nothing it could not know about), so variants prepared here could not be guaranteed
+        // to be written. Refuse rather than return a srcset whose files may never be exported.
+        if (export is { Run: not null, Active: false })
+            throw new InvalidOperationException(
+                "Bevel.Images: images were prepared during the export's file-contributor phase (IBevelExportFileContributor), which runs " +
+                "after pages are rendered, so the variants could not be exported. Prepare images while the page renders (a component or " +
+                "page that injects IBevelImages / IBevelMarkdownRenderer), or add the files you need from the contributor yourself.");
+        if (export.Run is null && (export.Active || (progress.InProgress && !IsLiveRequestScope())))
+            throw new InvalidOperationException(
+                "Bevel.Images: images were prepared from a scope that is not part of the running static export, so their variants would " +
+                "never be exported. Resolve IBevelImages / IBevelMarkdownRenderer inside the export's render scope (inject it into a " +
+                "component or page, or use the scope the exporter provides), not from the root provider, a singleton or an unrelated scope.");
     }
 
     /// <summary>

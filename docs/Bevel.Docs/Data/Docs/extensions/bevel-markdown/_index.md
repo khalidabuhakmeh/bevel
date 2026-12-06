@@ -39,7 +39,7 @@ By hand, a blog needs a pipeline, a parse for the HTML, a second parse for the t
 | You need | By hand | With Bevel.Markdown |
 | --- | --- | --- |
 | HTML | Build a `MarkdownPipeline`, call `ToHtml` | `<MarkdownContent Content="@post.RawMarkdown" />` |
-| Table of contents | Walk the AST, generate ids that match the HTML | `<TableOfContents Rendered="rendered" />` |
+| Table of contents | Walk the AST, generate ids that match the HTML | `<TableOfContents Rendered="_rendered" />` |
 | Excerpt | Find the first paragraph or a marker, strip markup, cut on a word | `[Process<ExcerptProcessor>(nameof(RawMarkdown))]` |
 | Reading time | Count words without HTML, divide, round up | `[Process<ReadingMinutesProcessor>(nameof(RawMarkdown))]` |
 | Image paths | Rewrite URLs on the AST or the HTML | `AssetBase="@AssetBase"` |

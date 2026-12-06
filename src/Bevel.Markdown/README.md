@@ -36,13 +36,20 @@ Processors: `ExcerptProcessor`, `WordCountProcessor`, `ReadingMinutesProcessor`,
 Components, sharing one result so heading ids match:
 
 ```razor
-@inject IBevelMarkdown Md
-@{ var rendered = Md.Render(Post.RawMarkdown, assetBase); }
-<TableOfContents Rendered="rendered" />
-<MarkdownContent Rendered="rendered" />
+@inject IBevelMarkdownRenderer Md
+<TableOfContents Rendered="_rendered" />
+<MarkdownContent Rendered="_rendered" />
+
+@code {
+    private RenderedMarkdown? _rendered;
+
+    // IBevelMarkdownRenderer is scoped: it returns the final HTML (images included) for the current render.
+    protected override async Task OnParametersSetAsync() =>
+        _rendered = await Md.RenderAsync(Post.RawMarkdown, new BevelMarkdownRenderOptions { AssetBase = assetBase });
+}
 ```
 
-With [Bevel.Images](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/) registered, `![alt](url)` images in `<MarkdownContent Content=...>` become responsive WebP `<picture>` elements. Use `OptimizeImages="false"` to turn it off for one component, and `ImageSizes="..."` to set its `sizes` attribute. This also works for a `Rendered` result straight from `Render`; the source is then parsed a second time, and heading ids still match.
+With [Bevel.Images](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/) registered, `![alt](url)` images in `<MarkdownContent Content=...>` become responsive WebP `<picture>` elements. Use `OptimizeImages="false"` to turn it off for one component, and `ImageSizes="..."` to set its `sizes` attribute. `Rendered` is emitted exactly as given, so produce it with `IBevelMarkdownRenderer.RenderAsync`. The synchronous `IBevelMarkdown.Render` never optimizes images; use it in prebuild processors and other code outside a render scope.
 
 A missing registration fails with `BEVELMD001` (build) or `BEVELMD002` (render).
 

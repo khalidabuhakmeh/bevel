@@ -53,3 +53,32 @@ internal sealed class BevelExportState
         return Excluded?.Contains(registration) ?? registration.IsExcludedFromExport;
     }
 }
+
+/// <summary>
+///     Process-wide (singleton) record of whether a static export is running, so code resolved from any scope can tell
+///     "no export" (dev serving, tests) from "an export is running but this scope is not part of it".
+/// </summary>
+internal sealed class BevelExportProgress
+{
+    private int _running;
+
+    /// <summary>True from the start to the end of <see cref="BevelStaticExporter.ExportAsync" />.</summary>
+    public bool InProgress => Volatile.Read(ref _running) > 0;
+
+    /// <summary>Marks an export as running until the returned value is disposed.</summary>
+    public IDisposable Begin()
+    {
+        Interlocked.Increment(ref _running);
+        return new Ender(this);
+    }
+
+    private sealed class Ender(BevelExportProgress owner) : IDisposable
+    {
+        private int _done;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _done, 1) == 0) Interlocked.Decrement(ref owner._running);
+        }
+    }
+}

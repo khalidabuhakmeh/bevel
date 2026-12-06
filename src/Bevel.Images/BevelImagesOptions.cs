@@ -22,6 +22,13 @@ public sealed class BevelImagesOptions
     public bool ProcessMarkdownImages { get; set; } = true;
 
     /// <summary>
+    ///     Optimize <c>&lt;img data-bevel-image&gt;</c> tags found in the final HTML that Bevel.Markdown renders (raw HTML
+    ///     blocks and extension output). Only applies while <see cref="ProcessMarkdownImages" /> is <c>true</c>. Default
+    ///     <c>true</c>. When <c>false</c>, the marker attributes stay in the output unchanged.
+    /// </summary>
+    public bool ProcessMarkedHtmlImages { get; set; } = true;
+
+    /// <summary>
     ///     <c>sizes</c> attribute for Markdown images. Default <c>null</c>: use <see cref="Sizes" />. A matching rule's
     ///     <see cref="BevelImageRule.Sizes" /> and the <c>ImageSizes</c> parameter of <c>&lt;MarkdownContent&gt;</c> win over it.
     /// </summary>
