@@ -22,27 +22,76 @@ internal static class ImageMarkupWriter
     /// <param name="loading"><c>loading</c> value.</param>
     /// <param name="fetchPriority"><c>fetchpriority</c> value, or <c>null</c> to omit.</param>
     /// <param name="cssClass"><c>class</c> value, or <c>null</c> to omit.</param>
-    /// <param name="themeMode">How a dark pair is written (used once <see cref="BevelPreparedImage.Dark" /> output is supported).</param>
+    /// <param name="themeMode">
+    ///     How a dark pair is written. <see cref="BevelImageTheme.Media" />: one <c>&lt;picture&gt;</c> whose dark <c>&lt;source&gt;</c>
+    ///     elements (<c>media="(prefers-color-scheme: dark)"</c>) come first. <see cref="BevelImageTheme.Attribute" />: two sibling
+    ///     <c>&lt;picture data-bevel-theme="light|dark"&gt;</c> for the site's CSS to switch. A dark image that could not be optimized is
+    ///     written as a plain <c>&lt;img&gt;</c> in the same structure, never dropped.
+    /// </param>
     public static string Write(BevelPreparedImage image, string? alt, IEnumerable<KeyValuePair<string, object?>>? attributes = null,
         string loading = "lazy", string? fetchPriority = null, string? cssClass = null, BevelImageTheme themeMode = BevelImageTheme.Media)
     {
         ArgumentNullException.ThrowIfNull(image);
-        // Dark pairs are written in a later step; fail loudly rather than silently dropping the dark image.
-        if (image.Dark is not null) throw new NotSupportedException("Writing a dark image pair is not supported yet.");
-        _ = themeMode;
-
         var sb = new StringBuilder();
-        WritePicture(sb, image, alt, attributes, loading, fetchPriority, cssClass);
+        if (image.Dark is not { } dark)
+        {
+            WritePicture(sb, image, alt, attributes, loading, fetchPriority, cssClass);
+        }
+        else if (themeMode == BevelImageTheme.Attribute)
+        {
+            var list = attributes?.ToList();
+            WritePicture(sb, image, alt, list, loading, fetchPriority, cssClass, theme: "light");
+            WritePicture(sb, dark, alt, list, loading, fetchPriority, cssClass, theme: "dark");
+        }
+        else
+        {
+            WritePicture(sb, image, alt, attributes, loading, fetchPriority, cssClass, darkSources: dark);
+        }
+
         return sb.ToString();
     }
 
+    /// <summary>True when both images have known sizes whose aspect ratios differ (layout shift when the theme changes).</summary>
+    public static bool RatiosDiffer(BevelPreparedImage image) =>
+        image is { Width: > 0, Height: > 0, Dark: { Width: > 0, Height: > 0 } d } &&
+        (long)image.Width * d.Height != (long)d.Width * image.Height;
+
     private static void WritePicture(StringBuilder sb, BevelPreparedImage image, string? alt,
-        IEnumerable<KeyValuePair<string, object?>>? attributes, string loading, string? fetchPriority, string? cssClass)
+        IEnumerable<KeyValuePair<string, object?>>? attributes, string loading, string? fetchPriority, string? cssClass,
+        string? theme = null, BevelPreparedImage? darkSources = null)
     {
         var optimized = image.SrcSet is not null;
+        var wrap = optimized || theme is not null || darkSources is not null;
+        if (wrap)
+        {
+            sb.Append("<picture");
+            if (theme is not null) Attr(sb, "data-bevel-theme", theme);
+            sb.Append('>');
+        }
+
+        if (darkSources is not null)
+        {
+            const string dark = "(prefers-color-scheme: dark)";
+            if (darkSources.SrcSet is not null)
+            {
+                sb.Append("<source");
+                Attr(sb, "media", dark);
+                Attr(sb, "type", darkSources.Type ?? "image/webp");
+                Attr(sb, "srcset", darkSources.SrcSet);
+                Attr(sb, "sizes", darkSources.Sizes);
+                sb.Append(" />");
+            }
+
+            // The dark original: the fallback for browsers without WebP, and the only dark source when it passes through.
+            sb.Append("<source");
+            Attr(sb, "media", dark);
+            Attr(sb, "srcset", darkSources.Src);
+            sb.Append(" />");
+        }
+
         if (optimized)
         {
-            sb.Append("<picture><source");
+            sb.Append("<source");
             Attr(sb, "type", image.Type ?? "image/webp");
             Attr(sb, "srcset", image.SrcSet);
             Attr(sb, "sizes", image.Sizes);
@@ -93,7 +142,7 @@ internal static class ImageMarkupWriter
         }
 
         sb.Append(" />");
-        if (optimized) sb.Append("</picture>");
+        if (wrap) sb.Append("</picture>");
     }
 
     private static void Attr(StringBuilder sb, string name, string? value)

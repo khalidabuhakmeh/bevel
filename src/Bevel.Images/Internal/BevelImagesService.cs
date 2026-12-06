@@ -1,7 +1,9 @@
+using Microsoft.Extensions.Logging;
+
 namespace Bevel.Images.Internal;
 
 /// <summary>Scoped <see cref="IBevelImages" /> over <see cref="ResponsiveImagePreparer" />: the single entry point for components, Markdown and site code.</summary>
-internal sealed class BevelImagesService(ResponsiveImagePreparer preparer, BevelExportState export) : IBevelImages
+internal sealed class BevelImagesService(ResponsiveImagePreparer preparer, BevelExportState export, ILoggerFactory loggerFactory) : IBevelImages
 {
     public async ValueTask<BevelPreparedImage> PrepareAsync(BevelImageRequest request, CancellationToken cancellationToken = default)
     {
@@ -19,8 +21,12 @@ internal sealed class BevelImagesService(ResponsiveImagePreparer preparer, Bevel
         return light with { Dark = dark };
     }
 
-    public ValueTask<string> RewriteHtmlAsync(string html, BevelHtmlRewriteOptions? options = null, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException("IBevelImages.RewriteHtmlAsync is not implemented yet.");
+    public ValueTask<string> RewriteHtmlAsync(string html, BevelHtmlRewriteOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(html);
+        return MarkedImageRewriter.RewriteAsync(this, loggerFactory.CreateLogger<BevelImage>(), html, options ?? new BevelHtmlRewriteOptions(),
+            cancellationToken);
+    }
 
     private async ValueTask<BevelPreparedImage> PrepareOneAsync(BevelImageRequest request, string src, CancellationToken ct)
     {

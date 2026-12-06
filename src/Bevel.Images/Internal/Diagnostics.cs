@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Bevel.Images.Internal;
 
-/// <summary>Diagnostic codes BEVEL130–BEVEL135, message formatting and log events.</summary>
+/// <summary>Diagnostic codes BEVEL130–BEVEL136, message formatting and log events.</summary>
 internal static class Diagnostics
 {
     /// <summary>Invalid Bevel.Images options (error).</summary>
@@ -22,6 +22,9 @@ internal static class Diagnostics
 
     /// <summary>A variant output path collides with a route or asset (error; raised by the export contributor).</summary>
     public const string VariantPathCollision = "BEVEL135";
+
+    /// <summary>A <c>data-bevel-image</c> marker is malformed: no <c>src</c>, bad <c>data-bevel-widths</c> or <c>data-bevel-theme</c>, or a dark image without a site-local <c>src</c>. The tag is kept as authored (warning).</summary>
+    public const string MalformedMarker = "BEVEL136";
 
     public static EventId EventFor(string code) => new(int.Parse(code.AsSpan(5), System.Globalization.CultureInfo.InvariantCulture), code);
 

@@ -1,5 +1,6 @@
 using Bevel.Images.Internal;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 
 namespace Bevel.Images;
 
@@ -30,6 +31,20 @@ public partial class BevelImage : ComponentBase
     /// <summary>Overrides the <c>sizes</c> attribute (default from options, <c>100vw</c>).</summary>
     [Parameter] public string? Sizes { get; set; }
 
+    /// <summary>
+    ///     Dark variant of the image. Prepared with the same settings and written in the structure chosen by <see cref="Theme" />. A dark
+    ///     image that cannot be optimized is still rendered (as a plain image), never dropped. Pair images of the same aspect ratio to
+    ///     avoid layout shift.
+    /// </summary>
+    [Parameter] public string? DarkSrc { get; set; }
+
+    /// <summary>
+    ///     How a <see cref="DarkSrc" /> pair is written. <see cref="BevelImageTheme.Media" /> (default) needs no CSS but follows only the
+    ///     OS setting; <see cref="BevelImageTheme.Attribute" /> writes two <c>&lt;picture data-bevel-theme&gt;</c> elements for your CSS to
+    ///     switch (supports a manual theme toggle). Avoid <see cref="Priority" /> with <c>Attribute</c>.
+    /// </summary>
+    [Parameter] public BevelImageTheme Theme { get; set; } = BevelImageTheme.Media;
+
     /// <summary>Above-the-fold image: <c>loading="eager"</c> and <c>fetchpriority="high"</c>.</summary>
     [Parameter] public bool Priority { get; set; }
 
@@ -41,6 +56,8 @@ public partial class BevelImage : ComponentBase
 
     [Inject] private IBevelImages Images { get; set; } = null!;
 
+    [Inject] private ILoggerFactory LoggerFactory { get; set; } = null!;
+
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
     {
@@ -50,9 +67,14 @@ public partial class BevelImage : ComponentBase
             Quality = Quality,
             Lossless = Lossless,
             Sizes = Sizes,
+            DarkSrc = DarkSrc,
             OnUnresolved = BevelImageFailureMode.Throw,
         });
+        if (Theme == BevelImageTheme.Media && ImageMarkupWriter.RatiosDiffer(p))
+            LoggerFactory.CreateLogger<BevelImage>().LogDebug(
+                "BevelImage {Src} and its dark image {Dark} have different aspect ratios ({W}x{H} vs {DW}x{DH}); the layout shifts when the color scheme changes.",
+                p.Src, p.Dark!.Src, p.Width, p.Height, p.Dark.Width, p.Dark.Height);
         var extra = AdditionalAttributes?.Select(static kv => new KeyValuePair<string, object?>(kv.Key, kv.Value));
-        _html = ImageMarkupWriter.Write(p, Alt, extra, Priority ? "eager" : "lazy", Priority ? "high" : null, Class);
+        _html = ImageMarkupWriter.Write(p, Alt, extra, Priority ? "eager" : "lazy", Priority ? "high" : null, Class, Theme);
     }
 }

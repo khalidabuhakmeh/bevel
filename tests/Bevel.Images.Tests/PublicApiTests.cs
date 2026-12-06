@@ -178,13 +178,4 @@ public sealed class PublicApiTests : IDisposable
         Assert.NotSame(images, root.CreateScope().ServiceProvider.GetRequiredService<IBevelImages>());
         Assert.Throws<InvalidOperationException>(() => root.GetRequiredService<IBevelImages>());
     }
-
-    [Fact]
-    public async Task RewriteHtmlAsync_is_not_implemented_yet()
-    {
-        var (root, scope, images, _) = Start(export: false);
-        using var _r = root;
-        using var _s = scope;
-        await Assert.ThrowsAsync<NotImplementedException>(async () => await images.RewriteHtmlAsync("<p/>", new BevelHtmlRewriteOptions { Sizes = "50vw", Theme = BevelImageTheme.Attribute }));
-    }
 }

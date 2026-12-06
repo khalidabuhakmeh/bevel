@@ -48,9 +48,16 @@ public sealed class MarkupWriterTests
     }
 
     [Fact]
-    public void A_dark_pair_is_refused_until_it_is_supported()
+    public void A_dark_pair_is_written_in_the_requested_structure_and_never_dropped()
     {
-        Assert.Throws<NotSupportedException>(() => ImageMarkupWriter.Write(Optimized() with { Dark = Plain() }, ""));
+        var media = ImageMarkupWriter.Write(Optimized() with { Dark = Plain() }, "x");
+        Assert.Equal(
+            "<picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"/img/a.png\" />" +
+            "<source type=\"image/webp\" srcset=\"/img/a.480w.abc.webp 480w, /img/a.640w.def.webp 640w\" sizes=\"100vw\" />" +
+            "<img src=\"/img/a.jpg\" width=\"640\" height=\"480\" alt=\"x\" loading=\"lazy\" decoding=\"async\" /></picture>", media);
+        var attr = ImageMarkupWriter.Write(Optimized() with { Dark = Plain() }, "x", themeMode: BevelImageTheme.Attribute);
+        Assert.Contains("<picture data-bevel-theme=\"light\"><source", attr);
+        Assert.EndsWith("<picture data-bevel-theme=\"dark\"><img src=\"/img/a.png\" alt=\"x\" loading=\"lazy\" decoding=\"async\" /></picture>", attr);
     }
 
     [Fact]
