@@ -49,7 +49,7 @@ Markdown you render yourself, for an RSS feed or JSON, goes through [`IBevelMark
 
 ## Prepare an image in a component
 
-`IBevelImages` is a **scoped** service. Inject it in a component or resolve it per request or per export. Do not keep it in a singleton: variants are recorded for the export run of the current render scope, and outside one `PrepareAsync` throws `InvalidOperationException`.
+`IBevelImages` is a **scoped** service. Inject it in a component or resolve it per request or per export. Do not keep it in a singleton: variants are recorded for the export run of the current render scope, and while an export is running, `PrepareAsync` throws `InvalidOperationException` from any scope outside it (see [the scope rules](#rules-that-always-hold)).
 
 `PrepareAsync` takes a `BevelImageRequest` and returns a `BevelPreparedImage`:
 
