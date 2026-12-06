@@ -305,7 +305,7 @@ public sealed class EncoderTests
         var a = new MeziantouImageEncoder().EncoderVersion;
         var b = new MeziantouImageEncoder(1234).EncoderVersion;
         Assert.Equal(a, b); // MaxSourcePixels is policy, not output-affecting
-        Assert.Contains("meziantou-imaging/1.2.23", a);
+        Assert.Contains("meziantou-imaging/1.2.24", a);
         Assert.Contains("cmyk=default", a);
         Assert.Contains("Bicubic", a);
     }

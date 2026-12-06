@@ -120,7 +120,7 @@ internal sealed class BevelMarkdown : IBevelMarkdown
             using var scratchWriter = new StringWriter();
             var scratch = new HtmlRenderer(scratchWriter);
             candidates = candidates
-                .Where(l => !original.TryWriters.Any(t => t(scratch, new LinkInline(l.Url, l.Title) { IsImage = true })))
+                .Where(l => !original.TryWriters.Any(t => t(scratch, new LinkInline(l.Url!, l.Title!) { IsImage = true })))
                 .ToList();
         }
 
