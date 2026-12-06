@@ -2,9 +2,13 @@ namespace Bevel.Images;
 
 /// <summary>
 ///     Prepares responsive image variants for any code that renders markup. Registered by <c>AddBevelImages</c> as a
-///     <b>scoped</b> service: variants are recorded for the export run of the current render scope (or registered for development
-///     serving), so resolve it per render or per request, never capture it in a singleton. Using it outside such a scope throws
-///     <see cref="InvalidOperationException" />.
+///     <b>scoped</b> service; resolve it per render or per request, never capture it in a singleton.
+///     <para>
+///         <b>Scope contract.</b> (1) In an export render scope the variants are recorded for that export run. (2) While a static export is
+///         running, a scope that is not part of the run (the root provider, a singleton, an unrelated scope) throws
+///         <see cref="InvalidOperationException" />: its variants would never be exported. (3) With no export running (development
+///         serving, unit tests) variants are registered for the development middleware to serve; nothing is recorded for export.
+///     </para>
 /// </summary>
 /// <remarks>
 ///     A returned <see cref="BevelPreparedImage.SrcSet" /> must be emitted verbatim: its files are recorded for this export and

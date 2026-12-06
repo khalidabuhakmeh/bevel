@@ -237,4 +237,45 @@ public sealed class MarkedImageRewriterTests
         Assert.Contains("sizes=\"40vw\"", html);
         Assert.EndsWith("</picture><img src=\"/pics/light.jpg\">", html, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("script")]
+    [InlineData("pre")]
+    [InlineData("style")]
+    [InlineData("code")]
+    [InlineData("textarea")]
+    public async Task A_longer_end_tag_name_does_not_end_a_raw_text_region(string tag)
+    {
+        await using var host = new ImageTestHost();
+        const string marked = "<img data-bevel-image src=\"/pics/light.svg\" alt=\"l\">";
+        // </{tag}x> and </{tag}2> are not the end tag: the marker after them is still literal text.
+        var html = $"<{tag}>a </{tag}x> {marked} </{tag}2> {marked}</{tag}>";
+        Assert.Equal(html, await host.Images.RewriteHtmlAsync(html, cancellationToken: Ct));
+        // The real end tag (also with attributes, a slash or different case) ends it.
+        var after = await host.Images.RewriteHtmlAsync($"<{tag}>x</{tag.ToUpperInvariant()} >{marked}", cancellationToken: Ct);
+        Assert.DoesNotContain("data-bevel-image", after);
+    }
+
+    [Theory]
+    [InlineData("prefix")]
+    [InlineData("codex")]
+    [InlineData("scripts")]
+    [InlineData("styles")]
+    [InlineData("textareas")]
+    public async Task A_longer_start_tag_name_does_not_start_a_raw_text_region(string tag)
+    {
+        await using var host = new ImageTestHost();
+        var html = $"<{tag}><img data-bevel-image src=\"/pics/light.svg\" alt=\"l\"></{tag}>";
+        var result = await host.Images.RewriteHtmlAsync(html, cancellationToken: Ct);
+        Assert.DoesNotContain("data-bevel-image", result);
+        Assert.Contains("width=\"8\"", result);
+    }
+
+    [Fact]
+    public async Task A_tag_named_imgx_is_not_an_img()
+    {
+        await using var host = new ImageTestHost();
+        var html = "<imgx data-bevel-image src=\"/pics/light.svg\" alt=\"l\">";
+        Assert.Equal(html, await host.Images.RewriteHtmlAsync(html, cancellationToken: Ct));
+    }
 }

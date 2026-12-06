@@ -77,14 +77,30 @@ internal static class MarkedImageRewriter
             foreach (var raw in RawText)
             {
                 if (!name.Equals(raw, StringComparison.OrdinalIgnoreCase)) continue;
-                var closeAt = html.IndexOf("</" + raw, i, StringComparison.OrdinalIgnoreCase);
-                i = closeAt < 0 ? html.Length : closeAt;
+                i = FindEndTag(html, raw, i);
                 break;
             }
         }
 
         if (copied == 0) return html;
         return sb.Append(html, copied, html.Length - copied).ToString();
+    }
+
+    /// <summary>Index of the next <c>&lt;/name</c> that is followed by whitespace, <c>/</c> or <c>&gt;</c> (never a longer name such as <c>&lt;/scripture</c>); the end of the text when there is none.</summary>
+    private static int FindEndTag(string html, string name, int from)
+    {
+        var token = "</" + name;
+        var at = from;
+        while (at < html.Length)
+        {
+            var found = html.IndexOf(token, at, StringComparison.OrdinalIgnoreCase);
+            if (found < 0) return html.Length;
+            var after = found + token.Length;
+            if (after >= html.Length || IsNameEnd(html[after])) return found;
+            at = after;
+        }
+
+        return html.Length;
     }
 
     private static bool IsNameEnd(char c) => char.IsWhiteSpace(c) || c is '/' or '>';
@@ -224,7 +240,7 @@ internal static class MarkedImageRewriter
                 a.Name.Equals("src", StringComparison.OrdinalIgnoreCase)) continue; // the first of a duplicate wins, as in HTML
             if (a.Name.Equals("alt", StringComparison.OrdinalIgnoreCase)) alt = a.Value ?? "";
             else if (a.Name.Equals("loading", StringComparison.OrdinalIgnoreCase)) loading = a.Value ?? "lazy";
-            else extra.Add(new KeyValuePair<string, object?>(a.Name, a.Value is null ? true : a.Value));
+            else if (HtmlAttributeName.IsValid(a.Name)) extra.Add(new KeyValuePair<string, object?>(a.Name, a.Value is null ? true : a.Value));
         }
 
         return ImageMarkupWriter.Write(prepared, alt, extra, loading, themeMode: theme);

@@ -175,6 +175,52 @@ public sealed class PreparerTests : IDisposable
         Assert.Equal(0, root.GetRequiredService<ImageRequirementCollector>().TotalCount);
     }
 
+    [Fact]
+    public async Task During_an_export_a_scope_outside_the_run_throws_and_records_and_registers_nothing()
+    {
+        var (root, scope, p, _) = Start(export: false);
+        using var _r = root;
+        using var _s = scope;
+        using var running = root.GetRequiredService<BevelExportProgress>().Begin();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await p.PrepareAsync(new PrepareRequest("/pics/baseline.jpg"), TestContext.Current.CancellationToken));
+        Assert.Contains("not part of the running static export", ex.Message);
+        // Through the public surface too, from a fresh unrelated scope.
+        using var other = root.CreateScope();
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await other.ServiceProvider.GetRequiredService<IBevelImages>().PrepareAsync(new BevelImageRequest("/pics/baseline.jpg"),
+                TestContext.Current.CancellationToken));
+        Assert.Equal(0, root.GetRequiredService<ImageRequirementCollector>().TotalCount);
+        Assert.Equal(0, root.GetRequiredService<DevVariantRegistry>().Count);
+    }
+
+    [Fact]
+    public async Task During_an_export_a_scope_with_the_run_still_records()
+    {
+        var (root, scope, p, run) = Start(export: true);
+        using var _r = root;
+        using var _s = scope;
+        using var running = root.GetRequiredService<BevelExportProgress>().Begin();
+        var r = await p.PrepareAsync(new PrepareRequest("/pics/baseline.jpg"), TestContext.Current.CancellationToken);
+        Assert.NotEmpty(r.Variants);
+        Assert.NotEmpty(root.GetRequiredService<ImageRequirementCollector>().Snapshot(run));
+    }
+
+    [Fact]
+    public async Task Without_an_export_a_request_scope_registers_dev_variants_and_ends_of_export_restore_that()
+    {
+        var (root, scope, p, _) = Start(export: false);
+        using var _r = root;
+        using var _s = scope;
+        var progress = root.GetRequiredService<BevelExportProgress>();
+        progress.Begin().Dispose(); // an export that finished leaves nothing behind
+        Assert.False(progress.InProgress);
+        var r = await p.PrepareAsync(new PrepareRequest("/pics/baseline.jpg"), TestContext.Current.CancellationToken);
+        Assert.NotEmpty(r.Variants);
+        Assert.True(root.GetRequiredService<DevVariantRegistry>().Count > 0);
+        Assert.Equal(0, root.GetRequiredService<ImageRequirementCollector>().TotalCount);
+    }
+
     // Passthrough images keep their intrinsic size.
     private static byte[] AnimatedGif()
     {

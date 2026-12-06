@@ -68,6 +68,7 @@ internal sealed class ResponsiveImagePreparer(
     ImageRequirementCollector collector,
     DevVariantRegistry devRegistry,
     BevelExportState export,
+    BevelExportProgress progress,
     ILoggerFactory loggerFactory)
 {
     // Same category the component logged under before the extraction.
@@ -108,6 +109,7 @@ internal sealed class ResponsiveImagePreparer(
     public async ValueTask<PreparedImage> PrepareAsync(PrepareRequest request, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
+        EnsureRecordable();
         var fallback = Links.Asset(request.Src);
         var exporting = export.Active;
         var result = resolver.TryResolve(request.Src);
@@ -318,6 +320,20 @@ internal sealed class ResponsiveImagePreparer(
         }
 
         return new FileWork(probe.Width, probe.Height, kept, sourceBytes);
+    }
+
+    /// <summary>
+    ///     The scope contract. While a static export is running anywhere in the process, only scopes that belong to the export run
+    ///     (<see cref="BevelExportState.Run" /> set) may prepare images: anything else would register dev variants nothing exports.
+    ///     With no export running, an export scope records for its run and every other scope registers dev variants.
+    /// </summary>
+    private void EnsureRecordable()
+    {
+        if (export.Run is null && (progress.InProgress || export.Active))
+            throw new InvalidOperationException(
+                "Bevel.Images: images were prepared from a scope that is not part of the running static export, so their variants would " +
+                "never be exported. Resolve IBevelImages / IBevelMarkdownRenderer inside the export's render scope (inject it into a " +
+                "component or page, or use the scope the exporter provides), not from the root provider, a singleton or an unrelated scope.");
     }
 
     /// <summary>

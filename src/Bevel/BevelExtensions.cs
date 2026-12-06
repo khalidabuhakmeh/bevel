@@ -35,6 +35,7 @@ public static class BevelExtensions
             Microsoft.AspNetCore.Http.HttpContextAccessor>();
         services.TryAddScoped<ISiteLinks, SiteLinks>();
         services.TryAddScoped<BevelExportState>();
+        services.TryAddSingleton<BevelExportProgress>();
         services.TryAddSingleton<BevelExportedFileServer>();
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, BevelStartupFilter>());
         services.TryAddEnumerable(ServiceDescriptor

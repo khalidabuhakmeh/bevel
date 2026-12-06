@@ -27,6 +27,9 @@ public interface IBevelMarkdownRenderer
     /// <param name="options">Asset base and image settings, or <c>null</c> for none.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The final HTML and its headings, from one parse.</returns>
-    /// <exception cref="InvalidOperationException">Image optimization is needed but there is no render or export scope.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// A static export is running and this scope is not part of it, so optimized variants would never be exported. Without a running
+    /// export, variants are registered for development serving instead (see <c>IBevelImages</c>).
+    /// </exception>
     ValueTask<RenderedMarkdown> RenderAsync(string? markdown, BevelMarkdownRenderOptions? options = null, CancellationToken ct = default);
 }

@@ -18,7 +18,7 @@ internal static class ImageMarkupWriter
     /// <summary>Renders <paramref name="image" /> as <c>&lt;picture&gt;</c> (optimized) or a plain <c>&lt;img&gt;</c>.</summary>
     /// <param name="image">The prepared image.</param>
     /// <param name="alt">Alternative text (encoded).</param>
-    /// <param name="attributes">Extra attributes for the <c>&lt;img&gt;</c>; <c>bool</c> <c>true</c> writes a bare attribute, <c>false</c> and <c>null</c> omit it.</param>
+    /// <param name="attributes">Extra attributes for the <c>&lt;img&gt;</c> (an invalid name throws <see cref="ArgumentException" />); <c>bool</c> <c>true</c> writes a bare attribute, <c>false</c> and <c>null</c> omit it.</param>
     /// <param name="loading"><c>loading</c> value.</param>
     /// <param name="fetchPriority"><c>fetchpriority</c> value, or <c>null</c> to omit.</param>
     /// <param name="cssClass"><c>class</c> value, or <c>null</c> to omit.</param>
@@ -113,7 +113,9 @@ internal static class ImageMarkupWriter
         {
             foreach (var (name, raw) in attributes)
             {
-                if (string.IsNullOrEmpty(name) || Reserved.Contains(name)) continue;
+                if (!HtmlAttributeName.IsValid(name))
+                    throw new ArgumentException($"'{name}' is not a valid HTML attribute name.", nameof(attributes));
+                if (Reserved.Contains(name)) continue;
                 string? value = raw switch
                 {
                     null or false or true => null,

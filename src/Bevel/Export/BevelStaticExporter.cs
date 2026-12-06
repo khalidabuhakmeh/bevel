@@ -92,6 +92,12 @@ internal sealed class BevelStaticExporter
         string? outputDirectory = null,
         CancellationToken cancellationToken = default)
     {
+        using var inProgress = _services.GetService<BevelExportProgress>()?.Begin();
+        return await ExportCoreAsync(outputDirectory, cancellationToken);
+    }
+
+    private async Task<BevelExportResult> ExportCoreAsync(string? outputDirectory, CancellationToken cancellationToken)
+    {
         var sw = Stopwatch.StartNew();
         var parallelism = _options.EffectiveExportParallelism();
         // Conventions (RequireAuthorization, ExcludeFromStaticExport) may have been added after an earlier lookup cached the

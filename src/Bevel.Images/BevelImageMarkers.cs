@@ -8,13 +8,10 @@ namespace Bevel.Images;
 ///     Emits <c>&lt;img data-bevel-image&gt;</c> marker tags from synchronous producers (Markdig renderers and extensions, string
 ///     builders). A later async pass (<see cref="IBevelImages.RewriteHtmlAsync" />) replaces each marker with optimized markup.
 /// </summary>
-public static partial class BevelImageMarkers
+public static class BevelImageMarkers
 {
     private static readonly HashSet<string> Reserved = new(
         ["src", "alt", "srcset", "sizes", "data-bevel-image", "data-bevel-dark", "data-bevel-sizes"], StringComparer.OrdinalIgnoreCase);
-
-    [GeneratedRegex(@"^[A-Za-z_:][-A-Za-z0-9_:.]*$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex AttributeName();
 
     /// <summary>Builds a marker <c>&lt;img&gt;</c> tag. Every value is HTML-encoded; pass raw text.</summary>
     /// <param name="src">Site-relative source such as <c>/img/a.png</c>.</param>
@@ -40,7 +37,7 @@ public static partial class BevelImageMarkers
         {
             foreach (var (name, value) in attributes)
             {
-                if (name is null || !AttributeName().IsMatch(name))
+                if (!Bevel.Images.Internal.HtmlAttributeName.IsValid(name))
                     throw new ArgumentException($"'{name}' is not a valid HTML attribute name.", nameof(attributes));
                 if (Reserved.Contains(name)) continue;
                 Append(sb, name, value ?? "");

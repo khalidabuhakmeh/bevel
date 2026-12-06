@@ -79,4 +79,26 @@ public sealed class MarkupWriterTests
         Assert.Throws<ArgumentException>(() => BevelImageMarkers.Img("/a.png", "", attributes: new Dictionary<string, string> { ["onload=\"x\" a"] = "1" }));
         Assert.Throws<ArgumentNullException>(() => BevelImageMarkers.Img(null!, ""));
     }
+
+    [Theory]
+    [InlineData("x=\"\" onerror=\"alert(1)\" data-x")]
+    [InlineData("a b")]
+    [InlineData("a>b")]
+    [InlineData("a/b")]
+    [InlineData("a=b")]
+    [InlineData("a\"b")]
+    [InlineData("a\tb")]
+    [InlineData("a\u0001b")]
+    [InlineData("")]
+    public void Writer_rejects_attribute_names_that_could_inject(string name)
+    {
+        Assert.Throws<ArgumentException>(() => ImageMarkupWriter.Write(Plain(), "", [new KeyValuePair<string, object?>(name, "1")]));
+    }
+
+    [Fact]
+    public void Writer_accepts_ordinary_attribute_names()
+    {
+        var html = ImageMarkupWriter.Write(Plain(), "", [new("data-x", "1"), new("aria-label", "l"), new("@click", "f"), new("hidden", true)]);
+        Assert.Contains(" data-x=\"1\" aria-label=\"l\" @click=\"f\" hidden />", html);
+    }
 }

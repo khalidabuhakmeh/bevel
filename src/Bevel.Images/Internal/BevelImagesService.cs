@@ -3,18 +3,12 @@ using Microsoft.Extensions.Logging;
 namespace Bevel.Images.Internal;
 
 /// <summary>Scoped <see cref="IBevelImages" /> over <see cref="ResponsiveImagePreparer" />: the single entry point for components, Markdown and site code.</summary>
-internal sealed class BevelImagesService(ResponsiveImagePreparer preparer, BevelExportState export, ILoggerFactory loggerFactory) : IBevelImages
+internal sealed class BevelImagesService(ResponsiveImagePreparer preparer, ILoggerFactory loggerFactory) : IBevelImages
 {
     public async ValueTask<BevelPreparedImage> PrepareAsync(BevelImageRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Src);
-        // The same rule the preparer enforces, stated for the public surface: recording into "no run" would lose the variants.
-        if (export is { Active: true, Run: null })
-            throw new InvalidOperationException(
-                "IBevelImages was used in an export scope that has no export run. Resolve IBevelImages from the render or request scope " +
-                "(inject it into a component or resolve it from a scope), not from a singleton or the root provider.");
-
         var light = await PrepareOneAsync(request, request.Src, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(request.DarkSrc)) return light;
         var dark = await PrepareOneAsync(request, request.DarkSrc, cancellationToken).ConfigureAwait(false);
