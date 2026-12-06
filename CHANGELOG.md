@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 (2026-12-06)
 
 ### Breaking
 
@@ -19,7 +19,6 @@
 - `Bevel.Images`: light and dark pairs. `<BevelImage DarkSrc="..." Theme="Media|Attribute">`: `Media` (default) renders one `<picture>` whose dark `<source media="(prefers-color-scheme: dark)">` elements come first (no CSS needed); `Attribute` renders two sibling `<picture data-bevel-theme="light|dark">` for your own CSS to switch, which supports a manual theme toggle. A dark image that cannot be optimized is still rendered as a plain `<img>`. A debug log notes light and dark images with different aspect ratios in `Media` mode. The library injects no CSS. Output without `DarkSrc` is unchanged.
 - `Bevel.Images`: `IBevelImages.RewriteHtmlAsync(html, BevelHtmlRewriteOptions?)` and the `<BevelHtml Html Sizes Theme />` component rewrite `<img data-bevel-image>` tags (see `BevelImageMarkers.Img`) into optimized markup. Only marked tags change; all other bytes are copied as they are, and the same string is returned when there is no marker. Comments and `script`, `style`, `pre`, `code` and `textarea` content are skipped. Marker attributes: `data-bevel-dark`, `data-bevel-sizes`, `data-bevel-theme` (`media` or `attribute`), `data-bevel-widths` (comma-separated). External, `data:` and protocol-relative sources only lose the marker attributes. A malformed marker logs the new diagnostic `BEVEL136` and is kept as authored; the pass never throws for content.
 - `Bevel.Images`: images that are served as they are now carry intrinsic `width` and `height` when they can be known: animated GIF, PNG and WebP, already-WebP, over-limit and rule-skipped images (read from the file header, never decoded), and SVG (numeric `width` and `height`, else `viewBox`). A malformed or unsized SVG gets none and logs nothing.
-
 - `Bevel.Images`: opt-in AVIF output. `BevelImagesOptions.Avif` (default `false`) and `AvifQuality` (default 60), the same two on `BevelImageRule`, `BevelImageRequest` and `<BevelImage>` (`Avif`, `AvifQuality`). When on, a `<source type="image/avif">` is written before the WebP `<source>` (also before each dark source, in both `Media` and `Attribute` modes), `BevelPreparedImage` gains `AvifSrcSet` and `AvifVariants`, AVIF variants are named `{name}.{width}w.{hash8}.avif`, cached under their own keys, written by the export together with the WebP ones, and served in development as `image/avif`. Encoding uses Meziantou.Framework.Imaging's managed AV1 encoder with pinned settings (effort 4, 4:2:0, 8-bit). AVIF is about six times slower to encode than WebP; results are cached by content hash. With `Avif` off, the output, variant names and cache keys are unchanged. Not a breaking change: the new `BevelPreparedImage` members are additive.
 
 ### Changed
