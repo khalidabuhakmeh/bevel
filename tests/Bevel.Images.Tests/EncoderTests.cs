@@ -305,9 +305,20 @@ public sealed class EncoderTests
         var a = new MeziantouImageEncoder().EncoderVersion;
         var b = new MeziantouImageEncoder(1234).EncoderVersion;
         Assert.Equal(a, b); // MaxSourcePixels is policy, not output-affecting
-        Assert.Contains("meziantou-imaging/1.2.23", a);
+        Assert.Contains("meziantou-imaging/", a);
         Assert.Contains("cmyk=default", a);
         Assert.Contains("Bicubic", a);
+    }
+
+    [Fact]
+    public void Imaging_library_is_at_least_1_2_24()
+    {
+        // 1.2.23 DeflateInflater (PNG decode) wrote up to 10 bytes past its output span with AVX2 CopyMatch stores,
+        // corrupting the heap on x64. Fixed upstream in e12c965 (shipped in 1.2.24); never downgrade below it.
+        // https://github.com/meziantou/Meziantou.Framework/commit/e12c965
+        var version = typeof(Meziantou.Framework.Imaging.Image).Assembly.GetName().Version!;
+        Assert.True(version >= new Version(1, 2, 24), $"Meziantou.Framework.Imaging {version} < 1.2.24");
+        Assert.Contains("meziantou-imaging/" + version.ToString(3), new MeziantouImageEncoder().EncoderVersion);
     }
 
     [Fact]

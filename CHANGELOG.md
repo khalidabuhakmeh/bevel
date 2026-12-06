@@ -26,6 +26,10 @@
 - `Bevel.Images`: `<BevelImage>` and the Markdown integration now go through `IBevelImages`. `<BevelImage>` injects `IBevelImages` instead of an internal type (matters only for custom DI test doubles). Its markup is unchanged for optimized images; a passthrough `<img>` now includes `width` and `height` when known (see above), and an author's `width` or `height` attribute still wins.
 - `Bevel.Images`: an over-limit source (`BEVEL132`) now reports its intrinsic size; the warning is unchanged.
 
+### Fixed
+
+- `Bevel.Images`: could crash the process (SIGSEGV or `AccessViolationException`, or hang under `dotnet run`) on x64 during export, from heap corruption in the PNG decoder of `Meziantou.Framework.Imaging` 1.2.23. Updated to 1.2.24 (with `Meziantou.Framework.Fonts` 1.0.16 in `Bevel.SocialCards`). The variant cache re-keys once, because the encoder fingerprint includes the library version.
+
 ## 0.8.1 (2026-12-05)
 
 ### Fixed
