@@ -1,5 +1,4 @@
 using Bevel.Markdown.Internal;
-using System.Runtime.CompilerServices;
 using Markdig;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
@@ -30,51 +29,26 @@ internal sealed class BevelMarkdown : IBevelMarkdown
     {
         var document = Prepare(markdown, assetBase);
         var html = document.ToHtml(Pipeline);
-        return Track(new RenderedMarkdown(html, CollectHeadings(document)), markdown, assetBase);
+        return new RenderedMarkdown(html, CollectHeadings(document));
     }
 
     /// <summary>
-    ///     Like <see cref="Render"/>, but wraps eligible images in responsive markup using <paramref name="images"/>.
-    ///     Output is identical to <see cref="Render"/> when <paramref name="images"/> is null, the document has no
-    ///     candidate image, no image is processed, or the pipeline has no replaceable link renderer.
+    ///     Like <see cref="Render"/>, but also wraps eligible Markdown images and marked <c>&lt;img data-bevel-image&gt;</c>
+    ///     tags in responsive markup using <paramref name="images"/>. Output is identical to <see cref="Render"/> when
+    ///     <paramref name="images"/> is null and nothing is processed.
     /// </summary>
     internal async ValueTask<RenderedMarkdown> RenderAsync(
         string markdown, string? assetBase, IBevelResponsiveImages? images, string? sizes, CancellationToken ct)
     {
         var (result, _) = await RenderCoreAsync(markdown, assetBase, images, sizes, ct);
-        return Track(result, markdown, assetBase);
-    }
-
-    /// <summary>True when <paramref name="rendered"/> is an untouched result this service produced.</summary>
-    internal bool HasOrigin(RenderedMarkdown rendered) => _origins.TryGetValue(rendered, out _);
-
-    /// <summary>
-    ///     Re-renders a result this service produced, from its origin, with responsive images. Returns
-    ///     <paramref name="rendered"/> itself when it has no origin or when no image was processed, so the output is then
-    ///     exactly what the caller already holds.
-    /// </summary>
-    internal async ValueTask<RenderedMarkdown> ReRenderAsync(
-        RenderedMarkdown rendered, IBevelResponsiveImages images, string? sizes, CancellationToken ct)
-    {
-        if (!_origins.TryGetValue(rendered, out var origin))
+        if (images is null || !result.Html.Contains("data-bevel-image", StringComparison.Ordinal))
         {
-            return rendered;
+            return result;
         }
 
-        var (result, processed) = await RenderCoreAsync(origin.Source, origin.AssetBase, images, sizes, ct);
-        return processed ? Track(result, origin.Source, origin.AssetBase) : rendered;
-    }
-
-    // Origins live in a weak table keyed by the result instance, so nothing is added to the public record and the
-    // origin is collected with the result. A copy (with), a hand-built or replaced-service result has no entry.
-    private readonly ConditionalWeakTable<RenderedMarkdown, RenderOrigin> _origins = new();
-
-    private sealed record RenderOrigin(string Source, string? AssetBase);
-
-    private RenderedMarkdown Track(RenderedMarkdown result, string? source, string? assetBase)
-    {
-        _origins.Add(result, new RenderOrigin(source ?? string.Empty, assetBase));
-        return result;
+        // The marker pass runs on the final HTML, after the ![]() pass; headings come from the AST and are unaffected.
+        var html = await images.RewriteMarkedHtmlAsync(result.Html, sizes, ct);
+        return ReferenceEquals(html, result.Html) ? result : result with { Html = html };
     }
 
     private async ValueTask<(RenderedMarkdown Result, bool Processed)> RenderCoreAsync(
@@ -120,7 +94,7 @@ internal sealed class BevelMarkdown : IBevelMarkdown
             using var scratchWriter = new StringWriter();
             var scratch = new HtmlRenderer(scratchWriter);
             candidates = candidates
-                .Where(l => !original.TryWriters.Any(t => t(scratch, new LinkInline(l.Url, l.Title) { IsImage = true })))
+                .Where(l => !original.TryWriters.Any(t => t(scratch, new LinkInline(l.Url!, l.Title!) { IsImage = true })))
                 .ToList();
         }
 

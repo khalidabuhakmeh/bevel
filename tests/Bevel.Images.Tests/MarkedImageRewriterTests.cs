@@ -68,7 +68,7 @@ public sealed class MarkedImageRewriterTests
             "<img src=\"https://x.test/a.png\" alt=\"a\"/>" +
             "<img alt=b src='//cdn.test/a.png'>" +
             "<img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"\">", result);
-        Assert.Empty(host.Log.Where(static m => m.StartsWith("Warning", StringComparison.Ordinal)));
+        Assert.DoesNotContain(host.Log, static m => m.StartsWith("Warning", StringComparison.Ordinal));
     }
 
     [Fact]

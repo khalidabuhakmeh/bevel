@@ -1,3 +1,4 @@
+using Bevel.Markdown;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +12,7 @@ internal sealed class ImageTestHost : IAsyncDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bevel-imghost-" + Guid.NewGuid().ToString("N"));
 
-    public ImageTestHost(string pathBase = "")
+    public ImageTestHost(string pathBase = "", Action<BevelImagesOptions>? configure = null, bool withRun = true, bool withImages = true)
     {
         var web = Path.Combine(_root, "wwwroot");
         Directory.CreateDirectory(Path.Combine(web, "pics"));
@@ -26,15 +27,18 @@ internal sealed class ImageTestHost : IAsyncDisposable
         s.Configure<BevelOptions>(o => { o.PathBase = pathBase; o.ExportOnStart = true; });
         s.AddSingleton<ISiteLinks>(new PrefixLinks(pathBase));
         s.AddSingleton<IWebHostEnvironment>(new Env(_root, web));
-        s.AddBevelImages();
+        s.AddBevelMarkdown();
+        if (withImages) s.AddBevelImages(configure);
         Provider = s.BuildServiceProvider();
-        Provider.GetRequiredService<BevelExportState>()
-            .Activate(new Dictionary<BevelEndpointRegistration, HashSet<string>>(), run: Bevel.Images.Internal.ImageRequirementCollector.DefaultRun);
+        if (withImages) Provider.GetRequiredService<BevelExportState>()
+            .Activate(new Dictionary<BevelEndpointRegistration, HashSet<string>>(), run: withRun ? Bevel.Images.Internal.ImageRequirementCollector.DefaultRun : null);
     }
 
     public ServiceProvider Provider { get; }
 
     public List<string> Log { get; } = [];
+
+    public IBevelMarkdownRenderer Renderer => Provider.GetRequiredService<IBevelMarkdownRenderer>();
 
     public IBevelImages Images => Provider.GetRequiredService<IBevelImages>();
 

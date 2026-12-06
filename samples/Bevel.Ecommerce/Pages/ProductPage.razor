@@ -1,7 +1,7 @@
 @layout MainLayout
 @inject ISiteData Data
 @inject ISiteLinks Links
-@inject IBevelMarkdown Md
+@inject IBevelMarkdownRenderer Md
 
 <SectionContent SectionName="head">
   <title>@Product.Title — @Data.Site.Title</title>
@@ -15,7 +15,6 @@
   var absUrl = Links.AbsoluteUrl(url);
   var categoryUrl = Links.To(Product.Category);
   var related = Data.Products.Where(p => p.Category.Slug == Product.Category.Slug && p.Slug != Product.Slug).ToList();
-  var rendered = Md.Render(Product.RawMarkdown, Links.Asset("/img/products/"));
 }
 
 @* #region structured-data-product *@
@@ -94,7 +93,7 @@
   </div>
 
   <div class="product__details">
-    <MarkdownContent Rendered="rendered"/>
+    <MarkdownContent Rendered="_rendered"/>
   </div>
 </article>
 
@@ -114,4 +113,8 @@
 @code {
   [Parameter, EditorRequired] public Product Product { get; set; } = default!;
   private static readonly int[] MainWidths = [480, 800, 1200, 1600];
+  private RenderedMarkdown? _rendered;
+
+  protected override async Task OnParametersSetAsync() =>
+    _rendered = await Md.RenderAsync(Product.RawMarkdown, new BevelMarkdownRenderOptions { AssetBase = Links.Asset("/img/products/") });
 }

@@ -1780,3 +1780,18 @@
     - extensions/bevel-images/troubleshooting
     - BEVEL134
     - BEVEL131
+
+- code: BEVEL136
+  severity: Warning
+  since: "0.9"
+  title: "Image marker is malformed"
+  summary: "A data-bevel-image tag has an unusable src or option value, so it is kept as authored."
+  meaning: |-
+    Bevel.Images rewrites `<img data-bevel-image>` tags into optimized markup. A tag it cannot understand, for example one with no `src`, a `data-bevel-widths` that is not a comma-separated list of numbers, a `data-bevel-theme` other than `media` or `attribute`, or a `data-bevel-dark` image that is not a site-local file, is left as the author wrote it, minus nothing. The build still succeeds.
+  example: |-
+    warning BEVEL136: Image marker '<img data-bevel-image alt="x">' has no src. It is kept as authored. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel136/
+  fix: |-
+    Give the tag a site-local `src` and valid `data-bevel-*` values, or remove the `data-bevel-image` attribute.
+  related:
+    - extensions/bevel-images/troubleshooting
+    - BEVEL131

@@ -152,9 +152,9 @@ Unlike `<BevelImage>`, a Markdown image never fails an export. Every case above 
 
 Also not processed:
 
-- raw `<img>` HTML inside Markdown;
-- a `RenderedMarkdown` you built yourself, copied with `with` (for example after changing its HTML), or loaded from build-time data;
-- `Render(...).Html` that you write into your own markup instead of passing the result to `<MarkdownContent>`;
+- raw `<img>` HTML inside Markdown, unless it carries `data-bevel-image` (see below);
+- a `RenderedMarkdown` you built yourself, copied with `with`, or loaded from build-time data: `<MarkdownContent Rendered>` emits it as given;
+- `IBevelMarkdown.Render(...).Html`: the synchronous `Render` never optimizes images. Use `IBevelMarkdownRenderer.RenderAsync` instead;
 - a result from a replaced `IBevelMarkdown`;
 - any Markdown rendered through a pipeline where an extension takes over how links and images are written (a custom link renderer, or a link "try-writer" other than Markdig's built-in media links). Bevel cannot know what such an extension will write, so the whole document is left as it is.
 
@@ -164,7 +164,11 @@ Repeating an image, or giving it different `sizes`, does not encode it again.
 
 ### Shared results
 
-The usual pattern, `Md.Render(...)` once and the result passed to `<TableOfContents Rendered="rendered">` and `<MarkdownContent Rendered="rendered">`, works with responsive images. Bevel's built-in service remembers the source and `AssetBase` of each result it returns. When images apply, `<MarkdownContent>` re-renders from them: an image service is registered, `OptimizeImages` is not `false`, the registered `IBevelMarkdown` is the built-in one, and the result is the very object it returned. The `AssetBase` you passed to `Render` is the one used. `Content` and `AssetBase` on the component stay ignored. The page parses the Markdown a second time, but heading ids are deterministic, so a table of contents placed outside still matches. If no image is processed, the HTML you supplied is emitted unchanged.
+Call `IBevelMarkdownRenderer.RenderAsync(...)` once and pass the result to `<TableOfContents Rendered="...">` and `<MarkdownContent Rendered="...">`. The result already holds the final HTML (`![]()` as `<picture>`, marked `<img>` tags rewritten, asset base applied), and `<MarkdownContent Rendered>` emits it unchanged, so the two components share one parse and their heading ids match. `<MarkdownContent Content>` calls the same renderer for you.
+
+### Marked HTML images
+
+`<img data-bevel-image src="/img/a.png" alt="">` written in Markdown (an HTML block or inline) or produced by an extension is rewritten after the `![]()` pass, with the same variants and markup as `<BevelImage>`. Turn it off with `ProcessMarkedHtmlImages = false`; the marker attributes then stay in the output. It is also off when `ProcessMarkdownImages` is `false` or `OptimizeImages="false"` is set on the component.
 
 ### Choose `sizes`
 

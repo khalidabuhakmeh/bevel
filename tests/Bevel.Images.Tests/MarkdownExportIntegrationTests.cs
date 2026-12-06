@@ -274,6 +274,33 @@ public sealed class MarkdownExportIntegrationTests : IDisposable
     }
 
     [Fact]
+    public async Task Marked_html_block_image_exports_a_picture_and_its_variants()
+    {
+        var plan = PlanOf(("/p1", Md("Intro\n\n<img data-bevel-image src=\"/posts/a/hero.jpg\" alt=\"\">\n")));
+        await using var app = Build(plan);
+        await Export(app);
+
+        var p1 = Page(Dist, "p1");
+        Assert.Contains("<picture><source type=\"image/webp\" srcset=\"/posts/a/hero.480w.", p1);
+        Assert.DoesNotContain("data-bevel-image", p1);
+        Assert.Equal(2, Variants(Dist).Length);
+        AssertIntegrity(Dist);
+    }
+
+    [Fact]
+    public async Task Marked_html_image_is_left_as_written_when_ProcessMarkedHtmlImages_is_off()
+    {
+        var plan = PlanOf(("/p1", Md("<img data-bevel-image src=\"/posts/a/hero.jpg\" alt=\"\">\n")));
+        await using var app = Build(plan, img: o => o.ProcessMarkedHtmlImages = false);
+        await Export(app);
+
+        var p1 = Page(Dist, "p1");
+        Assert.DoesNotContain("<picture", p1);
+        Assert.Contains("data-bevel-image", p1);
+        Assert.Empty(Variants(Dist));
+    }
+
+    [Fact]
     public async Task Exporting_into_wwwroot_twice_succeeds_and_the_second_run_encodes_nothing()
     {
         var plan = PlanOf(("/p1", Md("![Hero](hero.jpg)")), ("/p2", Md("![Other](other.jpg)")));

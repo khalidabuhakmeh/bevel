@@ -2,7 +2,17 @@
 
 ## Unreleased
 
+### Breaking
+
+- `Bevel.Markdown`: `<MarkdownContent Rendered="...">` now emits the result exactly as given. It no longer re-renders a result from `IBevelMarkdown.Render` to add responsive images, and the internal origin tracking (a weak table keyed by the result) is gone. To share one render with `<TableOfContents>` and get responsive images, render with the new `IBevelMarkdownRenderer.RenderAsync` (see Added) and pass its result. Migration: replace `@{ var rendered = Md.Render(src, assetBase); }` with `@inject IBevelMarkdownRenderer Md` and `_rendered = await Md.RenderAsync(src, new BevelMarkdownRenderOptions { AssetBase = assetBase });` in `OnParametersSetAsync`.
+- `Bevel.Markdown`: `IBevelMarkdown.Render(...)` is documented as synchronous and never optimizing images. Code that wrote `Render(...).Html` into its own markup, or passed the result to `Rendered=` expecting responsive images, now gets plain `<img>` elements. Use `IBevelMarkdownRenderer.RenderAsync` for the final HTML.
+- `Bevel.Markdown`: `<MarkdownContent>` now resolves `IBevelMarkdownRenderer` (registered by `AddBevelMarkdown`) instead of `IBevelMarkdown`. A custom DI setup that replaced `IBevelMarkdown` keeps working: the renderer then calls its `Render` and does not optimize images. The `BEVELMD002` message now names `IBevelMarkdownRenderer`.
+- `Bevel.Markdown` (internal seam, `InternalsVisibleTo` only): `IBevelResponsiveImages` gained `RewriteMarkedHtmlAsync`, and the internal `BevelMarkdown.ReRenderAsync` and `HasOrigin` were removed.
+
 ### Added
+
+- `Bevel.Markdown`: `IBevelMarkdownRenderer.RenderAsync(markdown, BevelMarkdownRenderOptions?, ct)`, a public async render that returns the final HTML `<MarkdownContent>` produces: `![]()` images as `<picture>`, the `data-bevel-image` marker pass and the asset base, with headings from the same parse. It is **scoped** (`IBevelMarkdown` is a singleton and is used by prebuild processors outside any render): preparing images records variants against one render or export scope. Outside such a scope, when an image would need optimizing, it throws `InvalidOperationException` instead of recording variants nothing exports. Without `Bevel.Images`, or with `OptimizeImages = false`, it equals `Render`. `BevelMarkdownRenderOptions` has `AssetBase`, `OptimizeImages` and `ImageSizes`.
+- `Bevel.Images`: `BevelImagesOptions.ProcessMarkedHtmlImages` (default `true`). `<img data-bevel-image>` tags in the final HTML rendered by `<MarkdownContent>` and `IBevelMarkdownRenderer` (raw HTML blocks and inlines, extension output) become optimized markup after the `![]()` pass. It is also off when `ProcessMarkdownImages` is `false` or `OptimizeImages="false"`; with it off the marker attributes stay in the output.
 
 - `Bevel.Images`: a public, scoped `IBevelImages` service. `PrepareAsync(BevelImageRequest)` returns a `BevelPreparedImage` (`Src`, `Width`, `Height`, `SrcSet`, `Sizes`, `Type`, `Dark`, `Variants`, `IsOptimized`) with the same guarantees as `<BevelImage>`: variants are recorded for the export (or registered for development), a returned `SrcSet` must be emitted as given, and `BevelImageFailureMode.Warn` (default) never fails an export. `BevelImageRequest` takes `Widths`, `Quality`, `Lossless`, `Sizes`, `DarkSrc` and `OnUnresolved`. Using it in an export scope that has no export run throws `InvalidOperationException`.
 - `Bevel.Images`: `BevelImageMarkers.Img(...)` builds an encoded `<img data-bevel-image ...>` marker tag for synchronous producers such as Markdig extensions.

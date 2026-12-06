@@ -68,7 +68,7 @@ No `<picture>` means no variant was kept. Common causes:
 
 A `![]()` image is a plain `<img>` when:
 
-- `Bevel.Images` or `Bevel.Markdown` is not registered, or the image is not rendered by `<MarkdownContent>`: raw `<img>` HTML, `Render(...).Html` written into your own markup, and a `RenderedMarkdown` you built, copied with `with` or loaded from data are not processed. A result passed straight from the built-in `Render` is.
+- `Bevel.Images` or `Bevel.Markdown` is not registered, or the image is not rendered by `<MarkdownContent>`: raw `<img>` HTML without `data-bevel-image`, `IBevelMarkdown.Render(...).Html` (the synchronous `Render` never optimizes), and a `RenderedMarkdown` you built, copied with `with` or loaded from data are not processed. Use `IBevelMarkdownRenderer.RenderAsync` for the final HTML.
 - The registered `IBevelMarkdown` is not the built-in one.
 - Your Markdown pipeline has an extension that takes over how links and images are written: a custom link renderer, or a link "try-writer" other than Markdig's built-in media links. Then no image in the document is processed.
 - The feature is off: `ProcessMarkdownImages = false`, or `OptimizeImages="false"` on the component.

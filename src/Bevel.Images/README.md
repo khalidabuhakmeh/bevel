@@ -32,7 +32,7 @@ Images written as `![alt](url)` in Markdown get the same treatment when [Bevel.M
 <MarkdownContent Content="@post.Markdown" AssetBase="/posts/hello/" />
 ```
 
-A result from `IBevelMarkdown.Render` passed as `Rendered="..."` works too. Set `MarkdownSizes` to describe your text column (for example `"(min-width: 48rem) 48rem, 100vw"`). Turn it off with `ProcessMarkdownImages = false`, or `OptimizeImages="false"` on one component. A Markdown image never fails an export.
+`<img data-bevel-image ...>` tags in the rendered Markdown are rewritten too (`ProcessMarkedHtmlImages`, default `true`). For the same final HTML outside the component, inject the scoped `IBevelMarkdownRenderer` and call `RenderAsync`; the synchronous `IBevelMarkdown.Render` never optimizes images. Set `MarkdownSizes` to describe your text column (for example `"(min-width: 48rem) 48rem, 100vw"`). Turn it off with `ProcessMarkdownImages = false`, or `OptimizeImages="false"` on one component. A Markdown image never fails an export.
 
 Only images rendered through `<BevelImage>` or written as Markdown images get variants. The package makes WebP only: no AVIF and no art direction. Raw `<img>` HTML in Markdown, and `Render(...).Html` that you write into your own markup, are not changed.
 

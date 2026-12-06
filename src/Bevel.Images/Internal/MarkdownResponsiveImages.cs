@@ -21,4 +21,12 @@ internal sealed class MarkdownResponsiveImages(IBevelImages images, IOptions<Bev
         if (p.SrcSet is not { } srcset || p.Width is not { } width || p.Height is not { } height) return null;
         return new BevelResponsiveImage(p.Src, width, height, srcset, p.Sizes);
     }
+
+    public async ValueTask<string> RewriteMarkedHtmlAsync(string html, string? sizes, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(html);
+        var o = options.Value;
+        if (!o.ProcessMarkdownImages || !o.ProcessMarkedHtmlImages) return html;
+        return await images.RewriteHtmlAsync(html, new BevelHtmlRewriteOptions { Sizes = sizes }, ct);
+    }
 }

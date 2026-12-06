@@ -47,7 +47,7 @@ You run your normal export. The variants are written next to the image, for exam
 
 - It makes WebP only. There is no AVIF.
 - It does not do art direction (different crops for different screens).
-- It does not change raw `<img>` HTML inside Markdown, a `RenderedMarkdown` you built or changed yourself, or `Render(...).Html` that you write into your own markup without `<MarkdownContent>`.
+- It does not change raw `<img>` HTML inside Markdown (unless it carries `data-bevel-image`), a `RenderedMarkdown` you built or changed yourself, or `IBevelMarkdown.Render(...).Html` (use `IBevelMarkdownRenderer.RenderAsync` for the final HTML).
 - It does not find images by itself. An image needs `<BevelImage>` or `![]()` in Markdown that `<MarkdownContent>` renders.
 
 ::: cards

@@ -2,7 +2,7 @@
 @inject ISiteData Data
 @inject ISiteLinks Links
 @inject IPostTaxonomy Taxonomy
-@inject IBevelMarkdown Md
+@inject IBevelMarkdownRenderer Md
 
 <SectionContent SectionName="head">
   <title>@Post.Title — @Data.Site.Title</title>
@@ -67,11 +67,10 @@
 
   @* #region render *@
   @* One result: the table of contents and the body share it, so their heading ids match. *@
-  @{ var rendered = Md.Render(Post.RawMarkdown, AssetBase); }
-  <TableOfContents Rendered="rendered">
+  <TableOfContents Rendered="_rendered">
     <TitleContent><Icon Name="toc"/> On this page</TitleContent>
   </TableOfContents>
-  <MarkdownContent Rendered="rendered"/>
+  <MarkdownContent Rendered="_rendered"/>
   @* #endregion render *@
 
   <footer class="article-end">
@@ -89,6 +88,12 @@
 
 @code {
   [Parameter] [EditorRequired] public BlogPost Post { get; set; } = default!;
+
+  private RenderedMarkdown? _rendered;
+
+  // Final HTML: images become <picture>, marked <img> tags are rewritten, the asset base is applied.
+  protected override async Task OnParametersSetAsync() =>
+    _rendered = await Md.RenderAsync(Post.RawMarkdown, new BevelMarkdownRenderOptions { AssetBase = AssetBase });
 
   // Images live next to the post (Data/Posts/<slug>/...) and are served at /posts/<slug>/...
   private string AssetBase => Links.Asset($"/posts/{Post.Slug}/");
