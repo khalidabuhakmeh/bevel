@@ -1695,11 +1695,13 @@ a:hover {
     display: none;
 }
 
-.step__body > :is(h3, h4) {
+/* Step titles are h2 when the steps sit directly under the page title, h3 under a section; both look the same. */
+.step__body > :is(h2, h3, h4) {
     margin: 0 0 var(--s-1);
     font-size: 22px;
     line-height: 28px;
     font-weight: 700;
+    letter-spacing: normal;
 }
 
 .step__body > p {
@@ -2015,7 +2017,7 @@ a:hover {
     display: none;
 }
 
-.home-section .step__body > :is(h3, h4) {
+.home-section .step__body > :is(h2, h3, h4) {
     font-size: 20px;
     line-height: 26px;
 }

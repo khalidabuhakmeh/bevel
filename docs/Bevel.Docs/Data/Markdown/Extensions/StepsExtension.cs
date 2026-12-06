@@ -9,7 +9,11 @@ using Markdig.Syntax;
 
 namespace Bevel.Docs.Data.Markdown;
 
-/// <summary><c>::: steps</c>: every <c>###</c> heading starts a numbered step.</summary>
+/// <summary>
+///     <c>::: steps</c>: every <c>###</c> heading starts a numbered step. Step titles render one level below the
+///     section they sit in: <c>h3</c> under a <c>##</c> section, <c>h2</c> when no <c>##</c> heading comes before the
+///     container (the steps then sit directly under the page's <c>h1</c>, and an <c>h3</c> would skip a level).
+/// </summary>
 public sealed class StepsExtension : IDocsMarkdownExtension
 {
     public const string TitleClass = "step__title";
@@ -24,9 +28,12 @@ public sealed class StepsExtension : IDocsMarkdownExtension
 
     public void Process(MarkdownDocument document, DocsRenderContext context)
     {
+        // Later containers are processed first, so a promoted title never counts as a section for an earlier one.
         foreach (var container in document.Descendants<CustomContainer>().Where(c => c.Info == "steps").ToList()
                      .AsEnumerable().Reverse())
         {
+            var underSection = document.Descendants<HeadingBlock>()
+                .Any(h => h.Level == 2 && h.Line < container.Line && h.TryGetAttributes()?.Classes?.Contains(TitleClass) != true);
             var children = ComponentBlocks.Detach(container);
             if (children.Count == 0 || children[0] is not HeadingBlock { Level: 3 })
             {
@@ -47,6 +54,7 @@ public sealed class StepsExtension : IDocsMarkdownExtension
                     blocks.Add(ComponentBlocks.Html(
                         $"<li class=\"step\"><span class=\"step__badge\" aria-hidden=\"true\">{number:00}</span><div class=\"step__body\">"));
                     heading.GetAttributes().AddClass(TitleClass);
+                    if (!underSection) heading.Level = 2;
                     open = true;
                 }
 
