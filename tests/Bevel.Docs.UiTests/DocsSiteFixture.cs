@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Bevel.Ecommerce.UiTests;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
