@@ -109,7 +109,19 @@ jobs:
       - name: Export the docs site (the UI tests serve artifacts/docs-site)
         run: |
           dotnet build docs/Bevel.Docs -c Release --nologo -v q
-          ASPNETCORE_ENVIRONMENT=Production dotnet run --project docs/Bevel.Docs -c Release --no-build --no-launch-profile -- --bevel-build
+          # TEMP DIAGNOSTIC (revert before merge): dump managed stacks if the export hangs.
+          dotnet tool install -g dotnet-stack >/dev/null
+          ASPNETCORE_ENVIRONMENT=Production dotnet run --project docs/Bevel.Docs -c Release --no-build --no-launch-profile -- --bevel-build &
+          RUN_PID=$!
+          for i in $(seq 1 48); do sleep 5; kill -0 $RUN_PID 2>/dev/null || break; done
+          if kill -0 $RUN_PID 2>/dev/null; then
+            echo "::warning::export still running after 240s; dumping stacks"
+            ps -eo pid,etime,pcpu,rss,args | grep -i bevel | grep -v grep || true
+            for p in $(pgrep -f 'Bevel.Docs' || true); do echo "=== stacks for $p"; ~/.dotnet/tools/dotnet-stack report -p $p || true; done
+            kill $RUN_PID; sleep 2; pkill -f Bevel.Docs || true
+            exit 1
+          fi
+          wait $RUN_PID
       - name: Build UI tests
         run: |
           dotnet build tests/Bevel.Docs.UiTests -c Release --nologo -v q
