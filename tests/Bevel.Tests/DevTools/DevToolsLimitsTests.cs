@@ -273,6 +273,12 @@ public sealed class DevToolsRealSourceBoundTests
     internal sealed class Counter
     {
         public int Count;
+
+        // False during host startup (route table log, stats): sources yield a small finite sequence so startup
+        // does not walk 1M items. Set true right before the dev tools snapshot, when sources yield the huge one.
+        public volatile bool Armed;
+
+        public int Size => Armed ? 1_000_000 : 10;
     }
 
     private static async Task<(DevToolsRouteSnapshotData Data, DevToolsTestHost Host)> SnapshotAsync(
@@ -283,14 +289,15 @@ public sealed class DevToolsRealSourceBoundTests
         var host = await DevToolsTestHost.StartAsync(o => o.DevTools.PanelTimeout = TimeSpan.FromSeconds(60),
             pipeline: map, configureServices: s => s.AddSingleton(counter));
         var runner = host.Services.GetRequiredService<DevToolsRunner>();
-        // Startup (route table log, stats) legitimately enumerates in full; count only the dev tools snapshot.
+        // Startup enumerated only the small unarmed source; arm the 1M source and count only the snapshot.
         counter.Count = 0;
+        counter.Armed = true;
         return (await runner.Routes.GetAsync(Ct), host);
     }
 
     private static IEnumerable<TestBlogArticle> Lazy(Counter c)
     {
-        for (var i = 0; i < 1_000_000; i++)
+        for (var i = 0; i < c.Size; i++)
         {
             Interlocked.Increment(ref c.Count);
             yield return new TestBlogArticle("s" + i, "t", "b");
@@ -342,13 +349,13 @@ public sealed class DevToolsRealSourceBoundTests
             await using var scope = sp.CreateAsyncScope();
             await reg.ExpandBoundedAsync(scope.ServiceProvider, int.MaxValue, cts.Token);
         });
-        Assert.True(counter.Count < 1_000_000);
+        Assert.True(counter.Count < counter.Size, "source must be unfinished when cancellation fires");
     }
 
     private static async IAsyncEnumerable<TestBlogArticle> Async(Counter c,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {
-        for (var i = 0; i < 1_000_000; i++)
+        for (var i = 0; i < c.Size; i++)
         {
             ct.ThrowIfCancellationRequested();
             Interlocked.Increment(ref c.Count);
