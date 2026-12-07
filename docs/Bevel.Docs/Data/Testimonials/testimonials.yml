@@ -1,0 +1,11 @@
+# One entry per quote on the home page, newest first. Add an item and rebuild.
+# quote: his words, trimmed to the strongest line; only the # of hashtags dropped. url: the original post. handle, role, site, date (yyyy-MM-dd) are optional.
+# No avatar URLs: the card draws a monogram from the name, so the site never hotlinks third-party images.
+
+- quote: "It’s the first dotnet SSG that has actually clicked for me."
+  name: "Andrew Moscardino"
+  handle: "@amoscardino@hachyderm.io"
+  role: "Developer at Transform Labs"
+  site: "https://moscardino.net"
+  date: "2026-12-07"
+  url: "https://hachyderm.io/@amoscardino/117745536696388646"

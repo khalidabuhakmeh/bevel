@@ -1,0 +1,54 @@
+@using Bevel.Docs.Data
+@inject ISiteData Data
+
+@if (Data.Testimonials.Count > 0)
+{
+  @* Decorative social proof: kept out of search results. *@
+  <section class="home-section @Class" aria-labelledby="testimonials-title" data-pagefind-ignore>
+    <div class="home-wrap">
+      <h2 id="testimonials-title">What .NET developers are saying</h2>
+      <div class="testimonials">
+        @foreach (var t in Data.Testimonials)
+        {
+          <figure class="bevel testimonial@(t.Quote.Length <= 90 ? " testimonial--short" : "")">
+            <blockquote cite="@t.Url"><p>@t.Quote</p></blockquote>
+            <figcaption class="testimonial__by">
+              <span class="testimonial__avatar" aria-hidden="true">@t.Initials</span>
+              <span class="testimonial__who">
+                <cite>
+                  @if (t.Site is { Length: > 0 })
+                  {
+                    <a href="@t.Site">@t.Name</a>
+                  }
+                  else
+                  {
+                    @t.Name
+                  }
+                </cite>
+                @if (t.Role is { Length: > 0 })
+                {
+                  <span>@t.Role</span>
+                }
+                <span>
+                  @if (t.Handle is { Length: > 0 })
+                  {
+                    <span>@t.Handle</span>
+                  }
+                  @if (DateOnly.TryParse(t.Date, out var d))
+                  {
+                    <time datetime="@d.ToString("yyyy-MM-dd")">@d.ToString("MMM d, yyyy")</time>
+                  }
+                </span>
+              </span>
+              <a class="testimonial__src" href="@t.Url" aria-label="Read the original post by @t.Name"><span class="icon" aria-hidden="true">arrow_forward</span></a>
+            </figcaption>
+          </figure>
+        }
+      </div>
+    </div>
+  </section>
+}
+
+@code {
+  [Parameter] public string Class { get; set; } = "";
+}

@@ -2912,3 +2912,92 @@ a:hover {
     box-shadow: none;
     font-weight: 700;
 }
+
+/* ---------- Home: testimonials ---------- */
+.testimonials {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: var(--s-8);
+    margin-top: var(--s-8);
+}
+
+/* One quote stays a readable measure instead of stretching across 1360px. */
+.testimonials:has(> :only-child) {
+    grid-template-columns: minmax(0, 40rem);
+}
+
+.testimonial {
+    --cut: 24px;
+    --sh: 6px;
+    --fill: var(--surface);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--s-6);
+    margin: 0;
+    padding: var(--s-6);
+}
+
+.home-section--alt .testimonial {
+    --fill: var(--surface-raised);
+}
+
+.testimonial blockquote {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.testimonial blockquote p {
+    margin: 0;
+    font: 500 20px/30px var(--sans);
+}
+
+/* A one-sentence pull quote reads better larger. */
+.testimonial--short blockquote p {
+    font: 700 28px/36px var(--sans);
+    letter-spacing: -0.017em;
+}
+
+.testimonial__by {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    font: 400 14px/20px var(--sans);
+    color: var(--muted);
+}
+
+.testimonial__avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: 700 14px/1 var(--mono);
+}
+
+.testimonial__who {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+.testimonial__who cite {
+    font-style: normal;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text);
+}
+
+.testimonial__who span + time::before {
+    content: " · ";
+}
+
+.testimonial__src {
+    flex: none;
+    color: var(--text);
+}
