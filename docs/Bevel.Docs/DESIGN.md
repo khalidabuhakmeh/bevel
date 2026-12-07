@@ -183,6 +183,18 @@ Interaction (production, `prefers-reduced-motion: no-preference` only): hover li
 
 No blur shadows, no gradients, no rounded corners. The only radius in the system is none.
 
+## Section tones
+
+Home sections come in three tones. Pick one per section in `Pages/HomePage.razor` (`Tones`); the hero is always `--bg`.
+
+| Tone | Class | Background | Use |
+|---|---|---|---|
+| Plain | none | `--bg` | Default |
+| Band | `.home-section--alt` | `--band` | A subtle step to give the scroll rhythm (How it works, See what people build) |
+| Ink | `.home-section--ink` | Light `#16161D` (`--snippet-bg`), dark `#0D0D12` | The two strong beats: the testimonials and "A peek at the code" |
+
+Ink inverts the section to the dark palette in **both** themes, like the footer. The class re-scopes the dark tokens (including the `--cb-*` code tokens) so everything inside renders correctly with no per-component rules. In dark mode the ink band is the deeper `#0D0D12` (the dark `--snippet-bg`), not `#16161D`, so it still reads as a step against the page. Because "A peek at the code" sits directly above the footer (also ink), the section keeps its 1px `--line` bottom hairline as the divider. On ink, testimonial cards are white with ink text in light mode, with a citrine hard shadow (the grey `--shadow` disappears on `#16161D`); in dark mode they keep the `#22222B` surface, a paper edge and the grey shadow. Highlight marks stay ink on citrine (11.1:1). The `design.sketch` swatches for `--band` and the ink tone are not updated yet.
+
 ## Surface tiers
 
 Not every panel earns the full bevel. On a dense article page, a hard shadow on every code block, alert and card competes with the text. Surfaces have two tiers.

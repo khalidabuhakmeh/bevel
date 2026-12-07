@@ -1974,6 +1974,58 @@ a:hover {
     background: var(--band);
 }
 
+/* Ink tone: the section inverts to the dark palette in BOTH themes, like the footer. Light theme: --snippet-bg (#16161D);
+   dark theme: the deeper #0D0D12 so it still reads as a beat against the #16161D page. Tokens are re-scoped here, so headings,
+   muted text, prose links, inline code, cards, tabs and code blocks inside render correctly with no per-component rules. */
+.home-section--ink {
+    --ink: #16161D;
+    --bg: var(--ink);
+    --text: #FBF6EE;
+    --surface: #22222B;
+    --surface-raised: #22222B;
+    --line: #34343F;
+    --muted: #AAAAB6;
+    --edge: #FBF6EE;
+    --shadow: #4A4A58;
+    --accent-tint: #3D3414;
+    --mint-tint: #123A2B;
+    --brick: #FF8F7D;
+    --brick-tint: #3F1E19;
+    --cb-bg: #16161D;
+    --cb-raised: #22222B;
+    --cb-text: #FBF6EE;
+    --cb-muted: #AAAAB6;
+    --cb-line: #34343F;
+    --cb-edge: #FBF6EE;
+    --cb-shadow: #4A4A58;
+    --cb-hl: #3D3414;
+    --cb-mark: #7A6420;
+    --cb-add: #123A2B;
+    --cb-del: #3F1E19;
+    --cb-del-bar: #FF8F7D;
+    --cb-keyword: #E59BFF;
+    --cb-string: #FFC21A;
+    --cb-number: #7CC4FF;
+    --cb-function: #6FE3B0;
+    --cb-type: #FF9C8A;
+    --cb-variable: #B9A8FF;
+    --cb-punct: #D4D0C8;
+    background: var(--ink);
+    color: var(--text);
+}
+
+:root[data-theme="dark"] .home-section--ink {
+    --ink: #0D0D12;
+    --bg: #0D0D12;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .home-section--ink {
+        --ink: #0D0D12;
+        --bg: #0D0D12;
+    }
+}
+
 .home-section .prose {
     margin-top: 0;
 }
@@ -2949,6 +3001,49 @@ a:hover {
 }
 
 /* The citrine quote mark: a drawn shape with an edge-colored outline, so it holds on paper and on the dark surface. */
+/* On ink, light theme: the cards flip back to paper with ink text so they pop; a citrine hard shadow carries the bevel on the dark
+   band (the grey dark --shadow would be nearly invisible on #16161D). Dark theme: they keep the section's dark surface, a paper edge
+   and the grey shadow, which separate cleanly from #0D0D12. */
+.home-section--ink .testimonial {
+    --fill: #FFFFFF;
+    --text: #16161D;
+    --muted: #5B5B66;
+    --line: #E4DACA;
+    --edge: #FBF6EE;
+    --shade: var(--accent);
+    color: var(--text);
+}
+
+.home-section--ink .testimonial__mark {
+    stroke: #16161D;
+}
+
+:root[data-theme="dark"] .home-section--ink .testimonial {
+    --fill: #22222B;
+    --text: #FBF6EE;
+    --muted: #AAAAB6;
+    --line: #34343F;
+    --shade: #4A4A58;
+}
+
+:root[data-theme="dark"] .home-section--ink .testimonial__mark {
+    stroke: #FBF6EE;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .home-section--ink .testimonial {
+        --fill: #22222B;
+        --text: #FBF6EE;
+        --muted: #AAAAB6;
+        --line: #34343F;
+        --shade: #4A4A58;
+    }
+
+    :root:not([data-theme="light"]) .home-section--ink .testimonial__mark {
+        stroke: #FBF6EE;
+    }
+}
+
 .testimonial__mark {
     flex: none;
     width: 40px;

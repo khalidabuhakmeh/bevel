@@ -4,8 +4,8 @@
 
 @if (Data.Testimonials.Count > 0)
 {
-  @* Decorative social proof: kept out of search results. Always the alternate (raised) background; HomePage shifts the sections after it to match. *@
-  <section class="home-section" aria-labelledby="testimonials-title" data-pagefind-ignore>
+  @* Decorative social proof: kept out of search results. The page picks the tone via Class. *@
+  <section class="home-section @Class" aria-labelledby="testimonials-title" data-pagefind-ignore>
     <div class="home-wrap">
       <h2 id="testimonials-title">What .NET developers are saying</h2>
       <div class="testimonials">
@@ -64,4 +64,9 @@
       </div>
     </div>
   </section>
+}
+
+@code {
+  /// <summary>Section tone class from the page (<c>home-section--alt</c> band, <c>home-section--ink</c>, or none).</summary>
+  [Parameter] public string Class { get; set; } = "";
 }
