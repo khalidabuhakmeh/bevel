@@ -14,6 +14,7 @@ Try one of these on the Conference site:
 - Add a **Rooms** dataset from a JSON file, and make `Room` a reference.
 - Add a **Tracks** group with `[GroupBy("Tracks")]` and a page for each track.
 - Write a **processor** that computes how long each talk's text takes to read. See <xref:content/groups> and the processors page.
+- Drop a Razor component into Markdown. The finished sample's closing panel does this with `SpeakerCard`. See [Markdown components](/extensions/bevel-markdown/markdown-components/).
 - Add a sitemap and a `robots.txt` so search engines find your pages.
 - Build a different site with the same shapes: a recipe book, a record collection, a conference you actually run.
 

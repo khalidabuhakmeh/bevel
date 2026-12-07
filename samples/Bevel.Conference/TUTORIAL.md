@@ -29,6 +29,10 @@ Names are unique across the project.
 
 Not in a step, but used by other docs pages: `nav` (the header links in `MainLayout.razor`, also used in step 6), `pages-head-outlet`, `structured-data`, `structured-data-event`, `structured-data-session`, `formats`, and the record regions `announcement-record`, `sponsor-record`, `venue-record`. The home page's venue photo (`wwwroot/img/venue-hall.jpg`), venue details, sponsors and announcements, `Components/CurrentPage.cs` and `Pages/NotFoundPage.razor` are whole-file includes.
 
+## Components in Markdown (extra)
+
+Not a tutorial step. `Components/SpeakerCard.razor` is marked `[MarkdownComponent]`, so a session body can place it with `<SpeakerCard Speaker="ada" />` on a line of its own. `Data/Sessions/closing-panel.md` does this for each panelist. See [Markdown components](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/markdown-components/).
+
 ## Try it
 
 ```sh
