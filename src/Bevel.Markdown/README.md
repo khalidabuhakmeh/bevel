@@ -53,7 +53,7 @@ With [Bevel.Images](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-ima
 
 ### Components in Markdown (preview)
 
-Mark a Razor component with `[MarkdownComponent]` and write a self-closing tag alone on a line, at the top level or directly inside a `:::` container. Tags in list items, block quotes and code stay literal. It works with `AllowRawHtml = false`. Components are found in the entry assembly and in `ComponentAssemblies`. `RenderedMarkdown.Segments` holds the page cut into HTML and components, and `Html` has them removed. Pass `SourceName` and `LineOffset` to `BevelMarkdownRenderOptions` so errors read `Data/Posts/a.md(9,1): error BEVELMD005: …`.
+Mark a Razor component with `[MarkdownComponent]` and write a self-closing tag alone on a line, at the top level or directly inside a `:::` container. Tags in list items, block quotes and code stay literal. It works with `AllowRawHtml = false`, but parameter values are untrusted author input and are not sanitized: a component must validate URLs (`javascript:`, `data:`) and other security-sensitive values itself. Components are found in the entry assembly and in `ComponentAssemblies`. `RenderedMarkdown.Segments` holds the page cut into HTML and components, and `Html` has them removed. Pass `SourceName` and `LineOffset` to `BevelMarkdownRenderOptions` so errors read `Data/Posts/a.md(9,1): error BEVELMD005: …`.
 
 ```razor
 @attribute [MarkdownComponent]

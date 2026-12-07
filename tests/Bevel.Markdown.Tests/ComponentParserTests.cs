@@ -40,6 +40,39 @@ public class ComponentParserTests
     }
 
     [Theory]
+    [InlineData("- item\n  ::: box\n  <Note />\n  :::")]
+    [InlineData("- item\n\n  ::: box\n  <Note />\n  :::")]
+    [InlineData("> ::: box\n> <Note />\n> :::")]
+    [InlineData("1. item\n   ::: box\n   <Note />\n   :::")]
+    public void Container_inside_list_or_quote_is_not_recognized(string md)
+    {
+        foreach (var allow in new[] { true, false })
+        {
+            var (doc, html) = Run(md, allow);
+            Assert.Null(ComponentExtension.ComponentsOf(doc));
+            Assert.DoesNotContain("bevelmd:", html);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Container_inside_container_at_top_level_is_recognized(bool allow)
+    {
+        var (doc, _) = Run("::: outer\n::: inner\n<Note />\n:::\n:::", allow);
+        Assert.Equal("Note", Assert.Single(ComponentExtension.ComponentsOf(doc)!).Component);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Tag_after_a_closed_list_holding_a_container_is_recognized(bool allow)
+    {
+        var (doc, _) = Run("- item\n  ::: box\n  text\n  :::\n\n<Note />\n", allow);
+        Assert.Equal("Note", Assert.Single(ComponentExtension.ComponentsOf(doc)!).Component);
+    }
+
+    [Theory]
     [InlineData("```\n<Note />\n```")]
     [InlineData("text <Note /> inline")]
     [InlineData("    <Note />")]

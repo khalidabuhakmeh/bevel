@@ -61,7 +61,7 @@ public sealed class MyMarkdown
 The prebuild cannot see your Razor or the generated `ISiteData`, so keep build-time code under `Data/`. A processor takes `MyMarkdown` in its constructor and is created from the build-time services (see <xref:content/loaders#build-time-services>).
 
 > [!WARNING]
-> Links in Markdown HTML are plain strings, so they miss your `PathBase`. Turn on link rewriting <Since Version="0.3" /> and Bevel prefixes root-relative `href`, `src` and similar values for you. See <xref:BevelOptions.RewriteHtmlLinks>.
+> Links in Markdown HTML are plain strings, so they miss your `PathBase`. Turn on link rewriting :since[0.3] and Bevel prefixes root-relative `href`, `src` and similar values for you. See <xref:BevelOptions.RewriteHtmlLinks>.
 
 ```csharp title="Program.cs" nocompile
 builder.AddBevel(options =>

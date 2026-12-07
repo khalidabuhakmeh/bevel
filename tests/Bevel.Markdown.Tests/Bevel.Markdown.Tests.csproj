@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bevel.Markdown\Bevel.Markdown.csproj" />
+    <ProjectReference Include="..\Bevel.Markdown.Tests.InvalidComponents\Bevel.Markdown.Tests.InvalidComponents.csproj" />
   </ItemGroup>
 
 </Project>

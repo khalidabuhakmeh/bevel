@@ -40,7 +40,15 @@ internal sealed class ComponentBlockParser : BlockParser
             container = item.Parent?.Parent; // ListItemBlock -> ListBlock -> its parent
         }
 
-        return container is MarkdownDocument or CustomContainer;
+        if (container is not (MarkdownDocument or CustomContainer)) return false;
+
+        // The effective parent is fine, but a :::-container can itself sit inside a list item or quote that the line is still in.
+        for (Block? ancestor = container; ancestor is not null; ancestor = ancestor.Parent)
+        {
+            if (ancestor is ListItemBlock or ListBlock or QuoteBlock) return false;
+        }
+
+        return true;
     }
 
     private static bool EndsInOpenParagraph(ContainerBlock container)

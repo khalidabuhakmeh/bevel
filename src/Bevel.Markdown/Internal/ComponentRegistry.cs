@@ -54,8 +54,6 @@ internal sealed class ComponentRegistry
 
             foreach (var type in types)
             {
-                // Open generic definitions can't be instantiated by DynamicComponent, so they are never components.
-                if (type.ContainsGenericParameters) continue;
                 MarkdownComponentAttribute? attr;
                 try { attr = type.GetCustomAttribute<MarkdownComponentAttribute>(inherit: false); }
                 catch (Exception e) when (e is ArgumentException or TargetInvocationException or CustomAttributeFormatException)
@@ -65,6 +63,11 @@ internal sealed class ComponentRegistry
                 }
 
                 if (attr is null) continue;
+                if (type.ContainsGenericParameters)
+                {
+                    throw Registration($"{type.FullName} is a generic component definition; generic component definitions can't be used from Markdown; mark a closed type.");
+                }
+
                 var spec = Describe(type, attr);
                 if (map.TryGetValue(spec.Name, out var existing))
                 {

@@ -272,12 +272,14 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
     }
 
     private static readonly System.Text.RegularExpressions.Regex LiteralCode = new(@"<(pre|code)\b.*?</\1>",
-        System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.Compiled);
+        System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.Compiled,
+        TimeSpan.FromSeconds(5));
 
     private static readonly System.Text.RegularExpressions.Regex Unprocessed =
-        new(@"\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]|&lt;&lt;&lt;\s|^<<<\s|:since\[|:badge\[|<!--bevelmd:|^<[A-Z][A-Za-z0-9]*(?:\s[^<>]*)?/>\s*$",
+        new(@"\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]|&lt;&lt;&lt;\s|^<<<\s|:since\[|:badge\[|<!--bevelmd:|<[A-Z][A-Za-z0-9]*(?:\s[^<>]{0,2000})?/>",
             System.Text.RegularExpressions.RegexOptions.Multiline |
-            System.Text.RegularExpressions.RegexOptions.Compiled);
+            System.Text.RegularExpressions.RegexOptions.Compiled,
+            TimeSpan.FromSeconds(5));
 
     /// <summary>
     ///     Safety net: extension syntax that survived rendering (an alert, include, badge or component marker the pipeline did not

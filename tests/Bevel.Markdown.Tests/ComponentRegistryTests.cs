@@ -4,6 +4,7 @@ using Bevel.Markdown.Internal;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
+using Inv = Bevel.Markdown.Tests.InvalidComponents;
 
 namespace Bevel.Markdown.Tests;
 
@@ -30,18 +31,6 @@ public sealed class RegAll : ComponentBase
 [MarkdownComponent("Alias")]
 public sealed class RegAliased : ComponentBase { }
 
-// Generic container: fixtures that are deliberately invalid are open generic definitions, so a default scan of the
-// test (entry) assembly never sees them; tests use the closed form RegBad<int>.
-public static class RegBad<TFixture>
-{
-    [MarkdownComponent] public sealed class NotComponent { }
-    [MarkdownComponent] public sealed class badName : ComponentBase { }
-    [MarkdownComponent] public sealed class ReqFragment : ComponentBase { [Parameter, EditorRequired] public RenderFragment? Body { get; set; } }
-    [MarkdownComponent("Dup")] public sealed class Dup1 : ComponentBase { }
-    [MarkdownComponent("Dup")] public sealed class Dup2 : ComponentBase { }
-    [MarkdownComponent] public abstract class Abstract : ComponentBase { }
-}
-
 public class ComponentRegistryTests
 {
     private static readonly Assembly TestAsm = typeof(ComponentRegistryTests).Assembly;
@@ -62,7 +51,7 @@ public class ComponentRegistryTests
         var o = new BevelMarkdownOptions { ScanEntryAssembly = false };
         o.ComponentAssemblies.Add(TestAsm);
         o.ComponentAssemblies.Add(TestAsm); // de-duplicated
-        var specs = ComponentRegistry.Build(o, a => a.GetTypes().Where(t => t.Namespace == "Bevel.Markdown.Tests" && t.Name.StartsWith("Reg", StringComparison.Ordinal) && t.DeclaringType is null && !t.IsGenericTypeDefinition).ToArray());
+        var specs = ComponentRegistry.Build(o, a => a.GetTypes().Where(t => t.Namespace == "Bevel.Markdown.Tests" && t.Name.StartsWith("Reg", StringComparison.Ordinal) && t.DeclaringType is null).ToArray());
         Assert.Contains("RegAll", specs.Keys);
         Assert.Contains("Alias", specs.Keys);
         Assert.DoesNotContain("RegAliased", specs.Keys);
@@ -78,10 +67,10 @@ public class ComponentRegistryTests
     }
 
     [Theory]
-    [InlineData(typeof(RegBad<int>.NotComponent), "NotComponent")]
-    [InlineData(typeof(RegBad<int>.badName), "badName")]
-    [InlineData(typeof(RegBad<int>.ReqFragment), "ReqFragment")]
-    [InlineData(typeof(RegBad<int>.Abstract), "Abstract")]
+    [InlineData(typeof(Inv.NotComponent), "NotComponent")]
+    [InlineData(typeof(Inv.badName), "badName")]
+    [InlineData(typeof(Inv.ReqFragment), "ReqFragment")]
+    [InlineData(typeof(Inv.Abstract), "Abstract")]
     public void Bad_registration_is_BEVELMD006_and_names_type(Type type, string fragment)
     {
         var ex = Assert.Throws<BevelMarkdownException>(() => Reg(type).Names);
@@ -90,10 +79,43 @@ public class ComponentRegistryTests
     }
 
     [Fact]
+    public void Generic_definition_is_BEVELMD006_and_names_type()
+    {
+        var ex = Assert.Throws<BevelMarkdownException>(() => Reg(typeof(Inv.GenericDef<>)).Names);
+        Assert.Equal("BEVELMD006", ex.Id);
+        Assert.Contains("GenericDef", ex.Message);
+        Assert.Contains("closed type", ex.Message);
+    }
+
+    [Fact]
+    public void Default_entry_assembly_scan_never_sees_invalid_fixtures()
+    {
+        var o = new BevelMarkdownOptions(); // default: scans the entry assembly only; referenced assemblies are not included
+        var names = ComponentRegistry.Build(o, a => a.GetTypes()).Keys;
+        Assert.DoesNotContain("Dup", names);
+    }
+
+    [Fact]
+    public void Default_scan_of_this_assembly_is_clean()
+    {
+        var o = new BevelMarkdownOptions { ScanEntryAssembly = false };
+        o.ComponentAssemblies.Add(TestAsm);
+        Assert.Contains("RegAll", ComponentRegistry.Build(o, a => a.GetTypes()).Keys);
+    }
+
+    [Fact]
+    public void Scanning_the_invalid_assembly_is_BEVELMD006()
+    {
+        var o = new BevelMarkdownOptions { ScanEntryAssembly = false };
+        o.ComponentAssemblies.Add(typeof(Inv.Dup1).Assembly);
+        Assert.Equal("BEVELMD006", Assert.Throws<BevelMarkdownException>(() => new ComponentRegistry(o).Names).Id);
+    }
+
+    [Fact]
     public void Duplicate_name_lists_both_types()
     {
         // Same alias on two types stands in for a cross-assembly duplicate; the duplicate check is per-name, not per-assembly.
-        var ex = Assert.Throws<BevelMarkdownException>(() => Reg(typeof(RegBad<int>.Dup1), typeof(RegBad<int>.Dup2)).Names);
+        var ex = Assert.Throws<BevelMarkdownException>(() => Reg(typeof(Inv.Dup1), typeof(Inv.Dup2)).Names);
         Assert.Equal("BEVELMD006", ex.Id);
         Assert.Contains("Dup1", ex.Message);
         Assert.Contains("Dup2", ex.Message);
@@ -185,11 +207,6 @@ public class ComponentRegistryTests
     }
 }
 
-public static class RegBadAttr<TFixture>
-{
-    [MarkdownComponent("lower")] public sealed class BadAlias : ComponentBase { }
-}
-
 public class ComponentRegistryBadAliasTests
 {
     [Fact]
@@ -197,7 +214,7 @@ public class ComponentRegistryBadAliasTests
     {
         var o = new BevelMarkdownOptions { ScanEntryAssembly = false };
         o.ComponentAssemblies.Add(typeof(ComponentRegistryBadAliasTests).Assembly);
-        var ex = Assert.Throws<BevelMarkdownException>(() => ComponentRegistry.Build(o, _ => [typeof(RegBadAttr<int>.BadAlias)]));
+        var ex = Assert.Throws<BevelMarkdownException>(() => ComponentRegistry.Build(o, _ => [typeof(Inv.BadAlias)]));
         Assert.Equal("BEVELMD006", ex.Id);
         Assert.Contains("BadAlias", ex.Message);
     }

@@ -85,13 +85,13 @@ A tag can set a public `[Parameter]` property of these types, and their nullable
 
 Values are converted with the invariant culture. A parameter that is `[EditorRequired]` must be present. A parameter that is not one of these types, such as a `RenderFragment`, an object, or one marked `CaptureUnmatchedValues`, cannot be set from Markdown, and a tag that uses it fails with [[BEVELMD005]]. There is no child content: a tag is self-closing.
 
-## Safe by design
+## Security model
 
 No type is ever looked up from text an author wrote. The tag name is a key in a dictionary built from `[MarkdownComponent]` classes, and only the declared parameters are set. Anything else fails, as shown below.
 
 An unregistered `<Foo>…</Foo>` pair is ordinary HTML, so it passes or is removed as your `AllowRawHtml` setting says. An unregistered self-closing PascalCase tag alone on its line is an error ([[BEVELMD003]]), so a typo never ships as raw text.
 
-Components work when `AllowRawHtml = false`. They do not depend on raw HTML, and the allow-list is what keeps them safe:
+The allow-list controls **which** components and **which** parameters an author can use. It does not make parameter **values** safe. Components work when `AllowRawHtml = false` because they do not depend on raw HTML:
 
 ```csharp title="Data/SiteMarkdown.cs"
 using Bevel.Markdown;
@@ -108,7 +108,14 @@ public static class SafeMarkdown
 }
 ```
 
-Raw `<div>` blocks are removed and `javascript:` links are neutralized, as before, while the component tag still renders. The component itself runs your code, so it must encode what it outputs, as any Razor component does. This is not a sanitizer for untrusted content. See <xref:extensions/bevel-markdown/usage#raw-html-and-untrusted-content>.
+Raw `<div>` blocks are removed and Markdown links with `javascript:` URLs are neutralized, while the component tag still renders. **`AllowRawHtml = false` does not apply to component parameters.**
+
+Parameter values are untrusted author input:
+
+- Razor HTML-encodes text and attribute values, but encoding does not make a `javascript:` or `data:` URL safe in `href` or `src`. `<Link Url="javascript:alert(1)" />` reaches a component that renders `<a href="@Url">` unchanged.
+- Encoding does not make a value safe for a side effect, such as a file path, a query or an HTTP call.
+
+So component authors must validate security-sensitive parameters, for example by allowing only `https:`, `http:` and site-relative URLs (see the URL allowlist helper in <xref:recipes/headless-cms>). Only mark components that are safe for Markdown authors to use: no side effects in `OnInitialized`, and no secrets rendered. For content from untrusted people, this feature is not a sandbox. See <xref:extensions/bevel-markdown/usage#raw-html-and-untrusted-content>.
 
 ## Write a tag without rendering it
 

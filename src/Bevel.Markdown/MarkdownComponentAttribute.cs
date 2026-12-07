@@ -4,6 +4,9 @@ namespace Bevel.Markdown;
 
 /// <summary>
 ///     Allow-lists a component class for use from Markdown as a self-closing tag, e.g. <c>&lt;Name /&gt;</c>.
+///     Only allow-listed components and their declared <c>[Parameter]</c>s can be used. Parameter values are untrusted author input
+///     and are NOT sanitized (<c>AllowRawHtml</c> does not apply to them): validate URLs and other security-sensitive values in the
+///     component, and mark only components that are safe for Markdown authors to use (no side effects in <c>OnInitialized</c>, no secrets rendered).
 ///     Preview: shape may change before 1.0.
 /// </summary>
 /// <param name="name">PascalCase tag name; defaults to the class name.</param>

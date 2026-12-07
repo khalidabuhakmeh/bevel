@@ -13,8 +13,32 @@ public sealed class RawProbe : ComponentBase
     protected override void BuildRenderTree(RenderTreeBuilder b) => b.AddContent(0, $"probe:{Text}");
 }
 
+[MarkdownComponent]
+public sealed class UrlProbe : ComponentBase
+{
+    [Parameter] public string Url { get; set; } = "";
+    protected override void BuildRenderTree(RenderTreeBuilder b)
+    {
+        b.OpenElement(0, "a");
+        b.AddAttribute(1, "href", Url);
+        b.AddContent(2, "go");
+        b.CloseElement();
+    }
+}
+
 public class ComponentAllowRawHtmlTests
 {
+    // Documents behaviour: component parameter values are untrusted author input and are NOT sanitized, in either mode.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Parameters_are_not_sanitized_component_must_validate(bool allow)
+    {
+        await using var sp = Sp(allow);
+        var html = await ContentAsync(sp, "<UrlProbe Url=\"javascript:alert(1)\" />\n");
+        Assert.Contains("href=\"javascript:alert(1)\"", html);
+    }
+
     private static ServiceProvider Sp(bool allow)
     {
         var sc = new ServiceCollection();
