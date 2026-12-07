@@ -1,10 +1,11 @@
+using Markdig.Extensions.CustomContainers;
 using Markdig.Parsers;
 using Markdig.Syntax;
 
 namespace Bevel.Markdown.Internal;
 
 /// <summary>
-///     Recognizes <c>&lt;Name attr="v" /&gt;</c> alone on a top-level line. Independent of <c>HtmlBlockParser</c>, so it
+///     Recognizes <c>&lt;Name attr="v" /&gt;</c> alone on a line at the top level or directly inside a <c>:::</c> custom container (not in lists or quotes). Independent of <c>HtmlBlockParser</c>, so it
 ///     works with <c>DisableHtml()</c>. Never throws: problems go to <see cref="ComponentDocumentState.Problems"/>.
 /// </summary>
 /// <remarks>
@@ -27,7 +28,7 @@ internal sealed class ComponentBlockParser : BlockParser
 
     public override BlockState TryOpen(BlockProcessor processor)
     {
-        if (processor.IsCodeIndent || processor.CurrentContainer is not MarkdownDocument || processor.Indent >= 4)
+        if (processor.IsCodeIndent || processor.CurrentContainer is not (MarkdownDocument or CustomContainer) || processor.Indent >= 4)
             return BlockState.None;
 
         var line = processor.Line;
