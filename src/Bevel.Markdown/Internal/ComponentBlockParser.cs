@@ -1,10 +1,11 @@
+using Markdig.Extensions.CustomContainers;
 using Markdig.Parsers;
 using Markdig.Syntax;
 
 namespace Bevel.Markdown.Internal;
 
 /// <summary>
-///     Recognizes <c>&lt;Name attr="v" /&gt;</c> alone on a top-level line. Independent of <c>HtmlBlockParser</c>, so it
+///     Recognizes <c>&lt;Name attr="v" /&gt;</c> alone on a line at the top level or directly inside a <c>:::</c> custom container (not in lists or quotes). Independent of <c>HtmlBlockParser</c>, so it
 ///     works with <c>DisableHtml()</c>. Never throws: problems go to <see cref="ComponentDocumentState.Problems"/>.
 /// </summary>
 /// <remarks>
@@ -25,9 +26,33 @@ internal sealed class ComponentBlockParser : BlockParser
 
     public override bool CanInterrupt(BlockProcessor processor, Block blockToBreak) => blockToBreak is not ParagraphBlock; // never steal a paragraph's continuation
 
+    // Where would a leaf opened at this line land once Markdig has closed the containers the line does not continue?
+    // When a list item stops continuing (a non-indented line after a blank line), Markdig still reports the ListItemBlock as
+    // CurrentContainer while it tries to open blocks, and only closes the list afterwards. So a ListItemBlock is "left"
+    // when the line starts at or before its bullet column and the item does not end in an open paragraph (that would be
+    // a lazy continuation line, which belongs to the item). Only then does the tag belong to the list's parent.
+    private static bool IsAllowedParent(BlockProcessor processor)
+    {
+        ContainerBlock? container = processor.CurrentContainer;
+        while (container is ListItemBlock item)
+        {
+            if (processor.Column > item.Column || EndsInOpenParagraph(item)) return false;
+            container = item.Parent?.Parent; // ListItemBlock -> ListBlock -> its parent
+        }
+
+        return container is MarkdownDocument or CustomContainer;
+    }
+
+    private static bool EndsInOpenParagraph(ContainerBlock container)
+    {
+        Block? last = container.Count > 0 ? container[^1] : null;
+        while (last is ContainerBlock { Count: > 0 } c) last = c[^1];
+        return last is ParagraphBlock { IsOpen: true };
+    }
+
     public override BlockState TryOpen(BlockProcessor processor)
     {
-        if (processor.IsCodeIndent || processor.CurrentContainer is not MarkdownDocument || processor.Indent >= 4)
+        if (processor.IsCodeIndent || !IsAllowedParent(processor) || processor.Indent >= 4)
             return BlockState.None;
 
         var line = processor.Line;

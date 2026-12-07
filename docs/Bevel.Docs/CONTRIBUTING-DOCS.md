@@ -321,7 +321,7 @@ Only these components are allowed. Put each on its own line, outside code fences
 | `<TemplatePicker />` | none | A `dotnet new` command builder with a copy button. |
 | `<SocialCardBuilder />` | none | The social card builder (`wwwroot/js/social-card-builder.js`). Only on `extensions/bevel-socialcards/builder`. |
 
-Any other tag, an unknown parameter, a missing required parameter or a bad value fails the build (DOCS030, DOCS031, DOCS032) with the file and line. An unknown tag lists the allowed names. To add a component, add it to `Data/Markdown/ComponentRegistry.cs` and create the Razor file in `Components/Docs/`.
+Any other tag, an unknown parameter, a missing required parameter or a bad value fails the build (BEVELMD003, BEVELMD004, BEVELMD005) with the file and line. An unknown tag lists the allowed names. Syntax problems fail while the pages are prebuilt; unknown names and parameters fail when the page is rendered or exported. To add a component, create the Razor file in `Components/Docs/` with `@attribute [MarkdownComponent]` (the Bevel.Markdown registry discovers it in this assembly); use `[Parameter, EditorRequired]` for required parameters and an enum for a fixed set of values.
 
 #### Screenshots are optimized at export
 

@@ -15,7 +15,7 @@ namespace Bevel.Docs.Data.Markdown;
 public sealed record DocsRendered(
     string Html,
     IReadOnlyList<DocHeading> Headings,
-    IReadOnlyList<PageSegment>? Segments = null,
+    IReadOnlyList<MarkdownSegment>? Segments = null,
     IReadOnlyList<DocHeading>? Anchors = null);
 
 /// <summary>
@@ -46,7 +46,11 @@ public static class DocsMarkdown
     {
         // The package supplies the defaults (advanced extensions + GitHub auto ids); the docs layer adds its own.
         var services = new ServiceCollection();
-        services.AddBevelMarkdown(o => o.Pipeline(builder =>
+        services.AddBevelMarkdown(o =>
+        {
+            // Prebuild renders with an empty registry: tags become string segments, bound by MarkdownComponentSlot at render.
+            o.ComponentTags = MarkdownComponentTags.Always;
+            o.Pipeline(builder =>
         {
             builder.UseYamlFrontMatter().UseAlertBlocks().UseCustomContainers();
             // Not wanted: `$` math eats dollar signs in prose, ```mermaid blocks, `""` citations. Auto identifiers run at
@@ -55,7 +59,8 @@ public static class DocsMarkdown
                 e is MathExtension or DiagramExtension or CitationExtension or AutoIdentifierExtension);
             foreach (var extension in extensions)
                 builder.Extensions.Add(extension);
-        }));
+        });
+        });
         using var provider = services.BuildServiceProvider();
         return provider.GetRequiredService<IBevelMarkdown>().Pipeline;
     }
@@ -80,9 +85,12 @@ public static class DocsMarkdown
             .Select(static h => new DocHeading(h.Level, HeadingIds.PlainText(h.Inline),
                 Markdig.Renderers.Html.HtmlAttributesExtensions.GetAttributes(h).Id ?? string.Empty))
             .Where(static h => h.Id.Length > 0).ToList();
-        var html = document.ToHtml(pipeline);
-        return new DocsRendered(ComponentSegments.StripMarkers(html), headings, ComponentSegments.Split(html, document),
-            anchors);
+        // Tag syntax problems (BEVELMD004/005) fail the prebuild with the file and line; unknown names and bad parameters
+        // are checked when MarkdownComponentSlot binds the segment at render or export.
+        foreach (var problem in MarkdownComponents.Problems(document))
+            context.Error(problem.Id, problem.Message, problem.Line - 1);
+        var (plain, segments) = MarkdownComponents.Split(document, document.ToHtml(pipeline));
+        return new DocsRendered(plain, headings, segments, anchors);
     }
 
     private static (MarkdownPipeline, IReadOnlyList<IDocsMarkdownExtension>) Create()

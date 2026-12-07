@@ -266,7 +266,8 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
         CheckUnprocessed(result.Html, file, diagnostics);
         return page with
         {
-            BodyHtml = result.Html, Toc = result.Headings, Segments = result.Segments, Anchors = result.Anchors
+            BodyHtml = result.Html, Toc = result.Headings, Segments = result.Segments, Anchors = result.Anchors,
+            LineOffset = lineOffset
         };
     }
 
@@ -274,13 +275,13 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
         System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.Compiled);
 
     private static readonly System.Text.RegularExpressions.Regex Unprocessed =
-        new(@"\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]|&lt;&lt;&lt;\s|^<<<\s|:since\[|:badge\[|<!--docs:component",
+        new(@"\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]|&lt;&lt;&lt;\s|^<<<\s|:since\[|:badge\[|<!--bevelmd:|^<[A-Z][A-Za-z0-9]*(?:\s[^<>]*)?/>\s*$",
             System.Text.RegularExpressions.RegexOptions.Multiline |
             System.Text.RegularExpressions.RegexOptions.Compiled);
 
     /// <summary>
     ///     Safety net: extension syntax that survived rendering (an alert, include, badge or component marker the pipeline did not
-    ///     handle) is a build error, so it never ships as literal text. Code spans and blocks are ignored (they document the syntax).
+    ///     handle, or a component tag left as literal text) is a build error, so it never ships as literal text. Code spans and blocks are ignored (they document the syntax).
     /// </summary>
     private static void CheckUnprocessed(string html, string file, IDocsDiagnostics diagnostics)
     {

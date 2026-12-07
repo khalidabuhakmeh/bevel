@@ -58,6 +58,61 @@ public class ComponentParserTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Recognized_inside_custom_containers_including_nested(bool allowHtml)
+    {
+        var (doc, html) = Run("::: tabs\n### One\n<Note A=\"1\" />\n\n::: inner\n<Note A=\"2\" />\n:::\n:::\n", allowHtml);
+        var segs = ComponentExtension.ComponentsOf(doc)!;
+        Assert.Equal(["1", "2"], segs.Select(x => x.Parameters![0].Value));
+        Assert.Equal([3, 6], segs.Select(x => x.Line));
+        Assert.Contains("bevelmd:", html);
+        Assert.DoesNotContain("<Note", html);
+    }
+
+    [Theory]
+    [InlineData("::: tabs\n    <Note />\n:::")]
+    [InlineData("::: tabs\n> <Note />\n:::")]
+    [InlineData("::: tabs\n- <Note />\n:::")]
+    [InlineData("> [!NOTE]\n> <Note />")]
+    [InlineData("- item\n\n  <Note />")]
+    [InlineData("- a\n  - b\n\n  <Note />")]
+    public void Not_recognized_inside_containers_when_quoted_listed_or_code_indented(string md)
+    {
+        foreach (var allow in new[] { true, false })
+            Assert.Null(ComponentExtension.ComponentsOf(Run(md, allow).Doc));
+    }
+
+    [Theory]
+    [InlineData("- one\n- two\n\n<Note />\n")]
+    [InlineData("1. one\n2. two\n\n<Note />\n")]
+    [InlineData("> quote\n\n<Note />\n")]
+    [InlineData("- a\n  - b\n\n<Note />\n")]
+    [InlineData("::: box\ntext\n:::\n<Note />\n")]
+    [InlineData("::: box\ntext\n:::\n\n<Note />\n")]
+    [InlineData("::: box\n- one\n\n<Note />\n:::\n")]
+    [InlineData("::: box\n> quote\n\n<Note />\n:::\n")]
+    public void Recognized_after_a_closed_list_quote_or_container(string md)
+    {
+        foreach (var allow in new[] { true, false })
+        {
+            var (doc, html) = Run(md, allow);
+            Assert.Single(ComponentExtension.ComponentsOf(doc)!);
+            Assert.DoesNotContain("<Note", html);
+        }
+    }
+
+    [Theory]
+    [InlineData("- one\n<Note />\n")]
+    [InlineData("> quote\n<Note />\n")]
+    [InlineData("::: box\n- one\n<Note />\n:::\n")]
+    public void Not_recognized_when_it_is_a_lazy_continuation_of_a_list_or_quote(string md)
+    {
+        foreach (var allow in new[] { true, false })
+            Assert.Null(ComponentExtension.ComponentsOf(Run(md, allow).Doc));
+    }
+
     [Fact]
     public void Paragraph_followed_by_tag_is_not_interrupted()
     {
