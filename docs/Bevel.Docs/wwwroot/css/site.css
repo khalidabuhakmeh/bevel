@@ -2950,13 +2950,8 @@ a:hover {
 
 .testimonial blockquote p {
     margin: 0;
-    font: 500 20px/30px var(--sans);
-}
-
-/* A one-sentence pull quote reads better larger. */
-.testimonial--short blockquote p {
-    font: 700 28px/36px var(--sans);
-    letter-spacing: -0.017em;
+    font: 600 22px/32px var(--sans);
+    letter-spacing: -0.01em;
 }
 
 .testimonial__by {
@@ -2971,8 +2966,10 @@ a:hover {
     flex: none;
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
     background: var(--accent);
     color: var(--on-accent);
     font: 700 14px/1 var(--mono);

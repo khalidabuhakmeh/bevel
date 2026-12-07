@@ -1,5 +1,6 @@
 @using Bevel.Docs.Data
 @inject ISiteData Data
+@inject ISiteLinks Links
 
 @if (Data.Testimonials.Count > 0)
 {
@@ -10,10 +11,17 @@
       <div class="testimonials">
         @foreach (var t in Data.Testimonials)
         {
-          <figure class="bevel testimonial@(t.Quote.Length <= 90 ? " testimonial--short" : "")">
+          <figure class="bevel testimonial">
             <blockquote cite="@t.Url"><p>@t.Quote</p></blockquote>
             <figcaption class="testimonial__by">
-              <span class="testimonial__avatar" aria-hidden="true">@t.Initials</span>
+              @if (t.Avatar is { Length: > 0 })
+              {
+                <img class="testimonial__avatar" src="@Links.Asset(t.Avatar)" alt="" width="56" height="56" loading="lazy" decoding="async"/>
+              }
+              else
+              {
+                <span class="testimonial__avatar" aria-hidden="true">@t.Initials</span>
+              }
               <span class="testimonial__who">
                 <cite>
                   @if (t.Site is { Length: > 0 })
@@ -40,7 +48,10 @@
                   }
                 </span>
               </span>
-              <a class="testimonial__src" href="@t.Url" aria-label="Read the original post by @t.Name"><span class="icon" aria-hidden="true">arrow_forward</span></a>
+              @if (t.Url is { Length: > 0 })
+              {
+                <a class="testimonial__src" href="@t.Url" aria-label="Read the original post by @t.Name"><span class="icon" aria-hidden="true">arrow_forward</span></a>
+              }
             </figcaption>
           </figure>
         }

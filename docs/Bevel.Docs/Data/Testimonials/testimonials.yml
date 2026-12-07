@@ -1,11 +1,30 @@
 # One entry per quote on the home page, newest first. Add an item and rebuild.
-# quote: his words, trimmed to the strongest line; only the # of hashtags dropped. url: the original post. handle, role, site, date (yyyy-MM-dd) are optional.
-# No avatar URLs: the card draws a monogram from the name, so the site never hotlinks third-party images.
+# quote: his/her words, trimmed to the strongest line. Edits are noted per entry.
+# name is required. url (the original post), handle, role, site and date (yyyy-MM-dd) are optional; no url means no source link.
+# avatar: optional site-relative path to a LOCAL copy under wwwroot/img/testimonials/ (256px). Never hotlink third-party avatars.
+# Without an avatar the card draws a monogram from the name.
 
 - quote: "It’s the first dotnet SSG that has actually clicked for me."
   name: "Andrew Moscardino"
   handle: "@amoscardino@hachyderm.io"
   role: "Developer at Transform Labs"
   site: "https://moscardino.net"
+  avatar: "/img/testimonials/andrew-moscardino.png"
   date: "2026-12-07"
   url: "https://hachyderm.io/@amoscardino/117745536696388646"
+
+# Verbatim except the typo "trough" -> "through" was corrected.
+# TODO: add `url` (source post) and `date`; neither was provided. Undated, so it sits after the dated entry.
+- quote: "Went through the tutorial, that is a well thought through example. Shows so many things in a very approachable way!"
+  name: "Maarten Balliauw"
+  role: "Head of Customer Success at Duende Software"
+  site: "https://blog.maartenballiauw.be"
+  avatar: "/img/testimonials/maarten-balliauw.png"
+
+# Verbatim. Role is the GitHub company field (title not confirmed).
+# TODO: add `url` (source post) and `date`; neither was provided.
+- quote: "Looks like some good building blocks for things I want to do, yes!"
+  name: "Anders Abel"
+  role: "Sustainsys"
+  site: "https://coding.abel.nu"
+  avatar: "/img/testimonials/anders-abel.jpg"
