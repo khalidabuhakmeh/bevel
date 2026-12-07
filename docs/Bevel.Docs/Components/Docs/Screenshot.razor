@@ -5,7 +5,7 @@
    PNG fallback, width/height). CSS (docs-components.css) shows the one that matches :root[data-theme] or, without a choice,
    prefers-color-scheme. No JS needed. The hidden picture is display:none with loading="lazy", so the browser never fetches it. *@
 <figure class="shot@(HasDark ? " shot--themed" : "")">
-  <BevelImage Src="@ImageSrc(Src)" DarkSrc="@(HasDark ? ImageSrc(Dark!) : null)" Theme="BevelImageTheme.Attribute" Alt="@Alt"/>
+  <BevelImage Src="@ImageSrc(Src)" DarkSrc="@(HasDark ? ImageSrc(Dark!) : null)" Theme="BevelImageTheme.Attribute" Alt="@Alt" Priority="@(Priority && !HasDark)"/>
   @if (!string.IsNullOrWhiteSpace(Caption))
   {
     <figcaption>@Caption</figcaption>
@@ -20,6 +20,13 @@
   /// <summary>Optional image for dark mode.</summary>
   [Parameter]
   public string? Dark { get; set; }
+
+  /// <summary>
+  /// Above-the-fold image: loads eagerly with a high fetch priority instead of lazy-loading. Ignored when <see cref="Dark"/> is set,
+  /// because the light/dark pair renders two pictures and eager loading would fetch the hidden one too.
+  /// </summary>
+  [Parameter]
+  public bool Priority { get; set; }
 
   // Src and Dark come from Markdown authors, so they are untrusted: only a site-relative path ("/img/x.png") is accepted. Anything else
   // ("javascript:", "data:", "https://", "//host", backslashes) throws, which fails the docs export.
