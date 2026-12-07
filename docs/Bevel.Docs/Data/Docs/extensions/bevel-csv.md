@@ -35,7 +35,7 @@ public sealed record Sponsor(
 
 Core Bevel does not read CSV. `Bevel.Csv` adds a reader for `.csv` and `.tsv`, built on [CsvHelper](https://github.com/JoshClose/CsvHelper). Each row is one object keyed by the header, and the file is a list, like a JSON array. Register it from your `IBevelDataStartup` (see <xref:content/loaders>). Calling it more than once is safe and keeps one reader. Prefer one call for every format? See <xref:extensions/bevel-formats>.
 
-```csv title="Data/Sponsors/sponsors.csv"
+```text title="Data/Sponsors/sponsors.csv"
 name,tier,url,booth
 Northwind Cloud,gold,https://example.com/northwind,12
 Tailspin Tools,community,https://example.com/tailspin,
