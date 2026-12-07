@@ -1,6 +1,6 @@
 ---
 title: Recipes
-description: Copy working setups for a blog, a product catalog, a docs site, tags and archives, search, syntax highlighting, Markdown extensions, Razor components in Markdown and a headless CMS.
+description: Copy working setups for a blog, a product catalog, a docs site, tags and archives, search, highlighting, Markdown extensions and components, and a headless CMS.
 order: 5
 ---
 
