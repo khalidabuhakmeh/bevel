@@ -9,3 +9,13 @@ entries:
     default: ""
     meaning: "The diagnostic id, such as `BEVELMD001`."
     since: "0.4"
+  - name: SourceName
+    type: "string?"
+    default: "null"
+    meaning: "Preview. The source file name passed as `SourceName`, when a component error knows it."
+    since: "0.10"
+  - name: Line
+    type: "int?"
+    default: "null"
+    meaning: "Preview. The file line of a bad component tag: its body line plus `LineOffset`."
+    since: "0.10"

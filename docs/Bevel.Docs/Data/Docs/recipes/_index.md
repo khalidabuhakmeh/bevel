@@ -16,7 +16,7 @@ Recipes are complete setups you can copy. Each one links to real code in the rep
 - [Highlight code](/recipes/syntax-highlighting/){icon=code} — Use MicroLighter and add your own Razor grammar.
 - [Write a dev tools panel](/recipes/write-a-dev-tools-panel/){icon=build} — Add your own panel to the dev tools toolbar, page and JSON API.
 - [Markdown extensions](/recipes/markdown-extensions/){icon=extension} — Run Markdig in a processor, with alerts and custom containers.
-- [Embed Razor components in Markdown](/recipes/razor-components-in-markdown/){icon=deployed_code} — Place live components with a checked, allow-listed tag.
+- [Embed Razor components in Markdown](/extensions/bevel-markdown/markdown-components/){icon=deployed_code} — Place live components with a checked, allow-listed tag.
 - [Social card recipes](/extensions/bevel-socialcards/usage/#recipes){icon=image} — Cards for a blog, special pages and your own backgrounds, in the Bevel.SocialCards docs.
 :::
 

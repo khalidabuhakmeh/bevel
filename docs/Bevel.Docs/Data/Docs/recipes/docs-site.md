@@ -96,13 +96,13 @@ The pipeline is Markdig's advanced extensions, YAML front matter, alert blocks a
 | Tree blocks | ` ```tree ` draws a file tree. |
 | Cross-references | `[[BEVEL012]]` and `<xref:uid>`. A broken link fails the build. |
 | Badges | `:since[0.3]` and `:badge[...]`. |
-| Components | Allow-listed tags such as `<OptionsTable />`. See <xref:recipes/razor-components-in-markdown>. |
+| Components | Allow-listed tags such as `<OptionsTable />`. See <xref:extensions/bevel-markdown/markdown-components>. |
 
 An unknown alert, container or component fails the build on purpose. See <xref:recipes/markdown-extensions> for how to write your own.
 
 ## Razor components inside Markdown
 
-The docs site embeds allow-listed Razor components in its Markdown pages, such as `<OptionsTable For="BevelOptions" />` on the options reference. An unknown tag or a bad parameter fails the build. This is the site's own code, not a Bevel API. See <xref:recipes/razor-components-in-markdown> for how it works and how to add it to your site.
+The docs site embeds allow-listed Razor components in its Markdown pages, such as `<OptionsTable For="BevelOptions" />` on the options reference. The site marks its components with `[MarkdownComponent]`, the `Bevel.Markdown` feature (preview), and renders the Markdown at prebuild with `ComponentTags = Always`. An unknown tag or a bad parameter fails the export with the file and line (`BEVELMD003` to `BEVELMD005`). See <xref:extensions/bevel-markdown/markdown-components> for how it works and how to add it to your site.
 
 ## Routes
 
@@ -220,7 +220,7 @@ See <xref:deploy/github-pages> for the full hosting steps.
 ## Related
 
 - <xref:recipes/markdown-extensions>
-- <xref:recipes/razor-components-in-markdown>
+- <xref:extensions/bevel-markdown/markdown-components>
 - <xref:recipes/syntax-highlighting>
 - <xref:recipes/search-index>
 - <xref:reference/cli-and-environment>

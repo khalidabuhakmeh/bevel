@@ -1112,6 +1112,105 @@
     - extensions/bevel-markdown/setup
     - BEVELMD001
 
+- code: BEVELMD003
+  severity: Error
+  since: "0.10"
+  title: "Unknown Markdown component"
+  summary: "A Markdown page has a component tag that no `[MarkdownComponent]` class matches."
+  meaning: |-
+    A self-closing PascalCase tag alone on its line names a component that is not registered. This is an error, so a typo never ships as raw text. The component is looked up in the entry assembly and in `BevelMarkdownOptions.ComponentAssemblies`. An unregistered open and close pair such as `<Foo>…</Foo>` is ordinary HTML and does not raise this.
+  example: |-
+    Data/Docs/guide.md(12,1): error BEVELMD003: Unknown component <Sinse>. Registered components: Since, Screenshot. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd003/
+  fix: |-
+    Fix the spelling, or mark the component and make sure its assembly is scanned.
+
+    ```razor diff
+    + @attribute [MarkdownComponent]
+    ```
+
+    For a Razor class library, add its assembly:
+
+    ```csharp diff
+      services.AddBevelMarkdown(o =>
+    +     o.ComponentAssemblies.Add(typeof(Callout).Assembly));
+    ```
+
+    To show the tag as text, put it in a code span or a fence. See <xref:extensions/bevel-markdown/markdown-components>.
+  related:
+    - extensions/bevel-markdown/markdown-components
+    - BEVELMD004
+    - BEVELMD005
+    - BEVELMD006
+
+- code: BEVELMD004
+  severity: Error
+  since: "0.10"
+  title: "Malformed Markdown component tag"
+  summary: "A component tag is not a self-closing tag on one line, or its attribute list cannot be read."
+  meaning: |-
+    Components are written as one self-closing tag alone on its line, with double-quoted values: `Name="value"`. A tag that opens but does not close on the line, or has unquoted values, single quotes or bare attributes, is malformed. Only registered names raise this; with `ComponentTags = Always` every PascalCase tag is checked.
+  example: |-
+    Data/Docs/guide.md(12,1): error BEVELMD004: Malformed <Callout> tag at line 12. v1 supports only a self-closing tag alone on its own line: <Callout Param="value" />. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd004/
+  fix: |-
+    Write the tag on one line and end it with `/>`:
+
+    ```markdown diff
+    - <Callout Title='Hi'>
+    + <Callout Title="Hi" />
+    ```
+
+    See <xref:extensions/bevel-markdown/markdown-components>.
+  related:
+    - extensions/bevel-markdown/markdown-components
+    - BEVELMD003
+    - BEVELMD005
+
+- code: BEVELMD005
+  severity: Error
+  since: "0.10"
+  title: "Bad Markdown component parameter"
+  summary: "A component tag sets a parameter that is unknown, repeated, missing or not valid for its type."
+  meaning: |-
+    Only public `[Parameter]` properties of type string, int, long, bool, double, decimal, an enum or a nullable of these can be set from Markdown. A required (`[EditorRequired]`) parameter must be present, a parameter can appear once, and a value must convert with the invariant culture. Enum names are case-sensitive and numbers are rejected.
+  example: |-
+    Data/Docs/guide.md(12,1): error BEVELMD005: <Callout> has no parameter 'Titel' settable from Markdown. Settable: Title, Count, Tone. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd005/
+  fix: |-
+    Use a parameter the message lists, and a valid value:
+
+    ```markdown diff
+    - <Callout Titel="Hi" Tone="warning" />
+    + <Callout Title="Hi" Tone="Warning" />
+    ```
+
+    See <xref:extensions/bevel-markdown/markdown-components#parameter-types>.
+  related:
+    - extensions/bevel-markdown/markdown-components
+    - BEVELMD003
+    - BEVELMD004
+
+- code: BEVELMD006
+  severity: Error
+  since: "0.10"
+  title: "Bad Markdown component registration"
+  summary: "A class marked `[MarkdownComponent]` cannot be registered."
+  meaning: |-
+    The registry is built the first time `IBevelMarkdown` is used. It fails when the class is not a concrete component, two components share a name, the name is not PascalCase, or an `[EditorRequired]` parameter has a type that Markdown cannot set. The message names the type.
+  example: |-
+    error BEVELMD006: Both Site.Since and Site.Docs.Since are registered as <Since>. Give one a different name: [MarkdownComponent("Other")]. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd006/
+  fix: |-
+    Rename one of the components, or fix the one the message names:
+
+    ```razor diff
+    - @attribute [MarkdownComponent]
+    + @attribute [MarkdownComponent("DocsSince")]
+    ```
+
+    See <xref:extensions/bevel-markdown/markdown-components>.
+  related:
+    - extensions/bevel-markdown/markdown-components
+    - BEVELMD003
+    - BEVELMD005
+
 - code: BEVEL101
   severity: Error
   since: "0.6"

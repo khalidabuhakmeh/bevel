@@ -44,11 +44,36 @@ They ship no CSS. The class names below are stable, so you can style them.
 | `Class` | `string?` | `prose` | Class of the wrapper `div`. Pass `null` for none. |
 | `OptimizeImages` | `bool?` | `null` | `false` turns off responsive images for this component, with `Content` or `Rendered`. `null` follows the site default. `true` cannot enable them when `Bevel.Images` is not registered. |
 | `ImageSizes` | `string?` | none | The `sizes` attribute for images in this content. Ignored when images are not optimized. |
+| `SourceName` | `string?` | none | Source file name used in component error messages, such as `Data/Posts/a.md`. |
+| `LineOffset` | `int` | `0` | Lines to add to body line numbers in those errors, such as the front-matter length. |
 | `ChildContent` | `RenderFragment?` | none | Content shown after the body. It gets the result as a cascading value. |
 
 It renders `<div class="prose">…html…</div>`.
 
 When `Bevel.Images` is registered too, `![]()` images in `Content` become responsive WebP `<picture>` elements. A `Rendered` result is emitted as given, so render it with `IBevelMarkdownRenderer.RenderAsync` to get the same images. `OptimizeImages` and `ImageSizes` control it for one component (and are the `OptimizeImages` and `ImageSizes` options of `RenderAsync`). Everything else is explained in one place: <xref:extensions/bevel-images/setup#markdown-images>.
+
+When the Markdown has `[MarkdownComponent]` tags, `MarkdownContent` renders them in place, from `Rendered.Segments` or from `Content`. See <xref:extensions/bevel-markdown/markdown-components>.
+
+## MarkdownComponentSlot
+
+Preview. Renders one `MarkdownSegment`: an HTML segment as markup, a component segment as the allow-listed `[MarkdownComponent]` it names. `MarkdownContent` uses it for every segment. Use it yourself when you store `Segments` (for example from a prebuild with `ComponentTags = Always`) and render them with your own HTML handling.
+
+| Parameter | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `Segment` | `MarkdownSegment` | required | The segment to render. A component segment is bound to its component here, so an unknown name or a bad parameter throws `BEVELMD003` or `BEVELMD005`. |
+| `SourceName` | `string?` | none | Source file name used in error messages. |
+| `LineOffset` | `int` | `0` | Lines added to `Segment.Line` in error messages. |
+
+```razor title="Components/PageBody.razor" nocompile
+@foreach (var segment in Segments)
+{
+    <MarkdownComponentSlot Segment="segment"
+                           SourceName="@Page.SourcePath"
+                           LineOffset="@Page.LineOffset" />
+}
+```
+
+It needs `AddBevelMarkdown` in the app's services.
 
 ## TableOfContents
 
@@ -73,7 +98,7 @@ It renders this, and nothing at all when no heading is in range:
 ```
 
 > [!TIP]
-> `Bevel.Markdown` does not render Razor components written inside Markdown. To place a component with a tag like `<OptionsTable />`, see <xref:recipes/razor-components-in-markdown>.
+> To place your own Razor component inside Markdown with a one-line tag, mark it `[MarkdownComponent]`. See <xref:extensions/bevel-markdown/markdown-components>.
 
 ## Share one parse
 

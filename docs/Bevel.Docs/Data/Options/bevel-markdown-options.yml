@@ -34,3 +34,18 @@ entries:
     default: "none"
     meaning: "Method. Adds Markdig configuration after the defaults. Call it more than once. Returns the options for chaining. Throws `ArgumentNullException` for null."
     since: "0.4"
+  - name: ComponentAssemblies
+    type: "IList<Assembly>"
+    default: "empty"
+    meaning: "Preview. Extra assemblies scanned for `[MarkdownComponent]` classes, for example a Razor class library. The entry assembly is scanned too unless `ScanEntryAssembly` is `false`."
+    since: "0.10"
+  - name: ScanEntryAssembly
+    type: "bool"
+    default: "true"
+    meaning: "Preview. Scan the entry assembly for `[MarkdownComponent]` classes. Set `false` in tests, where the entry assembly is the test host."
+    since: "0.10"
+  - name: ComponentTags
+    type: "MarkdownComponentTags"
+    default: "Auto"
+    meaning: "Preview. When component tags are recognized. `Auto`: only when a component is registered. `Always`: even with none, deferring binding to render time (for prebuild). `Off`: never."
+    since: "0.10"
