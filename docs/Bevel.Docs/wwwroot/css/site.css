@@ -2155,8 +2155,11 @@ a:hover {
     display: none;
 }
 
+/* .prose li adds a vertical margin that would open a gap in the spine (each half assumes the outputs sit exactly
+   var(--s-3) apart), so the stem would meet nothing. Pin it to zero like the other flow lists. */
 .flow__out > li {
     position: relative;
+    margin: 0 !important;
 }
 
 /* each output draws its half of the spine (an L from the stem) plus its arrowhead */

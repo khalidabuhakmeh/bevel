@@ -5,6 +5,9 @@ order: 1
 since: "0.1"
 ---
 
+> [!TIP]
+> New here? Do the [quickstart](/get-started/quickstart/) first, then [the tutorial](/get-started/tutorial/). It takes about an hour and covers most of what you use every day.
+
 Bevel adds static pages to an ASP.NET Core app. Your pages are Razor components. Your content lives in files under `Data/`. One command turns it all into plain HTML.
 
 Pick where you want to start:
@@ -18,6 +21,3 @@ Pick where you want to start:
 
 > [!NOTE]
 > Bevel does not render Markdown. The optional <xref:extensions/bevel-markdown> package does, and the `bevel-blog` template already uses it.
-
-> [!TIP]
-> New here? Do the quickstart first, then the tutorial. It takes about an hour and covers most of what you use every day.
