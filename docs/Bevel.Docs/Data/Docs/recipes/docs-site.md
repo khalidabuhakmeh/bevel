@@ -96,26 +96,13 @@ The pipeline is Markdig's advanced extensions, YAML front matter, alert blocks a
 | Tree blocks | ` ```tree ` draws a file tree. |
 | Cross-references | `[[BEVEL012]]` and `<xref:uid>`. A broken link fails the build. |
 | Badges | `:since[0.3]` and `:badge[...]`. |
-| Components | Allow-listed tags such as `<OptionsTable />`. |
+| Components | Allow-listed tags such as `<OptionsTable />`. See <xref:recipes/razor-components-in-markdown>. |
 
 An unknown alert, container or component fails the build on purpose. See <xref:recipes/markdown-extensions> for how to write your own.
 
-## Allow-listed components
+## Razor components inside Markdown
 
-A Markdown page can embed a Razor component. Only the names in `ComponentRegistry` work. Each entry names the component and its parameters.
-
-```csharp title="Data/Markdown/ComponentRegistry.cs" nocompile
-new(
-    "OptionsTable",
-    Ns + "OptionsTable",
-    [new(
-        "For",
-        ComponentParamType.String,
-        true,
-        ["BevelOptions", "MSBuild"])]),
-```
-
-The registry checks the names and values at build time. `PageBody.razor` then renders the page as HTML segments with the real components in between. To add a component, add one entry and one Razor file in `Components/Docs/`.
+The docs site embeds allow-listed Razor components in its Markdown pages, such as `<OptionsTable For="BevelOptions" />` on the options reference. An unknown tag or a bad parameter fails the build. This is the site's own code, not a Bevel API. See <xref:recipes/razor-components-in-markdown> for how it works and how to add it to your site.
 
 ## Routes
 
@@ -233,6 +220,7 @@ See <xref:deploy/github-pages> for the full hosting steps.
 ## Related
 
 - <xref:recipes/markdown-extensions>
+- <xref:recipes/razor-components-in-markdown>
 - <xref:recipes/syntax-highlighting>
 - <xref:recipes/search-index>
 - <xref:reference/cli-and-environment>

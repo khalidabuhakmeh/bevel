@@ -124,7 +124,7 @@ public sealed class PrebuildIncrementalTests : IDisposable
     }
 
     [Fact]
-    public async Task UnchangedContent_StillRefreshesGeneratedFileTimestamp()
+    public async Task UnchangedContent_KeepsGeneratedFileTimestamp()
     {
         await WriteAsync("Data/Post.cs", Code);
         await WriteAsync("Data/posts/a.json", """{"title":"A"}""");
@@ -132,11 +132,12 @@ public sealed class PrebuildIncrementalTests : IDisposable
         var first = await PrebuildEngine.RunAsync(opts, Ct);
         Assert.True(first.Regenerated);
 
-        File.SetLastWriteTimeUtc(first.GeneratedFilePath, DateTime.UtcNow.AddHours(-1));
+        var old = DateTime.UtcNow.AddHours(-1);
+        File.SetLastWriteTimeUtc(first.GeneratedFilePath, old);
         var second = await PrebuildEngine.RunAsync(opts, Ct);
 
         Assert.False(second.Regenerated);
-        Assert.True(File.GetLastWriteTimeUtc(first.GeneratedFilePath) > DateTime.UtcNow.AddMinutes(-5));
+        Assert.Equal(old, File.GetLastWriteTimeUtc(first.GeneratedFilePath)); // the MSBuild stamp records the run, not this file
     }
 
     [Fact]

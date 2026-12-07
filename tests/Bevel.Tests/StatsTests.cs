@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using Bevel.DevTools;
 using Bevel.Prebuild;
 using Bevel.Tests.Components;
 using Microsoft.AspNetCore.Builder;
@@ -91,7 +92,7 @@ public sealed class StatsTests : IDisposable
     {
         var (s, env) = await BuildAsync();
         Assert.Equal("Staging", env);
-        Assert.True(s.DataStepMs >= 0);
+        Assert.Equal(0, s.DataStepMs); // per-run timings are not compiled
         var byName = s.Datasets.ToDictionary(static d => d.Name);
 
         var posts = byName["Posts"];
@@ -111,10 +112,93 @@ public sealed class StatsTests : IDisposable
         Assert.Equal(2, group.Items);
         Assert.Equal(0, group.Files);
         Assert.Empty(s.Warnings);
-        Assert.All(s.Datasets, d => Assert.True(d.LoadTime >= TimeSpan.Zero && d.ProcessorTime >= TimeSpan.Zero));
-        Assert.True(byName["Posts"].ProcessorTime > TimeSpan.Zero);
-        Assert.Equal(TimeSpan.Zero, byName["Site"].ProcessorTime);
-        Assert.True(byName["Numbers"].LoadTime > TimeSpan.Zero || byName["Numbers"].LoadTime == TimeSpan.Zero);
+        Assert.All(s.Datasets, d => Assert.Equal((TimeSpan.Zero, TimeSpan.Zero), (d.LoadTime, d.ProcessorTime)));
+
+        // Timings live in the sidecar.
+        var timings = JsonSerializer.Deserialize<BevelTimingsSnapshot>(
+            await File.ReadAllTextAsync(Path.Combine(_dir, "obj", "bevel-timings.json"), Ct),
+            BevelStatsSnapshot.Options)!;
+        Assert.True(timings.DataStepMs >= 0);
+        Assert.Equal(s.Datasets.Count, timings.Datasets.Count);
+        Assert.True(timings.Datasets.Single(static d => d.Name == "Posts").ProcessorTime > TimeSpan.Zero);
+    }
+
+    [Fact]
+    public async Task UnchangedRun_KeepsGeneratedAndStatsBytesAndTimestamps()
+    {
+        await BuildAsync();
+        var generated = Path.Combine(_dir, "obj", "BevelData.g.cs");
+        var stats = Path.Combine(_dir, "obj", "BevelStats.g.cs");
+        var old = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(generated, old);
+        File.SetLastWriteTimeUtc(stats, old);
+        var generatedText = await File.ReadAllTextAsync(generated, Ct);
+        var statsText = await File.ReadAllTextAsync(stats, Ct);
+
+        var second = await PrebuildEngine.RunAsync(new PrebuildOptions
+        {
+            ProjectDirectory = _dir, OutputDirectory = Path.Combine(_dir, "obj"), RootNamespace = "Snap",
+            SourceFiles = [Path.Combine(_dir, "Data", "Models.cs")], EnvironmentName = "Staging"
+        }, Ct);
+
+        Assert.False(second.Regenerated);
+        Assert.Equal(old, File.GetLastWriteTimeUtc(generated));
+        Assert.Equal(old, File.GetLastWriteTimeUtc(stats));
+        Assert.Equal(generatedText, await File.ReadAllTextAsync(generated, Ct));
+        Assert.Equal(statsText, await File.ReadAllTextAsync(stats, Ct));
+    }
+
+    private static List<string> DatasetTimeCells(BevelStats stats)
+    {
+        var result = DataPanel.Build(stats);
+        var table = result.Blocks.OfType<DevToolsTableBlock>().First(static t => t.Columns[0] == "Dataset");
+        return table.Rows.Single().TakeLast(2).Select(static c => c.Text).ToList();
+    }
+
+    [Fact]
+    public void DataPanel_ShowsTimes_WhenKnown_AndDashesWhenUnknown()
+    {
+        var datasets = new[]
+        {
+            new BevelDatasetStats("Posts", "markdown", 3, 3, new Dictionary<string, int>(), Ms(40), Ms(7))
+        };
+        var routes = new BevelRouteStats(1, 0, 1, 0);
+        Assert.Equal(["40", "7"], DatasetTimeCells(new BevelStats("Production", Ms(321), datasets, [], routes, null)));
+        Assert.Equal(["-", "-"], DatasetTimeCells(new BevelStats("Production", null, datasets, [], routes, null)));
+    }
+
+    [Fact]
+    public async Task TimingsSidecar_IsMergedWhenPresent_AndUnknownWhenMissing()
+    {
+        var name = "bevel-timings-test-" + Guid.NewGuid().ToString("N");
+        var sidecar = Path.Combine(AppContext.BaseDirectory, name + ".bevel-timings.json");
+        var snap = new BevelStatsSnapshot(0,
+            [new BevelDatasetStats("Posts", "markdown", 3, 3, new Dictionary<string, int>())], []);
+        var blob = new BevelDataBuildStats(JsonSerializer.Serialize(snap, BevelStatsSnapshot.Options),
+            name + ", Version=1.0.0.0, Culture=neutral, PublicKeyToken=null");
+        try
+        {
+            await using (var without = Build(o => o.ExportOnStart = false, null, blob))
+            {
+                var unknown = await without.GetBevelStatsAsync(Ct);
+                Assert.Null(unknown.DataStepDuration);
+                Assert.Equal(TimeSpan.Zero, Assert.Single(unknown.Datasets).LoadTime);
+                Assert.Equal(["-", "-"], DatasetTimeCells(unknown));
+            }
+
+            await File.WriteAllTextAsync(sidecar, JsonSerializer.Serialize(new BevelTimingsSnapshot(321,
+                [new BevelDatasetTimings("Posts", Ms(40), Ms(7))]), BevelStatsSnapshot.Options), Ct);
+            await using var with = Build(o => o.ExportOnStart = false, null, blob);
+            var known = await with.GetBevelStatsAsync(Ct);
+            Assert.Equal(Ms(321), known.DataStepDuration);
+            var posts = Assert.Single(known.Datasets);
+            Assert.Equal((Ms(40), Ms(7)), (posts.LoadTime, posts.ProcessorTime));
+            Assert.Equal(["40", "7"], DatasetTimeCells(known));
+        }
+        finally
+        {
+            if (File.Exists(sidecar)) File.Delete(sidecar);
+        }
     }
 
     [Fact]

@@ -20,6 +20,11 @@ internal sealed record BevelStatsSnapshot(
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
 }
 
+/// <summary>Per-run timings the prebuild writes next to the app as <c>&lt;AssemblyName&gt;.bevel-timings.json</c> (never compiled).</summary>
+internal sealed record BevelTimingsSnapshot(long DataStepMs, List<BevelDatasetTimings> Datasets);
+
+internal sealed record BevelDatasetTimings(string Name, TimeSpan LoadTime, TimeSpan ProcessorTime);
+
 internal sealed class BevelStatsProvider(
     BevelEndpointRegistry registry,
     BevelStaticExporter exporter,
@@ -36,15 +41,25 @@ internal sealed class BevelStatsProvider(
         var warnings = new List<BevelWarningStats>();
         long ms = 0;
         var any = false;
+        var timed = false;
         // One entry per data assembly (identical stats from two assemblies are both real).
         foreach (var blob in buildStats.DistinctBy(static b => b.Source, StringComparer.Ordinal))
         {
             var snapshot = JsonSerializer.Deserialize<BevelStatsSnapshot>(blob.Json, BevelStatsSnapshot.Options);
             if (snapshot is null) continue;
+            var timings = ReadTimings(blob.Source);
+            if (timings is not null) timed = true;
+            ms += timings?.DataStepMs ?? snapshot.DataStepMs;
             any = true;
-            ms += snapshot.DataStepMs;
-            datasets.AddRange(snapshot.Datasets.Select(static d =>
-                d with { Removed = d.Removed ?? new Dictionary<string, int>() }));
+            var byName = timings?.Datasets.GroupBy(static t => t.Name, StringComparer.Ordinal)
+                .ToDictionary(static g => g.Key, static g => g.First(), StringComparer.Ordinal);
+            datasets.AddRange(snapshot.Datasets.Select(d =>
+            {
+                var merged = d with { Removed = d.Removed ?? new Dictionary<string, int>() };
+                return byName is not null && byName.TryGetValue(d.Name, out var t)
+                    ? merged with { LoadTime = t.LoadTime, ProcessorTime = t.ProcessorTime }
+                    : merged;
+            }));
             warnings.AddRange(snapshot.Warnings);
         }
 
@@ -55,8 +70,30 @@ internal sealed class BevelStatsProvider(
             routes.Count(static r => r.IsExported), routes.Count(static r => !r.IsExported));
         return new BevelStats(
             environments.Select(static e => e.Name).FirstOrDefault(),
-            any ? TimeSpan.FromMilliseconds(ms) : null,
+            any && (timed || ms > 0) ? TimeSpan.FromMilliseconds(ms) : null,
             datasets, warnings, routeStats, export ?? exporter.LastExport);
+    }
+
+    /// <summary>
+    ///     The timings sidecar of a data assembly (<c>Name.bevel-timings.json</c> in the app directory); null when it is
+    ///     missing or unreadable, which leaves timings unknown.
+    /// </summary>
+    private static BevelTimingsSnapshot? ReadTimings(string assemblyFullName)
+    {
+        try
+        {
+            var comma = assemblyFullName.IndexOf(',');
+            var name = comma < 0 ? assemblyFullName : assemblyFullName[..comma];
+            if (name.Length == 0) return null;
+            var path = Path.Combine(AppContext.BaseDirectory, name + ".bevel-timings.json");
+            return File.Exists(path)
+                ? JsonSerializer.Deserialize<BevelTimingsSnapshot>(File.ReadAllText(path), BevelStatsSnapshot.Options)
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Logs the table as one Information message when <see cref="BevelOptions.LogStats" /> is on.</summary>
