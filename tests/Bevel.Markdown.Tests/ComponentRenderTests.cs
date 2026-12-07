@@ -86,6 +86,29 @@ public class ComponentRenderTests
         Assert.Equal("BEVELMD003", ex.Id);
     }
 
+    [Theory]
+    [InlineData("<RcNote />", "missing required parameter 'Kind'")]
+    [InlineData("<RcNote Kind=\"a\" Kind=\"b\" />", "more than once")]
+    [InlineData("<RcNote Kind=\"a\" Bogus=\"b\" />", "no parameter 'Bogus'")]
+    [InlineData("<RcNote Kind=\"a\" Count=\"x\" />", "is not a valid")]
+    [InlineData("<RcNote Kind=a />", "cannot read")]
+    public void Bad_tags_are_BEVELMD005_with_helpful_messages(string tag, string expected)
+    {
+        var e = Assert.Throws<BevelMarkdownException>(() => Registered().Render(tag));
+        Assert.Equal("BEVELMD005", e.Id);
+        Assert.Contains(expected, e.Message);
+    }
+
+    [Fact]
+    public void Code_fence_inline_and_lowercase_html_are_untouched()
+    {
+        var md = "```html\n<RcNote Kind=\"x\" />\n```\n\ntext `<RcNote Kind=\"x\" />` end\n\n<div>hi</div>\n";
+        var r = Registered().Render(md);
+        Assert.Null(r.Segments);
+        Assert.Contains("&lt;RcNote", r.Html);
+        Assert.Contains("<div>hi</div>", r.Html);
+    }
+
     [Fact]
     public void Valid_component_gives_segments_and_markerless_html()
     {
