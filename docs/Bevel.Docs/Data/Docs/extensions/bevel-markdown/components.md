@@ -72,6 +72,9 @@ It renders this, and nothing at all when no heading is in range:
 </nav>
 ```
 
+> [!TIP]
+> `Bevel.Markdown` does not render Razor components written inside Markdown. To place a component with a tag like `<OptionsTable />`, see <xref:recipes/razor-components-in-markdown>.
+
 ## Share one parse
 
 Call `IBevelMarkdownRenderer.RenderAsync` once and pass the result to both components, so the links match the ids in the HTML. The result already holds the final HTML, including responsive images when `Bevel.Images` is registered. This is the sample blog's post page:
