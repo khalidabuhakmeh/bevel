@@ -48,9 +48,14 @@
                   }
                 </span>
               </span>
+              @* Arrow goes to the original post; without one, it falls back to the person's own site. *@
               @if (t.Url is { Length: > 0 })
               {
                 <a class="testimonial__src" href="@t.Url" aria-label="Read the original post by @t.Name"><span class="icon" aria-hidden="true">arrow_forward</span></a>
+              }
+              else if (t.Site is { Length: > 0 })
+              {
+                <a class="testimonial__src" href="@t.Site" aria-label="Visit @(t.Name)’s website"><span class="icon" aria-hidden="true">arrow_forward</span></a>
               }
             </figcaption>
           </figure>
