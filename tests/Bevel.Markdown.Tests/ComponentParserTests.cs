@@ -1,0 +1,134 @@
+using Bevel.Markdown.Internal;
+using Markdig;
+using Markdig.Syntax;
+using Xunit;
+
+namespace Bevel.Markdown.Tests;
+
+public class ComponentParserTests
+{
+    private static MarkdownPipeline Pipeline(bool allowHtml, Func<string, bool>? registered = null)
+    {
+        // Same order as BevelMarkdownOptions.BuildPipeline: extension added, then DisableHtml.
+        var b = new MarkdownPipelineBuilder().UseAdvancedExtensions();
+        b.Extensions.Add(new ComponentExtension(registered));
+        if (!allowHtml) b.DisableHtml();
+        return b.Build();
+    }
+
+    private static (MarkdownDocument Doc, string Html) Run(string md, bool allowHtml = true, Func<string, bool>? registered = null)
+    {
+        var p = Pipeline(allowHtml, registered);
+        var doc = Markdig.Markdown.Parse(md, p);
+        return (doc, doc.ToHtml(p));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Recognized_at_top_level(bool allowHtml)
+    {
+        var (doc, html) = Run("Hello\n\n<Note Kind=\"tip\" Text=\"a &amp; b\" />\n\nBye", allowHtml);
+        var seg = Assert.Single(ComponentExtension.ComponentsOf(doc)!);
+        Assert.Equal("Note", seg.Component);
+        Assert.Equal(3, seg.Line);
+        Assert.Equal("Kind", seg.Parameters![0].Name);
+        Assert.Equal("a & b", seg.Parameters[1].Value);
+        Assert.Contains($"<!--bevelmd:{ComponentExtension.NonceOf(doc)}:0-->", html);
+        Assert.DoesNotContain("<Note", html);
+        Assert.Empty(ComponentExtension.ProblemsOf(doc));
+    }
+
+    [Theory]
+    [InlineData("```\n<Note />\n```")]
+    [InlineData("text <Note /> inline")]
+    [InlineData("    <Note />")]
+    [InlineData("> <Note />")]
+    [InlineData("- <Note />")]
+    [InlineData("1. <Note />")]
+    [InlineData("<note />")]
+    [InlineData("`<Note />`")]
+    public void Not_recognized(string md)
+    {
+        foreach (var allow in new[] { true, false })
+        {
+            var (doc, html) = Run(md, allow);
+            Assert.Null(ComponentExtension.ComponentsOf(doc));
+            Assert.DoesNotContain("bevelmd:", html);
+        }
+    }
+
+    [Fact]
+    public void Paragraph_followed_by_tag_is_not_interrupted()
+    {
+        var (doc, html) = Run("some text\n<Note />");
+        Assert.Null(ComponentExtension.ComponentsOf(doc));
+        Assert.Contains("<Note />", html);
+    }
+
+    [Fact]
+    public void Unregistered_open_close_pair_stays_html()
+    {
+        var (doc, html) = Run("<Foo>bar</Foo>\n", registered: _ => false);
+        Assert.Null(ComponentExtension.ComponentsOf(doc));
+        Assert.Empty(ComponentExtension.ProblemsOf(doc));
+        Assert.Contains("<Foo>bar</Foo>", html);
+    }
+
+    [Fact]
+    public void Deferred_mode_open_close_pair_stays_html()
+    {
+        var (doc, html) = Run("<Foo>bar</Foo>\n");
+        Assert.Empty(ComponentExtension.ProblemsOf(doc));
+        Assert.Contains("<Foo>bar</Foo>", html);
+    }
+
+    [Fact]
+    public void Registered_unclosed_tag_is_malformed_problem_not_exception()
+    {
+        var (doc, html) = Run("a\n\n<Note Kind=\"x\"\n  Text=\"y\" />\n", registered: n => n == "Note");
+        var p = Assert.Single(ComponentExtension.ProblemsOf(doc));
+        Assert.Equal(Diagnostics.MalformedComponentTag, p.Id);
+        Assert.Equal(3, p.Line);
+        Assert.DoesNotContain("bevelmd:", html);
+    }
+
+    [Fact]
+    public void Unregistered_self_closing_is_still_a_component_for_the_binder()
+    {
+        var (doc, _) = Run("<Ghost />", registered: _ => false);
+        Assert.Equal("Ghost", Assert.Single(ComponentExtension.ComponentsOf(doc)!).Component);
+    }
+
+    [Fact]
+    public void Unreadable_attributes_record_problem()
+    {
+        var (doc, _) = Run("<Note Kind='tip' />");
+        var p = Assert.Single(ComponentExtension.ProblemsOf(doc));
+        Assert.Equal(Diagnostics.BadComponentParameter, p.Id);
+        Assert.Equal(1, p.Line);
+    }
+
+    [Fact]
+    public void Fake_marker_survives_as_comment()
+    {
+        var (doc, html) = Run("<!--bevelmd:abc:0-->\n\n<Note />");
+        Assert.Contains("<!--bevelmd:abc:0-->", html);
+        Assert.Single(ComponentExtension.ComponentsOf(doc)!);
+        Assert.NotEqual("abc", ComponentExtension.NonceOf(doc));
+    }
+
+    [Fact]
+    public void Plain_text_walker_skips_block()
+    {
+        var (doc, _) = Run("Before\n\n<Note />\n\nAfter");
+        Assert.Equal("Before After", PlainTextWalker.Text(doc));
+    }
+
+    [Fact]
+    public void Very_long_line_is_not_a_component()
+    {
+        var (doc, _) = Run("<Note A=\"" + new string('x', 9000) + "\" />");
+        Assert.Null(ComponentExtension.ComponentsOf(doc));
+    }
+}
