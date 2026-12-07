@@ -35,6 +35,8 @@
       <_BevelIntermediateDir>$(IntermediateOutputPath)Bevel\</_BevelIntermediateDir>
       <_BevelGeneratedFile>$(_BevelIntermediateDir)BevelData.g.cs</_BevelGeneratedFile>
       <_BevelStatsFile>$(_BevelIntermediateDir)BevelStats.g.cs</_BevelStatsFile>
+      <_BevelTimingsFile>$(_BevelIntermediateDir)bevel-timings.json</_BevelTimingsFile>
+      <_BevelStampFile>$(_BevelIntermediateDir)bevel-prebuild.stamp</_BevelStampFile>
       <_BevelSourcesRsp>$(_BevelIntermediateDir)bevel-sources.rsp</_BevelSourcesRsp>
       <_BevelRefsRsp>$(_BevelIntermediateDir)bevel-refs.rsp</_BevelRefsRsp>
       <_BevelAssetsRsp>$(_BevelIntermediateDir)bevel-runtime-assets.rsp</_BevelAssetsRsp>
@@ -53,11 +55,15 @@
       <_BevelResolvedEnvironment Condition="'$(_BevelResolvedEnvironment.Trim())' == ''">Production</_BevelResolvedEnvironment>
       <_BevelResolvedEnvironment>$(_BevelResolvedEnvironment.Trim())</_BevelResolvedEnvironment>
       <!-- A path that never exists keeps the target out of date, so it always runs. -->
-      <_BevelPrebuildOutputs>$(_BevelGeneratedFile)</_BevelPrebuildOutputs>
-      <_BevelPrebuildOutputs Condition="'$(BevelPrebuildAlwaysRun)' == 'true'">$(_BevelGeneratedFile);$(_BevelIntermediateDir)bevel-always-run.never</_BevelPrebuildOutputs>
+      <_BevelPrebuildOutputs>$(_BevelStampFile)</_BevelPrebuildOutputs>
+      <_BevelPrebuildOutputs Condition="'$(BevelPrebuildAlwaysRun)' == 'true'">$(_BevelStampFile);$(_BevelIntermediateDir)bevel-always-run.never</_BevelPrebuildOutputs>
     </PropertyGroup>
 
     <MakeDir Directories="$(_BevelIntermediateDir)" />
+
+    <!-- The stamp is the target's only output, so a deleted generated file would not make it out of date. Drop the stamp then: the prebuild reruns and writes the files again. -->
+    <Delete Files="$(_BevelStampFile)"
+            Condition="'$(DesignTimeBuild)' != 'true' and Exists('$(_BevelStampFile)') and (!Exists('$(_BevelGeneratedFile)') or !Exists('$(_BevelStatsFile)'))" />
 
     <ItemGroup>
       <_BevelContentFile Include="$(MSBuildProjectDirectory)\Data\**\*" Condition="Exists('$(MSBuildProjectDirectory)\Data')" />
@@ -185,7 +191,7 @@
           BeforeTargets="CoreCompile"
           AfterTargets="FindReferenceAssembliesForReferences"
           DependsOnTargets="_BevelPrepareInputs"
-          Condition="'$(_BevelPrebuildActive)' == 'true'"
+          Condition="'$(_BevelPrebuildActive)' == 'true' and '$(DesignTimeBuild)' != 'true'"
           Inputs="@(_BevelPrebuildInputs)"
           Outputs="$(_BevelPrebuildOutputs)">
 
@@ -213,7 +219,8 @@
                       Lines="@(_BevelFreshListing->'%(FullPath)')"
                       Overwrite="true"
                       WriteOnlyWhenDifferent="true" />
-    <Touch Files="$(_BevelGeneratedFile)" Condition="Exists('$(_BevelGeneratedFile)')" />
+    <!-- The stamp (not BevelData.g.cs) records that the prebuild ran: unchanged generated code keeps its timestamp, so CoreCompile can skip. -->
+    <Touch Files="$(_BevelStampFile)" AlwaysCreate="true" />
   </Target>
 
   <!-- Runs whether or not BevelPrebuild was skipped: the generated file must always be part of the compilation. -->
@@ -235,6 +242,33 @@
     <ItemGroup Condition="Exists('$(_BevelStatsFile)')">
       <Compile Remove="$(_BevelStatsFile)" />
       <Compile Include="$(_BevelStatsFile)" />
+    </ItemGroup>
+    <ItemGroup>
+      <FileWrites Include="$(_BevelGeneratedFile);$(_BevelStatsFile);$(_BevelTimingsFile);$(_BevelStampFile)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Per-run timings are not compiled: a sidecar (<AssemblyName>.bevel-timings.json) next to the app, read by the stats provider when present.
+    A plain Copy after the output copy: a None item added here would be too late for the SDK's item computation (it runs before CoreCompile).
+  -->
+  <Target Name="_BevelCopyTimings"
+          AfterTargets="CopyFilesToOutputDirectory"
+          Condition="'$(_BevelPrebuildActive)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+    <Copy SourceFiles="$(_BevelTimingsFile)"
+          DestinationFiles="$(OutDir)$(AssemblyName).bevel-timings.json"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_BevelTimingsFile)')" />
+    <ItemGroup Condition="Exists('$(_BevelTimingsFile)')">
+      <FileWrites Include="$(OutDir)$(AssemblyName).bevel-timings.json" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_BevelPublishTimings"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(_BevelPrebuildActive)' == 'true' and '$(DesignTimeBuild)' != 'true' and Exists('$(_BevelTimingsFile)')">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(_BevelTimingsFile)" RelativePath="$(AssemblyName).bevel-timings.json" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 

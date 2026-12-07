@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 (unreleased)
+
+### Changed
+
+- Build: `BevelPrebuild` no longer runs in IDE design-time builds (`DesignTimeBuild=true`), so data loaders that call the network or a database are not run by the IDE. The existing generated files in `obj/` are still compiled, so IntelliSense keeps working.
+- Build: with `BevelPrebuildAlwaysRun=true` and unchanged content, `CoreCompile` is now skipped. The prebuild no longer bumps the timestamp of an unchanged `BevelData.g.cs`, and the `BevelPrebuild` target records that it ran in `obj/.../Bevel/bevel-prebuild.stamp` instead. Without `BevelPrebuildAlwaysRun`, skipping behaves as before.
+- Build: per-run timings (data step, dataset load and processor times) are no longer compiled into `BevelStats.g.cs`, whose bytes now change only when content does. They are written to `<AssemblyName>.bevel-timings.json`, copied to the output directory and merged by `GetBevelStatsAsync`, the stats log and the dev-tools Data panel when the file is present. Without it, timings are unknown (`BevelStats.DataStepDuration` is `null`, the dataset times are zero).
+- Build: `BevelData.g.cs`, `BevelStats.g.cs`, the timings file and the stamp are registered in `FileWrites`, so `dotnet clean` removes them.
+
 ## 0.9.0 (2026-12-06)
 
 ### Breaking

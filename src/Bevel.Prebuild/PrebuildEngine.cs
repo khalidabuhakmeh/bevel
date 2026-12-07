@@ -35,6 +35,7 @@ public static class PrebuildEngine
 
         var generatedFile = Path.Combine(outputDir, "BevelData.g.cs");
         var statsFile = Path.Combine(outputDir, "BevelStats.g.cs");
+        var timingsFile = Path.Combine(outputDir, "bevel-timings.json");
         var manifestPath = Path.Combine(projectDir, "bevel.json");
         var hasManifest = File.Exists(manifestPath);
         var sourceFiles = options.SourceFiles
@@ -185,10 +186,23 @@ public static class PrebuildEngine
             if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, true);
         }
 
+        // Compiled stats carry no per-run timings, so their bytes only change when content does (a rerun stays incremental).
         var statsJson = JsonSerializer.Serialize(
-            new BevelStatsSnapshot(clock.ElapsedMilliseconds, loadContext.DatasetStats, loadContext.WarningStats),
+            new BevelStatsSnapshot(0, loadContext.DatasetStats.Select(static d => d with
+            {
+                LoadTime = default, ProcessorTime = default
+            }).ToList(), loadContext.WarningStats),
             BevelStatsSnapshot.Options);
-        await File.WriteAllTextAsync(statsFile, PrebuildCodeGenerator.GenerateStats(statsJson),
+        var statsCode = PrebuildCodeGenerator.GenerateStats(statsJson);
+        if (!File.Exists(statsFile) ||
+            !string.Equals(await File.ReadAllTextAsync(statsFile, cancellationToken), statsCode, StringComparison.Ordinal))
+            await File.WriteAllTextAsync(statsFile, statsCode, new UTF8Encoding(false), cancellationToken);
+
+        // Per-run timings go to a sidecar that is copied to the output, never compiled.
+        var timings = new BevelTimingsSnapshot(clock.ElapsedMilliseconds,
+            loadContext.DatasetStats.Select(static d => new BevelDatasetTimings(d.Name, d.LoadTime, d.ProcessorTime))
+                .ToList());
+        await File.WriteAllTextAsync(timingsFile, JsonSerializer.Serialize(timings, BevelStatsSnapshot.Options),
             new UTF8Encoding(false), cancellationToken);
 
         if (regenerated)
@@ -197,11 +211,7 @@ public static class PrebuildEngine
             await File.WriteAllTextAsync(temp, code, new UTF8Encoding(false), cancellationToken);
             File.Move(temp, generatedFile, true); // last: completes the set
         }
-        else
-        {
-            // Unchanged content still needs a fresh timestamp, otherwise newer inputs would rerun the target forever.
-            File.SetLastWriteTimeUtc(generatedFile, DateTime.UtcNow);
-        }
+        // Unchanged content keeps its timestamp (the target's stamp file, not this file, records that the prebuild ran).
 
         return new PrebuildResult(
             regenerated,
@@ -226,6 +236,8 @@ public static class PrebuildEngine
         if (File.Exists(generated)) File.Delete(generated); // first: invalidates the set
         var stats = Path.Combine(outputDir, "BevelStats.g.cs");
         if (File.Exists(stats)) File.Delete(stats);
+        var timings = Path.Combine(outputDir, "bevel-timings.json");
+        if (File.Exists(timings)) File.Delete(timings);
         var data = Path.Combine(outputDir, "data");
         if (Directory.Exists(data)) Directory.Delete(data, true);
     }

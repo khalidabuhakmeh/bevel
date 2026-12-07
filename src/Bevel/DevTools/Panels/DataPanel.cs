@@ -19,20 +19,22 @@ internal sealed class DataPanel(BevelStatsProvider stats) : IBevelDevToolsPanel
     internal static DevToolsPanelResult Build(BevelStats s)
     {
         var blocks = new List<DevToolsBlock>();
-        if (s.DataStepDuration is { } d)
-            blocks.Add(new DevToolsKeyValueBlock(
-            [
-                new DevToolsKeyValueRow("Data step", BevelStats.FormatTime(d)),
-                new DevToolsKeyValueRow("Built for", DevToolsText.Safe(s.Environment ?? "-"))
-            ]));
+        // Timings come from the sidecar next to the app and may be unknown; the environment is always compiled in.
+        var rows = new List<DevToolsKeyValueRow>();
+        if (s.DataStepDuration is { } d) rows.Add(new DevToolsKeyValueRow("Data step", BevelStats.FormatTime(d)));
+        if (s.DataStepDuration is not null || s.Environment is not null)
+            rows.Add(new DevToolsKeyValueRow("Built for", DevToolsText.Safe(s.Environment ?? "-")));
+        if (rows.Count > 0) blocks.Add(new DevToolsKeyValueBlock(rows));
+        // Per-dataset times are unknown exactly when the data step time is (no timings sidecar): show "-", not a measured 0.
+        var timed = s.DataStepDuration is not null;
         blocks.Add(new DevToolsTableBlock(
             ["Dataset", "Kind", "Items", "Files", "Removed", "Load ms", "Processor ms"],
-            s.Datasets.Select(static x => (IReadOnlyList<DevToolsCell>)
+            s.Datasets.Select(x => (IReadOnlyList<DevToolsCell>)
             [
                 DevToolsCell.Mono(x.Name), DevToolsCell.Plain(x.Kind), DevToolsCell.Plain(x.Items.ToString()),
                 DevToolsCell.Plain(x.Files.ToString()), DevToolsCell.Plain((x.Removed?.Values.Sum() ?? 0).ToString()),
-                DevToolsCell.Plain(((long)x.LoadTime.TotalMilliseconds).ToString()),
-                DevToolsCell.Plain(((long)x.ProcessorTime.TotalMilliseconds).ToString())
+                DevToolsCell.Plain(timed ? ((long)x.LoadTime.TotalMilliseconds).ToString() : "-"),
+                DevToolsCell.Plain(timed ? ((long)x.ProcessorTime.TotalMilliseconds).ToString() : "-")
             ]).ToList()));
         if (s.Warnings.Count > 0)
             blocks.Add(new DevToolsTableBlock(["Code", "Message"],
