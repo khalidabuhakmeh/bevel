@@ -17,4 +17,10 @@ public sealed record BevelMarkdownRenderOptions
     ///     <c>data-bevel-sizes</c> marker wins over it. Ignored when images are not optimized.
     /// </summary>
     public string? ImageSizes { get; init; }
+
+    /// <summary>Preview: shape may change before 1.0. Source name (e.g. file path) used in component error messages.</summary>
+    public string? SourceName { get; init; }
+
+    /// <summary>Preview: shape may change before 1.0. Lines before the Markdown body (e.g. front matter), added to reported lines.</summary>
+    public int LineOffset { get; init; }
 }

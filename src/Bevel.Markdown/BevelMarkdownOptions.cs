@@ -1,3 +1,4 @@
+using System.Reflection;
 using Markdig;
 
 namespace Bevel.Markdown;
@@ -40,6 +41,17 @@ public sealed class BevelMarkdownOptions
         get => _excerptMaxLength;
         set => _excerptMaxLength = value is null or > 0 ? value : throw new ArgumentOutOfRangeException(nameof(value), "Must be greater than zero.");
     }
+
+    /// <summary>
+    ///     Preview: shape may change before 1.0. Extra assemblies scanned for <see cref="MarkdownComponentAttribute"/> classes.
+    /// </summary>
+    public IList<Assembly> ComponentAssemblies { get; } = [];
+
+    /// <summary>Preview: shape may change before 1.0. Also scan the entry assembly for components. Default <c>true</c>.</summary>
+    public bool ScanEntryAssembly { get; set; } = true;
+
+    /// <summary>Preview: shape may change before 1.0. When component tags are recognized. Default <see cref="MarkdownComponentTags.Auto"/>.</summary>
+    public MarkdownComponentTags ComponentTags { get; set; } = MarkdownComponentTags.Auto;
 
     /// <summary>Adds extra pipeline configuration, applied after the defaults. May be called more than once.</summary>
     public BevelMarkdownOptions Pipeline(Action<MarkdownPipelineBuilder> configure)
