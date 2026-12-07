@@ -16,6 +16,7 @@ Every color is a Sketch Color Variable (swatch). Mocks never use raw hex. Dark v
 | `--text` | Body text, headings, icons | `#16161D` | `#FBF6EE` | Ink / dark Text |
 | `--surface` | Code, cream cards, active nav row, tabs | `#F2EADC` | `#22222B` | Cream / dark Surface |
 | `--surface-raised` | Search box, header buttons, WARNING body | `#FFFFFF` | `#22222B` | White / dark Surface |
+| `--band` | Alternate home section background (`.home-section--alt`), a half-step from `--bg` toward `--surface` | `#F6F0E5` | `#1C1C24` | Paper Band / dark Band |
 | `--line` | Hairlines, tree guides, sidebar rule | `#E4DACA` | `#34343F` | Line / dark Line |
 | `--muted` | Secondary text, line numbers, meta | `#5B5B66` | `#AAAAB6` | Graphite / dark Muted |
 | `--edge` | Bevel border color | `#16161D` | `#FBF6EE` | Ink / dark Text |

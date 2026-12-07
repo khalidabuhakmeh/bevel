@@ -98,7 +98,7 @@
     }
     else
     {
-      @* The testimonials slot (alt) sits after chunk 1, so chunks from 2 on flip parity: odd = alt. *@
+      @* Bands alternate after the hero: How it works (band), testimonials (plain), then chunks from 2 on: even = band. *@
       <section class="home-section @(IsAlt(i) ? "home-section--alt" : "")">
         <div class="home-wrap prose">@((MarkupString)Links.RewriteHtmlLinks(Chunks[i]))</div>
       </section>
@@ -132,7 +132,8 @@
   // Testimonials render after this chunk ("How it works"), before "Start here".
   private const int TestimonialsAfter = 1;
 
-  private static bool IsAlt(int i) => i <= TestimonialsAfter ? i % 2 == 0 : i % 2 == 1;
+  // The hero (chunk 0) stays on --bg. The testimonials slot after chunk 1 is plain, so later chunks flip parity.
+  private static bool IsAlt(int i) => i <= TestimonialsAfter ? i % 2 == 1 : i % 2 == 0;
 
   private string[] RawChunks => (Home.Segments is { Count: > 0 } s
       ? string.Concat(s.Select(static x => x.Html))

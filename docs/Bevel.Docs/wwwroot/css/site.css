@@ -43,6 +43,7 @@
     --text: #16161D;
     --surface: #F2EADC;
     --surface-raised: #FFFFFF;
+    --band: #F6F0E5;
     --line: #E4DACA;
     --muted: #5B5B66;
     --edge: #16161D;
@@ -93,6 +94,7 @@
     --text: #FBF6EE;
     --surface: #22222B;
     --surface-raised: #22222B;
+    --band: #1C1C24;
     --line: #34343F;
     --muted: #AAAAB6;
     --edge: #FBF6EE;
@@ -118,6 +120,7 @@
         --text: #FBF6EE;
         --surface: #22222B;
         --surface-raised: #22222B;
+        --band: #1C1C24;
         --line: #34343F;
         --muted: #AAAAB6;
         --edge: #FBF6EE;
@@ -1963,6 +1966,12 @@ a:hover {
 .home-section {
     padding: var(--s-16) 0;
     border-bottom: 1px solid var(--line);
+}
+
+/* Alternate home sections sit on a band one half-step toward --surface, so the long scroll has rhythm without
+   competing with the cream cards and code blocks inside it. */
+.home-section--alt {
+    background: var(--band);
 }
 
 .home-section .prose {
