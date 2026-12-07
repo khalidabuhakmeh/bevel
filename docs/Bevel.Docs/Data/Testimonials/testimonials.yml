@@ -1,6 +1,6 @@
-# One entry per quote on the home page, newest first. Add an item and rebuild.
+# One entry per quote on the home page, shown in this order. Add an item and rebuild.
 # quote: his/her words, trimmed to the strongest line. Edits are noted per entry.
-# name is required. url (the source post, used for the quote's cite attribute), handle, role, site, date (yyyy-MM-dd) are optional.
+# name is required. url (the source post, used for the quote's cite attribute), role and site are optional.
 # The name links to site, or to url when there is no site.
 # highlight: optional exact substring of quote, shown with a yellow marker. A substring that is not found is ignored.
 # avatar: optional site-relative path to a LOCAL copy under wwwroot/img/testimonials/ (256px). Never hotlink third-party avatars.
@@ -9,15 +9,13 @@
 - quote: "It’s the first dotnet SSG that has actually clicked for me."
   highlight: "actually clicked for me"
   name: "Andrew Moscardino"
-  handle: "@amoscardino@hachyderm.io"
   role: "Developer at Transform Labs"
   site: "https://moscardino.net"
   avatar: "/img/testimonials/andrew-moscardino.png"
-  date: "2026-12-07"
   url: "https://hachyderm.io/@amoscardino/117745536696388646"
 
 # Verbatim except the typo "trough" -> "through" was corrected.
-# No source post: name and arrow both link to his site. Undated, so it sits after the dated entry.
+# TODO: add `url` (source post); not provided.
 - quote: "Went through the tutorial, that is a well thought through example. Shows so many things in a very approachable way!"
   highlight: "a very approachable way"
   name: "Maarten Balliauw"
@@ -26,7 +24,7 @@
   avatar: "/img/testimonials/maarten-balliauw.png"
 
 # Verbatim. Role is the GitHub company field (title not confirmed).
-# No source post: name and arrow both link to his site.
+# TODO: add `url` (source post); not provided.
 - quote: "Looks like some good building blocks for things I want to do, yes!"
   highlight: "good building blocks"
   name: "Anders Abel"

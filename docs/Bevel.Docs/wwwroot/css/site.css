@@ -1976,7 +1976,7 @@ a:hover {
 
 /* Ink tone: the section inverts to the dark palette in BOTH themes, like the footer. Light theme: --snippet-bg (#16161D);
    dark theme: the deeper #0D0D12 so it still reads as a beat against the #16161D page. Tokens are re-scoped here, so headings,
-   muted text, prose links, inline code, cards, tabs and code blocks inside render correctly with no per-component rules. */
+   muted text, prose links and inline code inside render correctly with no per-component rules. */
 .home-section--ink {
     --ink: #16161D;
     --bg: var(--ink);
@@ -1991,25 +1991,6 @@ a:hover {
     --mint-tint: #123A2B;
     --brick: #FF8F7D;
     --brick-tint: #3F1E19;
-    --cb-bg: #16161D;
-    --cb-raised: #22222B;
-    --cb-text: #FBF6EE;
-    --cb-muted: #AAAAB6;
-    --cb-line: #34343F;
-    --cb-edge: #FBF6EE;
-    --cb-shadow: #4A4A58;
-    --cb-hl: #3D3414;
-    --cb-mark: #7A6420;
-    --cb-add: #123A2B;
-    --cb-del: #3F1E19;
-    --cb-del-bar: #FF8F7D;
-    --cb-keyword: #E59BFF;
-    --cb-string: #FFC21A;
-    --cb-number: #7CC4FF;
-    --cb-function: #6FE3B0;
-    --cb-type: #FF9C8A;
-    --cb-variable: #B9A8FF;
-    --cb-punct: #D4D0C8;
     background: var(--ink);
     color: var(--text);
 }
@@ -3001,10 +2982,12 @@ a:hover {
 }
 
 /* The citrine quote mark: a drawn shape with an edge-colored outline, so it holds on paper and on the dark surface. */
-/* On ink, light theme: the cards flip back to paper with ink text so they pop; a citrine hard shadow carries the bevel on the dark
-   band (the grey dark --shadow would be nearly invisible on #16161D). Dark theme: they keep the section's dark surface, a paper edge
-   and the grey shadow, which separate cleanly from #0D0D12. */
-.home-section--ink .testimonial {
+/* On ink, light theme: cards (testimonials, showcase items) flip back to paper with ink text so they pop. The testimonial bevel gets a
+   citrine hard shadow, since the grey dark --shadow would barely show on #16161D. Dark theme: they keep the dark surface, a paper edge
+   and the grey shadow, which separate cleanly from #0D0D12. Add new card types to these two lists. */
+.home-section--ink :is(.testimonial, .showcase__item) {
+    --bg: #FBF6EE;
+    --surface: #F2EADC;
     --fill: #FFFFFF;
     --text: #16161D;
     --muted: #5B5B66;
@@ -3015,6 +2998,67 @@ a:hover {
 }
 
 .home-section--ink .testimonial__mark {
+    stroke: #16161D;
+}
+
+.home-section--ink .showcase__item {
+    background: var(--fill);
+    border-color: var(--edge);
+    box-shadow: 6px 6px 0 var(--shade);
+}
+
+.home-section--ink .showcase__shot {
+    border-bottom-color: var(--line);
+}
+
+.home-section--ink .showcase__item:hover {
+    border-color: var(--edge);
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 var(--shade);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .home-section--ink .showcase__item {
+        transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+    }
+}
+
+.home-section--ink .showcase__item:has(:focus-visible) {
+    outline-color: #FBF6EE;
+}
+
+:root[data-theme="dark"] .home-section--ink :is(.testimonial, .showcase__item) {
+    --bg: #0D0D12;
+    --surface: #22222B;
+    --fill: #22222B;
+    --text: #FBF6EE;
+    --muted: #AAAAB6;
+    --line: #34343F;
+    --shade: #4A4A58;
+}
+
+:root[data-theme="dark"] .home-section--ink .testimonial__mark {
+    stroke: #FBF6EE;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .home-section--ink :is(.testimonial, .showcase__item) {
+        --bg: #0D0D12;
+        --surface: #22222B;
+        --fill: #22222B;
+        --text: #FBF6EE;
+        --muted: #AAAAB6;
+        --line: #34343F;
+        --shade: #4A4A58;
+    }
+
+    :root:not([data-theme="light"]) .home-section--ink .testimonial__mark {
+        stroke: #FBF6EE;
+    }
+
+}
+
+.testimonial__mark {
     stroke: #16161D;
 }
 
@@ -3118,10 +3162,3 @@ a:hover {
     color: var(--text);
 }
 
-.testimonial__meta {
-    font: 400 13px/20px var(--mono);
-}
-
-.testimonial__meta span + time::before {
-    content: " · ";
-}

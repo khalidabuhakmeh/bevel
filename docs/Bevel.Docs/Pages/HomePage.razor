@@ -132,9 +132,9 @@
   private const int TestimonialsAfter = 1;
 
   // Section tones, top to bottom (the hero is chunk 0 and stays on --bg):
-  //   How it works (band) > Testimonials (ink) > Start here (plain) > See what people build (band) > A peek at the code (ink) > footer.
+  //   How it works (band) > Testimonials (ink) > Start here (plain) > See what people build (ink) > A peek at the code (band) > footer.
   // "band" is a subtle step (--band); "ink" inverts to the dark palette. Chunks past the list stay plain. See DESIGN.md, "Section tones".
-  private static readonly string[] Tones = ["", "home-section--alt", "", "home-section--alt", "home-section--ink"];
+  private static readonly string[] Tones = ["", "home-section--alt", "", "home-section--ink", "home-section--alt"];
 
   private static string ToneClass(int chunk) => chunk < Tones.Length ? Tones[chunk] : "";
 

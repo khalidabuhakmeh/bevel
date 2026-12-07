@@ -44,19 +44,6 @@
                 {
                   <span class="testimonial__role">@t.Role</span>
                 }
-                @if (t.Handle is { Length: > 0 } || DateOnly.TryParse(t.Date, out _))
-                {
-                  <span class="testimonial__meta">
-                    @if (t.Handle is { Length: > 0 })
-                    {
-                      <span>@t.Handle</span>
-                    }
-                    @if (DateOnly.TryParse(t.Date, out var d))
-                    {
-                      <time datetime="@d.ToString("yyyy-MM-dd")">@d.ToString("MMM d, yyyy")</time>
-                    }
-                  </span>
-                }
               </span>
             </figcaption>
           </figure>

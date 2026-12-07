@@ -190,10 +190,10 @@ Home sections come in three tones. Pick one per section in `Pages/HomePage.razor
 | Tone | Class | Background | Use |
 |---|---|---|---|
 | Plain | none | `--bg` | Default |
-| Band | `.home-section--alt` | `--band` | A subtle step to give the scroll rhythm (How it works, See what people build) |
-| Ink | `.home-section--ink` | Light `#16161D` (`--snippet-bg`), dark `#0D0D12` | The two strong beats: the testimonials and "A peek at the code" |
+| Band | `.home-section--alt` | `--band` | A subtle step to give the scroll rhythm (How it works, A peek at the code) |
+| Ink | `.home-section--ink` | Light `#16161D` (`--snippet-bg`), dark `#0D0D12` | The two strong beats: the testimonials and "See what people build" |
 
-Ink inverts the section to the dark palette in **both** themes, like the footer. The class re-scopes the dark tokens (including the `--cb-*` code tokens) so everything inside renders correctly with no per-component rules. In dark mode the ink band is the deeper `#0D0D12` (the dark `--snippet-bg`), not `#16161D`, so it still reads as a step against the page. Because "A peek at the code" sits directly above the footer (also ink), the section keeps its 1px `--line` bottom hairline as the divider. On ink, testimonial cards are white with ink text in light mode, with a citrine hard shadow (the grey `--shadow` disappears on `#16161D`); in dark mode they keep the `#22222B` surface, a paper edge and the grey shadow. Highlight marks stay ink on citrine (11.1:1). The `design.sketch` swatches for `--band` and the ink tone are not updated yet.
+Ink inverts the section to the dark palette in **both** themes, like the footer. The class re-scopes the dark tokens so headings, muted text, prose links and inline code render correctly with no per-component rules. In dark mode the ink band is the deeper `#0D0D12` (the dark `--snippet-bg`), not `#16161D`, so it still reads as a step against the page. Home order: hero, How it works (band), Testimonials (ink), Start here, See what people build (ink), A peek at the code (band), footer. Cards inside an ink section (testimonials, showcase items) are paper with ink text in light mode, so they pop; the testimonial bevel gets a citrine hard shadow (the grey `--shadow` disappears on `#16161D`), and showcase items hover with a citrine border. In dark mode they keep the `#22222B` surface, a paper edge and the grey shadow. Highlight marks stay ink on citrine (11.1:1). The `design.sketch` swatches for `--band` and the ink tone are not updated yet.
 
 ## Surface tiers
 
