@@ -1,0 +1,51 @@
+@namespace Bevel.Markdown
+@using Bevel.Markdown.Internal
+@inject ComponentRegistry Registry
+@if (_type is not null)
+{
+    <DynamicComponent Type="_type" Parameters="_parameters" />
+}
+else if (Segment.Html is { } html)
+{
+    @((MarkupString)html)
+}
+
+@code {
+    private Type? _type;
+    private IDictionary<string, object?>? _parameters;
+
+    /// <summary>The segment to render: HTML is emitted as markup, a component segment is bound and rendered.</summary>
+    [Parameter, EditorRequired] public MarkdownSegment Segment { get; set; } = default!;
+
+    /// <summary>Source file name used in error messages (for example <c>Data/Docs/x.md</c>).</summary>
+    [Parameter] public string? SourceName { get; set; }
+
+    /// <summary>Lines to add to <see cref="MarkdownSegment.Line"/> (for example the front-matter length) in error messages.</summary>
+    [Parameter] public int LineOffset { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        ArgumentNullException.ThrowIfNull(Segment);
+        _type = null;
+        _parameters = null;
+        if (Segment.Component is null)
+        {
+            return;
+        }
+
+        var bound = ComponentBinder.Bind(Registry, Segment);
+        if (bound.Problems.Count > 0)
+        {
+            var p = bound.Problems[0];
+            var line = Segment.Line + LineOffset;
+            throw new BevelMarkdownException(p.Id, Diagnostics.Format(p.Id, p.Message, SourceName, line))
+            {
+                SourceName = string.IsNullOrEmpty(SourceName) ? null : SourceName,
+                Line = line
+            };
+        }
+
+        _type = bound.Type;
+        _parameters = bound.Parameters.ToDictionary(static x => x.Key, static x => x.Value);
+    }
+}
