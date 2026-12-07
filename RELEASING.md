@@ -47,11 +47,11 @@ Bevel publishes with [NuGet trusted publishing](https://learn.microsoft.com/nuge
 
 ## Cutting a release
 
-The latest release is `v0.9.0` (Bevel.Images extensibility: `IBevelImages`, marker tags, light/dark pairs, opt-in AVIF, and the async `IBevelMarkdownRenderer`). Patch releases for an older minor line are cut from a `release/<major>.<minor>.x` branch (for example `v0.8.2` from `release/0.8.x`). For a later release, use the next version in the commands below.
+The latest release is `v0.10.0` (allow-listed Razor components inside Markdown with `[MarkdownComponent]` (preview), offline IDE design-time builds and incremental `CoreCompile` under `BevelPrebuildAlwaysRun`, and the headless CMS recipe). Patch releases for an older minor line are cut from a `release/<major>.<minor>.x` branch (for example `v0.8.2` from `release/0.8.x`). For a later release, use the next version in the commands below.
 
 ```sh
-git tag v0.9.0
-git push origin v0.9.0
+git tag v0.10.0
+git push origin v0.10.0
 ```
 
 `release.yml` builds, tests, packs, runs the smoke test and the template test (which repacks all packages into `artifacts/`, so it must run after the smoke test and before the push), pushes all `.nupkg` files to NuGet (`--skip-duplicate`) and attaches the `.nupkg`/`.snupkg` files to a GitHub Release.
