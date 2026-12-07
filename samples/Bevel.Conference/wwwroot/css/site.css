@@ -603,3 +603,25 @@ main {
         align-items: flex-start;
     }
 }
+
+.speaker-card {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin: 0.75rem 0;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.speaker-card p {
+    margin: 0;
+}
+
+.speaker-card .name {
+    font-weight: 750;
+}
+
+.speaker-card .role {
+    font-size: 0.875rem;
+    color: var(--graphite);
+}
