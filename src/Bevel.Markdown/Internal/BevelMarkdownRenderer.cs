@@ -6,11 +6,12 @@ internal sealed class BevelMarkdownRenderer(IBevelMarkdown markdown, IServicePro
     {
         var text = source ?? string.Empty;
         var images = options?.OptimizeImages == false ? null : services.GetService(typeof(IBevelResponsiveImages)) as IBevelResponsiveImages;
-        if (images is null || markdown is not BevelMarkdown builtIn)
+        if (markdown is not BevelMarkdown builtIn)
         {
             return ValueTask.FromResult(markdown.Render(text, options?.AssetBase));
         }
 
-        return builtIn.RenderAsync(text, options?.AssetBase, images, options?.ImageSizes, ct);
+        // Always the built-in path (even without images) so errors carry SourceName/LineOffset.
+        return builtIn.RenderAsync(text, options?.AssetBase, images, options?.ImageSizes, ct, options?.SourceName, options?.LineOffset ?? 0);
     }
 }

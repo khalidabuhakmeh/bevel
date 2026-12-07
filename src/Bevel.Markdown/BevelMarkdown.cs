@@ -13,23 +13,35 @@ internal sealed class BevelMarkdown : IBevelMarkdown
     private readonly BevelMarkdownOptions _options;
     private readonly ParseCache _cache;
 
-    public BevelMarkdown(BevelMarkdownOptions options)
+    // The registry is the DI singleton (shared with MarkdownComponentSlot); it is lazy, so a host without components pays
+    // one empty scan when the pipeline is built (Auto) and none at all in Always mode.
+    public BevelMarkdown(BevelMarkdownOptions options, ComponentRegistry? registry = null)
     {
         _options = options;
-        Pipeline = options.BuildPipeline();
+        Registry = registry ?? new ComponentRegistry(options);
+        Pipeline = options.BuildPipeline(Registry);
         _cache = new ParseCache(Pipeline);
     }
 
     public MarkdownPipeline Pipeline { get; }
+
+    internal ComponentRegistry Registry { get; }
 
     internal ParseCache Cache => _cache;
 
     // Render parses fresh: rewriting and rendering can mutate the AST, and the cache must stay read-only and HTML-free.
     public RenderedMarkdown Render(string markdown, string? assetBase = null)
     {
-        var document = Prepare(markdown, assetBase);
+        var document = Prepare(markdown, assetBase, null, 0);
         var html = document.ToHtml(Pipeline);
-        return new RenderedMarkdown(html, CollectHeadings(document));
+        return Finish(document, new RenderedMarkdown(html, CollectHeadings(document)), html);
+    }
+
+    // Split runs last (after any image rewrite) so markers survive the rewrite.
+    private static RenderedMarkdown Finish(MarkdownDocument document, RenderedMarkdown result, string html)
+    {
+        var (clean, segments) = MarkdownComponents.Split(document, html);
+        return segments is null ? result : result with { Html = clean, Segments = segments };
     }
 
     /// <summary>
@@ -38,26 +50,28 @@ internal sealed class BevelMarkdown : IBevelMarkdown
     ///     <paramref name="images"/> is null and nothing is processed.
     /// </summary>
     internal async ValueTask<RenderedMarkdown> RenderAsync(
-        string markdown, string? assetBase, IBevelResponsiveImages? images, string? sizes, CancellationToken ct)
+        string markdown, string? assetBase, IBevelResponsiveImages? images, string? sizes, CancellationToken ct,
+        string? sourceName = null, int lineOffset = 0)
     {
-        var (result, _) = await RenderCoreAsync(markdown, assetBase, images, sizes, ct);
-        if (images is null || !result.Html.Contains("data-bevel-image", StringComparison.Ordinal))
+        var (result, document) = await RenderCoreAsync(markdown, assetBase, images, sizes, sourceName, lineOffset, ct);
+        var html = result.Html;
+        if (images is not null && html.Contains("data-bevel-image", StringComparison.Ordinal))
         {
-            return result;
+            // The marker pass runs on the final HTML, after the ![]() pass; headings come from the AST and are unaffected.
+            html = await images.RewriteMarkedHtmlAsync(html, sizes, ct);
         }
 
-        // The marker pass runs on the final HTML, after the ![]() pass; headings come from the AST and are unaffected.
-        var html = await images.RewriteMarkedHtmlAsync(result.Html, sizes, ct);
-        return ReferenceEquals(html, result.Html) ? result : result with { Html = html };
+        return Finish(document, ReferenceEquals(html, result.Html) ? result : result with { Html = html }, html);
     }
 
-    private async ValueTask<(RenderedMarkdown Result, bool Processed)> RenderCoreAsync(
-        string markdown, string? assetBase, IBevelResponsiveImages? images, string? sizes, CancellationToken ct)
+    private async ValueTask<(RenderedMarkdown Result, MarkdownDocument Document)> RenderCoreAsync(
+        string markdown, string? assetBase, IBevelResponsiveImages? images, string? sizes,
+        string? sourceName, int lineOffset, CancellationToken ct)
     {
-        var document = Prepare(markdown, assetBase);
+        var document = Prepare(markdown, assetBase, sourceName, lineOffset);
         if (images is null)
         {
-            return (Plain(document), false);
+            return (Plain(document), document);
         }
 
         // Decide whether the renderer can be replaced BEFORE the service is called: a result the service has already
@@ -68,7 +82,7 @@ internal sealed class BevelMarkdown : IBevelMarkdown
         var index = renderer.ObjectRenderers.FindIndex(static r => r.GetType() == typeof(LinkInlineRenderer));
         if (index < 0)
         {
-            return (Plain(document), false);
+            return (Plain(document), document);
         }
 
         var original = (LinkInlineRenderer)renderer.ObjectRenderers[index];
@@ -79,7 +93,7 @@ internal sealed class BevelMarkdown : IBevelMarkdown
         // then stays plain, and the service is not called.
         if (original.TryWriters.Any(static t => !BuiltInMediaWriter.IsBuiltIn(t)))
         {
-            return (Plain(document), false);
+            return (Plain(document), document);
         }
 
         var candidates = document.Descendants<LinkInline>()
@@ -100,7 +114,7 @@ internal sealed class BevelMarkdown : IBevelMarkdown
 
         if (candidates.Count == 0)
         {
-            return (Plain(document), false);
+            return (Plain(document), document);
         }
 
         // One call per distinct (URL, sizes), strictly sequential.
@@ -126,7 +140,7 @@ internal sealed class BevelMarkdown : IBevelMarkdown
 
         if (map.Count == 0)
         {
-            return (Plain(document), false);
+            return (Plain(document), document);
         }
 
         var replacement = new ResponsiveLinkInlineRenderer(map) { Rel = original.Rel };
@@ -138,15 +152,16 @@ internal sealed class BevelMarkdown : IBevelMarkdown
         renderer.ObjectRenderers[index] = replacement;
         renderer.Render(document);
         writer.Flush();
-        return (new RenderedMarkdown(writer.ToString(), CollectHeadings(document)), true);
+        return (new RenderedMarkdown(writer.ToString(), CollectHeadings(document)), document);
     }
 
     private RenderedMarkdown Plain(MarkdownDocument document) =>
         new(document.ToHtml(Pipeline), CollectHeadings(document));
 
-    private MarkdownDocument Prepare(string? markdown, string? assetBase)
+    private MarkdownDocument Prepare(string? markdown, string? assetBase, string? sourceName, int lineOffset)
     {
         var document = Markdig.Markdown.Parse(markdown ?? string.Empty, Pipeline);
+        ValidateComponents(document, sourceName, lineOffset);
         if (!_options.AllowRawHtml)
         {
             UnsafeUrlGuard.Neutralize(document);
@@ -155,6 +170,33 @@ internal sealed class BevelMarkdown : IBevelMarkdown
         AssetBaseRewriter.Rewrite(document, assetBase);
         return document;
     }
+
+    // Parse problems first (document order), then, with a non-empty registry, binding. Formatted here, never cached.
+    private void ValidateComponents(MarkdownDocument document, string? sourceName, int lineOffset)
+    {
+        var problems = ComponentExtension.ProblemsOf(document);
+        if (problems.Count > 0)
+        {
+            throw Fail(problems[0].Id, problems[0].Message, sourceName, problems[0].Line + lineOffset);
+        }
+
+        if (ComponentExtension.ComponentsOf(document) is not { } segments || Registry.Names.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var segment in segments)
+        {
+            var bound = ComponentBinder.Bind(Registry, segment);
+            if (bound.Problems.Count > 0)
+            {
+                throw Fail(bound.Problems[0].Id, bound.Problems[0].Message, sourceName, segment.Line + lineOffset);
+            }
+        }
+    }
+
+    private static BevelMarkdownException Fail(string id, string message, string? sourceName, int line) =>
+        new(id, Diagnostics.Format(id, message, sourceName, line)) { SourceName = string.IsNullOrEmpty(sourceName) ? null : sourceName, Line = line };
 
     public string PlainText(string markdown) => PlainTextWalker.Text(Parse(markdown));
 

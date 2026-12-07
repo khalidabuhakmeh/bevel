@@ -54,6 +54,8 @@ internal sealed class ComponentRegistry
 
             foreach (var type in types)
             {
+                // Open generic definitions can't be instantiated by DynamicComponent, so they are never components.
+                if (type.ContainsGenericParameters) continue;
                 MarkdownComponentAttribute? attr;
                 try { attr = type.GetCustomAttribute<MarkdownComponentAttribute>(inherit: false); }
                 catch (Exception e) when (e is ArgumentException or TargetInvocationException or CustomAttributeFormatException)
