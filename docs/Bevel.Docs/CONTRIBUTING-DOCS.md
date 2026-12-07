@@ -317,7 +317,7 @@ Only these components are allowed. Put each on its own line, outside code fences
 | `<Since Version="0.2" />` | `Version` (required) | A "since version" badge. |
 | `<DiagnosticTable />` | none | The list of diagnostic codes, each linked to its page. |
 | `<OptionsTable For="BevelOptions" />` | `For`: `BevelOptions` or `MSBuild` (required) | The options or MSBuild properties table. |
-| `<Screenshot Src="/img/a.png" Alt="..." Caption="..." Dark="/img/a-dark.png" />` | `Src`, `Alt` (required); `Caption`, `Dark` | A screenshot with an optional dark-mode image. Rendered through `Bevel.Images` (see below). |
+| `<Screenshot Src="/img/a.png" Alt="..." Caption="..." Dark="/img/a-dark.png" />` | `Src`, `Alt` (required); `Caption`, `Dark`, `Priority` | A screenshot with an optional dark-mode image. Rendered through `Bevel.Images` (see below). Set `Priority="true"` on an image above the fold so it loads eagerly with a high fetch priority; it is ignored when `Dark` is set. |
 | `<TemplatePicker />` | none | A `dotnet new` command builder with a copy button. |
 | `<SocialCardBuilder />` | none | The social card builder (`wwwroot/js/social-card-builder.js`). Only on `extensions/bevel-socialcards/builder`. |
 

@@ -6,7 +6,7 @@ since: "0.5"
 ogImage: /img/badges-social-card.png
 ---
 
-Show where your site came from with a "Built with Bevel" badge. Copy the markup, point it at the image, and you are done.
+Show where your site came from with a "Built with Bevel" badge. Copy the markup, point it at the image, and you are done. Want something for your laptop? See <xref:help/stickers>.
 
 
 ```html
@@ -160,4 +160,5 @@ Every badge has a still version: `{name}.png` (1x) and `{name}@2x.png` (2x). Mos
 
 ## Related
 
+- <xref:help/stickers>
 - <xref:help/faq>
