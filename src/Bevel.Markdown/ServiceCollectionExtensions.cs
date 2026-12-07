@@ -25,6 +25,8 @@ public static class BevelMarkdownServiceCollectionExtensions
         services.TryAddSingleton<BevelMarkdownMarker>();
         services.TryAddSingleton<IBevelMarkdown>(static sp =>
             new BevelMarkdown(sp.GetRequiredService<IOptions<BevelMarkdownOptions>>().Value));
+        services.TryAddSingleton<ComponentRegistry>(static sp =>
+            new ComponentRegistry(sp.GetRequiredService<IOptions<BevelMarkdownOptions>>().Value));
         services.TryAddScoped<IBevelMarkdownRenderer, BevelMarkdownRenderer>();
         return services;
     }
