@@ -20,6 +20,7 @@
     <Project Path="tests/Bevel.Toml.Tests/Bevel.Toml.Tests.csproj" />
     <Project Path="tests/Bevel.Formats.Tests/Bevel.Formats.Tests.csproj" />
     <Project Path="tests/Bevel.Markdown.Tests/Bevel.Markdown.Tests.csproj" />
+    <Project Path="tests/Bevel.Markdown.Tests.InvalidComponents/Bevel.Markdown.Tests.InvalidComponents.csproj" />
     <Project Path="tests/Bevel.SocialCards.Tests/Bevel.SocialCards.Tests.csproj" />
     <Project Path="tests/Bevel.Testing.Imaging/Bevel.Testing.Imaging.csproj" />
     <Project Path="tests/Bevel.Images.Tests/Bevel.Images.Tests.csproj" />

@@ -33,6 +33,8 @@ internal static class PlainTextWalker
     {
         switch (block)
         {
+            case MarkdownComponentBlock:
+                return false; // component tags contribute no text
             case HtmlBlock html:
                 return marker is not null && html.Lines.ToString().Trim() == marker;
             case CodeBlock code:

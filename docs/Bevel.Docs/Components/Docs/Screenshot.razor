@@ -1,3 +1,4 @@
+@attribute [MarkdownComponent]
 @using Bevel.Images
 
 @* One <BevelImage> in Attribute theme mode: with a dark image it renders two sibling <picture data-bevel-theme="light|dark"> (responsive WebP,
@@ -20,8 +21,18 @@
   [Parameter]
   public string? Dark { get; set; }
 
+  // Src and Dark come from Markdown authors, so they are untrusted: only a site-relative path ("/img/x.png") is accepted. Anything else
+  // ("javascript:", "data:", "https://", "//host", backslashes) throws, which fails the docs export.
   // BevelImage resolves a site-relative path against wwwroot and adds the PathBase itself, so pass it un-prefixed.
-  private static string ImageSrc(string path) => path.StartsWith('/') ? path : "/" + path;
+  private static string ImageSrc(string path)
+  {
+    if (path.Length < 2 || path[0] != '/' || path[1] == '/' || path[1] == '\\' || path.Any(char.IsControl))
+    {
+      throw new InvalidOperationException($"Screenshot: '{path}' must be a site-relative path starting with a single '/', such as /img/example.png.");
+    }
+
+    return path;
+  }
 
   private bool HasDark => !string.IsNullOrWhiteSpace(Dark);
 }

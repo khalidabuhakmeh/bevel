@@ -1,11 +1,14 @@
 using Bevel.Docs;
 using Bevel.Images;
+using Bevel.Markdown;
 using Bevel.Pagefind;
 using Bevel.StructuredData;
 
 // Services: Bevel, social cards, Pagefind (indexes the export; serves the last index in Development).
 var builder = WebApplication.CreateBuilder(args);
 builder.AddDocsBevel();
+// Markdown components: the registry scans this (entry) assembly for [MarkdownComponent] types, which MarkdownComponentSlot renders.
+builder.Services.AddBevelMarkdown();
 builder.Services.AddDocsSocialCards();
 builder.Services.AddBevelStructuredData(o =>
 {

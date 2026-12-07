@@ -2,12 +2,21 @@
 
 ## 0.10.0 (unreleased)
 
+### Added
+
+- `Bevel.Markdown` (preview): Razor components inside Markdown. Mark a component with `[MarkdownComponent]` (optional PascalCase name) and write a self-closing tag alone on a line, such as `<Callout Title="Hi" />`, at the top level or directly inside a `:::` container. Tags in list items, block quotes (including alerts) and code stay literal. Only allow-listed components and their declared `[Parameter]`s are reachable (string, int, long, bool, double, decimal, enums and nullables; `[EditorRequired]` is required), and it works with `AllowRawHtml = false`. Parameter values are untrusted author input and are not sanitized, and `AllowRawHtml` does not apply to them: components must validate URLs and other security-sensitive values themselves. Components are found in the entry assembly and `BevelMarkdownOptions.ComponentAssemblies` (`ScanEntryAssembly` turns the entry scan off). `BevelMarkdownOptions.ComponentTags` (`Auto`, `Always`, `Off`) controls recognition; `Always` defers binding for pipelines that render at prebuild. New public types: `MarkdownComponentAttribute`, `MarkdownSegment`, `MarkdownSegmentParameter`, `MarkdownComponentTags`, `MarkdownComponents.Split`/`Problems` and `MarkdownComponentProblem`, and the `<MarkdownComponentSlot>` component. `<MarkdownContent>` gains `SourceName` and `LineOffset`. New diagnostics `BEVELMD003` (unknown component), `BEVELMD004` (malformed tag), `BEVELMD005` (bad parameter) and `BEVELMD006` (bad registration). Discovery uses reflection and is not trim- or AOT-safe. With no component registered and `ComponentTags = Auto`, output is unchanged.
+
 ### Changed
 
+- `Bevel.Markdown`: `RenderedMarkdown` has a new `Segments` property (`null` without components; `Html` has the components removed). `BevelMarkdownRenderOptions` gains `SourceName` and `LineOffset`, and `BevelMarkdownException` gains `SourceName` and `Line`, so component errors read `Data/Posts/a.md(9,1): error BEVELMD005: …`. The constructors are unchanged.
 - Build: `BevelPrebuild` no longer runs in IDE design-time builds (`DesignTimeBuild=true`), so data loaders that call the network or a database are not run by the IDE. The existing generated files in `obj/` are still compiled, so IntelliSense keeps working.
 - Build: with `BevelPrebuildAlwaysRun=true` and unchanged content, `CoreCompile` is now skipped. The prebuild no longer bumps the timestamp of an unchanged `BevelData.g.cs`, and the `BevelPrebuild` target records that it ran in `obj/.../Bevel/bevel-prebuild.stamp` instead. Without `BevelPrebuildAlwaysRun`, skipping behaves as before.
 - Build: per-run timings (data step, dataset load and processor times) are no longer compiled into `BevelStats.g.cs`, whose bytes now change only when content does. They are written to `<AssemblyName>.bevel-timings.json`, copied to the output directory and merged by `GetBevelStatsAsync`, the stats log and the dev-tools Data panel when the file is present. Without it, timings are unknown (`BevelStats.DataStepDuration` is `null`, the dataset times are zero).
 - Build: `BevelData.g.cs`, `BevelStats.g.cs`, the timings file and the stamp are registered in `FileWrites`, so `dotnet clean` removes them.
+
+### Docs
+
+- A new page, [Components in Markdown](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/markdown-components/). The recipe "Embed Razor components in Markdown" is retired to a short pointer to it, and the docs site now uses the package feature.
 
 ## 0.9.0 (2026-12-06)
 

@@ -51,6 +51,16 @@ Components, sharing one result so heading ids match:
 
 With [Bevel.Images](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/) registered, `![alt](url)` images in `<MarkdownContent Content=...>` become responsive WebP `<picture>` elements. Use `OptimizeImages="false"` to turn it off for one component, and `ImageSizes="..."` to set its `sizes` attribute. `Rendered` is emitted exactly as given, so produce it with `IBevelMarkdownRenderer.RenderAsync`. The synchronous `IBevelMarkdown.Render` never optimizes images; use it in prebuild processors and other code outside a render scope.
 
+### Components in Markdown (preview)
+
+Mark a Razor component with `[MarkdownComponent]` and write a self-closing tag alone on a line, at the top level or directly inside a `:::` container. Tags in list items, block quotes and code stay literal. It works with `AllowRawHtml = false`, but parameter values are untrusted author input and are not sanitized: a component must validate URLs (`javascript:`, `data:`) and other security-sensitive values itself. Components are found in the entry assembly and in `ComponentAssemblies`. `RenderedMarkdown.Segments` holds the page cut into HTML and components, and `Html` has them removed. Pass `SourceName` and `LineOffset` to `BevelMarkdownRenderOptions` so errors read `Data/Posts/a.md(9,1): error BEVELMD005: …`.
+
+```razor
+@attribute [MarkdownComponent]
+```
+
+Diagnostics `BEVELMD003` to `BEVELMD006` cover unknown, malformed and bad-parameter tags and bad registrations.
+
 A missing registration fails with `BEVELMD001` (build) or `BEVELMD002` (render).
 
 Docs:
@@ -59,4 +69,5 @@ Docs:
 - Service and options: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/service/
 - Processors: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/processors/
 - Components: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/components/
+- Components in Markdown: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/markdown-components/
 - Responsive images: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/setup/#markdown-images

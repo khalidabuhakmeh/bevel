@@ -14,3 +14,8 @@ entries:
     default: ""
     meaning: "Headings in document order, from the same parse as `Html`."
     since: "0.4"
+  - name: Segments
+    type: "IReadOnlyList<MarkdownSegment>?"
+    default: "null"
+    meaning: "Preview. The page cut into HTML and component segments, in order. `null` when the Markdown has no component tags. `Html` has the components removed."
+    since: "0.10"

@@ -27,7 +27,7 @@ summary: My first post.
 Body text in **Markdown**.
 ```
 
-Bevel reads the front matter and the raw body. It does not turn Markdown into HTML. How you render it is up to you. For a fast start, the optional <xref:extensions/bevel-markdown> package renders it and adds a table of contents, excerpts and reading time. To place live Razor components inside Markdown, see <xref:recipes/razor-components-in-markdown>.
+Bevel reads the front matter and the raw body. It does not turn Markdown into HTML. How you render it is up to you. For a fast start, the optional <xref:extensions/bevel-markdown> package renders it and adds a table of contents, excerpts and reading time. To place live Razor components inside Markdown, see <xref:extensions/bevel-markdown/markdown-components>.
 
 ## What Bevel fills in
 

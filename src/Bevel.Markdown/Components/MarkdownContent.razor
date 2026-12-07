@@ -3,7 +3,17 @@
 @inject IServiceProvider Services
 
 <CascadingValue Value="_rendered" IsFixed="false">
-    <div class="@Class">@((MarkupString)(_rendered?.Html ?? ""))</div>
+    @if (_rendered?.Segments is { } segments)
+    {
+        <div class="@Class">@foreach (var segment in segments)
+{
+    <MarkdownComponentSlot Segment="segment" SourceName="@SourceName" LineOffset="@LineOffset" />
+}</div>
+    }
+    else
+    {
+        <div class="@Class">@((MarkupString)(_rendered?.Html ?? ""))</div>
+    }
     @ChildContent
 </CascadingValue>
 
@@ -22,6 +32,12 @@
     /// </summary>
     [Parameter] public RenderedMarkdown? Rendered { get; set; }
 
+    /// <summary>Source file name for component error messages (for example <c>Data/Posts/a.md</c>).</summary>
+    [Parameter] public string? SourceName { get; set; }
+
+    /// <summary>Lines to add to body line numbers in errors (for example the front-matter length).</summary>
+    [Parameter] public int LineOffset { get; set; }
+
     /// <summary>CSS class of the wrapper div.</summary>
     [Parameter] public string? Class { get; set; } = "prose";
 
@@ -39,7 +55,8 @@
 
     // The parameters of the latest request, recorded once it has started and cleared if it fails, so identical
     // parameters are retried after a failure.
-    private string? _lastContent, _lastAssetBase, _lastSizes;
+    private string? _lastContent, _lastAssetBase, _lastSizes, _lastSource;
+    private int _lastOffset;
     private RenderedMarkdown? _lastRenderedParam;
     private bool? _lastOptimize;
     private bool _hasRequest;
@@ -49,7 +66,7 @@
     protected override Task OnParametersSetAsync()
     {
         if (_hasRequest && ReferenceEquals(_lastRenderedParam, Rendered) && _lastContent == Content && _lastAssetBase == AssetBase
-            && _lastOptimize == OptimizeImages && _lastSizes == ImageSizes)
+            && _lastOptimize == OptimizeImages && _lastSizes == ImageSizes && _lastSource == SourceName && _lastOffset == LineOffset)
         {
             return Task.CompletedTask;
         }
@@ -64,7 +81,7 @@
         }
 
         var renderer = Services.GetService<IBevelMarkdownRenderer>() ?? throw MissingService();
-        var options = new BevelMarkdownRenderOptions { AssetBase = AssetBase, OptimizeImages = OptimizeImages, ImageSizes = ImageSizes };
+        var options = new BevelMarkdownRenderOptions { AssetBase = AssetBase, OptimizeImages = OptimizeImages, ImageSizes = ImageSizes, SourceName = SourceName, LineOffset = LineOffset };
         Record();
         return CommitAsync(version, renderer.RenderAsync(Content ?? "", options, CancellationToken.None));
     }
@@ -83,6 +100,8 @@
         _lastAssetBase = AssetBase;
         _lastOptimize = OptimizeImages;
         _lastSizes = ImageSizes;
+        _lastSource = SourceName;
+        _lastOffset = LineOffset;
     }
 
     private async Task CommitAsync(int version, ValueTask<RenderedMarkdown> render)

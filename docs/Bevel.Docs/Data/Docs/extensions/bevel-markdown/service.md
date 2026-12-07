@@ -93,6 +93,8 @@ public sealed class Example(IBevelMarkdownRenderer renderer)
 
 `IBevelMarkdownRenderer` is **scoped**, while `IBevelMarkdown` is a singleton. Preparing images records variants against one render or export scope, so the service that does it has to be scoped. While a static export is running, calling `RenderAsync` from a scope that is neither part of the export nor the request scope of a live HTTP request throws `InvalidOperationException` when an image would need optimizing, rather than recording variants nothing exports. A live request scope registers dev variants even then. With no export running (dev serving, tests), variants are registered for the dev server. Without `Bevel.Images`, it returns what `Render` returns. See <xref:extensions/bevel-images/setup#markdown-images>.
 
+`BevelMarkdownRenderOptions` also has `SourceName` and `LineOffset` (preview). They put the file name and the real file line in the message of a bad component tag, for example `Data/Posts/a.md(9,1): error BEVELMD005: …`. The result's `Segments` holds the page cut into HTML and component pieces when the Markdown has `[MarkdownComponent]` tags. See <xref:extensions/bevel-markdown/markdown-components>.
+
 ### Excerpt
 
 `Excerpt` returns plain text, not HTML. It picks the text in this order:
@@ -251,7 +253,7 @@ One heading. It is a record, and `Headings` and `HeadingsProcessor` both return 
 
 ## BevelMarkdownException
 
-Thrown when a registration is missing. It has the usual `Message`, and an `Id` you can read in a `catch`. The codes are [[BEVELMD001]] (missing at build time) and [[BEVELMD002]] (missing at render time).
+Thrown when a registration is missing or a Markdown component tag is bad. It has the usual `Message`, and an `Id` you can read in a `catch`. A component error also has `SourceName` and `Line` (preview). The codes are [[BEVELMD001]] (missing at build time), [[BEVELMD002]] (missing at render time) and, for components, [[BEVELMD003]] to [[BEVELMD006]].
 
 <OptionsTable For="BevelMarkdownException" />
 
@@ -260,4 +262,5 @@ Thrown when a registration is missing. It has the usual `Message`, and an `Id` y
 - <xref:extensions/bevel-markdown>
 - <xref:extensions/bevel-markdown/processors>
 - <xref:extensions/bevel-markdown/components>
+- <xref:extensions/bevel-markdown/markdown-components>
 - <xref:recipes/blog>

@@ -46,7 +46,7 @@ In your IDE, choose **Conference (run)** or **Conference (watch)**. Both enable 
 | `[Reference]`, `[Unique]`, `[GroupByDate]` | `Session.Speaker`, speaker and session keys, the schedule grouped by day |
 | Static routes | `MapStatic` for pages, per-item routes and the generated `/calendar.ics`, all in `Program.cs` |
 | Typed links | `ISiteLinks` in pages and the calendar feed |
-| Markdown | `SiteMarkdown.cs`, session bodies |
+| Markdown | `SiteMarkdown.cs`, session bodies, `SpeakerCard` as a Markdown component |
 | Structured data | `AddBevelStructuredData`: a WebSite node on every page and an Event node on session pages |
 | Export | `--bevel-build`, `PathBase` and `SiteUrl` from `BEVEL_PATH_BASE` and `BEVEL_SITE_URL` |
 | Dev tools | Built-in panels at `/_bevel` in Development |
@@ -55,6 +55,10 @@ In your IDE, choose **Conference (run)** or **Conference (watch)**. Both enable 
 
 - There is no search, sitemap, `robots.txt` or social cards. The tutorial's last page suggests them as next steps.
 - `BEVEL_SITE_URL` defaults to `https://example.com`, so `/calendar.ics` URLs are placeholders until you set it.
+
+## Components in Markdown (extra)
+
+Not a tutorial step. `Components/SpeakerCard.razor` is marked `[MarkdownComponent]`, so a session body can place it with `<SpeakerCard Speaker="ada" />` on a line of its own. `Data/Sessions/closing-panel.md` does this for each panelist. See [Markdown components](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/markdown-components/).
 
 ## Speaker photos
 

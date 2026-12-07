@@ -283,7 +283,7 @@ For images, use the Contentful image URL with transform parameters, for example 
 
 Sanity returns whatever shape you ask for, so one GROQ query can fetch posts and their authors together. The `->` operator follows a reference.
 
-```groq
+```text
 *[_type == $type && defined(slug.current)]
   | order(publishedAt desc) {
   "slug": slug.current,

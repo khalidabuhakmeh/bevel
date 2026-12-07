@@ -1,0 +1,25 @@
+@attribute [MarkdownComponent]
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+@* Usable from Markdown: <SpeakerCard Speaker="ada" /> on a line of its own. *@
+<aside class="speaker-card">
+  <SpeakerAvatar Speaker="_speaker" Size="48"/>
+  <div>
+    <p class="name"><a href="@Links.To(_speaker)">@_speaker.Name</a></p>
+    <p class="role">@_speaker.Role</p>
+  </div>
+</aside>
+
+@code {
+  /// <summary>The speaker id, such as <c>ada</c>.</summary>
+  [Parameter] [EditorRequired] public string Speaker { get; set; } = default!;
+
+  private Speaker _speaker = default!;
+
+  protected override void OnParametersSet()
+  {
+    _speaker = Data.Speakers.FirstOrDefault(s => string.Equals(s.Id, Speaker, StringComparison.OrdinalIgnoreCase))
+      ?? throw new InvalidOperationException($"SpeakerCard: no speaker with id '{Speaker}'.");
+  }
+}

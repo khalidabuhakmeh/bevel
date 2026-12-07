@@ -29,6 +29,7 @@ Register it once, then render a post:
 - **Processors** for excerpt, word count, reading time, headings, plain text and the first image. They run during `dotnet build`, so the values are plain data on your record.
 - **`<MarkdownContent>` and `<TableOfContents>`** that share one result, so the table of contents links always match the heading ids in the HTML.
 - **An `AssetBase`** that rewrites relative image and link URLs, so a post can sit next to its pictures.
+- **Components in Markdown** (preview). A Razor component marked `[MarkdownComponent]` can be placed with a one-line tag. See <xref:extensions/bevel-markdown/markdown-components>.
 - **A service**, <xref:IBevelMarkdown>, that you can inject anywhere for the same work in your own code.
 - **Careful defaults.** GitHub-style heading ids, the advanced Markdig extensions, and an `AllowRawHtml = false` mode that blocks unsafe URL schemes.
 - **Diagnostics.** A missing registration fails with [[BEVELMD001]] or [[BEVELMD002]] and a fix, not a null reference.
@@ -57,10 +58,12 @@ Pick where to go next:
 - [Service](/extensions/bevel-markdown/service/){icon=data_object} — `IBevelMarkdown`, `BevelMarkdownOptions` and the result types.
 - [Processors](/extensions/bevel-markdown/processors/){icon=settings} — Excerpt, word count, reading time, headings and more.
 - [Components](/extensions/bevel-markdown/components/){icon=dashboard_customize} — `MarkdownContent`, `TableOfContents` and AssetBase.
+- [Components in Markdown](/extensions/bevel-markdown/markdown-components/){icon=deployed_code} — Place your own allow-listed Razor components with a one-line tag (preview).
 :::
 
 ## Related
 
 - <xref:content/markdown>
+- <xref:extensions/bevel-markdown/markdown-components>
 - <xref:recipes/blog>
 - <xref:recipes/markdown-extensions>
