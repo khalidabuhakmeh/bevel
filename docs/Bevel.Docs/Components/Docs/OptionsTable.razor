@@ -1,3 +1,4 @@
+@attribute [MarkdownComponent]
 @using Bevel.Docs.Data
 @inject ISiteData Data
 
@@ -28,9 +29,9 @@
 
 @code {
 
-  /// <summary>The option set id, such as <c>BevelOptions</c>, <c>MSBuild</c> or <c>IBevelMarkdown</c>.</summary>
+  /// <summary>The option set, which names a file in <c>Data/Options</c> (see <see cref="OptionsSource" />).</summary>
   [Parameter, EditorRequired]
-  public string For { get; set; } = "";
+  public OptionsSource For { get; set; }
 
   /// <summary>Optional comma-separated entry names. Lets one page split a set under several headings; anchors stay the same.</summary>
   [Parameter]
@@ -43,5 +44,5 @@
     return names.Select(n => set.Entries.First(e => e.Name == n));
   }
 
-  private OptionSet? Set => Data.Options.FirstOrDefault(s => string.Equals(s.Id, For, StringComparison.OrdinalIgnoreCase));
+  private OptionSet? Set => Data.Options.FirstOrDefault(s => string.Equals(s.Id, For.ToString(), StringComparison.OrdinalIgnoreCase));
 }
