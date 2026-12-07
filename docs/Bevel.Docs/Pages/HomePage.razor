@@ -98,12 +98,16 @@
     }
     else
     {
-      <section class="home-section @(i % 2 == 0 ? "home-section--alt" : "")">
+      @* The testimonials slot (alt) sits after chunk 1, so chunks from 2 on flip parity: odd = alt. *@
+      <section class="home-section @(IsAlt(i) ? "home-section--alt" : "")">
         <div class="home-wrap prose">@((MarkupString)Links.RewriteHtmlLinks(Chunks[i]))</div>
       </section>
+      @if (i == TestimonialsAfter)
+      {
+        <Bevel.Docs.Components.Testimonials/>
+      }
     }
   }
-  <Bevel.Docs.Components.Testimonials Class="@(Chunks.Length % 2 == 0 ? "home-section--alt" : "")"/>
 </main>
 <div data-pagefind-ignore>
   <Footer/>
@@ -124,6 +128,11 @@
   }
 
   private string[] Chunks => _chunks;
+
+  // Testimonials render after this chunk ("How it works"), before "Start here".
+  private const int TestimonialsAfter = 1;
+
+  private static bool IsAlt(int i) => i <= TestimonialsAfter ? i % 2 == 0 : i % 2 == 1;
 
   private string[] RawChunks => (Home.Segments is { Count: > 0 } s
       ? string.Concat(s.Select(static x => x.Html))

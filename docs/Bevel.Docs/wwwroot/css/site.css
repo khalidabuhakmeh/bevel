@@ -2929,17 +2929,27 @@ a:hover {
 .testimonial {
     --cut: 24px;
     --sh: 6px;
-    --fill: var(--surface);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: var(--s-6);
+    --fill: var(--surface-raised);
+    /* Subgrid: mark, quote and attribution rows line up across cards in the same row, so the hairlines match. */
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: var(--s-5);
     margin: 0;
     padding: var(--s-6);
 }
 
-.home-section--alt .testimonial {
-    --fill: var(--surface-raised);
+/* The citrine quote mark: a drawn shape with an edge-colored outline, so it holds on paper and on the dark surface. */
+.testimonial__mark {
+    flex: none;
+    width: 40px;
+    height: auto;
+    fill: var(--accent);
+    stroke: var(--edge);
+    stroke-width: 2.5;
+    align-self: start;
+    stroke-linejoin: round;
+    overflow: visible;
 }
 
 .testimonial blockquote {
@@ -2952,12 +2962,25 @@ a:hover {
     margin: 0;
     font: 600 22px/32px var(--sans);
     letter-spacing: -0.01em;
+    text-wrap: pretty;
+}
+
+/* Highlighter marker over the key phrase. Ink on citrine is 11.1:1 in both themes. */
+.testimonial mark {
+    color: var(--on-accent);
+    background: linear-gradient(transparent 10%, var(--accent) 10%, var(--accent) 94%, transparent 94%);
+    padding: 0 0.12em;
+    margin: 0 -0.06em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
 }
 
 .testimonial__by {
     display: flex;
     align-items: center;
-    gap: var(--s-3);
+    gap: var(--s-4);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
     font: 400 14px/20px var(--sans);
     color: var(--muted);
 }
@@ -2968,33 +2991,33 @@ a:hover {
     place-items: center;
     width: 56px;
     height: 56px;
+    border: 2px solid var(--edge);
     border-radius: 50%;
     object-fit: cover;
     background: var(--accent);
     color: var(--on-accent);
-    font: 700 14px/1 var(--mono);
+    font: 700 16px/1 var(--mono);
 }
 
 .testimonial__who {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    flex: 1;
     overflow-wrap: anywhere;
 }
 
 .testimonial__who cite {
     font-style: normal;
     font-weight: 700;
-    font-size: 16px;
+    font-size: 17px;
+    line-height: 24px;
     color: var(--text);
 }
 
-.testimonial__who span + time::before {
+.testimonial__meta {
+    font: 400 13px/20px var(--mono);
+}
+
+.testimonial__meta span + time::before {
     content: " · ";
-}
-
-.testimonial__src {
-    flex: none;
-    color: var(--text);
 }
