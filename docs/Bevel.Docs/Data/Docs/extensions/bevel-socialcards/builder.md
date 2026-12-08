@@ -17,6 +17,8 @@ Pick a style, change colors, fonts and layout, and watch the card update. The bu
 
 ## How to use the result
 
+The builder gives you a zip, not a hosted service. Three steps put its output into your site.
+
 ::: steps
 ### Download everything
 Choose **Download all (.zip)** above the settings. The zip holds a `social-card/` folder laid out like a Bevel project: the Razor template, the stylesheet, your uploaded background and the font files and licenses of the font you picked, plus a `README.md` with the steps, every code snippet and a link that reopens your design. It is built in your browser, and nothing is uploaded. Copy the folder's contents into your project.

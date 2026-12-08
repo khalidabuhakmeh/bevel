@@ -58,6 +58,8 @@ Use it when your pages describe things a search engine can show in a special way
 
 ## Quick start
 
+Five steps add JSON-LD to your site: install, configure, wrap your layout, describe a page, export.
+
 ::: steps
 ### Install the package
 You run `dotnet add package Bevel.StructuredData` in your site project.

@@ -10,6 +10,8 @@ Create a Bevel site from a template, run it live, and export it as static HTML. 
 
 ## Create the site
 
+Four steps take you from an empty folder to a running site and its exported HTML.
+
 ::: steps
 ### Install the templates :since[0.2]
 Install the templates once per machine.

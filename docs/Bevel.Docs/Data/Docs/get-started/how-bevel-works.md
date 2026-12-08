@@ -16,6 +16,8 @@ Files go in. Typed C# comes out. Your pages render it live, or Bevel writes it t
 
 ## The four ideas
 
+Every Bevel site is built from four ideas. They run in order, and each hands its result to the next: from a file on disk to a page in a browser.
+
 ### Dataset
 A **dataset** is one named collection of content, such as `Sessions` or `Speakers`. You declare it with a C# record and a [`[DataSource]`](xref:reference/attributes#datasource) attribute. The attribute names the dataset and points at the files.
 

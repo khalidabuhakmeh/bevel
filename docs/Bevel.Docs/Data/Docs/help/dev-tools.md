@@ -286,6 +286,8 @@ With `Enabled = false` there is no toolbar, no page and no API. To keep the page
 
 ## Troubleshooting
 
+Dev tools run only while you develop. Find your symptom below.
+
 ### The toolbar does not show
 
 Check these in order:

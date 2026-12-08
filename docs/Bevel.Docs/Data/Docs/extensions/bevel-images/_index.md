@@ -32,6 +32,8 @@ It works only on images you ask for. An image gets variants when it is rendered 
 
 ## Quick start
 
+Four steps take you from a plain image to responsive variants: install, register, use the component, export.
+
 ::: steps
 ### Install the package
 You run `dotnet add package Bevel.Images` in your site project.

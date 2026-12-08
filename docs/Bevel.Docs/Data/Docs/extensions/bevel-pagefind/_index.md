@@ -92,6 +92,8 @@ await pagefind.options({ baseUrl: base });
 
 ## What happens at export
 
+Pagefind runs after Bevel writes your site. Four things happen, in this order.
+
 ::: steps
 ### Bevel writes your site
 The export finishes first. If it fails, Pagefind does not run.

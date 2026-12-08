@@ -22,6 +22,8 @@ A dark lid, a lid with only the gem, and the newer designs.
 
 ## Pick a sticker
 
+There are seven designs. Each one lists its artwork size, so you can print it at the right scale.
+
 ### Gem
 
 <img src="/img/stickers/gem.png" width="236" height="286" alt="Gem sticker: The Bevel gem on its own, with a little glint">

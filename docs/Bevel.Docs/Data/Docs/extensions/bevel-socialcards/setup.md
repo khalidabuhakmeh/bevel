@@ -237,6 +237,8 @@ What the check does and does not do:
 
 ## Caching and performance
 
+Cards are the slowest part of an export, so Bevel caches them. The notes below cover the cache, how dev and export differ, and what to watch on a large site.
+
 ### Caching
 
 Bevel keeps a content-addressed cache in `obj/bevel/social-card-cache` (change it with `CachePath`; relative paths start at the content root). A stored image is reused when nothing it depends on has changed.The [cache key](/extensions/bevel-socialcards/reference/#cache-key) covers everything the image depends on.

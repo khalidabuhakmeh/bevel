@@ -42,6 +42,8 @@ That is the whole job. The panel shows up in the toolbar, on the `/_bevel` page 
 
 ## Steps
 
+Four steps build a panel: implement the interface, pick where it shows, return a result, register it.
+
 ::: steps
 ### Implement the interface
 `IBevelDevToolsPanel` has five members. `Id` must be lowercase, namespaced and match `^[a-z0-9]+(\.[a-z0-9-]+)+$`, such as `mypackage.status`. A panel with an invalid or duplicate id is ignored. `Order` sorts ascending; the core panels use 0 to 90 and packages use 300 and up.
