@@ -10,7 +10,7 @@
     font-style: normal;
     font-weight: 100 700;
     font-display: block;
-    src: url("../fonts/material-symbols-rounded.woff2?v=e792c21bf9") format("woff2");
+    src: url("../fonts/material-symbols-rounded.woff2?v=52e5d8720b") format("woff2");
 }
 
 @font-face {
@@ -1029,6 +1029,71 @@ a:hover {
     letter-spacing: -0.01em;
 }
 
+/* Start/end panels: fill the empty pager column on the first and last page. Dashed and flat, so they never read as links. */
+.prev-next__end {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s-4);
+    padding: var(--s-5);
+    min-height: 100px;
+    border: 1px dashed var(--muted);
+    background: transparent;
+}
+
+.prev-next__end--finish {
+    grid-column: 2;
+}
+
+.prev-next__gem {
+    flex: none;
+    box-sizing: content-box;
+    padding: 6px 7px;
+    background: var(--snippet-text);
+    border: 1px solid var(--line);
+}
+
+.prev-next__end .prev-next__label {
+    margin-bottom: var(--s-1);
+}
+
+.prev-next__end-title {
+    display: block;
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 24px;
+}
+
+.prev-next__end-text {
+    display: block;
+    margin-top: var(--s-1);
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--muted);
+}
+
+.prev-next__end-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    margin-top: var(--s-1);
+    font-size: 14px;
+    line-height: 21px;
+}
+
+.prev-next__end-link .icon {
+    font-size: 18px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .prev-next__gem {
+        transition: rotate 180ms ease;
+    }
+
+    .prev-next__end:hover .prev-next__gem {
+        rotate: -8deg;
+    }
+}
+
 /* ---------- On this page rail ---------- */
 .rail {
     position: sticky;
@@ -1449,6 +1514,15 @@ a:hover {
 
     .prev-next__link--next {
         grid-column: 1;
+    }
+
+    /* One column: the real link comes first, so the start panel moves after it. */
+    .prev-next__end--finish {
+        grid-column: 1;
+    }
+
+    .prev-next__end--start {
+        order: 2;
     }
 
     .prev-next__link {

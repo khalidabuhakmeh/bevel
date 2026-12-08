@@ -66,6 +66,7 @@ search
 sell
 settings
 speed
+star
 subdirectory_arrow_right
 terminal
 toc
