@@ -199,14 +199,15 @@ a {
     color: var(--text);
     text-decoration: underline;
     text-decoration-color: var(--accent);
-    text-decoration-thickness: 3px;
-    text-underline-offset: 3px;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
 }
 
 /* background-color only: the shorthand would wipe background-image, which draws the bevel edge and fill on
    link-styled bevels (icon buttons, prev/next, cards), so their corner looked cut off on hover. */
 a:hover {
     background-color: var(--accent-tint);
+    text-decoration-thickness: 3px;
 }
 
 :focus-visible {
@@ -1106,7 +1107,7 @@ a:hover {
     color: var(--text);
     text-decoration: underline;
     text-decoration-color: var(--accent);
-    text-decoration-thickness: 3px;
+    text-decoration-thickness: 2px;
 }
 
 .rail__actions .icon {
@@ -1208,7 +1209,7 @@ a:hover {
 
 .site-footer a:hover {
     background: transparent;
-    text-decoration-thickness: 4px;
+    text-decoration-thickness: 3px;
 }
 
 .site-footer__sponsor {
@@ -2094,15 +2095,14 @@ a:hover {
     color: var(--muted);
 }
 
-/* "How it works": three step columns with the data-flow diagram directly beneath, stages aligned to the columns.
-   Scoped to the home sections, so ::: steps on article pages is untouched. Quiet-tier diagram nodes (hairline, no shadow);
-   only the prebuild stage carries the accent. Below 720px both stack into one vertical list. */
-.home-section:has(.flow) {
+/* "How Bevel works": three step columns joined by a rule. Scoped to the home sections, so ::: steps on article
+   pages is untouched. Below 720px the steps stack into one vertical list. */
+.home-section:has(.steps) {
     padding: var(--s-12) 0;
     --flow-gap: var(--s-10);
 }
 
-.home-section:has(.flow) h2 {
+.home-section:has(.steps) h2 {
     margin-bottom: var(--s-2);
 }
 
@@ -2140,190 +2140,14 @@ a:hover {
     margin: 0;
 }
 
-.flow {
-    list-style: none;
-    margin: var(--s-10) 0 0 !important;
-    padding: 0 !important;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: var(--flow-gap, var(--s-10));
-    align-items: stretch;
-}
-
-.flow__col {
-    position: relative;
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-.flow__node {
-    flex: 1 1 0;
-    min-width: 0;
-    display: grid;
-    gap: 2px;
-    padding: var(--s-3) var(--s-4);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    color: var(--text);
-    list-style: none;
-    margin: 0;
-}
-
-.flow__node b {
-    font: 800 16px/22px var(--sans);
-}
-
-.flow__node b code {
-    font: inherit;
-    background: none;
-    padding: 0;
-}
-
-.flow__node small {
-    font: 400 12px/16px var(--mono);
-    color: var(--muted);
-}
-
-.flow__node--key {
-    background: var(--accent);
-    border: 2px solid var(--edge);
-    color: var(--on-accent);
-}
-
-.flow__node--key small {
-    color: var(--on-accent);
-}
-
-.flow__node--out {
-    background: var(--accent-tint);
-}
-
-.flow__out {
-    flex: 1 1 0;
-    min-width: 0;
-    list-style: none;
-    margin: 0 !important;
-    padding: 0 !important;
-    display: grid;
-    gap: var(--s-3);
-}
-
-/* arrows: a 2px shaft with a CSS triangle head. In a column they sit between nodes; between columns they hang in the gap. */
-.flow__arrow, .flow__col:not(:last-child)::after {
-    flex: none;
-    position: relative;
-    width: var(--s-6);
-    height: 2px;
-    background: var(--edge);
-}
-
-.flow__arrow::after, .flow__col:not(:last-child)::after {
-    content: "";
-}
-
-.flow__arrow::after {
-    position: absolute;
-    right: -1px;
-    top: -5px;
-    border: 6px solid transparent;
-    border-left: 8px solid var(--edge);
-    border-right: 0;
-}
-
-.flow__col:not(:last-child)::after {
-    position: absolute;
-    left: calc(100% + 1px);
-    top: 50%;
-    width: calc(var(--flow-gap, var(--s-10)) - 2px);
-    background: linear-gradient(var(--edge), var(--edge)) 0 5px / calc(100% - 7px) 2px no-repeat;
-    height: 12px;
-    translate: 0 -6px;
-    clip-path: none;
-}
-
-.flow__col:not(:last-child)::before {
-    content: "";
-    position: absolute;
-    left: calc(100% + var(--flow-gap, var(--s-10)) - 9px);
-    top: 50%;
-    translate: 0 -6px;
-    border: 6px solid transparent;
-    border-left: 8px solid var(--edge);
-    border-right: 0;
-}
-
-/* fork: one stem splits to the two outputs */
-.flow__arrow--fork {
-    width: var(--s-6);
-    background: linear-gradient(var(--edge), var(--edge)) 0 50% / 12px 2px no-repeat;
-    align-self: stretch;
-    height: auto;
-}
-
-.flow__arrow--fork::after {
-    display: none;
-}
-
-/* .prose li adds a vertical margin that would open a gap in the spine (each half assumes the outputs sit exactly
-   var(--s-3) apart), so the stem would meet nothing. Pin it to zero like the other flow lists. */
-.flow__out > li {
-    position: relative;
-    margin: 0 !important;
-}
-
-/* each output draws its half of the spine (an L from the stem) plus its arrowhead */
-.flow__out > li::before {
-    content: "";
-    position: absolute;
-    right: 100%;
-    margin-right: 0;
-    width: 12px;
-    top: 50%;
-    bottom: calc(var(--s-3) / -2);
-    border-top: 2px solid var(--edge);
-    border-left: 2px solid var(--edge);
-}
-
-.flow__out > li:last-child::before {
-    top: calc(var(--s-3) / -2);
-    bottom: 50%;
-    border-top: 0;
-    border-bottom: 2px solid var(--edge);
-}
-
-.flow__out > li::after {
-    content: "";
-    position: absolute;
-    right: 100%;
-    top: calc(50% - 6px);
-    border: 6px solid transparent;
-    border-left: 8px solid var(--edge);
-    border-right: 0;
-}
-
 @media (max-width: 1099px) {
-    .home-section:has(.flow) {
+    .home-section:has(.steps) {
         --flow-gap: var(--s-8);
-    }
-
-    .flow__node {
-        padding: var(--s-2) var(--s-3);
-    }
-
-    .flow__node small {
-        font-size: 11px;
     }
 }
 
 @media (max-width: 719px) {
-    .flow {
-        margin-top: var(--s-8) !important;
-    }
-
-    .home-section:has(.flow) {
+    .home-section:has(.steps) {
         padding: var(--s-10) 0;
     }
 
@@ -2349,76 +2173,11 @@ a:hover {
     .home-section .step:last-child::after {
         display: none;
     }
-
-    .flow {
-        display: block;
-    }
-
-    .flow__col {
-        flex-direction: column;
-        align-items: stretch;
-        margin-bottom: var(--s-10) !important;
-    }
-
-    .flow__col:last-child {
-        margin-bottom: 0 !important;
-    }
-
-    /* vertical arrows */
-    .flow__arrow {
-        width: 2px;
-        height: var(--s-6);
-        align-self: center;
-    }
-
-    .flow__arrow::after {
-        right: auto;
-        left: -5px;
-        top: auto;
-        bottom: -1px;
-        border: 6px solid transparent;
-        border-top: 8px solid var(--edge);
-        border-bottom: 0;
-    }
-
-    .flow__col:not(:last-child)::after {
-        left: calc(50% - 1px);
-        top: calc(100% + 1px);
-        width: 12px;
-        height: calc(var(--s-10) - 2px);
-        translate: 0 0;
-        background: linear-gradient(var(--edge), var(--edge)) 0 0 / 2px calc(100% - 7px) no-repeat;
-    }
-
-    .flow__col:not(:last-child)::before {
-        left: calc(50% - 6px);
-        top: calc(100% + var(--s-10) - 9px);
-        translate: 0 0;
-        border: 6px solid transparent;
-        border-top: 8px solid var(--edge);
-        border-bottom: 0;
-    }
-
-    .flow__arrow--fork {
-        background: var(--edge);
-        width: 2px;
-        height: var(--s-6);
-    }
-
-    .flow__arrow--fork::after {
-        display: block;
-    }
-
-    .flow__out > li::before,
-    .flow__out > li::after {
-        display: none;
-    }
 }
 
 .home-section .cards {
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 }
-
 
 /* "See what people build" (::: showcase). Quiet tier: hairline border, no hard shadow, so the two full-bevel start cards
    above stay the primary actions and these screenshots carry the visual weight. The title link stretches over the item. */
@@ -2513,8 +2272,8 @@ a:hover {
 .showcase__item:hover .showcase__link {
     text-decoration: underline;
     text-decoration-color: var(--accent);
-    text-decoration-thickness: 3px;
-    text-underline-offset: 4px;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
 }
 
 .showcase__desc {
@@ -3239,7 +2998,6 @@ a:hover {
     line-height: 24px;
     color: var(--text);
 }
-
 
 /* ---------- Link rows: ul.link-rows > li.link-row (Related / Next lists). Outlined, no fill, no icon, one stretched link. ---------- */
 .link-rows {

@@ -19,27 +19,23 @@ dotnet new bevel -n MySite
 
 ## How Bevel works
 
-Your content stays in files under `Data/`: Markdown, JSON, YAML, XML [and more](xref:content/more-formats). A C# record describes each collection. Bevel turns them into typed data and HTML in three steps.
+Three steps take your content from files to a finished site.
 
 ::: steps
 ### You add files
 
-You put Markdown, JSON, YAML or XML files under `Data/`. You describe each collection with a C# record. See [datasets](xref:content/datasets).
+Put Markdown, JSON, YAML or XML files under `Data/`. A [C# record](xref:content/datasets) describes each collection.
 
 ### Bevel checks and compiles them
 
-At build time, Bevel reads every file and checks it. It generates [`ISiteData`](xref:content/datasets) with one typed property per collection.
+At build time, Bevel checks every file and turns it into typed C# data your pages can read.
 
 ### You export the site
 
-You map Razor pages with [`MapStatic`](xref:pages/map-static). While you work, they render live. One command writes static HTML. Extensions add more static assets, like social card images with <xref:extensions/bevel-socialcards>, and search with <xref:extensions/bevel-pagefind>.
+Your Razor pages render live while you work. One command writes the whole site as static HTML, plus extras like social cards.
 :::
 
-<ol class="flow" aria-label="From files to plain HTML">
-<li class="flow__col"><span class="flow__node"><b>Data/ files</b><small>md·json·yaml·xml</small></span></li>
-<li class="flow__col"><span class="flow__node flow__node--key"><b>Prebuild</b><small>at build time</small></span><i class="flow__arrow" aria-hidden="true"></i><span class="flow__node"><b><code>ISiteData</code></b><small>typed C# data</small></span></li>
-<li class="flow__col"><span class="flow__node"><b>Razor pages</b><small>MapStatic routes</small></span><i class="flow__arrow flow__arrow--fork" aria-hidden="true"></i><ul class="flow__out"><li class="flow__node flow__node--out"><b>Live pages</b><small>while developing</small></li><li class="flow__node flow__node--out"><b>Static files</b><small>on export</small></li></ul></li>
-</ol>
+[See the code behind each step](xref:get-started/how-bevel-works)
 
 ---
 
