@@ -1,14 +1,21 @@
 @using Bevel.Docs.Data
 @inject ISiteData Data
+@inject ISiteLinks Links
 
-@* Quiet-tier card under the "On this page" rail. The message comes from Data/Sponsor/sponsor.yml via SponsorResolver. *@
+@* The "Built with bevel" badge as a small full-bevel accent under the rail's ToC. The message comes from Data/Sponsor/sponsor.yml via SponsorResolver. *@
 @if (Message is { } m)
 {
-  <aside class="sponsor-card" aria-labelledby="sponsor-title">
-    <p class="sponsor-card__label"><span class="icon" aria-hidden="true">favorite</span> Sponsor</p>
-    <h2 class="sponsor-card__title" id="sponsor-title">@m.Title</h2>
-    <p class="sponsor-card__body">@m.Body</p>
-    <a class="btn btn--plain sponsor-card__cta" href="@m.Href" rel="noopener"><span class="icon" aria-hidden="true">favorite</span> @m.Cta</a>
+  <aside class="sponsor-card bevel" aria-labelledby="sponsor-title">
+    <div class="sponsor-card__strip">
+      <img class="sponsor-card__gem" src="@Links.Asset("/img/bevel-gem.svg")" alt="" width="16" height="21"/>
+      <p class="sponsor-card__label">Sponsor Bevel</p>
+      <span class="icon sponsor-card__heart" aria-hidden="true">favorite</span>
+    </div>
+    <div class="sponsor-card__body-wrap">
+      <h2 class="sponsor-card__title" id="sponsor-title">@m.Title</h2>
+      <p class="sponsor-card__body">@m.Body</p>
+      <a class="btn sponsor-card__cta" href="@m.Href" rel="noopener">@m.Cta <span class="icon" aria-hidden="true">arrow_forward</span></a>
+    </div>
   </aside>
 }
 

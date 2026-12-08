@@ -203,10 +203,9 @@ a {
     text-underline-offset: 0.22em;
 }
 
-/* background-color only: the shorthand would wipe background-image, which draws the bevel edge and fill on
-   link-styled bevels (icon buttons, prev/next, cards), so their corner looked cut off on hover. */
+/* One hover cue for links: text links thicken their underline. No background highlight; navigation rows (sidebar,
+   TOC) use their own row fill instead and carry no underline, so a link never gets both. */
 a:hover {
-    background-color: var(--accent-tint);
     text-decoration-thickness: 3px;
 }
 
@@ -326,10 +325,6 @@ a:hover {
     cursor: pointer;
 }
 
-.btn:hover {
-    background-color: transparent;
-}
-
 .btn--ink {
     --fill: var(--snippet-bg);
     color: var(--snippet-text);
@@ -413,10 +408,6 @@ a:hover {
     line-height: 1;
 }
 
-.brand:hover {
-    background: none;
-}
-
 .brand img {
     width: 28px;
     height: 36px;
@@ -445,6 +436,13 @@ a:hover {
     text-decoration: none;
     padding: 6px 10px;
     line-height: 24px;
+}
+
+.top-nav a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 8px;
 }
 
 .top-nav a[aria-current] {
@@ -848,6 +846,10 @@ a:hover {
     opacity: 0;
 }
 
+.prose .heading-anchor:hover, .prose a.anchor:hover, .step__title .heading-anchor:hover {
+    color: var(--text);
+}
+
 .prose :is(h2, h3, h4):hover .heading-anchor, .prose :is(h2, h3, h4):hover a.anchor, .prose .heading-anchor:focus-visible,
 .step__title:hover .heading-anchor, .step__title .heading-anchor:focus-visible {
     opacity: 1;
@@ -998,10 +1000,6 @@ a:hover {
     min-height: 100px;
 }
 
-.prev-next__link:hover {
-    background-color: transparent;
-}
-
 .prev-next__link--next {
     --fill: var(--surface);
     grid-column: 2;
@@ -1108,7 +1106,7 @@ a:hover {
     margin-left: -2px;
 }
 
-.otp a:hover {
+.otp a:not(.otp__edit):hover {
     color: var(--text);
     background: var(--surface);
 }
@@ -1217,7 +1215,6 @@ a:hover {
 }
 
 .site-footer a:hover {
-    background: transparent;
     text-decoration-thickness: 3px;
 }
 
@@ -1529,10 +1526,6 @@ a:hover {
 .card__link {
     color: var(--text);
     text-decoration: none;
-}
-
-.card__link:hover {
-    background: none;
 }
 
 .card__link::after {
@@ -1917,10 +1910,6 @@ a:hover {
 .card > a.card__title {
     text-decoration: none;
     color: var(--text);
-}
-
-.card > a.card__title:hover {
-    background: none;
 }
 
 .card > a.card__title:focus-visible {
@@ -2447,10 +2436,6 @@ a:hover {
     border-left: 4px solid transparent;
 }
 
-.search-modal__item:hover {
-    background: transparent;
-}
-
 .search-modal__item[aria-selected="true"] {
     background: var(--accent-tint);
     border-left-color: var(--accent);
@@ -2793,44 +2778,58 @@ a:hover {
     font-weight: 700;
 }
 
-/* ---------- Sponsor card (quiet tier, under the rail's ToC) ---------- */
+/* ---------- Sponsor card: the "Built with bevel" badge as a small full-bevel accent in the article rail ----------
+ * Alert geometry on the shared bevel recipe (inputs only). An ink strip with the gem sits on top, a citrine button below. */
 .sponsor-card {
-    margin-top: var(--s-8);
-    padding: var(--s-5);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 0;
-    box-shadow: none;
+    --cut: 16px;
+    --bw: 2px;
+    --sh: 4px;
+    --fill: var(--bg);
+    margin: var(--s-8) var(--s-2) 0 0; /* right margin keeps the hard shadow inside the scrolling rail */
+    overflow: hidden;
 }
 
-.sponsor-card:hover {
-    border-color: var(--muted);
-}
-
-.sponsor-card:has(:focus-visible) {
-    box-shadow: 0 0 0 3px var(--accent);
-}
-
-.sponsor-card__label {
+.sponsor-card__strip {
     display: flex;
     align-items: center;
     gap: var(--s-2);
-    margin: 0 0 var(--s-2);
+    height: 40px;
+    padding: 0 var(--s-4);
+    color: var(--snippet-text);
+    /* repeats the recipe's diagonal edge tile on top of the ink, so the cut keeps its border in dark mode */
+    background: linear-gradient(to bottom left, transparent calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071 + var(--bw)), transparent calc(var(--cut) * 0.7071 + var(--bw))) right calc(var(--bw) * -1) top calc(var(--bw) * -1) / calc(var(--cut) + var(--bw) * 2) calc(var(--cut) + var(--bw) * 2) no-repeat,
+    var(--snippet-bg);
+}
+
+.sponsor-card__gem {
+    display: block;
+    width: 16px;
+    height: 21px;
+}
+
+.sponsor-card__label {
+    margin: 0;
     font: 700 12px/16px var(--mono);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--muted);
+    white-space: nowrap;
 }
 
-.sponsor-card__label .icon {
+/* The strip is dark in both themes, so use the dark-theme --brick, like the footer. */
+.sponsor-card__heart {
+    margin-left: auto;
     font-size: 18px;
-    color: var(--brick);
+    color: #FF8F7D;
+}
+
+.sponsor-card__body-wrap {
+    padding: var(--s-4) var(--s-4) var(--s-5);
 }
 
 .sponsor-card__title {
     margin: 0 0 var(--s-2);
-    font: 700 17px/24px var(--sans);
-    letter-spacing: 0;
+    font: 800 18px/24px var(--sans);
+    letter-spacing: -0.01em;
     color: var(--text);
 }
 
@@ -2841,17 +2840,38 @@ a:hover {
 }
 
 .sponsor-card__cta.btn {
-    padding: 6px 14px;
-    font-size: 14px;
-    line-height: 22px;
+    --cut: 10px;
+    --bw: 2px;
+    --sh: 3px;
+    display: flex;
+    justify-content: space-between;
+    min-height: 36px;
+    padding: 5px 12px;
+    margin-right: 3px; /* room for the button's hard shadow */
+    font: 600 14px/22px var(--sans);
 }
 
 .sponsor-card__cta .icon {
     font-size: 18px;
 }
 
-.sponsor-card__cta:hover .icon, .sponsor-card__cta:focus-visible .icon {
-    color: var(--brick);
+@media (prefers-reduced-motion: no-preference) {
+    .sponsor-card__gem {
+        transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .sponsor-card:hover .sponsor-card__gem, .sponsor-card:focus-within .sponsor-card__gem {
+        transform: rotate(-8deg) scale(1.08);
+    }
+
+    .sponsor-card:hover .sponsor-card__heart, .sponsor-card:focus-within .sponsor-card__heart {
+        animation: sponsor-beat 0.6s ease-in-out 1;
+    }
+}
+
+@keyframes sponsor-beat {
+    0%, 100% { transform: scale(1); }
+    40% { transform: scale(1.15); }
 }
 
 /* ---------- Home: testimonials ---------- */
@@ -3111,10 +3131,6 @@ a:hover {
 .link-row__link {
     color: var(--text);
     text-decoration: none;
-}
-
-.link-row__link:hover {
-    background: none;
 }
 
 .link-row__link::after {

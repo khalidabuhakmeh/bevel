@@ -98,7 +98,7 @@ Forbidden pairings (they fail): citrine text on paper (1.5), citrine deep text o
 
 **Display tracking.** Never tighter than -0.02em at display sizes (`display`, `h1-section`, `h1`). Black-weight Inter at -0.03em closes up letter pairs. `h2` and `card-title` already sit at or looser than -0.02em; keep them there.
 
-Links are `--text` with a 2px `--accent` underline, offset 0.22em so it clears descenders. Hover swaps in an `--accent-tint` highlight and thickens the underline to 3px. Keep the underline: it is the only cue that separates a prose link from body text. There are no eyebrows or kickers above headings; the breadcrumb carries location.
+Links are `--text` with a 2px `--accent` underline, offset 0.22em so it clears descenders. Hover thickens the underline to 3px and adds no background. One hover cue per link: text links use the underline, navigation rows (sidebar, TOC) use a row fill and carry no underline, never both. Keep the underline: it is the only cue that separates a prose link from body text. There are no eyebrows or kickers above headings; the breadcrumb carries location.
 
 ## Spacing scale
 
@@ -193,7 +193,7 @@ Home sections come in three tones. Pick one per section in `Pages/HomePage.razor
 | Band | `.home-section--alt` | `--band` | A subtle step to give the scroll rhythm (How it works, A peek at the code) |
 | Ink | `.home-section--ink` | Light `#16161D` (`--snippet-bg`), dark `#0D0D12` | The two strong beats: the testimonials and "See what people build" |
 
-Ink inverts the section to the dark palette in **both** themes, like the footer. The class re-scopes the dark tokens so headings, muted text, prose links and inline code render correctly with no per-component rules. In dark mode the ink band is the deeper `#0D0D12` (the dark `--snippet-bg`), not `#16161D`, so it still reads as a step against the page. Home order: hero, How Bevel works (band), Testimonials (ink), Start here, See what people build (ink), A peek at the code (band), footer. Cards inside an ink section (testimonials, showcase items) are paper with ink text in light mode, so they pop; the testimonial bevel gets a citrine hard shadow (the gray `--shadow` disappears on `#16161D`), and showcase items hover with a citrine border. In dark mode they keep the `#22222B` surface, a paper edge and the gray shadow. Highlight marks stay ink on citrine (11.1:1). Paper cards on ink also reset `--accent-tint` to the light `#FFEAA6`, so link hovers (such as the testimonial name) stay ink on pale citrine instead of ink on the ink section's dark `#3D3414`. The `design.sketch` swatches for `--band` and the ink tone are not updated yet.
+Ink inverts the section to the dark palette in **both** themes, like the footer. The class re-scopes the dark tokens so headings, muted text, prose links and inline code render correctly with no per-component rules. In dark mode the ink band is the deeper `#0D0D12` (the dark `--snippet-bg`), not `#16161D`, so it still reads as a step against the page. Home order: hero, How Bevel works (band), Testimonials (ink), Start here, See what people build (ink), A peek at the code (band), footer. Cards inside an ink section (testimonials, showcase items) are paper with ink text in light mode, so they pop; the testimonial bevel gets a citrine hard shadow (the gray `--shadow` disappears on `#16161D`), and showcase items hover with a citrine border. In dark mode they keep the `#22222B` surface, a paper edge and the gray shadow. Highlight marks stay ink on citrine (11.1:1). The `design.sketch` swatches for `--band` and the ink tone are not updated yet.
 
 ## Surface tiers
 
@@ -265,7 +265,7 @@ Google Material Symbols **Rounded** (Apache 2.0), unfilled (`FILL` 0), weight 40
 
 ## Motion
 
-All gated by `prefers-reduced-motion: no-preference`. Hover lift on cards and buttons, link highlight fade. No opacity-only keyframes, no scroll-jacking. The drawer slides in from the left in 180ms and the scrim fades in with it (under reduced motion, both just appear).
+All gated by `prefers-reduced-motion: no-preference`. Hover lift on cards and buttons. No opacity-only keyframes, no scroll-jacking. The drawer slides in from the left in 180ms and the scrim fades in with it (under reduced motion, both just appear).
 
 ## Accessibility checklist
 
