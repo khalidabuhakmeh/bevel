@@ -61,14 +61,14 @@ public sealed class CodeBlockTests
         var wwwroot = Path.Combine(DocsRoot(), "wwwroot");
         var js = File.ReadAllText(Path.Combine(wwwroot, "js", "code-blocks.js"));
         var css = File.ReadAllText(Path.Combine(wwwroot, "css", "code-theme.css"));
-        Assert.Contains("is-hl-start", js);
-        Assert.Contains("is-hl-end", js);
-        Assert.Contains(".code-block__row.is-hl-start {", css);
-        Assert.Contains(".code-block__row.is-hl-end {", css);
-        // The base highlight rule carries the tint only: no rules between the rows of a run.
-        var rule = css[css.IndexOf(".code-block__row.is-hl {", StringComparison.Ordinal)..];
+        Assert.Contains("code-block__hl-run", js);
+        Assert.Contains(".code-block__hl-run {", css);
+        var rule = css[css.IndexOf(".code-block__hl-run {", StringComparison.Ordinal)..];
         rule = rule[..rule.IndexOf('}')];
-        Assert.DoesNotContain("box-shadow", rule);
+        Assert.Contains("var(--cb-hl)", rule);
+        Assert.Contains("box-shadow", rule);
+        // Rows carry no tint of their own, so adjacent rows cannot leave a seam.
+        Assert.DoesNotContain(".code-block__row.is-hl {", css);
     }
 
     private static string DocsRoot()
