@@ -1,7 +1,7 @@
 ---
 title: Drafts and removing items
 description: Drop drafts or any other item from a dataset with a record processor that returns ProcessResult.Remove.
-order: 9
+order: 10
 since: "0.1"
 ---
 

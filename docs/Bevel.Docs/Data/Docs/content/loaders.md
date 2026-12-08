@@ -1,7 +1,7 @@
 ---
 title: Loaders and build-time services
 description: Load data that does not come from a file with IBevelDataLoader, register build-time services, and track input files.
-order: 11
+order: 14
 since: "0.1"
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: References
 description: Link a member to an item in another dataset by key, with the target resolved to the same instance at build time.
-order: 6
+order: 7
 since: "0.1"
 ---
 
