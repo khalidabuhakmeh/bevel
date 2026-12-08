@@ -688,6 +688,7 @@ a:hover {
 
 /* Label pill after a sidebar title (front matter `label` and `labelTone`). Square, uppercase mono, tokens only. */
 .nav-label {
+    margin-left: 0;
     display: inline-flex;
     align-items: center;
     vertical-align: 1px;
