@@ -954,7 +954,7 @@ a:hover {
 }
 
 .doc-footer {
-    margin-top: var(--s-12);
+    margin-top: var(--s-8);
     padding-top: var(--s-5);
     border-top: 1px solid var(--line);
     display: flex;
@@ -3240,3 +3240,102 @@ a:hover {
     color: var(--text);
 }
 
+
+/* ---------- Link rows: ul.link-rows > li.link-row (Related / Next lists). Outlined, no fill, no icon, one stretched link. ---------- */
+.link-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+    margin: var(--s-5) 0 !important;
+    padding: 0 !important;
+    list-style: none;
+}
+
+.link-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-width: 0;
+    margin: 0 !important;
+    padding: var(--s-3) var(--s-4);
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+}
+
+.link-row__content {
+    flex: 1;
+    min-width: 0;
+}
+
+.link-row__content > p {
+    margin: 0 !important;
+}
+
+.link-row__title {
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 24px;
+}
+
+.link-row__link {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.link-row__link:hover {
+    background: none;
+}
+
+.link-row__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.link-row__link:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+.link-row__desc {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--muted);
+}
+
+.link-row__arrow {
+    flex: none;
+    font-size: 20px;
+    color: var(--muted);
+    transition: transform 120ms ease, color 120ms ease;
+}
+
+.link-row:hover, .link-row:has(:focus-visible) {
+    border-color: var(--accent);
+}
+
+.link-row:hover .link-row__arrow, .link-row:has(:focus-visible) .link-row__arrow {
+    color: var(--text);
+    transform: translateX(2px);
+}
+
+.link-row:has(:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+@media (max-width: 640px) {
+    .link-rows {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .link-row__arrow {
+        transition: none;
+    }
+}

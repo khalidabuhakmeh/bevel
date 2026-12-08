@@ -1,4 +1,5 @@
-// Classes: cards cards--related (ul) with the same card markup as "::: cards" (card, card__icon, card__title > card__link, card__desc).
+// Classes: ul.link-rows > li.link-row (link-row__title > a.link-row__link, link-row__desc, link-row__arrow). Compact rows, no icon.
+// Items that link to the page's own Previous/Next target are dropped; an emptied section (heading included) is removed.
 // Source: an H2 titled exactly "Related" or "Next" directly followed by a bullet list where every item starts with a link,
 // "- <xref:uid>", "- [[uid]]", "- [Text](xref:uid)" or "- [Text](/url/)", optionally followed by " — text".
 // Description: the text after the link when present, else the target page's front-matter description (not for #fragment links).
@@ -13,7 +14,7 @@ using Markdig.Syntax.Inlines;
 
 namespace Bevel.Docs.Data.Markdown;
 
-/// <summary>Renders the link list under a <c>## Related</c> or <c>## Next</c> heading as a card grid.</summary>
+/// <summary>Renders the link list under a <c>## Related</c> or <c>## Next</c> heading as compact link rows.</summary>
 public sealed class RelatedCardsExtension : IDocsMarkdownExtension
 {
     private static readonly string[] Titles = ["Related", "Next"];
@@ -39,8 +40,29 @@ public sealed class RelatedCardsExtension : IDocsMarkdownExtension
                 !IsLinkList(list))
                 continue;
 
+            var kept = list.OfType<ListItemBlock>().Where(item => !IsNavNeighbor(LeadingLink(item)!.Url, context)).ToList();
+            if (kept.Count == 0)
+            {
+                document.RemoveAt(i + 1);
+                document.RemoveAt(i);
+                i--;
+                continue;
+            }
+
+            foreach (var item in list.OfType<ListItemBlock>().Except(kept).ToList()) list.Remove(item);
             ComponentBlocks.Replace(list, Cards(list, context));
         }
+    }
+
+    /// <summary>True when the link is exactly the page's Previous or Next target (a #fragment link is not a duplicate).</summary>
+    private static bool IsNavNeighbor(string? url, DocsRenderContext context) =>
+        Normalize(url) is { Length: > 0 } n &&
+        (n == Normalize(context.Page.Prev?.Url) || n == Normalize(context.Page.Next?.Url));
+
+    private static string? Normalize(string? url)
+    {
+        if (string.IsNullOrEmpty(url) || !url.StartsWith('/') || url.Contains('#') || url.Contains('?')) return null;
+        return url.TrimEnd('/').ToLowerInvariant();
     }
 
     private static bool IsLinkList(ListBlock list) =>
@@ -53,7 +75,7 @@ public sealed class RelatedCardsExtension : IDocsMarkdownExtension
 
     private static List<Block> Cards(ListBlock list, DocsRenderContext context)
     {
-        var blocks = new List<Block> { ComponentBlocks.Html("<ul class=\"cards cards--related\">") };
+        var blocks = new List<Block> { ComponentBlocks.Html("<ul class=\"link-rows\">") };
         foreach (var item in list.OfType<ListItemBlock>().ToList())
         {
             var link = LeadingLink(item)!;
@@ -64,30 +86,30 @@ public sealed class RelatedCardsExtension : IDocsMarkdownExtension
             if (rest is [LiteralInline first, ..])
                 first.Content = new StringSlice(first.Content.ToString().TrimStart()
                     .TrimStart('\u2014', '\u2013', '-').TrimStart());
-            link.GetAttributes().AddClass("card__link");
+            link.GetAttributes().AddClass("link-row__link");
 
             var titleInline = new ContainerInline();
             titleInline.AppendChild(link);
             var title = new ParagraphBlock { Inline = titleInline };
-            title.GetAttributes().AddClass("card__title");
+            title.GetAttributes().AddClass("link-row__title");
 
             blocks.Add(ComponentBlocks.Html(
-                $"<li class=\"card\"><span class=\"card__icon\">{ComponentBlocks.Icon(CardsExtension.DefaultIcon)}</span><div class=\"card__content\">"));
+                "<li class=\"link-row\"><div class=\"link-row__content\">"));
             blocks.Add(title);
             if (rest.Count > 0 && rest.Any(static n => n is not LiteralInline l || l.Content.Length > 0))
             {
                 var descInline = new ContainerInline();
                 foreach (var node in rest) descInline.AppendChild(node);
                 var desc = new ParagraphBlock { Inline = descInline };
-                desc.GetAttributes().AddClass("card__desc");
+                desc.GetAttributes().AddClass("link-row__desc");
                 blocks.Add(desc);
             }
             else if (Describe(link.Url, context) is { Length: > 0 } text)
             {
-                blocks.Add(ComponentBlocks.Html($"<p class=\"card__desc\">{ComponentBlocks.Esc(text)}</p>"));
+                blocks.Add(ComponentBlocks.Html($"<p class=\"link-row__desc\">{ComponentBlocks.Esc(text)}</p>"));
             }
 
-            blocks.Add(ComponentBlocks.Html("</div></li>"));
+            blocks.Add(ComponentBlocks.Html($"</div><span class=\"link-row__arrow icon\" aria-hidden=\"true\">arrow_forward</span></li>"));
         }
 
         blocks.Add(ComponentBlocks.Html("</ul>"));

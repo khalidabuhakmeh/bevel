@@ -82,6 +82,20 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
         derived = derived.Select(p => sectionTitles.TryGetValue(p.Section, out var t) ? p with { SectionTitle = t } : p)
             .ToList();
 
+        // Previous / next along the reading order. Computed before rendering (it needs only titles and URLs) so extensions
+        // can drop Related/Next links that repeat the page's own prev/next targets.
+        var sequence = DocsNavigation.Sequence(derived);
+        var neighbors = new Dictionary<string, (DocLink? Prev, DocLink? Next)>(StringComparer.Ordinal);
+        for (var i = 0; i < sequence.Count; i++)
+        {
+            var prev = i > 0 ? new DocLink(sequence[i - 1].Title, sequence[i - 1].Url) : null;
+            var next = i + 1 < sequence.Count ? new DocLink(sequence[i + 1].Title, sequence[i + 1].Url) : null;
+            neighbors[sequence[i].SourcePath] = (prev, next);
+        }
+
+        derived = derived.Select(p => neighbors.TryGetValue(p.SourcePath, out var n) ? p with { Prev = n.Prev, Next = n.Next } : p)
+            .ToList();
+
         // Render with the full (derived) page list available to extensions (xrefs).
         // Two passes: headings can come from extensions (rendered includes, steps, tabs), so xrefs need the real rendered Toc of every page.
         // Pass 1 renders silently to collect each page's headings; pass 2 renders for real with xrefs resolved against them.
@@ -89,16 +103,7 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
         var withHeadings = derived
             .Select(p => p with { Anchors = Render(p, derived, silent, readFile, reference).Anchors }).ToList();
         var rendered = withHeadings.Select(p => Render(p, withHeadings, diagnostics, readFile, reference)).ToList();
-
-        // Previous / next along the reading order.
-        var sequence = DocsNavigation.Sequence(rendered);
-        var links = new Dictionary<string, DocPage>(StringComparer.Ordinal);
-        for (var i = 0; i < sequence.Count; i++)
-        {
-            var prev = i > 0 ? new DocLink(sequence[i - 1].Title, sequence[i - 1].Url) : null;
-            var next = i + 1 < sequence.Count ? new DocLink(sequence[i + 1].Title, sequence[i + 1].Url) : null;
-            links[sequence[i].SourcePath] = sequence[i] with { Prev = prev, Next = next };
-        }
+        var links = rendered.ToDictionary(static p => p.SourcePath, static p => p, StringComparer.Ordinal);
 
         var ordered = new List<DocPage>(rendered.Count);
         ordered.AddRange(rendered.Where(static p => p.Kind == DocKind.Home));

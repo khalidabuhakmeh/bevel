@@ -79,6 +79,9 @@
 
     @if (Doc.Kind != DocKind.Home)
     {
+      <div data-pagefind-ignore>
+        <PrevNext Prev="Doc.Prev" Next="Doc.Next"/>
+      </div>
       <div class="doc-footer" data-pagefind-ignore>
         @if (Doc.EditUrl.Length > 0)
         {
@@ -86,9 +89,6 @@
         }
         <a href="https://github.com/khalidabuhakmeh/bevel/issues/new?title=@Uri.EscapeDataString("Docs: " + Doc.Title)&body=@Uri.EscapeDataString("Page: " + Doc.Url)"
            rel="noopener"><span class="icon" aria-hidden="true">bug_report</span> Report a problem</a>
-      </div>
-      <div data-pagefind-ignore>
-        <PrevNext Prev="Doc.Prev" Next="Doc.Next"/>
       </div>
     }
   </article>
