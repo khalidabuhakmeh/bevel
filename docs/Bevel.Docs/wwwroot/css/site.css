@@ -2983,8 +2983,8 @@ a:hover {
 
 /* The citrine quote mark: a drawn shape with an edge-colored outline, so it holds on paper and on the dark surface. */
 /* On ink, light theme: cards (testimonials, showcase items) flip back to paper with ink text so they pop. The testimonial bevel gets a
-   citrine hard shadow, since the grey dark --shadow would barely show on #16161D. Dark theme: they keep the dark surface, a paper edge
-   and the grey shadow, which separate cleanly from #0D0D12. Add new card types to these two lists. */
+   citrine hard shadow, since the gray dark --shadow would barely show on #16161D. Dark theme: they keep the dark surface, a paper edge
+   and the gray shadow, which separate cleanly from #0D0D12. Add new card types to these two lists. */
 .home-section--ink :is(.testimonial, .showcase__item) {
     --bg: #FBF6EE;
     --surface: #F2EADC;
