@@ -1,5 +1,6 @@
 ---
 title: 1. Create the site
+seoTitle: "Create a Bevel site: a .NET static site tutorial, step 1"
 description: Create an ASP.NET Core app, add Bevel, load a site settings file, and render a home page.
 order: 1
 since: "0.1"
@@ -22,7 +23,7 @@ Bevel loads files under `Data/` at build time. Create `Data/Site/site.yaml`:
 
 <<< @/samples/Bevel.Conference/Data/Site/site.yaml title="Data/Site/site.yaml"
 
-### Describe it with a record
+### Describe the settings with a record
 Create `Data/Site/SiteConfig.cs`. The attribute names the dataset (`Site`) and points at the file. The path is relative to this `.cs` file:
 
 <<< @/samples/Bevel.Conference/Data/Site/SiteConfig.cs title="Data/Site/SiteConfig.cs"
@@ -124,7 +125,7 @@ Create `Pages/HomePage.razor`. It injects `ISiteLinks` because `Links.Asset` add
 </figure>
 ```
 
-### Map it
+### Map the home page
 Replace `Program.cs`. `AddBevel` turns Bevel on. `MapStatic` says "this page lives at this URL":
 
 ```csharp title="Program.cs"
@@ -166,11 +167,13 @@ Bevel.Conference/
 ```
 :::
 
-## Run it
+## Run the site
 
 ```bash title="Terminal"
-dotnet watch
+dotnet watch --no-hot-reload
 ```
+
+Without the flag, `dotnet watch` hot-reloads code but skips the rebuild when you edit files under `Data/`. See <xref:deploy/dev-vs-production#live-reload>.
 
 The output ends with the address to open:
 

@@ -1,5 +1,6 @@
 ---
 title: 4. Schedule grouped by day
+seoTitle: "Group content by date in Bevel"
 description: Use the Days group Bevel builds from each session's start time to render a schedule page.
 order: 4
 since: "0.1"
@@ -49,7 +50,7 @@ A menu should show where you are. A page and the layout do not know about each o
 
 A page calls `Current.Set("schedule")`. The layout listens for `Changed` and draws the matching link as the current one. Register the class in `Program.cs` in the next step. It is scoped, so every exported page gets its own copy.
 
-### Map it
+### Map the schedule page
 Add the schedule route to `Program.cs`, after the home route. Also add a `using` for the `Components` folder and register `CurrentPage`. The file now reads:
 
 ```csharp title="Program.cs" nocompile
@@ -141,13 +142,14 @@ The stylesheet draws a link with `aria-current="page"` as the current one, and s
 The schedule replaces the list you added to `Pages/HomePage.razor` in step 3. Delete the `<h2>Sessions</h2>` heading and the `<ul>` under it. The home page is back to the hero and the speakers.
 :::
 
-## Run it
+## Run the site
 
 Open `/schedule`. You should see two day headings, "Wednesday, May 12" and "Thursday, May 13", with session cards under each.
 
 <Screenshot Src="/img/tutorial/schedule-light.png" Dark="/img/tutorial/schedule-dark.png" Alt="The Schedule page. The header has a Schedule link marked as the current page. Two day headings, Wednesday, May 12 and Thursday, May 13, each sit above four session cards showing time range, room, title, the speaker with a small monogram avatar, and summary. The footer carries the photo credit." Caption="Step 4: the schedule, grouped by day without a line of grouping code." />
 
-Try it: move one session to another date in its front matter. It jumps to the right day. Give a session a third date and a third day appears.
+> [!TRY]
+> move one session to another date in its front matter. It jumps to the right day. Give a session a third date and a third day appears.
 
 > [!NOTE]
 > **Why it works this way.** Groups are part of the prebuild. They are computed once at build time, and `Items` are the same objects that are in `Data.Sessions`.

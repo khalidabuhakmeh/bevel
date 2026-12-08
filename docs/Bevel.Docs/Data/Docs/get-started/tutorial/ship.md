@@ -1,5 +1,6 @@
 ---
 title: 7. Ship to GitHub Pages
+seoTitle: "Deploy a Bevel site to GitHub Pages"
 description: Export your site, host it under a repository sub-path, and publish it with a GitHub Actions workflow.
 order: 7
 since: "0.1"
@@ -106,7 +107,7 @@ The workflow installs .NET, runs the export with the path base set from the repo
 In your repository, open **Settings → Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**. Push to `main`. The workflow runs, and the deploy job prints your site's URL.
 :::
 
-## Run it
+## Run the site
 
 Open `https://<you>.github.io/<repo>/`. You should see the finished site: speakers, schedule, session pages and a calendar link that works. A made-up address such as `/nope` shows your 404 page.
 

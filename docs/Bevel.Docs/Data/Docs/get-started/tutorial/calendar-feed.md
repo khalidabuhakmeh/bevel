@@ -1,11 +1,12 @@
 ---
 title: 6. Calendar feed
+seoTitle: "Generate an iCalendar (.ics) feed with Bevel"
 description: Map a route that is not a page and write a calendar.ics file attendees can add to their calendar app.
 order: 6
 since: "0.1"
 ---
 
-Not every file is a web page. Calendar apps read `.ics` files. Bevel can export those too: `MapStatic` takes a handler that returns text, XML or JSON, and the file name in the route names the exported file.
+Not every file is a web page. Calendar apps read `.ics` files, the standard [iCalendar](https://en.wikipedia.org/wiki/ICalendar) format (see [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545)) that they can subscribe to. Bevel can export those too: `MapStatic` takes a handler that returns text, XML or JSON, and the file name in the route names the exported file.
 
 <<< @/samples/Bevel.Conference/Program.cs#ics-route title="Program.cs"
 
@@ -31,7 +32,7 @@ The route calls `CalendarFeed`, so `Program.cs` needs `using Bevel.Conference;` 
 
 <<< @/samples/Bevel.Conference/Program.cs title="Program.cs"
 
-### Link to it
+### Link to the feed
 Add a link inside the `<nav>` of `Components/MainLayout.razor`. `Links.Route` links to a route that has no page behind it. This is the finished `<nav>`, with the schedule link from step 4:
 
 <<< @/samples/Bevel.Conference/Components/MainLayout.razor#nav title="Components/MainLayout.razor"
@@ -51,7 +52,7 @@ Add two buttons to the hero section of `Pages/HomePage.razor`, under the tagline
 ```
 :::
 
-## Run it
+## Run the site
 
 Open `/calendar.ics`. You should see a text file that starts with `BEGIN:VCALENDAR` and has one `BEGIN:VEVENT` per session.
 
