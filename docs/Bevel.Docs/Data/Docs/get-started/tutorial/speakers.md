@@ -77,7 +77,7 @@ If `dotnet watch` is still running, save and refresh. If not, start it again wit
 <Screenshot Src="/img/tutorial/speakers-light.png" Dark="/img/tutorial/speakers-dark.png" Alt="The home page with the hero and audience photo, then a Speakers heading above a ruled list of five speakers. Each row has a colored monogram tile, the name and the role: Ada Okafor, Jonas Lindqvist, Mateo Ribeiro, Priya Raman and Sam Carter." Caption="Step 2: five speakers with monogram avatars, loaded from speakers.yaml." />
 
 > [!TRY]
-> add a sixth speaker to the YAML and save. A card appears. Now copy an `id` so two speakers share it. The build fails and the error points at the duplicate. Remove the copy.
+> Add a sixth speaker to the YAML and save. A card appears. Now copy an `id` so two speakers share it. The build fails and the error points at the duplicate. Remove the copy.
 
 > [!NOTE]
 > **Why it works this way.** A dataset is a typed list, not a bag of text. You get `speaker.Name` with completion, and Bevel checks the data before your page ever runs.

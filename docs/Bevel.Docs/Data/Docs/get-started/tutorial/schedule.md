@@ -149,7 +149,7 @@ Open `/schedule`. You should see two day headings, "Wednesday, May 12" and "Thur
 <Screenshot Src="/img/tutorial/schedule-light.png" Dark="/img/tutorial/schedule-dark.png" Alt="The Schedule page. The header has a Schedule link marked as the current page. Two day headings, Wednesday, May 12 and Thursday, May 13, each sit above four session cards showing time range, room, title, the speaker with a small monogram avatar, and summary. The footer carries the photo credit." Caption="Step 4: the schedule, grouped by day without a line of grouping code." />
 
 > [!TRY]
-> move one session to another date in its front matter. It jumps to the right day. Give a session a third date and a third day appears.
+> Move one session to another date in its front matter. It jumps to the right day. Give a session a third date and a third day appears.
 
 > [!NOTE]
 > **Why it works this way.** Groups are part of the prebuild. They are computed once at build time, and `Items` are the same objects that are in `Data.Sessions`.

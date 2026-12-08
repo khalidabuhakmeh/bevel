@@ -87,7 +87,7 @@ Save and refresh. You should see a list of sessions in time order. Each line sho
 <Screenshot Src="/img/tutorial/sessions-light.png" Dark="/img/tutorial/sessions-dark.png" Alt="The home page with the hero, audience photo and the speakers list with monogram avatars, then a Sessions heading above a plain bulleted list of eight lines. Each line shows a day and time, the session title in bold, and the speaker name, from Wed 09:30 Keynote: Static First to Thu 15:00 Closing Panel." Caption="Step 3: sessions from Markdown, each with its speaker." />
 
 > [!TRY]
-> change `speakerId: priya` to `speakerId: nobody` and save. The build fails and names the file and the missing key. A broken link in your data cannot reach your readers.
+> Change `speakerId: priya` to `speakerId: nobody` and save. The build fails and names the file and the missing key. A broken link in your data cannot reach your readers.
 
 > [!NOTE]
 > **Why it works this way.** Bevel reads the Markdown front matter and the raw body. It does not turn Markdown into HTML, because how you render it is your call. You do that in step 5.
