@@ -17,7 +17,7 @@ dotnet new bevel -n MySite
 
 ---
 
-## How it works
+## How Bevel works
 
 Your content stays in files under `Data/`: Markdown, JSON, YAML, XML [and more](xref:content/more-formats). A C# record describes each collection. Bevel turns them into typed data and HTML in three steps.
 
