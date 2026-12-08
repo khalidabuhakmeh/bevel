@@ -23,11 +23,11 @@
   site: "https://blog.maartenballiauw.be"
   avatar: "/img/testimonials/maarten-balliauw.png"
 
-# Verbatim. Role is the GitHub company field (title not confirmed).
+# Verbatim. Role from https://sustainsys.com/about ("Founder and CEO").
 # TODO: add `url` (source post); not provided.
 - quote: "Looks like some good building blocks for things I want to do, yes!"
   highlight: "good building blocks"
   name: "Anders Abel"
-  role: "Sustainsys"
+  role: "Founder and CEO at Sustainsys"
   site: "https://coding.abel.nu"
   avatar: "/img/testimonials/anders-abel.jpg"
