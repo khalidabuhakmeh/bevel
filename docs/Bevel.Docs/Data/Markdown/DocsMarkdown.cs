@@ -80,6 +80,8 @@ public static class DocsMarkdown
 
         // Last, so ids also cover headings that extensions added.
         var headings = HeadingIds.Assign(document);
+        // After ids: the step anchor links need the final id. Ids, the TOC and the anchors list are unaffected.
+        StepsExtension.AddAnchors(document);
         // Every heading with its final id (xref targets), not just the h2/h3 TOC entries.
         var anchors = document.Descendants<HeadingBlock>()
             .Select(static h => new DocHeading(h.Level, HeadingIds.PlainText(h.Inline),

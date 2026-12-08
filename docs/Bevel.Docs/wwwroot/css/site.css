@@ -839,7 +839,7 @@ a:hover {
     overflow-wrap: anywhere;
 }
 
-.prose .heading-anchor, .prose a.anchor {
+.prose .heading-anchor, .prose a.anchor, .step__title .heading-anchor {
     font-size: 0.7em;
     margin-left: 0.4em;
     text-decoration: none;
@@ -847,8 +847,20 @@ a:hover {
     opacity: 0;
 }
 
-.prose :is(h2, h3, h4):hover .heading-anchor, .prose :is(h2, h3, h4):hover a.anchor, .prose .heading-anchor:focus-visible {
+.prose :is(h2, h3, h4):hover .heading-anchor, .prose :is(h2, h3, h4):hover a.anchor, .prose .heading-anchor:focus-visible,
+.step__title:hover .heading-anchor, .step__title .heading-anchor:focus-visible {
     opacity: 1;
+}
+
+.step__title .heading-anchor .icon {
+    font-size: 1em;
+    vertical-align: -0.1em;
+}
+
+@media (hover: none) {
+    .step__title .heading-anchor {
+        opacity: 1;
+    }
 }
 
 .prose code {

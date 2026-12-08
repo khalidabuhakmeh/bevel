@@ -1,4 +1,4 @@
-// Classes: steps (ol); step (li); step__badge (aria-hidden "01"); step__body; step__title (the heading, excluded from the TOC but keeps its id).
+// Classes: steps (ol); step (li); step__badge (aria-hidden "01"); step__body; step__title (the heading, excluded from the TOC but keeps its id) > heading-anchor (a, hover/focus link to the step; added by AddAnchors after ids are assigned).
 // DOCS011: malformed ::: steps.
 
 using Markdig;
@@ -6,6 +6,7 @@ using Markdig.Extensions.CustomContainers;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
+using Markdig.Syntax.Inlines;
 
 namespace Bevel.Docs.Data.Markdown;
 
@@ -63,6 +64,23 @@ public sealed class StepsExtension : IDocsMarkdownExtension
 
             blocks.Add(ComponentBlocks.Html("</div></li></ol>"));
             ComponentBlocks.Replace(container, blocks);
+        }
+    }
+
+    /// <summary>
+    ///     Appends the hover/focus anchor link to every step heading. Runs after <see cref="HeadingIds.Assign" />, because the
+    ///     link needs the final id. Ids and the TOC are not touched.
+    /// </summary>
+    public static void AddAnchors(MarkdownDocument document)
+    {
+        foreach (var heading in document.Descendants<HeadingBlock>())
+        {
+            var attributes = heading.GetAttributes();
+            if (attributes.Classes?.Contains(TitleClass) != true || string.IsNullOrEmpty(attributes.Id)) continue;
+            var label = $"Link to {HeadingIds.PlainText(heading.Inline)}";
+            heading.Inline ??= new ContainerInline();
+            heading.Inline.AppendChild(new HtmlInline(
+                $"<a class=\"heading-anchor\" href=\"#{ComponentBlocks.Esc(attributes.Id)}\" aria-label=\"{ComponentBlocks.Esc(label)}\">{ComponentBlocks.Icon("link")}</a>"));
         }
     }
 }
