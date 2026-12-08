@@ -95,7 +95,7 @@ dotnet add package Bevel
 ```
 
 ### Add data
-Bevel loads anything under `Data/` at build time. Create `Data/Site/site.json`:
+Bevel loads data files under `Data/` at build time. You tell it which files with a C# record. Create `Data/Site/site.json`:
 
 ```json title="Data/Site/site.json"
 { "title": "My Site" }
