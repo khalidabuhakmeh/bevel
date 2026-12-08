@@ -170,12 +170,15 @@ jobs:
             artifacts/*.nupkg
             artifacts/*.snupkg
 
-  social-card-goldens:
-    name: social-card goldens (${{ matrix.os }})
+  # Social-card and images golden tests share one job per OS, so a run waits for one macOS machine (often the slowest
+  # part of CI) instead of two. Each suite runs only when `changes` says its inputs changed; the images suite still runs
+  # if the social-card suite fails, and each suite prints its own results and uploads its own diffs.
+  goldens:
+    name: goldens (${{ matrix.os }})
     needs: changes
-    if: needs.changes.outputs.social-cards == 'true'
+    if: needs.changes.outputs.social-cards == 'true' || needs.changes.outputs.images == 'true'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -187,42 +190,30 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test tests/Bevel.SocialCards.Tests -c Release --blame-hang-timeout 8m --blame-hang-dump-type none
-      - name: Show golden results (exact vs tolerance)
-        if: always()
+      - name: Social-card goldens
+        id: social-cards
+        if: needs.changes.outputs.social-cards == 'true'
+        run: dotnet test tests/Bevel.SocialCards.Tests -c Release --blame-hang-timeout 8m --blame-hang-dump-type none
+      - name: Show social-card golden results (exact vs tolerance)
+        if: always() && needs.changes.outputs.social-cards == 'true'
         shell: bash
         run: cat tests/Bevel.SocialCards.Tests/bin/Release/net10.0/golden-results.txt || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: always() && steps.social-cards.outcome == 'failure'
         with:
           name: golden-diffs-${{ matrix.os }}
           path: tests/Bevel.SocialCards.Tests/bin/Release/net10.0/golden-failures/
           if-no-files-found: ignore
-
-  images-goldens:
-    name: images goldens (${{ matrix.os }})
-    needs: changes
-    if: needs.changes.outputs.images == 'true'
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet test tests/Bevel.Images.Tests -c Release --blame-hang-timeout 8m --blame-hang-dump-type none --filter "FullyQualifiedName~ImagesGoldenTests|FullyQualifiedName~One_asset_folder_file_in_many_case_spellings_costs_one_probe_and_one_set_of_cache_calls|FullyQualifiedName~One_wwwroot_file_in_many_case_spellings_costs_one_probe_and_one_set_of_cache_calls|FullyQualifiedName~The_directory_reads_do_not_multiply_with_the_spellings|FullyQualifiedName~A_directory_modified_between_two_preparations_is_read_again_and_still_merges|FullyQualifiedName~Many_case_spellings_of_one_served_file_export_one_set_of_variants"
-      - name: Show golden results (exact vs tolerance)
-        if: always()
+      - name: Images goldens
+        id: images
+        if: ${{ !cancelled() && needs.changes.outputs.images == 'true' }}
+        run: dotnet test tests/Bevel.Images.Tests -c Release --blame-hang-timeout 8m --blame-hang-dump-type none --filter "FullyQualifiedName~ImagesGoldenTests|FullyQualifiedName~One_asset_folder_file_in_many_case_spellings_costs_one_probe_and_one_set_of_cache_calls|FullyQualifiedName~One_wwwroot_file_in_many_case_spellings_costs_one_probe_and_one_set_of_cache_calls|FullyQualifiedName~The_directory_reads_do_not_multiply_with_the_spellings|FullyQualifiedName~A_directory_modified_between_two_preparations_is_read_again_and_still_merges|FullyQualifiedName~Many_case_spellings_of_one_served_file_export_one_set_of_variants"
+      - name: Show images golden results (exact vs tolerance)
+        if: always() && needs.changes.outputs.images == 'true'
         shell: bash
         run: cat tests/Bevel.Images.Tests/bin/Release/net10.0/golden-results.txt || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: always() && steps.images.outcome == 'failure'
         with:
           name: images-golden-diffs-${{ matrix.os }}
           path: tests/Bevel.Images.Tests/bin/Release/net10.0/golden-failures/
