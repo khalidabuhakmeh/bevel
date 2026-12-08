@@ -46,6 +46,22 @@ Bevel's tone is plain and direct. You talk to the reader. You tell them what to 
 7. **Show, don't describe.** See below.
 8. **Lead with purpose.** The first thing under the front matter is a sentence or two that says what the page is for and what the reader gets. Never open a page with a bare code block. Then show the snippet.
 9. **Title every shell block.** Give each `bash` block `title="Terminal"`. Titles on other blocks name the file (`Program.cs`). A block with no title renders a slim bar with only the language and Copy, so leave the title off only for output or a tree.
+10. **Never stack headings.** Every heading is followed by at least one sentence before the next heading or `::: steps` block. Use it to say what the subsections cover or how to choose between them. A heading that runs straight into another heading, or into the first step, fails the build (DOCS036). Tab labels are not headings, so `::: tabs` is fine.
+
+    Before:
+
+    ```markdown
+    ## Troubleshooting
+    ### The toolbar does not show
+    ```
+
+    After:
+
+    ```markdown
+    ## Troubleshooting
+    Most problems come from the toolbar not loading. Start with the first fix, then work down.
+    ### The toolbar does not show
+    ```
 
 ### Show, don't describe
 
