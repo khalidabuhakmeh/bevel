@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Weekly full run. The golden jobs below are skipped when nothing they depend on changed, but GitHub runner image
-  # updates (fonts, system libraries) can shift rendering on their own; this run catches that drift. Mondays 06:17 UTC.
+  # Weekly full run. The golden tests (goldens.yml) are skipped when nothing they depend on changed, but GitHub runner
+  # image updates (fonts, system libraries) can shift rendering on their own; this run catches that drift. Mondays 06:17 UTC.
   schedule:
     - cron: '17 6 * * 1'
 
@@ -22,57 +22,6 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
-  # Decides whether the golden jobs need to run. They render pixels on Windows and macOS, and macOS runners are often
-  # slow to come up, so they only run when a file they depend on changed. PRs diff the merge commit against its first
-  # parent (the current base); pushes diff against the previous main commit. Anything else (schedule, a force-push,
-  # a new branch, an unreadable base) runs everything. Keep the path lists in sync with what the golden tests read.
-  changes:
-    name: detect changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      social-cards: ${{ steps.diff.outputs.social-cards }}
-      images: ${{ steps.diff.outputs.images }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - id: diff
-        shell: bash
-        env:
-          EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          set -euo pipefail
-          run_all() {
-            echo "Running every golden job: $1" | tee -a "$GITHUB_STEP_SUMMARY"
-            { echo "social-cards=true"; echo "images=true"; } >> "$GITHUB_OUTPUT"
-            exit 0
-          }
-          case "$EVENT" in
-            pull_request) base=$(git rev-parse --verify --quiet 'HEAD^1') || run_all "PR merge commit has no parent" ;;
-            push) base="$BEFORE" ;;
-            *) run_all "event '$EVENT'" ;;
-          esac
-          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] \
-             || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
-            run_all "no usable base commit ('$base')"
-          fi
-          files=$(git diff --name-only "$base" HEAD)
-          # Shared by both: the core package, the image-comparison helpers, the pinned imaging version, the SDK, this file.
-          shared='^(src/Bevel/|tests/Bevel\.Testing\.Imaging/|Directory\.Build\.(props|targets)$|global\.json$|\.github/workflows/ci\.yml$)'
-          # Social-card tests also read src/Bevel.Templates and the docs card stylesheet.
-          social='^(src/Bevel\.SocialCards/|tests/Bevel\.SocialCards\.|src/Bevel\.Templates/|docs/Bevel\.Docs/wwwroot/cards/)'
-          images='^(src/Bevel\.Images/|src/Bevel\.Markdown/|tests/Bevel\.Images\.Tests/)'
-          hit() { grep -qE "$1|$shared" <<< "$files" && echo true || echo false; }
-          sc=$(hit "$social"); im=$(hit "$images")
-          { echo "social-cards=$sc"; echo "images=$im"; } >> "$GITHUB_OUTPUT"
-          {
-            echo "Compared \`${base:0:7}..$(git rev-parse --short HEAD)\` ($(wc -l <<< "$files" | tr -d ' ') files changed)."
-            echo "- social-card goldens: $sc"
-            echo "- images goldens: $im"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-
   # Tests are split across parallel shards to cut wall-clock time. The two Bevel.Tests filters are exact
   # complements (A = "X", B = "!X"), so every test runs exactly once. Shard "rest" also compiles the whole
   # solution (samples + docs) so a broken sample/docs project still fails CI.
@@ -170,63 +119,12 @@ jobs:
             artifacts/*.nupkg
             artifacts/*.snupkg
 
-  social-card-goldens:
-    name: social-card goldens (${{ matrix.os }})
-    needs: changes
-    if: needs.changes.outputs.social-cards == 'true'
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet test tests/Bevel.SocialCards.Tests -c Release --blame-hang-timeout 8m --blame-hang-dump-type none
-      - name: Show golden results (exact vs tolerance)
-        if: always()
-        shell: bash
-        run: cat tests/Bevel.SocialCards.Tests/bin/Release/net10.0/golden-results.txt || true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: golden-diffs-${{ matrix.os }}
-          path: tests/Bevel.SocialCards.Tests/bin/Release/net10.0/golden-failures/
-          if-no-files-found: ignore
-
-  images-goldens:
-    name: images goldens (${{ matrix.os }})
-    needs: changes
-    if: needs.changes.outputs.images == 'true'
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet test tests/Bevel.Images.Tests -c Release --blame-hang-timeout 8m --blame-hang-dump-type none --filter "FullyQualifiedName~ImagesGoldenTests|FullyQualifiedName~One_asset_folder_file_in_many_case_spellings_costs_one_probe_and_one_set_of_cache_calls|FullyQualifiedName~One_wwwroot_file_in_many_case_spellings_costs_one_probe_and_one_set_of_cache_calls|FullyQualifiedName~The_directory_reads_do_not_multiply_with_the_spellings|FullyQualifiedName~A_directory_modified_between_two_preparations_is_read_again_and_still_merges|FullyQualifiedName~Many_case_spellings_of_one_served_file_export_one_set_of_variants"
-      - name: Show golden results (exact vs tolerance)
-        if: always()
-        shell: bash
-        run: cat tests/Bevel.Images.Tests/bin/Release/net10.0/golden-results.txt || true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: images-golden-diffs-${{ matrix.os }}
-          path: tests/Bevel.Images.Tests/bin/Release/net10.0/golden-failures/
-          if-no-files-found: ignore
+  # Windows goldens. macOS goldens run in their own workflow (goldens-macos.yml) so a stalled macOS runner never holds
+  # up CI. Both use goldens.yml.
+  goldens:
+    uses: ./.github/workflows/goldens.yml
+    with:
+      os: windows-latest
 
   smoke-test:
     needs: pack
