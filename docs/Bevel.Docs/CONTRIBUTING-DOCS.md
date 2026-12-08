@@ -188,7 +188,7 @@ Each optional package gets exactly one entry under `extensions/`. Social cards, 
 
 ### Alerts
 
-Five kinds: `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`. Any other kind fails the build (DOCS010).
+Six kinds: `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`, `TRY`. `TRY` is the "Try it" action callout: a short instruction the reader should do right now. Any other kind fails the build (DOCS010).
 
 ```markdown
 > [!TIP]

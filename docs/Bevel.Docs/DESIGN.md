@@ -14,14 +14,14 @@ Every color is a Sketch Color Variable (swatch). Mocks never use raw hex. Dark v
 |---|---|---|---|---|
 | `--bg` | Page background | `#FBF6EE` | `#16161D` | Paper / dark Bg |
 | `--text` | Body text, headings, icons | `#16161D` | `#FBF6EE` | Ink / dark Text |
-| `--surface` | Code, cream cards, active nav row, tabs | `#F2EADC` | `#22222B` | Cream / dark Surface |
+| `--surface` | Code, cream cards, active nav row, tabs, TRY body | `#F2EADC` | `#22222B` | Cream / dark Surface |
 | `--surface-raised` | Search box, header buttons, WARNING body | `#FFFFFF` | `#22222B` | White / dark Surface |
 | `--band` | Alternate home section background (`.home-section--alt`), a half-step from `--bg` toward `--surface` | `#F6F0E5` | `#1C1C24` | Paper Band / dark Band |
 | `--line` | Hairlines, tree guides, sidebar rule | `#E4DACA` | `#34343F` | Line / dark Line |
 | `--muted` | Secondary text, line numbers, meta | `#5B5B66` | `#AAAAB6` | Graphite / dark Muted |
 | `--edge` | Bevel border color | `#16161D` | `#FBF6EE` | Ink / dark Text |
 | `--shadow` | Hard bevel shadow | `#16161D` | `#4A4A58` | Ink / dark Shadow |
-| `--accent` | Citrine: buttons, underlines, active bars, chips | `#FFC21A` | `#FFC21A` | Citrine (both) |
+| `--accent` | Citrine: buttons, underlines, active bars, chips, TRY rail | `#FFC21A` | `#FFC21A` | Citrine (both) |
 | `--accent-tint` | Highlighted lines, active rows, TL;DR panel, IMPORTANT body | `#FFEAA6` | `#3D3414` | Citrine Light / dark Citrine Tint |
 | `--on-accent` | Text and icons on citrine, mint, warning, brick-dark | `#16161D` | `#16161D` | Ink (both) |
 | `--snippet-bg` | TL;DR snippet, ink button, footer | `#16161D` | `#0D0D12` | Ink / dark Footer |
@@ -233,7 +233,7 @@ Rules:
 
 ## Alert mapping
 
-Five alert kinds. Every alert has a colored icon rail, an icon, and an uppercase mono **text label**, so meaning never depends on color alone. The label and body text always use `--text`.
+Six alert kinds. Every alert has a colored icon rail, an icon, and an uppercase mono **text label**, so meaning never depends on color alone. The label and body text always use `--text`.
 
 | Kind | Icon (Material Symbols Rounded) | Rail, light | Rail icon, light | Body, light | Rail, dark | Rail icon, dark | Body, dark |
 |---|---|---|---|---|---|---|---|
@@ -242,8 +242,9 @@ Five alert kinds. Every alert has a colored icon rail, an icon, and an uppercase
 | `IMPORTANT` | `priority_high` | Citrine | ink | Citrine Light | Citrine | ink | dark Citrine Tint |
 | `WARNING` | `warning` | Citrine Deep | ink | White | dark Warning | ink | dark Surface |
 | `CAUTION` | `dangerous` | Brick | paper | Brick Tint | dark Brick | ink | dark Brick Tint |
+| `TRY` (label "Try it") | `play_arrow` | Citrine | ink | Cream | Citrine | ink | dark Surface |
 
-Markdown source maps to GitHub-style alerts: `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`. Geometry: 16 cut, 2px edge, 4px shadow, a 46px rail running the full height inside the border, label at 20px from the rail (Mono 700 12, 0.08em), body Inter 16 / 25.
+Markdown source maps to GitHub-style alerts: `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`, plus the docs-only `> [!TRY]` (an action callout: "do this now", citrine like the primary buttons, on the info surface). Geometry: 16 cut, 2px edge, 4px shadow, a 46px rail running the full height inside the border, label at 20px from the rail (Mono 700 12, 0.08em), body Inter 16 / 25.
 
 ## Icons
 

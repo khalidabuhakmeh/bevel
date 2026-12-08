@@ -10,7 +10,7 @@
     font-style: normal;
     font-weight: 100 700;
     font-display: block;
-    src: url("../fonts/material-symbols-rounded.woff2?v=44ba51a913") format("woff2");
+    src: url("../fonts/material-symbols-rounded.woff2?v=e792c21bf9") format("woff2");
 }
 
 @font-face {
@@ -1585,7 +1585,7 @@ a:hover {
     line-height: 22px;
 }
 
-/* ---------- Alerts: aside.alert.alert--note|tip|important|warning|caution > .alert__rail(.icon) + .alert__body(.alert__label) ---------- */
+/* ---------- Alerts: aside.alert.alert--note|tip|important|warning|caution|try > .alert__rail(.icon) + .alert__body(.alert__label) ---------- */
 .alert {
     --cut: 16px;
     --bw: 2px;
@@ -1661,6 +1661,13 @@ a:hover {
     --fill: var(--brick-tint);
     --alert-rail: var(--brick);
     --rail-icon: var(--alert-caution-icon);
+}
+
+/* TRY: the action callout. Citrine rail (the action color, as on primary buttons) on the cream info surface, so it never reads as IMPORTANT (citrine body). Both tokens switch with the theme; the icon is ink on citrine in both. */
+.alert--try {
+    --fill: var(--surface);
+    --alert-rail: var(--accent);
+    --rail-icon: var(--on-accent);
 }
 
 /* ---------- Steps: ol.steps > li.step > .step__badge + .step__body ---------- */

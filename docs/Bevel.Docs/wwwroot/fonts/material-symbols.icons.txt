@@ -54,6 +54,7 @@ menu
 menu_book
 new_releases
 output
+play_arrow
 priority_high
 publish
 rocket_launch
