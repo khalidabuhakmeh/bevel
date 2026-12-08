@@ -1,7 +1,7 @@
 ---
 title: Bevel.StructuredData
 description: Add safe schema.org JSON-LD to your pages with the optional Bevel.StructuredData package, typed nodes and an export check that fails on invalid markup.
-order: 7
+order: 5
 since: "0.7"
 ---
 

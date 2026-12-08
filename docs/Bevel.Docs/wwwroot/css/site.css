@@ -1038,7 +1038,42 @@ a:hover {
     align-self: start;
     max-height: calc(100vh - var(--header-h));
     overflow-y: auto;
-    padding: var(--s-8) 0 var(--s-8) 0;
+    padding: var(--s-8) 0 var(--s-10) 0;
+}
+
+.otp__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+    margin: 0 0 var(--s-4);
+}
+
+.otp__edit {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    font: 500 13px/20px var(--sans);
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.otp__edit .icon {
+    font-size: 18px;
+}
+
+.otp__edit:hover, .otp__edit:focus-visible {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+}
+
+.otp__edit:focus-visible {
+    outline: 3px solid var(--text);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--accent);
 }
 
 .otp__title {
@@ -1048,7 +1083,7 @@ a:hover {
     font: 700 13px/20px var(--mono);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    margin: 0 0 var(--s-4);
+    margin: 0;
 }
 
 .otp__title .icon {
@@ -1086,32 +1121,6 @@ a:hover {
 
 .otp .otp__l3 a {
     padding-left: 30px;
-}
-
-.otp + .rail__actions {
-    margin-top: var(--s-6);
-}
-
-.rail__actions a {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s-2);
-    padding: 5px 0;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--muted);
-    text-decoration: none;
-}
-
-.rail__actions a:hover {
-    color: var(--text);
-    text-decoration: underline;
-    text-decoration-color: var(--accent);
-    text-decoration-thickness: 2px;
-}
-
-.rail__actions .icon {
-    font-size: 18px;
 }
 
 .otp-disclosure {
@@ -2782,6 +2791,67 @@ a:hover {
 .file-tree__row--highlight {
     box-shadow: none;
     font-weight: 700;
+}
+
+/* ---------- Sponsor card (quiet tier, under the rail's ToC) ---------- */
+.sponsor-card {
+    margin-top: var(--s-8);
+    padding: var(--s-5);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.sponsor-card:hover {
+    border-color: var(--muted);
+}
+
+.sponsor-card:has(:focus-visible) {
+    box-shadow: 0 0 0 3px var(--accent);
+}
+
+.sponsor-card__label {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    margin: 0 0 var(--s-2);
+    font: 700 12px/16px var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.sponsor-card__label .icon {
+    font-size: 18px;
+    color: var(--brick);
+}
+
+.sponsor-card__title {
+    margin: 0 0 var(--s-2);
+    font: 700 17px/24px var(--sans);
+    letter-spacing: 0;
+    color: var(--text);
+}
+
+.sponsor-card__body {
+    margin: 0 0 var(--s-4);
+    font: 400 14px/21px var(--sans);
+    color: var(--muted);
+}
+
+.sponsor-card__cta.btn {
+    padding: 6px 14px;
+    font-size: 14px;
+    line-height: 22px;
+}
+
+.sponsor-card__cta .icon {
+    font-size: 18px;
+}
+
+.sponsor-card__cta:hover .icon, .sponsor-card__cta:focus-visible .icon {
+    color: var(--brick);
 }
 
 /* ---------- Home: testimonials ---------- */

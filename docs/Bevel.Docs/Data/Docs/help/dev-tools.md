@@ -1,7 +1,7 @@
 ---
 title: Dev tools
 description: See build info, routes, data, diagnostics and package status in a toolbar, on a /_bevel page and as JSON while you run your Bevel site in Development.
-order: 5
+order: 3
 since: "0.7"
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: Bevel.Csv
 description: Load CSV and TSV files as lists of typed records with the optional Bevel.Csv package and its header, delimiter and type options.
-order: 2
+order: 7
 since: "0.5"
 ---
 

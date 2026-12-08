@@ -1,0 +1,54 @@
+# Messages for the sponsor card under "On this page". Add an item and rebuild.
+# id: required, unique. A page picks one with front matter `sponsor: {id}`; `sponsor: none` hides the card.
+# match: URL prefixes. The longest prefix of the page URL wins. An item with no match is the default (keep exactly one).
+# title: up to about 6 words. body: one or two short sentences, up to about 140 characters. Second person, no pressure.
+# cta: button text (default "Sponsor Bevel"). url: optional override of the GitHub Sponsors link.
+
+- id: default
+  title: "Bevel is free and MIT"
+  body: "If it saves you time, sponsoring keeps it maintained."
+
+- id: get-started
+  match: ["/get-started/"]
+  title: "Just getting started?"
+  body: "Bevel is free to use. Sponsors keep the docs and templates current."
+
+- id: content
+  match: ["/content/"]
+  title: "Content in, pages out"
+  body: "Sponsors fund the loaders, formats and validation you rely on."
+
+- id: pages
+  match: ["/pages/"]
+  title: "Routes you can trust"
+  body: "Sponsoring helps keep routing and rendering fast and predictable."
+
+- id: deploy
+  match: ["/deploy/"]
+  title: "Shipped a site with Bevel?"
+  body: "Sponsoring keeps static export fast and free for everyone."
+
+- id: extensions
+  match: ["/extensions/"]
+  title: "Like the extensions?"
+  body: "Sponsors fund new formats and integrations."
+
+- id: socialcards
+  match: ["/extensions/bevel-socialcards/"]
+  title: "Cards helping your links?"
+  body: "Sponsors pay for new card layouts and faster image rendering."
+
+- id: recipes
+  match: ["/recipes/"]
+  title: "Did a recipe save time?"
+  body: "Sponsors make it possible to write and test more of them."
+
+- id: reference
+  match: ["/reference/"]
+  title: "Found the answer here?"
+  body: "Sponsoring keeps the reference accurate with every release."
+
+- id: help
+  match: ["/help/"]
+  title: "Got unstuck? Pay it forward"
+  body: "Sponsors give maintainers time to answer questions and fix bugs."

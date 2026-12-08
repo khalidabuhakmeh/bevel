@@ -1,7 +1,7 @@
 ---
 title: Write a dev tools panel
 description: Add your own panel to the Bevel dev tools toolbar, page and JSON API by implementing IBevelDevToolsPanel and registering it with one call.
-order: 9
+order: 10
 since: "0.7"
 ---
 

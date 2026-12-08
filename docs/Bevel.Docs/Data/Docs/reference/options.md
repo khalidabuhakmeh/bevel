@@ -1,7 +1,7 @@
 ---
 title: Options
 description: Every BevelOptions setting with its type, default and meaning.
-order: 1
+order: 3
 ---
 
 Most sites set a few of these in `AddBevel`: where the site is hosted and how the export behaves. The example below shows the common ones, and the sections after it list every option.

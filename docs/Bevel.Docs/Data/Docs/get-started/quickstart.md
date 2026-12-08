@@ -2,7 +2,7 @@
 title: Quickstart
 seoTitle: "Quickstart: Build a .NET static site with Bevel"
 description: Create a Bevel site from a template, run it live, and export static HTML in five minutes.
-order: 2
+order: 3
 since: "0.1"
 ---
 

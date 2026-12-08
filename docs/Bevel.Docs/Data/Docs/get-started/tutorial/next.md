@@ -37,12 +37,12 @@ Optional packages that save you work. None are required.
 ::: cards
 - [Bevel.Markdown](/extensions/bevel-markdown/){icon=article} — Render Markdown, build a table of contents and compute excerpts and reading time.
 - [Bevel.Images](/extensions/bevel-images/){icon=image} — Turn images into responsive WebP variants with a drop-in component.
-- [Bevel.Pagefind](/extensions/bevel-pagefind/){icon=search} — Add full-text search to your static site.
 - [Bevel.SocialCards](/extensions/bevel-socialcards/){icon=image} — Draw a social card (Open Graph image) for every page.
+- [Bevel.Pagefind](/extensions/bevel-pagefind/){icon=search} — Add full-text search to your static site.
 - [Bevel.StructuredData](/extensions/bevel-structureddata/){icon=account_tree} — Add safe schema.org JSON-LD with typed nodes.
+- [Bevel.Formats](/extensions/bevel-formats/){icon=extension} — Add CSV, TSV and TOML with one call.
 - [Bevel.Csv](/extensions/bevel-csv/){icon=database} — Read CSV and TSV files as lists of typed records.
 - [Bevel.Toml](/extensions/bevel-toml/){icon=data_object} — Read TOML files as typed records.
-- [Bevel.Formats](/extensions/bevel-formats/){icon=extension} — Add CSV, TSV and TOML with one call.
 :::
 
 ## Look at the real thing

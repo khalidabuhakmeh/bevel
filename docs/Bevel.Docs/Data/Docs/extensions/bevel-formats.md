@@ -1,7 +1,7 @@
 ---
 title: Bevel.Formats
 description: Add CSV, TSV and TOML to Bevel with one package and one AddBevelFormats call, plus a map of every format Bevel can read.
-order: 4
+order: 6
 since: "0.5"
 ---
 

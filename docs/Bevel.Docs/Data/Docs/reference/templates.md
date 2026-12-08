@@ -1,7 +1,7 @@
 ---
 title: Templates
 description: The bevel and bevel-blog dotnet new templates, their options and what each one creates.
-order: 4
+order: 1
 ---
 
 The templates give you a working Bevel site in one command. Pick one below, or add the social card item template to an existing project.

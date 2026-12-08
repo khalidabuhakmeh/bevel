@@ -1,7 +1,7 @@
 ---
 title: Development
 description: Use search under dotnet watch with the last built Pagefind index, see why it can be stale, and refresh it with one command.
-order: 2
+order: 1
 since: "0.7"
 ---
 

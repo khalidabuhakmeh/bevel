@@ -2,7 +2,7 @@
 title: Install
 seoTitle: "Install Bevel for .NET 10 and ASP.NET Core"
 description: Add the Bevel package to an ASP.NET Core project, or install the project templates.
-order: 1
+order: 2
 since: "0.1"
 ---
 

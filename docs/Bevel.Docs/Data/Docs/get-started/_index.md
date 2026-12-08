@@ -25,8 +25,8 @@ Enterprise apps often have a captive audience. A public site does not. It has to
 - [Why Bevel](/get-started/why-bevel/){icon=lightbulb} — Why static sites suit .NET developers, and how Bevel helps.
 - [Install](/get-started/install/){icon=download} — What you need and the one command to add Bevel.
 - [Quickstart](/get-started/quickstart/){icon=bolt} — A running site in five minutes, from a template or from scratch.
-- [Your first site](/get-started/tutorial/){icon=rocket_launch} — Build a conference site with speakers, a schedule and a calendar feed.
 - [How Bevel works](/get-started/how-bevel-works/){icon=account_tree} — Files, build-time data, pages and export, in one picture.
+- [Your first site](/get-started/tutorial/){icon=rocket_launch} — Build a conference site with speakers, a schedule and a calendar feed.
 :::
 
 > [!NOTE]

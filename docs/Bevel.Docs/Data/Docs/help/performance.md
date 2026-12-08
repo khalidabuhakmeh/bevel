@@ -1,7 +1,7 @@
 ---
 title: Performance
 description: Speed up rebuilds with the incremental prebuild and speed up exports with parallel rendering and workstation GC.
-order: 3
+order: 5
 since: "0.1"
 ---
 

@@ -2,7 +2,7 @@
 title: How Bevel works
 seoTitle: "How Bevel works: from data files to static HTML in .NET"
 description: How files under Data/ become typed C# data, how pages read it, and how an export writes static HTML.
-order: 3
+order: 4
 since: "0.1"
 card:
   title: How Bevel works

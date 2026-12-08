@@ -1,7 +1,7 @@
 ---
 title: Bevel.Images
 description: Turn images into responsive WebP (and optionally AVIF) variants at build time with the optional Bevel.Images package and a drop-in BevelImage component.
-order: 8
+order: 2
 since: "0.8"
 ---
 

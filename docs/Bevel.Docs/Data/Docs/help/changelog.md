@@ -1,7 +1,7 @@
 ---
 title: Changelog
 description: What changed in each Bevel release, straight from the repository changelog.
-order: 5
+order: 6
 since: "0.1"
 ---
 

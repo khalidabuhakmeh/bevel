@@ -1,7 +1,7 @@
 ---
 title: Bevel.Pagefind
 description: Add full-text search to your static site with the optional Bevel.Pagefind package. It indexes your export with Pagefind and adds a drop-in search component.
-order: 6
+order: 4
 since: "0.7"
 ---
 
@@ -112,8 +112,8 @@ It copies the index to `obj/bevel/pagefind-dev` so search works under `dotnet wa
 Pick where to go next:
 
 ::: cards
-- [Options](/extensions/bevel-pagefind/options/){icon=tune} — Every option, the `BEVEL_PAGEFIND_*` environment variables and which wins.
 - [Development](/extensions/bevel-pagefind/development/){icon=build} — Search under `dotnet watch` and how to refresh the dev index.
+- [Options](/extensions/bevel-pagefind/options/){icon=tune} — Every option, the `BEVEL_PAGEFIND_*` environment variables and which wins.
 - [Binary](/extensions/bevel-pagefind/binary/){icon=download} — The pinned version, the cache, CI, offline builds and version overrides.
 - [Troubleshooting](/extensions/bevel-pagefind/troubleshooting/){icon=help} — BEVEL111 to BEVEL117 and common search problems.
 :::

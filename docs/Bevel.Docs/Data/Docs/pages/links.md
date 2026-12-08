@@ -1,7 +1,7 @@
 ---
 title: Link between pages
 description: Build URLs from your routes with ISiteLinks. Learn output styles, path bases, Links.Route, and the CS8974 gotcha.
-order: 5
+order: 4
 since: "0.1"
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: Components in Markdown
 description: Let Markdown place live Razor components with a one-line tag. Mark a component with MarkdownComponent and Bevel.Markdown checks tags against that allow-list.
-order: 7
+order: 4
 since: "0.10"
 ---
 

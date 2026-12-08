@@ -1,7 +1,7 @@
 ---
 title: Stickers
 description: Download Bevel sticker artwork, ready to print, and put the gem on your laptop.
-order: 7
+order: 8
 ---
 
 Your laptop lid is empty. Fix that. These are Bevel stickers you can download and send to any sticker printer.

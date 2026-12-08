@@ -1,0 +1,19 @@
+@using Bevel.Docs.Data
+@inject ISiteData Data
+
+@* Quiet-tier card under the "On this page" rail. The message comes from Data/Sponsor/sponsor.yml via SponsorResolver. *@
+@if (Message is { } m)
+{
+  <aside class="sponsor-card" aria-labelledby="sponsor-title">
+    <p class="sponsor-card__label"><span class="icon" aria-hidden="true">favorite</span> Sponsor</p>
+    <h2 class="sponsor-card__title" id="sponsor-title">@m.Title</h2>
+    <p class="sponsor-card__body">@m.Body</p>
+    <a class="btn btn--plain sponsor-card__cta" href="@m.Href" rel="noopener"><span class="icon" aria-hidden="true">favorite</span> @m.Cta</a>
+  </aside>
+}
+
+@code {
+  [Parameter, EditorRequired] public DocPage Doc { get; set; } = default!;
+
+  private SponsorMessage? Message => SponsorResolver.Resolve(Data.SponsorMessages, Doc.Sponsor, Doc.Url);
+}

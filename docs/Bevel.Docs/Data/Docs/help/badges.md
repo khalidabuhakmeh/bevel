@@ -1,7 +1,7 @@
 ---
 title: Badges
 description: Show off your Bevel site with 90s-style "Built with Bevel" badges, buttons, banners and a webring. Copy a snippet and ship it.
-order: 6
+order: 7
 since: "0.5"
 ogImage: /img/badges-social-card.png
 ---

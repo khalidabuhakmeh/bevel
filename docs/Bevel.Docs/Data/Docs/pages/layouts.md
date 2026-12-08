@@ -1,7 +1,7 @@
 ---
 title: Share a layout across pages
 description: Wrap every Bevel page in one layout component with @layout, a default layout option, or @layout in _Imports.razor.
-order: 4
+order: 2
 since: "0.1"
 ---
 
