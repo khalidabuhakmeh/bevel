@@ -28,13 +28,23 @@ Enterprise apps often have a captive audience. People must use them. A public si
 - **Compiler checks.** The build catches mistakes before visitors do.
 - **Files you own.** The output is plain HTML. You can host it anywhere.
 
-## Real examples
+## The plan for a conference site
 
-The conference sample groups its schedule by day. You declare that once on the record, and Bevel computes the days at build time. See <xref:content/groups>.
+Here is what that planning looks like for the conference site you
+build in the tutorial. You make every decision before the build runs:
 
-<<< @/samples/Bevel.Conference/Data/Sessions/Session.cs#schedule-group
+- **Content.** Five speakers in one YAML file. One Markdown file per
+  session, each naming its speaker.
+- **Pages.** A home page, a schedule, and one page for every session
+  and speaker. You know the full list of URLs before anyone visits.
+- **Work done ahead of time.** The schedule is grouped by day, and a
+  calendar feed lists every session. Bevel computes both once, at
+  build time.
+- **Checks.** Every session must point at a speaker who exists. If one
+  doesn't, the build fails on your machine, not in front of a visitor.
 
-A session also points at its speaker by id. If that speaker does not exist, the build fails. You hear about it on your machine, not from a visitor. See <xref:content/references>.
+Nothing is left to figure out at request time. That is the whole game.
+See <xref:get-started/how-bevel-works> for the code behind each step.
 
 > [!NOTE]
 > **Why it works this way.** Bevel does the planning at build time because that is when mistakes are cheapest to fix. Your pages stay ordinary Razor components, so you keep the tools you already know.
@@ -42,5 +52,5 @@ A session also points at its speaker by id. If that speaker does not exist, the 
 ## Next
 
 - [Quickstart](/get-started/quickstart/) — Create a site from a template and see it run.
-- [Your first site](/get-started/tutorial/) — Build a conference site from an empty folder.
+- [Tutorial: Build a conference site](/get-started/tutorial/) — Plan and build the site above, from an empty folder.
 - [How Bevel works](/get-started/how-bevel-works/) — Files, typed data, pages and export in one picture.
