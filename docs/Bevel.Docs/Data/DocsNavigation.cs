@@ -55,7 +55,7 @@ public static class DocsNavigation
         Sections(pages).Select(s => new NavSection(s.Landing.Section, s.Landing.Title, s.Landing.Description,
                 s.Landing.Url,
                 Entries(s.Pages).Select(e => new NavItem(e.Entry.Title, e.Entry.Url,
-                    e.Children.Select(static c => new NavLink(c.Title, c.Url, c.Since)).ToList(), e.Entry.Since, e.Entry.Expanded))
+                    e.Children.Select(static c => new NavLink(c.Title, c.Url, c.Since, c.Label, c.LabelTone)).ToList(), e.Entry.Since, e.Entry.Expanded, e.Entry.Label, e.Entry.LabelTone))
                 .ToList()))
             .ToList());
 }

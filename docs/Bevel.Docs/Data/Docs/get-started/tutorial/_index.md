@@ -1,5 +1,7 @@
 ---
-title: "Tutorial: Build a conference site"
+title: "Build a conference site"
+label: Tutorial
+labelTone: accent
 seoTitle: "Tutorial: Build a conference site with Bevel and .NET"
 description: Build Bevel Conf 2027, a small conference site with speakers, a schedule and a calendar feed, in seven short steps. About an hour, with the .NET 10 SDK.
 order: 5

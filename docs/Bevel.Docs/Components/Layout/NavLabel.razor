@@ -1,0 +1,10 @@
+@* The pill after a sidebar title. The hidden comma keeps the link name readable: "Build a conference site, Tutorial". *@
+@if (!string.IsNullOrEmpty(Label))
+{
+  <span class="visually-hidden">, </span><span class="nav-label nav-label--@(Tone ?? "neutral")">@Label</span>
+}
+
+@code {
+  [Parameter] public string? Label { get; set; }
+  [Parameter] public string? Tone { get; set; }
+}

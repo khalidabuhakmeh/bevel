@@ -50,6 +50,8 @@ public sealed record DocPage(
     string? SeoTitle = null,
     bool Nav = true,
     string? Sponsor = null,
+    string? Label = null,
+    string? LabelTone = null,
     // ---- derived (DocsBuild) ----
     string Kind = DocKind.Page,
     string Section = "",

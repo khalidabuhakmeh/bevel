@@ -122,6 +122,11 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
         return ordered;
     }
 
+    /// <summary>The closed set of <c>labelTone</c> values. They map to <c>.nav-label--*</c> and <c>.badge--label-*</c>.</summary>
+    public static readonly string[] LabelTones = ["neutral", "accent", "new", "caution"];
+
+    public const int MaxLabelLength = 16;
+
     /// <summary>Derives kind, section, folder, slug, URL and edit URL from the source path. Returns null (after reporting) for unusable files.</summary>
     public static DocPage? Derive(DocPage page, string editBase, IDocsDiagnostics diagnostics)
     {
@@ -137,6 +142,29 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
             diagnostics.Report(true, "DOCS002", "'description' is empty.", file, 1, 1);
             return null;
         }
+
+        if (!string.IsNullOrWhiteSpace(page.Label) && page.Label.Trim().Length > MaxLabelLength)
+        {
+            diagnostics.Report(true, "DOCS035",
+                $"'label' is too long ({page.Label.Trim().Length} characters). Keep it to {MaxLabelLength} or fewer, such as \"Tutorial\" or \"New\".",
+                file, 1, 1);
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(page.LabelTone) &&
+            !LabelTones.Contains(page.LabelTone.Trim(), StringComparer.OrdinalIgnoreCase))
+        {
+            diagnostics.Report(true, "DOCS034",
+                $"Unknown 'labelTone' \"{page.LabelTone}\". Use one of: {string.Join(", ", LabelTones)}.", file, 1, 1);
+            return null;
+        }
+
+        page = page with
+        {
+            Label = string.IsNullOrWhiteSpace(page.Label) ? null : page.Label.Trim(),
+            LabelTone = string.IsNullOrWhiteSpace(page.Label) ? null
+                : string.IsNullOrWhiteSpace(page.LabelTone) ? "neutral" : page.LabelTone.Trim().ToLowerInvariant()
+        };
 
         var segments = page.SourcePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var name = Path.GetFileNameWithoutExtension(segments[^1]);

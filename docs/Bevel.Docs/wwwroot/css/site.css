@@ -678,11 +678,51 @@ a:hover {
     padding: 5px 12px;
 }
 
-.badge-mini {
+.badge-mini, .nav-label {
     font: 700 11px/1 var(--mono);
     background: var(--surface);
     padding: 3px 5px;
     margin-left: 6px;
+    color: var(--muted);
+}
+
+/* Label pill after a sidebar title (front matter `label` and `labelTone`). Square, uppercase mono, tokens only. */
+.nav-label {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: 1px;
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 10px;
+    border: 1px solid var(--line);
+}
+
+.nav-label--accent, .badge--label-accent {
+    background: var(--accent-tint);
+    color: var(--text);
+    border-color: var(--accent-tint);
+}
+
+.nav-label--new, .badge--label-new {
+    background: var(--mint);
+    color: var(--on-accent);
+    border-color: var(--mint);
+}
+
+.nav-label--caution, .badge--label-caution {
+    background: var(--brick-tint);
+    color: var(--text);
+    border-color: var(--brick-tint);
+}
+
+.badge--label {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.badge--label-neutral {
+    background: var(--surface);
     color: var(--muted);
 }
 

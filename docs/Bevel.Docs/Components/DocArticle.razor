@@ -58,10 +58,17 @@
         <p class="lede">@Doc.Description</p>
       }
 
-      @if (ShowSince(Doc.Since))
+      @if (ShowSince(Doc.Since) || Doc.Label is not null)
       {
         <ul class="badges" data-pagefind-ignore>
-          <li class="badge badge--since"><span class="icon" aria-hidden="true">history</span> Since @Doc.Since</li>
+          @if (Doc.Label is not null)
+          {
+            <li class="badge badge--label badge--label-@(Doc.LabelTone ?? "neutral")">@Doc.Label</li>
+          }
+          @if (ShowSince(Doc.Since))
+          {
+            <li class="badge badge--since"><span class="icon" aria-hidden="true">history</span> Since @Doc.Since</li>
+          }
         </ul>
       }
 
