@@ -280,7 +280,8 @@ internal sealed class SiteLinks(
     internal string Format(string route)
     {
         return BevelPathBase.Apply(EffectivePathBase(),
-            BevelOutputPathResolver.ResolveLinkUrl(route, options.Value.OutputStyle));
+            BevelOutputPathResolver.ResolveLinkUrl(route, options.Value.OutputStyle,
+                options.Value.TrailingSlash));
     }
 
     private BevelEndpointRegistration[] PagesFor<TPage>(out BevelEndpointRegistry.RegistrationSnapshot snapshot)

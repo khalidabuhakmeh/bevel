@@ -42,6 +42,19 @@ In Development, Bevel also serves a toolbar, a `/_bevel` page and a JSON API tha
 - If the manifest, file or hash does not match, the page renders live and logs a warning once per route. Files outside the web root (a custom `OutputPath`) are never served.
 - Endpoint filters run before Bevel serves a file or renders a page, in both modes. A filter that denies the request wins.
 
+## Trailing-slash redirects
+
+:since[0.11] By default, `/about` and `/about/` both return 200 and Bevel never redirects. Set <xref:BevelOptions.TrailingSlash> to `Never` or `Always` and the other form gets a 301 to the canonical one, in Development and in Production.
+
+- It applies to Bevel page components only, on `GET` and `HEAD`. Handler routes (`MapStatic(pattern, handler)`, `MapStaticItems`), other endpoints, static files, dev tools, `/index.html` and `.html` aliases, the root and routes with an extension are not redirected.
+- It runs after authorization and endpoint filters. An unauthenticated request for the other form gets the challenge, not a 301.
+- It keeps the path base and the query string.
+- The first page of a paged list, such as `/blog/page/1`, redirects to the canonical root in one hop.
+- Bevel never redirects during an export.
+- Set <xref:BevelOptions.RedirectToCanonicalSlash> to `false` to keep the link shape without the 301.
+
+See <xref:pages/links#choose-a-trailing-slash-policy>.
+
 ## Handler routes
 
 Routes made with `MapStatic(pattern, handler)` (RSS, sitemaps, JSON) follow the same rules. In Production, Bevel serves the verified file with its recorded `Content-Type` and status, and your handler does not run. Bevel appends one endpoint filter after all conventions, so your filters, authorization, CORS and output caching run first. In Development, or when the file is missing or modified, the handler runs live and keeps its normal parameter binding.

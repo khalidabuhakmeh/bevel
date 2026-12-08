@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.11.0 (2026-12-07)
+
+### Added
+
+- `BevelOptions.TrailingSlash` and the `BevelTrailingSlash` enum (`Default`, `Never`, `Always`). Every page URL Bevel generates (`Links.To`, `Links.Route`, the sitemap, the first-page redirect of paged lists) follows one form. `Default` keeps today's behavior: links without a slash, both forms answer 200, no redirect. `Never` also redirects `/x/` to `/x`. `Always` ends extensionless, non-root page links in `/` and redirects `/x` to `/x/`. The root, routes with an extension (`/rss.xml`, `/404.html`) and `Links.Asset` do not change. `RewriteHtmlLinks` still only adds the path base.
+- `BevelOptions.RedirectToCanonicalSlash` (default `true`). With `TrailingSlash` set to `Never` or `Always`, Bevel page components answer the other form with a 301 on `GET` and `HEAD`, in live rendering and when serving exported files. It keeps the path base and the query string, skips handler routes, aliases, the root, extension routes, other endpoints, static files and dev tools, runs after authorization, and never runs during an export. It never redirects to a target that is not a single-slash local URL, such as `//host/x`. Set it to `false` to keep the link shape without the redirect. `/blog/page/1` redirects to the canonical root in one hop.
+- `BEVEL137`: `TrailingSlash = Always` requires `OutputStyle = DirectoryIndex`. It is reported at startup.
+- The dev tools Config panel shows both new options.
+
+### Changed
+
+- `MapSitemap(..., bool? trailingSlash = null)`: the parameter is now nullable. `null` follows `TrailingSlash`, `true` adds the slash for `DirectoryIndex` (ignored for `FlatHtml`, as before) and `false` never adds it. This is source compatible, but it changes the method signature, so recompile code built against an earlier version.
+
+### Fixed
+
+- The first-page redirect of a paged list (`/blog/page/1` to `/blog/`) no longer redirects when the path base would make the target another origin, such as a path base starting with `/\`. It renders page 1 instead.
+- In Development, the image variant fallback no longer redirects to the original image when the path base would make the target another origin, such as a path base starting with `/\`. It answers 404 instead.
+
+### Docs
+
+- New "Choose a trailing slash policy" section on the links page, a "Trailing-slash redirects" section on Development vs Production, a "Trailing slashes" section on Host on other platforms (GitHub Pages, Netlify, Cloudflare, Azure Static Web Apps, Vercel, S3, nginx and ASP.NET Core), a GitHub Pages recommendation and a troubleshooting entry. The sitemap note on the other-files page is corrected.
+
 ## 0.10.0 (2026-12-07)
 
 ### Added

@@ -81,6 +81,19 @@ The workflow above uses the repository name, which is right for project pages. F
 > [!TIP]
 > Add a `CNAME` file to `wwwroot` when you use a custom domain. Bevel copies `wwwroot` into the export.
 
+## Use trailing slashes
+
+:since[0.11] GitHub Pages answers `/about` with a 301 to `/about/` for the default `DirectoryIndex` style. GitHub does not document this, and it is not configurable. Set `TrailingSlash = Always` so your links, canonical URLs and sitemap already use the slash:
+
+```csharp title="Program.cs" nocompile
+builder.AddBevel(options =>
+{
+    options.TrailingSlash = BevelTrailingSlash.Always;
+});
+```
+
+Bevel's own server then redirects `/about` to `/about/` too, so what you see locally matches what you publish. See <xref:deploy/other-hosts#trailing-slashes>.
+
 ## Add SiteUrl for sitemaps
 
 :since[0.3] If you use `MapSitemap`, set `SiteUrl` to the origin. A path is ignored, so keep the sub-path in `PathBase`:

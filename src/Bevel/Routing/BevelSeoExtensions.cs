@@ -25,16 +25,16 @@ public static class BevelSeoExtensions
     ///     <c>/calendar.ics</c>), <c>/404.html</c>, routes excluded from the export
     ///     (<c>ExcludeFromStaticExport()</c>) and routes marked <see cref="ExcludeFromSitemap{TBuilder}" /> are left out.
     ///     <paramref name="lastModified" /> optionally supplies <c>&lt;lastmod&gt;</c> from the route's item (<c>null</c>
-    ///     item for single pages); return <c>null</c> for no date. Set <paramref name="trailingSlash" /> when the host
-    ///     serves directory pages at <c>/about/</c> (GitHub Pages with <see cref="BevelOutputStyle.DirectoryIndex" />) and
-    ///     canonical URLs carry the slash: extensionless URLs then end in <c>/</c> (ignored for
-    ///     <see cref="BevelOutputStyle.FlatHtml" />, whose URLs end in <c>.html</c>).
+    ///     item for single pages); return <c>null</c> for no date. <paramref name="trailingSlash" /> <c>null</c> (default)
+    ///     follows <see cref="BevelOptions.TrailingSlash" />. <c>true</c> forces extensionless URLs to end in <c>/</c> for
+    ///     <see cref="BevelOutputStyle.DirectoryIndex" /> (ignored for <see cref="BevelOutputStyle.FlatHtml" />, whose URLs
+    ///     end in <c>.html</c>); <c>false</c> forces no slash even when the option is <see cref="BevelTrailingSlash.Always" />.
     /// </summary>
     public static RouteHandlerBuilder MapSitemap(
         this IEndpointRouteBuilder endpoints,
         string route = "/sitemap.xml",
         Func<object?, DateTimeOffset?>? lastModified = null,
-        bool trailingSlash = false)
+        bool? trailingSlash = null)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         return endpoints.MapStatic(route,
@@ -80,12 +80,13 @@ public static class BevelSeoExtensions
     }
 
     private static async Task<string> BuildSitemapAsync(IServiceProvider services,
-        Func<object?, DateTimeOffset?>? lastModified, bool trailingSlash, CancellationToken ct)
+        Func<object?, DateTimeOffset?>? lastModified, bool? trailingSlash, CancellationToken ct)
     {
         var registry = services.GetRequiredService<BevelEndpointRegistry>();
         var state = services.GetRequiredService<BevelExportState>();
         var links = services.GetRequiredService<ISiteLinks>();
-        var style = services.GetRequiredService<IOptions<BevelOptions>>().Value.OutputStyle;
+        var opts = services.GetRequiredService<IOptions<BevelOptions>>().Value;
+        var style = opts.OutputStyle;
 
         var urls = new SortedDictionary<string, DateTimeOffset?>(StringComparer.Ordinal);
         foreach (var registration in registry.Registrations)
@@ -98,11 +99,19 @@ public static class BevelSeoExtensions
             foreach (var entry in await registration.ExpandAsync(services, ct))
             {
                 if (!IsHtmlRoute(entry.Route)) continue;
-                var link = BevelOutputPathResolver.ResolveLinkUrl(entry.Route, style);
-                if (trailingSlash && style == BevelOutputStyle.DirectoryIndex && !link.EndsWith('/') &&
-                    !BevelOutputPathResolver.HasFileExtension(
-                        Uri.UnescapeDataString(link[(link.LastIndexOf('/') + 1)..])))
-                    link += "/";
+                string link;
+                if (trailingSlash is null)
+                {
+                    link = BevelOutputPathResolver.ResolveLinkUrl(entry.Route, style, opts.TrailingSlash);
+                }
+                else
+                {
+                    link = BevelOutputPathResolver.ResolveLinkUrl(entry.Route, style);
+                    if (trailingSlash == true && style == BevelOutputStyle.DirectoryIndex && !link.EndsWith('/') &&
+                        !BevelOutputPathResolver.HasFileExtension(
+                            Uri.UnescapeDataString(link[(link.LastIndexOf('/') + 1)..])))
+                        link += "/";
+                }
                 var url = links.AbsoluteUrl(links.Asset(link));
                 urls.TryAdd(url, lastModified?.Invoke(entry.Item));
             }

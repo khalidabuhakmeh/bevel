@@ -19,6 +19,17 @@ internal static class BevelOutputPathResolver
     }
 
     /// <summary>
+    ///     True when a normalized route may carry a trailing slash: it is not the root, does not end in <c>/</c> and its
+    ///     last (decoded) segment has no file extension.
+    /// </summary>
+    internal static bool IsSlashEligible(string normalizedRoute)
+    {
+        if (normalizedRoute.Length == 0 || normalizedRoute == "/" || normalizedRoute.EndsWith('/')) return false;
+        var last = normalizedRoute[(normalizedRoute.LastIndexOf('/') + 1)..];
+        return !HasFileExtension(Uri.UnescapeDataString(last));
+    }
+
+    /// <summary>
     ///     The URL under which the exported file for <paramref name="route" /> is served for the given style:
     ///     DirectoryIndex keeps the clean route (<c>/about</c> → <c>about/index.html</c>); FlatHtml appends <c>.html</c>
     ///     to extensionless routes (<c>/about</c> → <c>/about.html</c>); root and routes with extensions are unchanged.
@@ -26,8 +37,23 @@ internal static class BevelOutputPathResolver
     /// </summary>
     public static string ResolveLinkUrl(string route, BevelOutputStyle outputStyle)
     {
+        return ResolveLinkUrl(route, outputStyle, BevelTrailingSlash.Default);
+    }
+
+    /// <summary>
+    ///     As <see cref="ResolveLinkUrl(string, BevelOutputStyle)" />, then applies the trailing-slash policy:
+    ///     <see cref="BevelTrailingSlash.Always" /> appends <c>/</c> to eligible routes (see <see cref="IsSlashEligible" />).
+    ///     <c>Always</c> with FlatHtml throws (<c>BEVEL137</c>).
+    /// </summary>
+    public static string ResolveLinkUrl(string route, BevelOutputStyle outputStyle, BevelTrailingSlash slash)
+    {
+        if (slash == BevelTrailingSlash.Always && outputStyle == BevelOutputStyle.FlatHtml)
+            throw new InvalidOperationException(BevelOptions.TrailingSlashInvalidMessage());
+
         var normalized = BevelRouteTemplate.NormalizeRoute(route);
-        if (normalized == "/" || outputStyle == BevelOutputStyle.DirectoryIndex) return normalized;
+        if (normalized == "/") return normalized;
+        if (outputStyle == BevelOutputStyle.DirectoryIndex)
+            return slash == BevelTrailingSlash.Always && IsSlashEligible(normalized) ? normalized + "/" : normalized;
 
         var file = ResolveRelativeFilePath(normalized, outputStyle);
         var last = normalized[(normalized.LastIndexOf('/') + 1)..];

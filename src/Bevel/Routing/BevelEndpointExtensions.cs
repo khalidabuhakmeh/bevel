@@ -235,7 +235,7 @@ public static class BevelEndpointExtensions
         var builder = MapBevelGet(endpoints, template.LiveRoutePattern,
             async Task<IResult> (HttpContext http, CancellationToken ct) =>
             {
-                if (await ServedFile(http, registration) is { } served) return served;
+                if (await ServedFile(http, registration, false) is { } served) return served; // handler route: no slash redirect
 
                 foreach (var item in await LoadAsync(http.RequestServices, ct))
                     if (template.Matches(item, http.Request.RouteValues))
@@ -357,10 +357,11 @@ public static class BevelEndpointExtensions
             ExpandLimited = (sp, max, ct) => ExpandPagesAsync(sp, ct, max)
         };
 
+        object? firstStub = null;
         if (mapFirstPageAtRoot)
         {
             // Page 1 is canonical at the root route: links to it (by item or route values) resolve to the root.
-            var firstStub = Activator.CreateInstance(pagedType, Array.CreateInstance(itemType, 0), 1, pageSize, 0, 1);
+            firstStub = Activator.CreateInstance(pagedType, Array.CreateInstance(itemType, 0), 1, pageSize, 0, 1);
             registration.Binder = o =>
             {
                 var t = registration.Template!;
@@ -372,19 +373,27 @@ public static class BevelEndpointExtensions
             MapBevelGet(endpoints, template.LiveRoutePattern,
                 async Task<IResult> (HttpContext http, CancellationToken ct) =>
                 {
-                    if (await ServedFile(http, registration) is { } served) return served;
+                    // Page 1 (either slash form) goes straight to the canonical root in one hop, so the slash
+                    // redirect is skipped for it; every other page gets the slash redirect first.
+                    var isFirstPage = firstStub is not null && template.Matches(firstStub, http.Request.RouteValues);
+                    if (await ServedFile(http, registration, !isFirstPage) is { } served) return served;
 
                     var pages = await BuildAsync(http.RequestServices, ct);
                     foreach (var page in pages)
                         if (template.Matches(page, http.Request.RouteValues))
+                        {
+                            if (!mapFirstPageAtRoot || !ReferenceEquals(page, pages[0])) return RenderItem<TPage>(page);
+
                             // Page 1 lives at the root route only (that is what export writes and links point to).
-                            return mapFirstPageAtRoot && ReferenceEquals(page, pages[0])
-                                ? Results.Redirect(
-                                    // Same shaping and path-base precedence as ISiteLinks (configured PathBase, else Request.PathBase).
-                                    http.RequestServices.GetService<ISiteLinks>() is SiteLinks sl
-                                        ? sl.Format(registration.RootRoute!)
-                                        : registration.RootRoute!, true)
+                            // Same shaping and path-base precedence as ISiteLinks (configured PathBase, else Request.PathBase).
+                            var root = http.RequestServices.GetService<ISiteLinks>() is SiteLinks sl
+                                ? sl.Format(registration.RootRoute!)
+                                : registration.RootRoute!;
+                            // A path base such as "/\host" would make the target another origin: render page 1 instead.
+                            return BevelSafeUrl.IsLocal(root)
+                                ? Results.Redirect(root, true)
                                 : RenderItem<TPage>(page);
+                        }
 
                     return Results.NotFound();
                 });
@@ -405,9 +414,12 @@ public static class BevelEndpointExtensions
     ///     <c>AddEndpointFilter</c>,
     ///     filter factories, <c>Finally</c> conventions, group-level filters) has already run. Handler
     ///     routes (<c>MapStatic(pattern, handler)</c>) are served by an innermost endpoint filter instead.
+    ///     <paramref name="slashRedirect" /> is <c>true</c> only for component page endpoints; handler routes pass <c>false</c>.
     /// </summary>
-    private static async ValueTask<IResult?> ServedFile(HttpContext http, BevelEndpointRegistration registration)
+    private static async ValueTask<IResult?> ServedFile(HttpContext http, BevelEndpointRegistration registration,
+        bool slashRedirect = true)
     {
+        if (slashRedirect && BevelCanonicalSlash.TryRedirect(http) is { } redirect) return redirect;
         var server = http.RequestServices.GetService<BevelExportedFileServer>();
         return server is null ? null : await server.TryServeAsync(http, registration);
     }
@@ -423,7 +435,7 @@ public static class BevelEndpointExtensions
         Delegate handler, BevelEndpointRegistration registration)
     {
         builder.FilterFactories.Add((_, next) => async invocation =>
-            await ServedFile(invocation.HttpContext, registration) ?? await next(invocation));
+            await ServedFile(invocation.HttpContext, registration, false) ?? await next(invocation));
         var options = new RequestDelegateFactoryOptions
         {
             ServiceProvider = services,

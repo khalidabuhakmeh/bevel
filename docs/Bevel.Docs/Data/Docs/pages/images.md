@@ -59,7 +59,7 @@ Bevel never follows symbolic links (or Windows reparse points), whether a file o
 
 ## Rewrite relative image URLs
 
-A page at `/posts/my-post` has no trailing slash. A browser resolves `![x](diagram.svg)` to `/posts/diagram.svg`, which is wrong. Hosts that redirect to `/posts/my-post/` (GitHub Pages) make it work. Bevel's own server does not.
+By default, a page at `/posts/my-post` has no trailing slash. A browser resolves `![x](diagram.svg)` to `/posts/diagram.svg`, which is wrong. Hosts that redirect to `/posts/my-post/` (GitHub Pages) make it work. Bevel's own server does not, unless you set <xref:BevelOptions.TrailingSlash> :since[0.11] to `Always`. Then every Bevel link ends in `/` and Bevel redirects the other form.
 
 To be safe everywhere, and under `PathBase` or `FlatHtml`, rewrite relative image URLs in the component that renders your Markdown:
 

@@ -1900,3 +1900,26 @@
     - extensions/bevel-images/extending
     - extensions/bevel-images/troubleshooting
     - BEVEL131
+
+- code: BEVEL137
+  severity: Error
+  since: "0.11"
+  title: "Trailing slashes need DirectoryIndex output"
+  summary: "BevelOptions.TrailingSlash is Always while OutputStyle is FlatHtml."
+  meaning: |-
+    `TrailingSlash = Always` makes page links end in `/` (`/about/`). That only matches files written as `about/index.html`, which is the `DirectoryIndex` output style. With `FlatHtml`, pages are written as `about.html` and their links end in `.html`, so a trailing slash would point at a URL that does not exist. Bevel stops at start (and when it builds a link or an export) instead of generating those links.
+  example: |-
+    error BEVEL137: BevelOptions.TrailingSlash = Always requires OutputStyle = DirectoryIndex; FlatHtml links end in .html. Use Never or Default with FlatHtml. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel137/
+  fix: |-
+    Use the default `DirectoryIndex` output style with `Always`, or keep `FlatHtml` and set `TrailingSlash` to `Never` or `Default`.
+
+    ```csharp
+    builder.Services.AddBevel(o =>
+    {
+        o.OutputStyle = BevelOutputStyle.DirectoryIndex;
+        o.TrailingSlash = BevelTrailingSlash.Always;
+    });
+    ```
+  related:
+    - deploy/other-hosts
+    - pages/links

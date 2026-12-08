@@ -4,7 +4,7 @@ using Bevel.Docs.Pages;
 
 namespace Bevel.Docs;
 
-/// <summary>Page routes for the docs site. Routes are root-relative; <c>DocPage.Url</c> mirrors them (trailing slash on output).</summary>
+/// <summary>Page routes for the docs site. Routes are root-relative; <c>DocPage.Url</c> mirrors them (trailing slash on output, matching <c>BevelTrailingSlash.Always</c>).</summary>
 public static class DocsRoutes
 {
     public static WebApplication MapDocsPages(this WebApplication app)
@@ -32,8 +32,8 @@ public static class DocsRoutes
         // #region pages-not-found
         app.MapStatic<NotFoundPage>("/404.html");
         // #endregion pages-not-found
-        // Directory pages are served (and canonical) at "/content/" on GitHub Pages, so the sitemap lists trailing-slash URLs.
-        app.MapSitemap(trailingSlash: true);
+        // Directory pages are served (and canonical) at "/content/" on GitHub Pages, and the sitemap follows BevelOptions.TrailingSlash.
+        app.MapSitemap();
         app.MapRobots();
         return app;
     }

@@ -102,8 +102,17 @@ internal sealed class ImagesDevMiddleware
             Diagnostics.EncodeFailed, $"Could not produce variant '{key}'; redirecting to the original image. {result.Message}"));
         // The target comes from the registry entry (the source URL the component resolved), never from the request.
         var links = context.RequestServices.GetService<ISiteLinks>();
+        var target = links?.Asset(variant.SourceUrl) ?? variant.SourceUrl;
+        // A path base such as "/\host" would make the target another origin: answer 404 like the other
+        // "no variant to serve" path instead of redirecting.
+        if (!BevelSafeUrl.IsLocal(target))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
         context.Response.StatusCode = StatusCodes.Status302Found;
-        context.Response.Headers.Location = links?.Asset(variant.SourceUrl) ?? variant.SourceUrl;
+        context.Response.Headers.Location = target;
     }
 
     /// <summary>Decoded path without PathBase and leading slash, or null. Decoding happened once, in Kestrel.</summary>
