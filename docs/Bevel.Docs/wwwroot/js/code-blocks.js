@@ -70,7 +70,14 @@ function enhanceLayout(figure) {
     if (titleEl) titleEl.title = titleEl.textContent; // the bar ellipsizes long names on narrow screens
     pre.setAttribute("aria-label", (titleEl?.textContent || "Code") + " code");
 
-    const clsFor = i => del.has(i) ? "is-del" : add.has(i) ? "is-add" : hl.has(i) ? "is-hl" : "";
+    const kindFor = i => del.has(i) ? "is-del" : add.has(i) ? "is-add" : hl.has(i) ? "is-hl" : "";
+    // A run of consecutive highlighted lines is one block: only its first row draws the top rule and only its last row the
+    // bottom rule, so there are no rules between its rows. A single highlighted line is both start and end.
+    const clsFor = i => {
+        const kind = kindFor(i);
+        if (kind !== "is-hl") return kind;
+        return kind + (kindFor(i - 1) === kind ? "" : " is-hl-start") + (kindFor(i + 1) === kind ? "" : " is-hl-end");
+    };
     if (hl.size || diff) {
         const bands = document.createElement("div");
         bands.className = "code-block__bands";

@@ -344,10 +344,23 @@
     font-weight: 700;
 }
 
-/* Marked rows are a full-row tint plus a hairline above and below (no side stripe). Highlighted rows also set the line
+/* Marked rows are a full-row tint plus a hairline above and below (no side stripe). A run of consecutive highlighted lines is
+   one block: the hairline above sits on its first row (.is-hl-start) and the one below on its last (.is-hl-end), so there are
+   no rules between rows. A single highlighted line is both. Highlighted rows also set the line
    number in bold, so the mark never relies on color alone; added and removed rows carry a real + or - sign. */
 .code-block__row.is-hl {
     background: var(--cb-hl);
+}
+
+.code-block__row.is-hl-start {
+    box-shadow: inset 0 1px 0 var(--cb-mark);
+}
+
+.code-block__row.is-hl-end {
+    box-shadow: inset 0 -1px 0 var(--cb-mark);
+}
+
+.code-block__row.is-hl-start.is-hl-end {
     box-shadow: inset 0 1px 0 var(--cb-mark), inset 0 -1px 0 var(--cb-mark);
 }
 
