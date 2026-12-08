@@ -1,0 +1,25 @@
+name: macOS goldens
+
+# The social-card and images golden tests on macOS, kept out of CI on purpose. Hosted macOS runners are often slow to
+# come up, and sometimes GitHub cancels the job after 15 minutes without one ("The job was not acquired by Runner of type
+# hosted"). As its own workflow, a stall here shows as a separate check and never keeps CI pending or red.
+# Same triggers as CI, and the same change detection and steps (goldens.yml).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1'
+
+concurrency:
+  group: goldens-macos-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  goldens:
+    uses: ./.github/workflows/goldens.yml
+    with:
+      os: macos-latest
