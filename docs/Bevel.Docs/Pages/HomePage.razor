@@ -98,9 +98,13 @@
     }
     else
     {
-      <section class="home-section @(i % 2 == 0 ? "home-section--alt" : "")">
+      <section class="home-section @ToneClass(i)">
         <div class="home-wrap prose">@((MarkupString)Links.RewriteHtmlLinks(Chunks[i]))</div>
       </section>
+      @if (i == TestimonialsAfter)
+      {
+        <Bevel.Docs.Components.Testimonials Class="home-section--ink"/>
+      }
     }
   }
 </main>
@@ -123,6 +127,16 @@
   }
 
   private string[] Chunks => _chunks;
+
+  // Testimonials render after this chunk ("How it works"), before "Start here".
+  private const int TestimonialsAfter = 1;
+
+  // Section tones, top to bottom (the hero is chunk 0 and stays on --bg):
+  //   How it works (band) > Testimonials (ink) > Start here (plain) > See what people build (ink) > A peek at the code (band) > footer.
+  // "band" is a subtle step (--band); "ink" inverts to the dark palette. Chunks past the list stay plain. See DESIGN.md, "Section tones".
+  private static readonly string[] Tones = ["", "home-section--alt", "", "home-section--ink", "home-section--alt"];
+
+  private static string ToneClass(int chunk) => chunk < Tones.Length ? Tones[chunk] : "";
 
   private string[] RawChunks => (Home.Segments is { Count: > 0 } s
       ? string.Concat(s.Select(static x => x.Html))

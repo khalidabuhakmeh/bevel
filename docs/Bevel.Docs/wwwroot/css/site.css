@@ -43,6 +43,7 @@
     --text: #16161D;
     --surface: #F2EADC;
     --surface-raised: #FFFFFF;
+    --band: #F6F0E5;
     --line: #E4DACA;
     --muted: #5B5B66;
     --edge: #16161D;
@@ -93,6 +94,7 @@
     --text: #FBF6EE;
     --surface: #22222B;
     --surface-raised: #22222B;
+    --band: #1C1C24;
     --line: #34343F;
     --muted: #AAAAB6;
     --edge: #FBF6EE;
@@ -118,6 +120,7 @@
         --text: #FBF6EE;
         --surface: #22222B;
         --surface-raised: #22222B;
+        --band: #1C1C24;
         --line: #34343F;
         --muted: #AAAAB6;
         --edge: #FBF6EE;
@@ -1965,6 +1968,45 @@ a:hover {
     border-bottom: 1px solid var(--line);
 }
 
+/* Alternate home sections sit on a band one half-step toward --surface, so the long scroll has rhythm without
+   competing with the cream cards and code blocks inside it. */
+.home-section--alt {
+    background: var(--band);
+}
+
+/* Ink tone: the section inverts to the dark palette in BOTH themes, like the footer. Light theme: --snippet-bg (#16161D);
+   dark theme: the deeper #0D0D12 so it still reads as a beat against the #16161D page. Tokens are re-scoped here, so headings,
+   muted text, prose links and inline code inside render correctly with no per-component rules. */
+.home-section--ink {
+    --ink: #16161D;
+    --bg: var(--ink);
+    --text: #FBF6EE;
+    --surface: #22222B;
+    --surface-raised: #22222B;
+    --line: #34343F;
+    --muted: #AAAAB6;
+    --edge: #FBF6EE;
+    --shadow: #4A4A58;
+    --accent-tint: #3D3414;
+    --mint-tint: #123A2B;
+    --brick: #FF8F7D;
+    --brick-tint: #3F1E19;
+    background: var(--ink);
+    color: var(--text);
+}
+
+:root[data-theme="dark"] .home-section--ink {
+    --ink: #0D0D12;
+    --bg: #0D0D12;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .home-section--ink {
+        --ink: #0D0D12;
+        --bg: #0D0D12;
+    }
+}
+
 .home-section .prose {
     margin-top: 0;
 }
@@ -2912,3 +2954,215 @@ a:hover {
     box-shadow: none;
     font-weight: 700;
 }
+
+/* ---------- Home: testimonials ---------- */
+.testimonials {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: var(--s-8);
+    margin-top: var(--s-8);
+}
+
+/* One quote stays a readable measure instead of stretching across 1360px. */
+.testimonials:has(> :only-child) {
+    grid-template-columns: minmax(0, 40rem);
+}
+
+.testimonial {
+    --cut: 24px;
+    --sh: 6px;
+    --fill: var(--surface-raised);
+    /* Subgrid: mark, quote and attribution rows line up across cards in the same row, so the hairlines match. */
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: var(--s-5);
+    margin: 0;
+    padding: var(--s-6);
+}
+
+/* The citrine quote mark: a drawn shape with an edge-colored outline, so it holds on paper and on the dark surface. */
+/* On ink, light theme: cards (testimonials, showcase items) flip back to paper with ink text so they pop. The testimonial bevel gets a
+   citrine hard shadow, since the gray dark --shadow would barely show on #16161D. Dark theme: they keep the dark surface, a paper edge
+   and the gray shadow, which separate cleanly from #0D0D12. Add new card types to these two lists. */
+.home-section--ink :is(.testimonial, .showcase__item) {
+    --bg: #FBF6EE;
+    --surface: #F2EADC;
+    --fill: #FFFFFF;
+    --text: #16161D;
+    --muted: #5B5B66;
+    --line: #E4DACA;
+    --edge: #FBF6EE;
+    --shade: var(--accent);
+    color: var(--text);
+}
+
+.home-section--ink .testimonial__mark {
+    stroke: #16161D;
+}
+
+.home-section--ink .showcase__item {
+    background: var(--fill);
+    border-color: var(--edge);
+    box-shadow: 6px 6px 0 var(--shade);
+}
+
+.home-section--ink .showcase__shot {
+    border-bottom-color: var(--line);
+}
+
+/* Hover deepens the shadow for everyone; the lift (movement) only happens when the reader hasn't asked for reduced motion. */
+.home-section--ink .showcase__item:hover {
+    border-color: var(--edge);
+    box-shadow: 8px 8px 0 var(--shade);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .home-section--ink .showcase__item {
+        transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+    }
+
+    .home-section--ink .showcase__item:hover {
+        transform: translate(-2px, -2px);
+    }
+}
+
+.home-section--ink .showcase__item:has(:focus-visible) {
+    outline-color: #FBF6EE;
+}
+
+:root[data-theme="dark"] .home-section--ink :is(.testimonial, .showcase__item) {
+    --bg: #0D0D12;
+    --surface: #22222B;
+    --fill: #22222B;
+    --text: #FBF6EE;
+    --muted: #AAAAB6;
+    --line: #34343F;
+    --shade: #4A4A58;
+}
+
+:root[data-theme="dark"] .home-section--ink .testimonial__mark {
+    stroke: #FBF6EE;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .home-section--ink :is(.testimonial, .showcase__item) {
+        --bg: #0D0D12;
+        --surface: #22222B;
+        --fill: #22222B;
+        --text: #FBF6EE;
+        --muted: #AAAAB6;
+        --line: #34343F;
+        --shade: #4A4A58;
+    }
+
+    :root:not([data-theme="light"]) .home-section--ink .testimonial__mark {
+        stroke: #FBF6EE;
+    }
+
+}
+
+.testimonial__mark {
+    stroke: #16161D;
+}
+
+:root[data-theme="dark"] .home-section--ink .testimonial {
+    --fill: #22222B;
+    --text: #FBF6EE;
+    --muted: #AAAAB6;
+    --line: #34343F;
+    --shade: #4A4A58;
+}
+
+:root[data-theme="dark"] .home-section--ink .testimonial__mark {
+    stroke: #FBF6EE;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .home-section--ink .testimonial {
+        --fill: #22222B;
+        --text: #FBF6EE;
+        --muted: #AAAAB6;
+        --line: #34343F;
+        --shade: #4A4A58;
+    }
+
+    :root:not([data-theme="light"]) .home-section--ink .testimonial__mark {
+        stroke: #FBF6EE;
+    }
+}
+
+.testimonial__mark {
+    flex: none;
+    width: 40px;
+    height: auto;
+    fill: var(--accent);
+    stroke: var(--edge);
+    stroke-width: 2.5;
+    align-self: start;
+    stroke-linejoin: round;
+    overflow: visible;
+}
+
+.testimonial blockquote {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.testimonial blockquote p {
+    margin: 0;
+    font: 600 22px/32px var(--sans);
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+}
+
+/* Highlighter marker over the key phrase. Ink on citrine is 11.1:1 in both themes. */
+.testimonial mark {
+    color: var(--on-accent);
+    background: linear-gradient(transparent 10%, var(--accent) 10%, var(--accent) 94%, transparent 94%);
+    padding: 0 0.12em;
+    margin: 0 -0.06em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+.testimonial__by {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+    font: 400 14px/20px var(--sans);
+    color: var(--muted);
+}
+
+.testimonial__avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border: 2px solid var(--edge);
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: 700 16px/1 var(--mono);
+}
+
+.testimonial__who {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.testimonial__who cite {
+    font-style: normal;
+    font-weight: 700;
+    font-size: 17px;
+    line-height: 24px;
+    color: var(--text);
+}
+

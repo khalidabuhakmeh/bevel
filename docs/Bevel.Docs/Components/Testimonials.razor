@@ -1,0 +1,59 @@
+@using Bevel.Docs.Data
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+@if (Data.Testimonials.Count > 0)
+{
+  @* Decorative social proof: kept out of search results. The page picks the tone via Class. *@
+  <section class="home-section @Class" aria-labelledby="testimonials-title" data-pagefind-ignore>
+    <div class="home-wrap">
+      <h2 id="testimonials-title">What .NET developers are saying</h2>
+      <div class="testimonials">
+        @foreach (var t in Data.Testimonials)
+        {
+          var (before, marked, after) = t.QuoteParts();
+          var link = t.Site is { Length: > 0 } ? t.Site : t.Url;
+          <figure class="bevel testimonial">
+            <svg class="testimonial__mark" viewBox="0 0 48 36" width="48" height="36" aria-hidden="true" focusable="false">
+              <path d="M0 36V21C0 9 6 2 18 0l1.5 5C13 7 11 11 11 15h10v21H0Zm27 0V21C27 9 33 2 45 0l1.5 5C40 7 38 11 38 15h10v21H27Z"/>
+            </svg>
+            <blockquote cite="@t.Url">
+              <p>@before@if (marked.Length > 0){<mark>@marked</mark>}@after</p>
+            </blockquote>
+            <figcaption class="testimonial__by">
+              @if (t.Avatar is { Length: > 0 })
+              {
+                <img class="testimonial__avatar" src="@Links.Asset(t.Avatar)" alt="" width="56" height="56" loading="lazy" decoding="async"/>
+              }
+              else
+              {
+                <span class="testimonial__avatar" aria-hidden="true">@t.Initials</span>
+              }
+              <span class="testimonial__who">
+                <cite>
+                  @if (link is { Length: > 0 })
+                  {
+                    <a href="@link">@t.Name</a>
+                  }
+                  else
+                  {
+                    @t.Name
+                  }
+                </cite>
+                @if (t.Role is { Length: > 0 })
+                {
+                  <span class="testimonial__role">@t.Role</span>
+                }
+              </span>
+            </figcaption>
+          </figure>
+        }
+      </div>
+    </div>
+  </section>
+}
+
+@code {
+  /// <summary>Section tone class from the page (<c>home-section--alt</c> band, <c>home-section--ink</c>, or none).</summary>
+  [Parameter] public string Class { get; set; } = "";
+}

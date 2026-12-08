@@ -16,6 +16,7 @@ Every color is a Sketch Color Variable (swatch). Mocks never use raw hex. Dark v
 | `--text` | Body text, headings, icons | `#16161D` | `#FBF6EE` | Ink / dark Text |
 | `--surface` | Code, cream cards, active nav row, tabs | `#F2EADC` | `#22222B` | Cream / dark Surface |
 | `--surface-raised` | Search box, header buttons, WARNING body | `#FFFFFF` | `#22222B` | White / dark Surface |
+| `--band` | Alternate home section background (`.home-section--alt`), a half-step from `--bg` toward `--surface` | `#F6F0E5` | `#1C1C24` | Paper Band / dark Band |
 | `--line` | Hairlines, tree guides, sidebar rule | `#E4DACA` | `#34343F` | Line / dark Line |
 | `--muted` | Secondary text, line numbers, meta | `#5B5B66` | `#AAAAB6` | Graphite / dark Muted |
 | `--edge` | Bevel border color | `#16161D` | `#FBF6EE` | Ink / dark Text |
@@ -181,6 +182,18 @@ Border and edge color is `--edge` (ink in light, paper in dark). Shadow color is
 Interaction (production, `prefers-reduced-motion: no-preference` only): hover lifts -2px/-2px and grows the shadow by 1-2px. Press moves +3px/+3px and shrinks the shadow to 2px. Focus: 3px `--text` outline, 3px offset, plus an `--accent` ring (the search input in the sheet shows the focused state).
 
 No blur shadows, no gradients, no rounded corners. The only radius in the system is none.
+
+## Section tones
+
+Home sections come in three tones. Pick one per section in `Pages/HomePage.razor` (`Tones`); the hero is always `--bg`.
+
+| Tone | Class | Background | Use |
+|---|---|---|---|
+| Plain | none | `--bg` | Default |
+| Band | `.home-section--alt` | `--band` | A subtle step to give the scroll rhythm (How it works, A peek at the code) |
+| Ink | `.home-section--ink` | Light `#16161D` (`--snippet-bg`), dark `#0D0D12` | The two strong beats: the testimonials and "See what people build" |
+
+Ink inverts the section to the dark palette in **both** themes, like the footer. The class re-scopes the dark tokens so headings, muted text, prose links and inline code render correctly with no per-component rules. In dark mode the ink band is the deeper `#0D0D12` (the dark `--snippet-bg`), not `#16161D`, so it still reads as a step against the page. Home order: hero, How it works (band), Testimonials (ink), Start here, See what people build (ink), A peek at the code (band), footer. Cards inside an ink section (testimonials, showcase items) are paper with ink text in light mode, so they pop; the testimonial bevel gets a citrine hard shadow (the gray `--shadow` disappears on `#16161D`), and showcase items hover with a citrine border. In dark mode they keep the `#22222B` surface, a paper edge and the gray shadow. Highlight marks stay ink on citrine (11.1:1). The `design.sketch` swatches for `--band` and the ink tone are not updated yet.
 
 ## Surface tiers
 
