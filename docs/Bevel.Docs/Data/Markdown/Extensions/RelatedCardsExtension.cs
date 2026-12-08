@@ -1,4 +1,5 @@
-// Classes: ul.link-rows > li.link-row (link-row__title > a.link-row__link, link-row__desc, link-row__arrow). Compact rows, no icon.
+// Classes: ul.link-rows > li.link-row (link-row__icon, link-row__title > a.link-row__link, link-row__desc). Compact rows with a
+// leading page icon. No arrow: arrows belong to the prev/next pager, so the two never read as the same thing.
 // Items that link to the page's own Previous/Next target are dropped; an emptied section (heading included) is removed.
 // Source: an H2 titled exactly "Related" or "Next" directly followed by a bullet list where every item starts with a link,
 // "- <xref:uid>", "- [[uid]]", "- [Text](xref:uid)" or "- [Text](/url/)", optionally followed by " — text".
@@ -94,7 +95,7 @@ public sealed class RelatedCardsExtension : IDocsMarkdownExtension
             title.GetAttributes().AddClass("link-row__title");
 
             blocks.Add(ComponentBlocks.Html(
-                "<li class=\"link-row\"><div class=\"link-row__content\">"));
+                "<li class=\"link-row\"><span class=\"link-row__icon icon\" aria-hidden=\"true\">article</span><div class=\"link-row__content\">"));
             blocks.Add(title);
             if (rest.Count > 0 && rest.Any(static n => n is not LiteralInline l || l.Content.Length > 0))
             {
@@ -109,7 +110,7 @@ public sealed class RelatedCardsExtension : IDocsMarkdownExtension
                 blocks.Add(ComponentBlocks.Html($"<p class=\"link-row__desc\">{ComponentBlocks.Esc(text)}</p>"));
             }
 
-            blocks.Add(ComponentBlocks.Html($"</div><span class=\"link-row__arrow icon\" aria-hidden=\"true\">arrow_forward</span></li>"));
+            blocks.Add(ComponentBlocks.Html("</div></li>"));
         }
 
         blocks.Add(ComponentBlocks.Html("</ul>"));

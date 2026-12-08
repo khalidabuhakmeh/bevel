@@ -43,7 +43,7 @@ public sealed class RelatedCardsTests
         Assert.Contains("<p class=\"link-row__desc\">s</p>", html);
         Assert.DoesNotContain("<ul>", html);
         Assert.DoesNotContain("card__icon", html);
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(html, "link-row__arrow").Count);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(html, "link-row__icon").Count);
         // The H2 keeps its id and stays in the TOC.
         Assert.Contains("<h2 id=\"related\">Related</h2>", html);
         Assert.Equal(["related"], toc.Select(t => t.Id));

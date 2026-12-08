@@ -186,7 +186,7 @@ See <xref:BevelOptions.PathBase> for the rules.
 > [!NOTE]
 > **Why it works this way.** The template gives you a page, a dataset and a route. Those are the three things every Bevel site has. Everything else is more of the same.
 
-## Next
+## Related
 
 - <xref:get-started/tutorial> — Build something bigger.
 - <xref:get-started/how-bevel-works> — Learn how the pieces fit.

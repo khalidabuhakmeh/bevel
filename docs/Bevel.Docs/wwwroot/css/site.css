@@ -985,7 +985,7 @@ a:hover {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--s-6);
-    margin-top: var(--s-8);
+    margin-top: var(--s-12);
     padding-right: 6px;
 }
 
@@ -2999,7 +2999,8 @@ a:hover {
     color: var(--text);
 }
 
-/* ---------- Link rows: ul.link-rows > li.link-row (Related / Next lists). Outlined, no fill, no icon, one stretched link. ---------- */
+/* ---------- Link rows: ul.link-rows > li.link-row (Related / Next lists). Outlined, no fill, a small leading page icon,
+   one stretched link. No arrows: those belong to the prev/next pager below. ---------- */
 .link-rows {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3012,7 +3013,7 @@ a:hover {
 .link-row {
     position: relative;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--s-3);
     min-width: 0;
     margin: 0 !important;
@@ -3068,20 +3069,20 @@ a:hover {
     color: var(--muted);
 }
 
-.link-row__arrow {
+.link-row__icon {
     flex: none;
+    margin-top: 2px;
     font-size: 20px;
     color: var(--muted);
-    transition: transform 120ms ease, color 120ms ease;
+    transition: color 120ms ease;
 }
 
 .link-row:hover, .link-row:has(:focus-visible) {
     border-color: var(--accent);
 }
 
-.link-row:hover .link-row__arrow, .link-row:has(:focus-visible) .link-row__arrow {
+.link-row:hover .link-row__icon, .link-row:has(:focus-visible) .link-row__icon {
     color: var(--text);
-    transform: translateX(2px);
 }
 
 .link-row:has(:focus-visible) {
@@ -3095,7 +3096,7 @@ a:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .link-row__arrow {
+    .link-row__icon {
         transition: none;
     }
 }

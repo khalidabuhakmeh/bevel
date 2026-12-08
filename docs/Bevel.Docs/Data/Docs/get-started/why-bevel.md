@@ -49,7 +49,7 @@ See <xref:get-started/how-bevel-works> for the code behind each step.
 > [!NOTE]
 > **Why it works this way.** Bevel does the planning at build time because that is when mistakes are cheapest to fix. Your pages stay ordinary Razor components, so you keep the tools you already know.
 
-## Next
+## Related
 
 - [Quickstart](/get-started/quickstart/) — Create a site from a template and see it run.
 - [Tutorial: Build a conference site](/get-started/tutorial/) — Plan and build the site above, from an empty folder.
