@@ -68,6 +68,14 @@ public sealed class DevMiddlewareTests : IDisposable
         public void Dispose() { }
     }
 
+    private sealed class PrefixLinks(string prefix) : ISiteLinks
+    {
+        public string To(object item) => throw new NotSupportedException();
+        public string To<TPage>(object itemOrRouteValues) where TPage : Microsoft.AspNetCore.Components.IComponent => throw new NotSupportedException();
+        public string To<TPage>() where TPage : Microsoft.AspNetCore.Components.IComponent => throw new NotSupportedException();
+        public string Asset(string path) => path.StartsWith('/') && !path.StartsWith("//") ? prefix + path : path;
+    }
+
     private sealed record Started(IHost Host, HttpClient Client, FlakyEncoder Encoder, ListLogger Log) : IDisposable
     {
         public void Dispose() => Host.Dispose();
@@ -75,7 +83,7 @@ public sealed class DevMiddlewareTests : IDisposable
         public T Get<T>() where T : notnull => Host.Services.GetRequiredService<T>();
     }
 
-    private async Task<Started> Start(string environment = "Development", bool export = false, string pathBase = "", bool usePathBase = false)
+    private async Task<Started> Start(string environment = "Development", bool export = false, string pathBase = "", bool usePathBase = false, bool prefixLinks = false)
     {
         var encoder = new FlakyEncoder();
         var log = new ListLogger();
@@ -91,6 +99,7 @@ public sealed class DevMiddlewareTests : IDisposable
                 s.Configure<BevelOptions>(o => { o.PathBase = pathBase; o.ExportOnStart = export; });
                 s.AddSingleton<IImageEncoder>(encoder);
                 s.AddBevelImages();
+                if (prefixLinks) s.AddScoped<ISiteLinks>(_ => new PrefixLinks(pathBase));
             });
             web.Configure(app =>
             {
@@ -200,6 +209,21 @@ public sealed class DevMiddlewareTests : IDisposable
         Assert.Equal(302, (int)resp.StatusCode);
         Assert.Equal("/pics/baseline.jpg", resp.Headers.Location?.OriginalString);
         Assert.Contains(s.Log.Snapshot(), m => m.Contains("BEVEL133"));
+    }
+
+    [Fact]
+    public async Task EncoderFailureDoesNotRedirectToAnotherOriginUnderAnUnsafePathBase()
+    {
+        // BevelPathBase permits a backslash after the leading slash; "/\\evil.example/..." is read by browsers as another origin.
+        using var s = await Start(pathBase: "/\\evil.example", prefixLinks: true);
+        var (url, r) = await Register(s, Source);
+        File.Delete(r.Path!);
+        s.Encoder.Fail = true;
+        var resp = await s.Client.GetAsync(url, TestContext.Current.CancellationToken);
+        // (the test client normalizes backslashes in request URIs, so the path base comes from options only)
+        var location = resp.Headers.Location?.OriginalString;
+        Assert.False(location is not null && (location.StartsWith("//") || location.StartsWith("/\\")), $"Unsafe redirect: {location}");
+        Assert.Equal(404, (int)resp.StatusCode);
     }
 
     [Fact]
