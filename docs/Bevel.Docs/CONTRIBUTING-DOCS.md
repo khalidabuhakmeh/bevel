@@ -161,6 +161,8 @@ Front matter is YAML between two `---` lines at the top of the file.
 | `sponsor` | No | Picks the sponsor card message by id from `Data/Sponsor/sponsor.yml`. `none` or `false` hides the card. Default: the message that matches the page URL. |
 | `card` | No | Tweaks the generated social card, for example `card:` with `title`, `description`, `tags` or `template: hero` (the big gem layout). Ignored when `ogImage` is set. |
 
+**Labeling policy.** Use labels sparingly: a page with a label should stand out for a reason. The vocabulary is `Tutorial` (accent), `Preview` (accent, the API may change before 1.0), `Tool` (neutral, an interactive full-screen tool) and `Advanced` (neutral, the deep end of a section). `New` (tone `new`) is only for pages added in the current release. Remove it at the next release.
+
 You do not set `slug` or `section`. Bevel takes the slug from the file name and the section from the folder.
 
 ## Sponsor card messages

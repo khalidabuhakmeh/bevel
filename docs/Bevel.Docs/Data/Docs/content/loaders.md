@@ -3,6 +3,8 @@ title: Loaders and build-time services
 description: Load data that does not come from a file with IBevelDataLoader, register build-time services, and track input files.
 order: 14
 since: "0.1"
+label: Advanced
+labelTone: neutral
 ---
 
 A loader is the escape hatch for data that has no file, such as a computed count or a database query. It runs in the prebuild and shows up on `ISiteData` like any dataset.

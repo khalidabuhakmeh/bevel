@@ -4,6 +4,8 @@ description: Design a Bevel.SocialCards card in your browser, then download one 
 order: 4
 layout: tool
 since: "0.6"
+label: Tool
+labelTone: neutral
 ---
 
 Use the builder to design a social card without writing the template by hand. You get the files to paste into your project.
