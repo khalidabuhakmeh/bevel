@@ -13,7 +13,7 @@ public static class DocsNavigation
             .OrderBy(static p => p.Order).ThenBy(static p => p.Title, Cmp)
             .Select(landing => (landing,
                 (IReadOnlyList<DocPage>)all.Where(p =>
-                    Cmp.Equals(p.Section, landing.Section) && p.Kind is DocKind.Page or DocKind.Folder).ToList()))
+                    Cmp.Equals(p.Section, landing.Section) && p.Kind is DocKind.Page or DocKind.Folder && p.Nav).ToList()))
             .ToList();
     }
 

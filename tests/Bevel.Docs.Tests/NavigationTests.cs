@@ -46,6 +46,22 @@ public sealed class NavigationTests
     }
 
     [Fact]
+    public void Hidden_page_is_out_of_the_tree_and_prev_next_but_neighbors_link_across_it()
+    {
+        var items = Pages.Sample();
+        items.Add(Pages.Make("a/moved.md", "Moved", 1) with { Nav = false });
+        var pages = Pages.Build(items);
+        DocPage Get(string path) => pages.Single(p => p.SourcePath == path);
+
+        var tree = DocsNavigation.BuildTree(pages);
+        Assert.DoesNotContain(tree.Sections.SelectMany(s => s.Items), i => i.Title == "Moved");
+        Assert.DoesNotContain(DocsNavigation.Sequence(pages), p => p.Title == "Moved");
+        Assert.Equal("Alpha", Get("a/first.md").Next!.Title);
+        Assert.Equal("/a/zeta/", Get("a/alpha.md").Next!.Url);
+        Assert.Equal("/a/moved/", Get("a/moved.md").Url);
+    }
+
+    [Fact]
     public void Edit_url_points_at_the_source_file()
     {
         var pages = Pages.Build(Pages.Sample(), editBase: "https://example.test/edit/main");

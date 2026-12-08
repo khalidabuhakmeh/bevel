@@ -10,7 +10,7 @@
 </SectionContent>
 
 <DocsLayout Doc="Doc">
-  <article id="top" class="@(Doc.Kind == DocKind.Page ? "doc--article" : null)" data-pagefind-body>
+  <article id="top" class="@(Doc.Kind == DocKind.Page ? "doc--article" : null)" data-pagefind-body="@(Doc.Nav ? "" : null)">
     <span hidden data-pagefind-filter="section[data-v]" data-v="@(SectionNav?.Title ?? "Home")"></span>
     <span hidden data-pagefind-meta="section[data-v]" data-v="@(SectionNav?.Title ?? "Home")"></span>
     @if (Doc.Kind != DocKind.Home)

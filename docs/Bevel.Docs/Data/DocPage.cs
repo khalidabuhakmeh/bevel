@@ -48,6 +48,8 @@ public sealed record DocPage(
     string? Layout = null,
     bool Expanded = false,
     string? SeoTitle = null,
+    bool Nav = true,
+    string? Sponsor = null,
     // ---- derived (DocsBuild) ----
     string Kind = DocKind.Page,
     string Section = "",
