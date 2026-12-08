@@ -3011,15 +3011,19 @@ a:hover {
     border-bottom-color: var(--line);
 }
 
+/* Hover deepens the shadow for everyone; the lift (movement) only happens when the reader hasn't asked for reduced motion. */
 .home-section--ink .showcase__item:hover {
     border-color: var(--edge);
-    transform: translate(-2px, -2px);
     box-shadow: 8px 8px 0 var(--shade);
 }
 
 @media (prefers-reduced-motion: no-preference) {
     .home-section--ink .showcase__item {
         transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+    }
+
+    .home-section--ink .showcase__item:hover {
+        transform: translate(-2px, -2px);
     }
 }
 
