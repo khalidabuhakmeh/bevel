@@ -76,7 +76,7 @@ Which files from your static folders reach the output.
 
 Where the exported site will live, so links and absolute URLs come out right.
 
-<OptionsTable For="BevelOptions" Only="PathBase, SiteUrl, RewriteHtmlLinks" />
+<OptionsTable For="BevelOptions" Only="PathBase, SiteUrl, RewriteHtmlLinks, TrailingSlash, RedirectToCanonicalSlash" />
 
 ## Export run
 

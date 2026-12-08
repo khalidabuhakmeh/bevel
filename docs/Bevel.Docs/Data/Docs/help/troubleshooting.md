@@ -197,9 +197,15 @@ builder.AddBevel(options =>
 
 See <xref:BevelOptions.PathBase> and <xref:BevelOptions.RewriteHtmlLinks>.
 
+### My page 404s with a trailing slash
+
+With `FlatHtml`, the host has `about.html`, not `about/index.html`. Static hosts such as GitHub Pages answer `/about/` with a 404 and `/about` with a 200. Link without a slash, which is the default for `FlatHtml`, and check what your host does in <xref:deploy/other-hosts#trailing-slashes>.
+
+If you use `DirectoryIndex` and one form works while the other redirects or fails, set <xref:BevelOptions.TrailingSlash> to match the host. `Always` is for `DirectoryIndex` only, and fails at startup with [[BEVEL137]] with `FlatHtml`.
+
 ### A relative image in a post is broken
 
-Bevel pages have no trailing slash (`/posts/my-post`), so `how-it-works.svg` resolves to `/posts/how-it-works.svg`. Prefix relative image URLs with the post's asset folder:
+By default, Bevel pages have no trailing slash (`/posts/my-post`), so `how-it-works.svg` resolves to `/posts/how-it-works.svg`. Prefix relative image URLs with the post's asset folder:
 
 ```razor title="Components/Pages/PostPage.razor" nocompile
 <img src="@Links.Asset($"/posts/{Post.Slug}/how-it-works.svg")"
@@ -207,6 +213,8 @@ Bevel pages have no trailing slash (`/posts/my-post`), so `how-it-works.svg` res
 ```
 
 The sample blog's `Markdown` component does this with an `AssetBase` parameter. See <xref:recipes/blog>.
+
+Setting <xref:BevelOptions.TrailingSlash> :since[0.11] to `Always` makes the page URL `/posts/my-post/`, where relative URLs resolve inside the folder. A fixed link shape makes this predictable, but the prefix above still works everywhere.
 
 ### My page renders live, with a warning, in production
 

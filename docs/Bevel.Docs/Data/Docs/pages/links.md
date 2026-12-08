@@ -69,6 +69,41 @@ builder.AddBevel(options =>
 
 The root and routes that already have an extension (`/rss.xml`) do not change. In `FlatHtml` mode the live app also serves the `.html` URLs. See <xref:BevelOptions.OutputStyle>.
 
+## Choose a trailing slash policy
+
+:since[0.11] `BevelOptions.TrailingSlash` decides whether page links end in `/`. See <xref:BevelOptions.TrailingSlash>.
+
+| Value | Links | Other form of the URL |
+| --- | --- | --- |
+| `Default` | No slash. | Both `/about` and `/about/` answer 200. No redirect. |
+| `Never` | No slash. | `/about/` gets a 301 to `/about`. |
+| `Always` | Slash. | `/about` gets a 301 to `/about/`. |
+
+What a route becomes, by output style:
+
+| Route | `DirectoryIndex`, `Default` or `Never` | `DirectoryIndex`, `Always` | `FlatHtml`, `Default` or `Never` |
+| --- | --- | --- | --- |
+| `/` | `/` | `/` | `/` |
+| `/posts/first` | `/posts/first` | `/posts/first/` | `/posts/first.html` |
+| `/rss.xml` | `/rss.xml` | `/rss.xml` | `/rss.xml` |
+
+```csharp title="Program.cs" nocompile
+builder.AddBevel(options =>
+{
+    options.TrailingSlash = BevelTrailingSlash.Always;
+});
+```
+
+- The root and routes with an extension (`/rss.xml`, `/404.html`) never change. `Links.Asset` never changes.
+- `Always` needs `DirectoryIndex`. With `FlatHtml`, the app fails at startup with [[BEVEL137]].
+- The sitemap follows the option. See <xref:pages/other-files>.
+- `RewriteHtmlLinks` only adds the path base. It does not add or remove slashes.
+- Set `RedirectToCanonicalSlash = false` to shape links without the 301. See <xref:BevelOptions.RedirectToCanonicalSlash>.
+
+The redirect applies to Bevel page components only, on `GET` and `HEAD`. It does not apply to handler routes (they serve both forms, though their links still follow the policy), other endpoints, static files, dev tools, `/index.html` and `.html` alias URLs, the root, or routes with an extension. It keeps the path base and the query string. It runs after authorization, so an unauthenticated request for the other form gets the sign-in challenge, not a 301. Bevel never redirects during an export. See <xref:deploy/dev-vs-production>.
+
+Pick the form your host already uses. See <xref:deploy/other-hosts#trailing-slashes>.
+
 ## Links under a path base
 
 When you set <xref:BevelOptions.PathBase>, `Links.To(...)`, `Links.Asset(...)` and `Links.Route(...)` add it. `/css/site.css` becomes `/repo/css/site.css`. Absolute URLs are left alone.

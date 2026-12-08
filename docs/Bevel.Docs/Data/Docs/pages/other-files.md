@@ -58,7 +58,7 @@ app.MapStatic<PrivatePage>("/private").ExcludeFromSitemap();
 - `MapSitemap` throws if `SiteUrl` is not set.
 
 > [!NOTE]
-> Sitemap URLs have no trailing slash unless your route has one. They match what `Links.To` returns.
+> The sitemap follows <xref:BevelOptions.TrailingSlash> :since[0.11]. With the default, URLs have no trailing slash and match what `Links.To` returns. With `Always`, they end in `/`. The `trailingSlash:` parameter overrides the option: `true` adds the slash for `DirectoryIndex` (ignored for `FlatHtml`), `false` never adds it. See <xref:pages/links#choose-a-trailing-slash-policy>.
 
 If you need a different format, write your own handler. See <xref:pages/route-metadata> for a sitemap built by hand.
 
