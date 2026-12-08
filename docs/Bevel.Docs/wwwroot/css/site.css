@@ -1585,6 +1585,57 @@ a:hover {
     line-height: 22px;
 }
 
+/* Call to action: one full-width accent card (primary-button language: accent fill, ink text), larger title and an arrow. */
+.cards.cards--cta {
+    grid-template-columns: 1fr;
+}
+
+.cards--cta > .card {
+    --fill: var(--accent);
+    --cut: 20px;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s-4);
+    padding: var(--s-6) var(--s-8);
+    color: var(--on-accent);
+}
+
+.cards--cta > .card:nth-child(even) {
+    --fill: var(--accent);
+}
+
+.cards--cta > .card:hover {
+    --fill: var(--accent);
+}
+
+.cards--cta .card__icon {
+    background: var(--on-accent);
+    color: var(--accent);
+}
+
+.cards--cta .card__content {
+    flex: 1;
+}
+
+.cards--cta .card__title {
+    font-size: 24px;
+    line-height: 32px;
+}
+
+.cards--cta .card__link, .cards--cta .card__desc {
+    color: var(--on-accent);
+}
+
+.cards--cta .card__arrow {
+    display: grid;
+    flex: none;
+    font-size: 32px;
+}
+
+.cards--cta > .card:hover .card__arrow {
+    translate: 4px 0;
+}
+
 /* ---------- Alerts: aside.alert.alert--note|tip|important|warning|caution|try > .alert__rail(.icon) + .alert__body(.alert__label) ---------- */
 .alert {
     --cut: 16px;

@@ -10,6 +10,10 @@ You are about to build the website for **Bevel Conf 2027**, a made-up two-day co
 
 <Screenshot Src="/img/tutorial/home-final-light.png" Dark="/img/tutorial/home-final-dark.png" Alt="The finished Bevel Conf 2027 home page: a header with Schedule and Calendar links, a hero with the title, tagline and two buttons above a wide photo of a darkened audience facing a lit screen." Caption="Where you end up: the finished home page." />
 
+::: cards cta
+- [Start step 1: Create the site](/get-started/tutorial/create-site/){icon=play_arrow} — Begin here. You will have a running page in a few minutes.
+:::
+
 > [!NOTE]
 > **What you need.** The .NET 10 SDK (see <xref:get-started/install>), a text editor, a terminal and about an hour.
 
