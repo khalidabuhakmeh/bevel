@@ -1,3 +1,4 @@
+using Bevel.Docs.Data;
 using Bevel.Docs.Data.Markdown;
 
 namespace Bevel.Docs.Tests;
@@ -7,6 +8,7 @@ public sealed class HeadingIdsTests
     [Fact]
     public void Since_badge_is_not_part_of_id_or_toc_text_but_still_renders()
     {
+        using var _ = DocsFeatures.OverrideShowSinceBadges(true);
         var (html, toc, d) = ExtensionHost.Render("## Report problems :since[0.2]\n\n### Sub :badge[new] part\n",
             new BadgeExtension());
         Assert.Empty(d.Items);

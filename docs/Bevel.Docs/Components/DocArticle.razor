@@ -108,9 +108,9 @@
     ? Data.Diagnostics.FirstOrDefault(d => d.Slug == Doc.Slug)
     : null;
 
-  /// <summary>The one place the "Since" badge rule lives: show it only when the page arrived after the 0.1 baseline release.</summary>
+  /// <summary>The one place the "Since" badge rule lives: show it only when <see cref="DocsFeatures.ShowSinceBadges"/> is on and the page arrived after the 0.1 baseline release.</summary>
   private static bool ShowSince(string? since)
-    => Version.TryParse(since, out var v) && v > new Version(0, 1);
+    => DocsFeatures.ShowSinceBadges && Version.TryParse(since, out var v) && v > new Version(0, 1);
 
   private NavSection? SectionNav => Data.Nav.Sections.FirstOrDefault(s => s.Slug == Doc.Section);
 }
