@@ -19,6 +19,33 @@ public enum BevelOutputStyle
 }
 
 /// <summary>
+///     Controls whether the page URLs Bevel generates end in a trailing slash. Applies to
+///     <see cref="ISiteLinks" /> (<c>Links.To</c>/<c>Links.Route</c>), the sitemap and paging redirects.
+/// </summary>
+public enum BevelTrailingSlash
+{
+    /// <summary>
+    ///     Today's behavior: links follow <see cref="BevelOutputStyle" /> and carry no trailing slash. Both
+    ///     <c>/about</c> and <c>/about/</c> are served, and nothing is redirected.
+    /// </summary>
+    Default = 0,
+
+    /// <summary>
+    ///     Links carry no trailing slash (same links as <see cref="Default" />). Bevel page components answer
+    ///     <c>/about/</c> with a 301 to <c>/about</c> (see <see cref="BevelOptions.RedirectToCanonicalSlash" />).
+    /// </summary>
+    Never = 1,
+
+    /// <summary>
+    ///     Extensionless page links end in <c>/</c> (<c>/about/</c>); the root and routes with a file extension are
+    ///     unchanged. Bevel page components answer <c>/about</c> with a 301 to <c>/about/</c>. Requires
+    ///     <see cref="BevelOutputStyle.DirectoryIndex" />; combined with <see cref="BevelOutputStyle.FlatHtml" /> it fails
+    ///     with <c>BEVEL137</c>.
+    /// </summary>
+    Always = 2
+}
+
+/// <summary>
 ///     Configuration options for Bevel static page rendering and export.
 /// </summary>
 public sealed class BevelOptions
@@ -43,6 +70,34 @@ public sealed class BevelOptions
     ///     Controls how extensionless routes map to HTML files on disk.
     /// </summary>
     public BevelOutputStyle OutputStyle { get; set; } = BevelOutputStyle.DirectoryIndex;
+
+    /// <summary>
+    ///     Which form of page URL Bevel generates and, unless <see cref="RedirectToCanonicalSlash" /> is off, enforces:
+    ///     with or without a trailing slash. Default <see cref="BevelTrailingSlash.Default" /> keeps today's behavior.
+    ///     <see cref="BevelTrailingSlash.Always" /> requires <see cref="BevelOutputStyle.DirectoryIndex" /> (<c>BEVEL137</c>).
+    /// </summary>
+    public BevelTrailingSlash TrailingSlash { get; set; } = BevelTrailingSlash.Default;
+
+    /// <summary>
+    ///     When <see cref="TrailingSlash" /> is <see cref="BevelTrailingSlash.Never" /> or
+    ///     <see cref="BevelTrailingSlash.Always" />, answer the other form of a page URL with a 301 to the canonical one
+    ///     (path base and query string kept). Default true. Has no effect when <see cref="TrailingSlash" /> is
+    ///     <see cref="BevelTrailingSlash.Default" />. Covers Bevel page components only: not handler routes (<c>MapStatic(pattern, handler)</c>, <c>MapStaticItems</c>), aliases, the root, routes with
+    ///     a file extension, static files, dev tools or endpoints you map yourself.
+    /// </summary>
+    public bool RedirectToCanonicalSlash { get; set; } = true;
+
+    /// <summary>The <c>BEVEL137</c> message for an invalid <see cref="TrailingSlash" />/<see cref="OutputStyle" /> pair.</summary>
+    internal static string TrailingSlashInvalidMessage()
+    {
+        return DiagnosticLinks.Append(
+            "BEVEL137: BevelOptions.TrailingSlash = Always requires OutputStyle = DirectoryIndex; FlatHtml links end in .html. " +
+            "Use Never or Default with FlatHtml.", "BEVEL137");
+    }
+
+    /// <summary>True when <see cref="TrailingSlash" /> and <see cref="OutputStyle" /> cannot be combined.</summary>
+    internal bool IsTrailingSlashInvalid =>
+        TrailingSlash == BevelTrailingSlash.Always && OutputStyle == BevelOutputStyle.FlatHtml;
 
     /// <summary>
     ///     Optional default Razor layout component type applied to static Razor pages that do not specify <c>@layout</c>

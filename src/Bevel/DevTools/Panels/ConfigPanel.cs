@@ -5,7 +5,7 @@ namespace Bevel;
 
 /// <summary>
 ///     <c>bevel.config</c>: an <em>allowlist</em> of options (R6): environment, SiteUrl (sanitized), PathBase,
-///     OutputStyle, ExportOnStart, RewriteHtmlLinks, dev tools options (<c>AllowedHosts</c> reduced to a count) and the
+///     OutputStyle, TrailingSlash, RedirectToCanonicalSlash, ExportOnStart, RewriteHtmlLinks, dev tools options (<c>AllowedHosts</c> reduced to a count) and the
 ///     Bevel version. Nothing else is read.
 /// </summary>
 internal sealed class ConfigPanel(IOptions<BevelOptions> options) : IBevelDevToolsPanel
@@ -28,6 +28,8 @@ internal sealed class ConfigPanel(IOptions<BevelOptions> options) : IBevelDevToo
             new("SiteUrl", siteUrl ?? "(not set)", siteUrl),
             new("PathBase", string.IsNullOrEmpty(o.PathBase) ? "(none)" : DevToolsText.Safe(o.PathBase)),
             new("OutputStyle", o.OutputStyle.ToString()),
+            new("TrailingSlash", o.TrailingSlash.ToString()),
+            new("RedirectToCanonicalSlash", o.RedirectToCanonicalSlash.ToString()),
             new("ExportOnStart", o.ExportOnStart?.ToString() ?? "(default)"),
             new("RewriteHtmlLinks", o.RewriteHtmlLinks.ToString()),
             new("DevTools.Enabled", dt.Enabled.ToString()),

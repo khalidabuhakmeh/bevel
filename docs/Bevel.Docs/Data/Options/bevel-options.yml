@@ -94,6 +94,16 @@ entries:
     default: "false"
     meaning: "Prefix root-relative `href`, `src`, `srcset`, `action` and `poster` values in rendered HTML with `PathBase`, live and on export. Use it for HTML that comes from Markdown. It never double-prefixes."
     since: "0.3"
+  - name: TrailingSlash
+    type: BevelTrailingSlash
+    default: Default
+    meaning: "Whether page links end in `/`. `Default` keeps links without a slash and redirects nothing. `Never` and `Always` pick one form, and Bevel page components answer the other form with a 301. Handler routes are not redirected. `Always` needs `DirectoryIndex` (`BEVEL137`)."
+    since: "0.11"
+  - name: RedirectToCanonicalSlash
+    type: bool
+    default: "true"
+    meaning: "Answer the other slash form of a Bevel page component with a 301 when `TrailingSlash` is `Never` or `Always`. Set `false` to keep the link shape without redirects."
+    since: "0.11"
   - name: DevTools
     type: BevelDevToolsOptions
     default: "(see dev tools)"

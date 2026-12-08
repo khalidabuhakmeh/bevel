@@ -26,7 +26,10 @@ public static class BevelExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddOptions<BevelOptions>();
+        services.TryAddEnumerable(ServiceDescriptor
+            .Singleton<Microsoft.Extensions.Options.IValidateOptions<BevelOptions>, BevelOptionsValidator>());
         if (configure is not null) services.Configure(configure);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, BevelOptionsStartupValidator>());
 
         services.TryAddSingleton<BevelEndpointRegistry>();
         services.TryAddSingleton<BevelRazorRenderer>();
