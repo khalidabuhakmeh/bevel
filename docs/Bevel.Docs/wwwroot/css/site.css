@@ -2994,6 +2994,8 @@ a:hover {
     --line: #E4DACA;
     --edge: #FBF6EE;
     --shade: var(--accent);
+    /* Paper card: restore the light tint, or link hovers (a:hover) paint the ink section's dark #3D3414 under ink text. */
+    --accent-tint: #FFEAA6;
     color: var(--text);
 }
 
@@ -3039,6 +3041,7 @@ a:hover {
     --muted: #AAAAB6;
     --line: #34343F;
     --shade: #4A4A58;
+    --accent-tint: #3D3414;
 }
 
 :root[data-theme="dark"] .home-section--ink .testimonial__mark {
@@ -3054,6 +3057,7 @@ a:hover {
         --muted: #AAAAB6;
         --line: #34343F;
         --shade: #4A4A58;
+        --accent-tint: #3D3414;
     }
 
     :root:not([data-theme="light"]) .home-section--ink .testimonial__mark {
