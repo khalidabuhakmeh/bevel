@@ -1,9 +1,13 @@
 ---
 title: Install
+seoTitle: "Install Bevel for .NET 10 and ASP.NET Core"
 description: Add the Bevel package to an ASP.NET Core project, or install the project templates.
 order: 1
 since: "0.1"
 ---
+
+> [!NOTE]
+> **Pre-1.0.** APIs may still change between minor versions. Check the [changelog](https://github.com/khalidabuhakmeh/bevel/blob/main/CHANGELOG.md) when you upgrade.
 
 Add the `Bevel` package to an existing ASP.NET Core project:
 
@@ -31,9 +35,6 @@ dotnet build
 ```
 
 The first build runs Bevel's prebuild. It finds nothing to do in an empty project and still succeeds.
-
-> [!NOTE]
-> **Pre-1.0.** APIs may still change between minor versions. Check the [changelog](https://github.com/khalidabuhakmeh/bevel/blob/main/CHANGELOG.md) when you upgrade.
 
 ## Related
 
