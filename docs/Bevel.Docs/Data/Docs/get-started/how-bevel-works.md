@@ -82,7 +82,7 @@ Bevel builds a graph of every dataset from `[DependsOn]` and `[Reference]`, then
 
 ## Live, exported or served
 
-While you develop, the app renders pages live. When you are ready, `dotnet run -- --bevel-build` writes plain HTML. If your ASP.NET Core app serves the site, Bevel can answer from the exported files in production.
+While you develop, the app renders pages live. When you are ready, `dotnet run -c Release -- --bevel-build` writes plain HTML. If your ASP.NET Core app serves the site, Bevel can answer from the exported files in production.
 
 ![Diagram: when an ASP.NET Core app serves the site, Development renders pages live. In other environments Bevel serves the exported file when it matches its recorded hash, and renders live with a warning when the file is missing or changed. On a static host, the host serves the files and handles fallbacks.](/img/serving.svg)
 

@@ -169,7 +169,7 @@ Open the URL it prints. In the Development environment the page renders live. Ed
 
 ### Export the site
 ```bash title="Terminal"
-dotnet run -- --bevel-build
+dotnet run -c Release -- --bevel-build
 ```
 
 Bevel renders every mapped page and writes `wwwroot/index.html`. The app binds no port and exits when it is done. Copy `wwwroot` to any static host. Bevel also writes `wwwroot/.bevel-output.json`, a manifest of the files it wrote. You can leave it out of your upload.
