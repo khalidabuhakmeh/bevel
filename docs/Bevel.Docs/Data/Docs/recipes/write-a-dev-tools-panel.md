@@ -4,7 +4,7 @@ description: Add your own panel to the Bevel dev tools toolbar, page and JSON AP
 order: 10
 since: "0.7"
 label: Advanced
-labelTone: neutral
+labelTone: ink
 ---
 
 Add a panel when you want a site-specific number, such as a word count, in the dev tools. You write one class and register it.

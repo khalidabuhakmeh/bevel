@@ -123,7 +123,7 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
     }
 
     /// <summary>The closed set of <c>labelTone</c> values. They map to <c>.nav-label--*</c> and <c>.badge--label-*</c>.</summary>
-    public static readonly string[] LabelTones = ["neutral", "accent", "new", "caution"];
+    public static readonly string[] LabelTones = ["neutral", "accent", "new", "caution", "ink"];
 
     public const int MaxLabelLength = 16;
 

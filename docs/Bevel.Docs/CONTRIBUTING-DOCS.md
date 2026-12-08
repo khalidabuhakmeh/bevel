@@ -157,11 +157,11 @@ Front matter is YAML between two `---` lines at the top of the file.
 | `seoTitle` | No | Title for the browser tab, search results, `og:title` and `twitter:title`. Falls back to `title`. Bevel adds ` — Bevel docs` unless the text already contains "Bevel". The H1, sidebar, breadcrumbs and prev/next links keep `title`. |
 | `ogImage` | No | Path to a hand-made social card image. When set, Bevel does not generate a card for the page. Leave it out to get a generated card. |
 | `label` | No | Short pill (16 characters or fewer) shown after the title in the sidebar and in the badge row under the page heading. Breadcrumbs and prev/next keep plain `title`, so do not repeat the label in the title. |
-| `labelTone` | No | Color of the pill: `neutral` (default), `accent`, `new` or `caution`. Any other value fails the build (DOCS034); a label over 16 characters fails too (DOCS035). Example: `label: Tutorial` with `labelTone: accent`. |
+| `labelTone` | No | Color of the pill: `neutral` (default), `accent`, `new`, `caution` or `ink` (inverted: the text color as the fill, so it flips with the theme). Any other value fails the build (DOCS034); a label over 16 characters fails too (DOCS035). Example: `label: Tutorial` with `labelTone: accent`. |
 | `sponsor` | No | Picks the sponsor card message by id from `Data/Sponsor/sponsor.yml`. `none` or `false` hides the card. Default: the message that matches the page URL. |
 | `card` | No | Tweaks the generated social card, for example `card:` with `title`, `description`, `tags` or `template: hero` (the big gem layout). Ignored when `ogImage` is set. |
 
-**Labeling policy.** Use labels sparingly: a page with a label should stand out for a reason. The vocabulary is `Tutorial` (accent), `Preview` (accent, the API may change before 1.0), `Tool` (neutral, an interactive full-screen tool) and `Advanced` (neutral, the deep end of a section). `New` (tone `new`) is only for pages added in the current release. Remove it at the next release.
+**Labeling policy.** Use labels sparingly: a page with a label should stand out for a reason. The vocabulary is `Tutorial` (accent), `Preview` (accent, the API may change before 1.0), `Tool` (neutral, an interactive full-screen tool) and `Advanced` (ink, the deep end of a section). `New` (tone `new`) is only for pages added in the current release. Remove it at the next release.
 
 You do not set `slug` or `section`. Bevel takes the slug from the file name and the section from the folder.
 

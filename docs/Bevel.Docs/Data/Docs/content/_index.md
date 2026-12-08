@@ -5,7 +5,7 @@ order: 2
 since: "0.1"
 ---
 
-Everything your pages show starts as a file under `Data/`. These pages cover how to turn those files into typed records, in the order you will need them.
+Most of your content starts as files under `Data/`. These pages cover how to turn those files into typed records, in the order you will need them. For data that does not come from a file, such as an API or a database, see <xref:content/loaders>.
 
 
 ```csharp

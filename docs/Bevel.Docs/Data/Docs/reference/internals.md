@@ -3,7 +3,7 @@ title: Internals
 description: How Bevel orders datasets into layers, breaks ties with LoadOrder, and stores each dataset as an embedded resource.
 order: 6
 label: Advanced
-labelTone: neutral
+labelTone: ink
 ---
 
 You rarely need this page. Read it when you debug a build, or when you want to know what Bevel writes into `obj/`.

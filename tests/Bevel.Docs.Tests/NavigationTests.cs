@@ -127,7 +127,7 @@ public sealed class NavigationTests
         Pages.Build(pages, d);
         var e = Assert.Single(d.Items, i => i.Code == "DOCS034");
         Assert.True(e.IsError);
-        Assert.Contains("neutral, accent, new, caution", e.Message);
+        Assert.Contains("neutral, accent, new, caution, ink", e.Message);
         Assert.Contains("a/zeta.md", e.File);
     }
 

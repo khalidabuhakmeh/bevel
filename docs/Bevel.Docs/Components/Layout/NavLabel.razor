@@ -1,5 +1,5 @@
-@* The pill after a sidebar title. The hidden comma keeps the link name readable: "Build a conference site, Tutorial".
-   The gap is a real space, not a margin, so a pill that wraps to its own line starts flush with the title. *@
+@* The pill at the right edge of a sidebar row (the row is a flex container; see .nav-title in site.css). The hidden
+   comma keeps the link name readable: "Build a conference site, Tutorial". *@
 @if (!string.IsNullOrEmpty(Label))
 {
   <span class="visually-hidden">,</span> <span class="nav-label nav-label--@(Tone ?? "neutral")">@Label</span>

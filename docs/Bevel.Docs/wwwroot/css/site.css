@@ -631,7 +631,9 @@ a:hover {
 }
 
 .nav-sub a {
-    display: block;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s-2);
     padding: 7px 14px;
     font-size: 15px;
     line-height: 24px;
@@ -660,16 +662,18 @@ a:hover {
     font-weight: 700;
 }
 
-/* A collapsed folder (children hidden until the reader is inside it): a chevron hints there is more. */
-.nav-sub .nav-folder > a {
-    display: flex;
-    align-items: center;
-    gap: var(--s-2);
+/* Every sidebar row is a flex row: the title wraps on the left, and a label pill and (for a collapsed folder) the
+   chevron sit on the right, aligned to the first line of the title. */
+.nav-title {
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
+/* A collapsed folder (children hidden until the reader is inside it): a chevron hints there is more. */
 .nav-sub .nav-folder > a .chev {
-    margin-left: auto;
+    flex: none;
     font-size: 20px;
+    line-height: 24px;
     color: var(--muted);
 }
 
@@ -689,9 +693,10 @@ a:hover {
 /* Label pill after a sidebar title (front matter `label` and `labelTone`). Square, uppercase mono, tokens only. */
 .nav-label {
     margin-left: 0;
+    margin-top: 3px;
+    flex: none;
     display: inline-flex;
     align-items: center;
-    vertical-align: 1px;
     white-space: nowrap;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -699,19 +704,33 @@ a:hover {
     border: 1px solid var(--line);
 }
 
-.nav-label--accent, .badge--label-accent {
+.nav-label--accent {
     background: var(--accent-tint);
     color: var(--text);
     border-color: var(--accent-tint);
 }
 
-.nav-label--new, .badge--label-new {
+/* On the active row the row itself is --accent-tint, so an accent pill would vanish into it: fill it solid instead. */
+a[aria-current="page"] > .nav-label--accent {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+}
+
+/* Ink: inverted, the text color as the fill, so it flips with the theme (ink on paper in light, paper on ink in dark). */
+.nav-label--ink {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+}
+
+.nav-label--new {
     background: var(--mint);
     color: var(--on-accent);
     border-color: var(--mint);
 }
 
-.nav-label--caution, .badge--label-caution {
+.nav-label--caution {
     background: var(--brick-tint);
     color: var(--text);
     border-color: var(--brick-tint);
@@ -720,11 +739,6 @@ a:hover {
 .badge--label {
     text-transform: uppercase;
     letter-spacing: 0.06em;
-}
-
-.badge--label-neutral {
-    background: var(--surface);
-    color: var(--muted);
 }
 
 /* ---------- Breadcrumb, header, article ---------- */
@@ -831,6 +845,33 @@ a:hover {
 
 .badge--since {
     background: var(--surface);
+}
+
+/* Label badges in the meta row: the sidebar pill tones on the full-size badge (which keeps its 2px edge). The doubled
+   class beats the base .badge fill. */
+.badge.badge--label-neutral {
+    background: var(--surface);
+    color: var(--muted);
+}
+
+.badge.badge--label-accent {
+    background: var(--accent-tint);
+    color: var(--text);
+}
+
+.badge.badge--label-ink {
+    background: var(--text);
+    color: var(--bg);
+}
+
+.badge.badge--label-new {
+    background: var(--mint);
+    color: var(--on-accent);
+}
+
+.badge.badge--label-caution {
+    background: var(--brick-tint);
+    color: var(--text);
 }
 
 .prose {
