@@ -137,6 +137,7 @@ Front matter is YAML between two `---` lines at the top of the file.
 | `description` | Yes | One sentence for search results and link previews. **160 characters or fewer.** Longer fails or warns at build. |
 | `order` | Yes | Number that sorts the page inside its section. Lower comes first. |
 | `since` | No | Bevel version that added the feature, such as `0.5`. Shows a badge. |
+| `seoTitle` | No | Title for the browser tab, search results, `og:title` and `twitter:title`. Falls back to `title`. Bevel adds ` — Bevel docs` unless the text already contains "Bevel". The H1, sidebar, breadcrumbs and prev/next links keep `title`. |
 | `ogImage` | No | Path to a hand-made social card image. When set, Bevel does not generate a card for the page. Leave it out to get a generated card. |
 | `card` | No | Tweaks the generated social card, for example `card:` with `title`, `description`, `tags` or `template: hero` (the big gem layout). Ignored when `ogImage` is set. |
 

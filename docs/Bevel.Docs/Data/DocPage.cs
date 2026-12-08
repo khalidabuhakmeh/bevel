@@ -47,6 +47,7 @@ public sealed record DocPage(
     string? Uid = null,
     string? Layout = null,
     bool Expanded = false,
+    string? SeoTitle = null,
     // ---- derived (DocsBuild) ----
     string Kind = DocKind.Page,
     string Section = "",
@@ -64,6 +65,27 @@ public sealed record DocPage(
     DateTimeOffset? Modified = null,
     int LineOffset = 0)
 {
+    /// <summary>Suffix <see cref="HeadTitle" /> adds to every page title that does not already name the brand.</summary>
+    public const string TitleSuffix = " — Bevel docs";
+
+    /// <summary>
+    ///     The page title for <c>&lt;title&gt;</c>, <c>og:title</c> and <c>twitter:title</c>: front matter <c>seoTitle</c>
+    ///     when set, else <see cref="Title" />. The home page uses it as written. Every other page gets
+    ///     <see cref="TitleSuffix" />, unless the <c>seoTitle</c> already contains "Bevel" (then it is used as written, so the
+    ///     brand is never doubled). The H1, sidebar, breadcrumbs, prev/next links, structured data headline and social
+    ///     card text keep <see cref="Title" />.
+    /// </summary>
+    public string HeadTitle
+    {
+        get
+        {
+            var seo = string.IsNullOrWhiteSpace(SeoTitle) ? null : SeoTitle.Trim();
+            if (Kind == DocKind.Home) return seo ?? Title;
+            if (seo is null) return Title + TitleSuffix;
+            return seo.Contains("Bevel", StringComparison.OrdinalIgnoreCase) ? seo : seo + TitleSuffix;
+        }
+    }
+
     /// <summary>Route token for the generated social card (<c>/cards/{CardSlug}.png</c>): the page URL with slashes turned into dashes, such as <c>content-rendering-foo</c>.</summary>
     public string CardSlug => Url.Trim('/').Replace('/', '-');
 }
