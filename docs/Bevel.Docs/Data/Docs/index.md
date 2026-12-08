@@ -1,5 +1,6 @@
 ---
 title: Bevel documentation
+seoTitle: "Bevel: .NET static site generator for ASP.NET Core and Razor"
 description: Build static sites with ASP.NET Core. Bevel turns your files into typed data and renders Razor pages at build time.
 ---
 
@@ -18,20 +19,20 @@ dotnet new bevel -n MySite
 
 ## How it works
 
-Your content stays in plain files. Bevel turns it into typed data and HTML in three steps.
+Your content stays in files under `Data/`: Markdown, JSON, YAML, XML [and more](xref:content/more-formats). A C# record describes each collection. Bevel turns them into typed data and HTML in three steps.
 
 ::: steps
 ### You add files
 
-You put Markdown, JSON, YAML, or XML under `Data/`. You describe each collection with a C# record.
+You put Markdown, JSON, YAML or XML files under `Data/`. You describe each collection with a C# record. See [datasets](xref:content/datasets).
 
-### Bevel types them
+### Bevel checks and compiles them
 
-At build time, Bevel reads every file and checks it. You get [`ISiteData`](xref:content/datasets) with one typed property per collection.
+At build time, Bevel reads every file and checks it. It generates [`ISiteData`](xref:content/datasets) with one typed property per collection.
 
-### You export plain HTML
+### You export the site
 
-You map Razor pages with [`MapStatic`](xref:pages/map-static). While you work, they render live. One command writes them as static files.
+You map Razor pages with [`MapStatic`](xref:pages/map-static). While you work, they render live. One command writes static HTML. Extensions add more static assets, like social card images with <xref:extensions/bevel-socialcards>, and search with <xref:extensions/bevel-pagefind>.
 :::
 
 <ol class="flow" aria-label="From files to plain HTML">
@@ -44,25 +45,25 @@ You map Razor pages with [`MapStatic`](xref:pages/map-static). While you work, t
 
 ## Start here
 
-Run a working site in five minutes, or build a full one step by step.
+Use the quickstart to get a site running fast, or build one from scratch in the tutorial.
 
 ::: cards
 - [Quickstart](/get-started/quickstart/){icon=bolt} — Create a site from a template and see it run in five minutes.
 - [Tutorial](/get-started/tutorial/){icon=format_list_numbered} — Build a conference site from an empty folder to published pages.
 :::
 
-Already running a site? Go straight to these.
+Already working with a Bevel site, or adding Bevel to an existing ASP.NET Core app? Start here.
 
 ::: cards compact
-- [Extensions](/extensions/){icon=extension} — Optional packages, like Bevel.Markdown, that save you setup work.
-- [Content and data](/content/){icon=menu_book} — Load Markdown, JSON and YAML into typed data, one task at a time.
+- [Extensions](/extensions/){icon=extension} — Optional packages that save you time and energy on common static site features.
+- [Content and data](/content/){icon=menu_book} — Learn to load any data, including Markdown, JSON and YAML.
 :::
 
 ---
 
 ## See what people build
 
-Three sites, all built with Bevel and exported as plain HTML. Each one is a project you can read, run and copy.
+Three sites, all built with Bevel and exported as plain HTML. Each one is a great starting point for your own site.
 
 ::: showcase
 - [Bevel Conf](/get-started/tutorial/){img=conference-home-thumb} — A conference site with speakers, a schedule and a calendar feed. You build it in the tutorial.
@@ -74,7 +75,7 @@ Three sites, all built with Bevel and exported as plain HTML. Each one is a proj
 
 ## A peek at the code
 
-Follow one talk from a Markdown file to a page. This is real code from the conference site you build in the tutorial.
+Follow one talk through the Bevel pipeline, step by step, from a Markdown file to the final page. This is real code from the conference site you build in the tutorial.
 
 ::: tabs
 ### 1. The content
