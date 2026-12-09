@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1 (2026-12-09)
+
+### Docs
+
+- The package README on NuGet.org now shows the "Show it off" badges as images. They were raw HTML, which NuGet.org showed as text. No code changes.
+
 ## 0.13.0 (2026-12-09)
 
 ### Added
