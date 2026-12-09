@@ -39,6 +39,25 @@ public sealed partial class ReadmeImagesTests
         }
     }
 
+    /// <summary>NuGet.org shows raw HTML as literal text, so packed READMEs must use Markdown only.</summary>
+    [Fact]
+    public void PackedReadmesContainNoRawHtml()
+    {
+        var root = FindRepoRoot();
+        var readmes = Directory.GetDirectories(Path.Combine(root, "src"))
+            .Select(dir => Path.Combine(dir, "README.md"))
+            .Where(File.Exists)
+            .Append(Path.Combine(root, "README.md"));
+
+        foreach (var file in readmes)
+        {
+            var prose = CodeRegex().Replace(File.ReadAllText(file), "");
+            var tags = HtmlTagRegex().Matches(prose).Select(m => m.Value).Distinct().ToList();
+            Assert.True(tags.Count == 0,
+                $"{Path.GetRelativePath(root, file)} has raw HTML that NuGet.org will not render: {string.Join(", ", tags)}");
+        }
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -52,4 +71,7 @@ public sealed partial class ReadmeImagesTests
 
     [GeneratedRegex(@"!\[[^\]]*\]\(([^)\s]+)\)")]
     private static partial Regex ImageRegex();
+
+    [GeneratedRegex(@"</?[a-zA-Z][a-zA-Z0-9-]*(\s[^>]*)?/?>")]
+    private static partial Regex HtmlTagRegex();
 }
