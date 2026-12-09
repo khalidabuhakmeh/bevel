@@ -134,7 +134,7 @@ Links are `--text` with a 2px `--accent` underline, offset 0.22em so it clears d
 | Mobile content | 350 (390 viewport minus 2 x 20) |
 | Mobile drawer | 334 wide plus a 6px hard shadow, full height |
 
-Desktop grid: `280px 640px 296px`, centered in 1360 (40 + 280 + 72 + 640 + 72 + 296 + 40 = 1440). The sidebar and rail are `position: sticky; top: 72px`.
+Desktop grid: `280px 640px 296px`, centered in 1360 (40 + 280 + 72 + 640 + 72 + 296 + 40 = 1440). The page has one scroll: the sidebar and rail flow with the content (no sticky columns, no nested scroll areas), the sidebar stretches the full row so its divider reaches the footer, and only the header stays pinned. The mobile drawer keeps its own scroll.
 
 ## Breakpoints
 

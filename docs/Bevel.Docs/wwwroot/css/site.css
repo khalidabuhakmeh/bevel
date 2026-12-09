@@ -578,16 +578,12 @@ a:hover {
     }
 }
 
+/* The sidebar and the rail flow with the page: one scroll for the whole page, no nested scroll areas. The sidebar
+   stretches to the row height so its divider runs the full length of the article. The mobile drawer overrides this. */
 .sidebar {
-    position: sticky;
-    top: var(--header-h);
-    align-self: start;
-    height: calc(100vh - var(--header-h));
-    overflow-y: auto;
     padding: var(--s-6) var(--s-10) var(--s-8) 0;
     margin-right: 0;
     border-right: 1px solid var(--line);
-    scrollbar-width: thin;
 }
 
 .sidebar ul {
@@ -1181,11 +1177,7 @@ a[aria-current="page"] > .nav-label--accent {
 
 /* ---------- On this page rail ---------- */
 .rail {
-    position: sticky;
-    top: var(--header-h);
     align-self: start;
-    max-height: calc(100vh - var(--header-h));
-    overflow-y: auto;
     padding: var(--s-8) 0 var(--s-10) 0;
 }
 
