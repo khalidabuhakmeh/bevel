@@ -126,20 +126,59 @@ A `GitContributor` has a `Name`, an `Email` and a `Commits` count.
 For anything the markers do not cover, ask `IGitHistory` directly, for example in an `IDatasetProcessor` (the docs site does this to keep dates for renamed pages).
 
 ```csharp nocompile
-public sealed class PageDates(IGitHistory git)
-    : IDatasetProcessor<Page>
+public sealed class PageHistory : IDatasetProcessor<Page>
 {
+    private readonly IGitHistory _git;
+
+    public PageHistory(IGitHistory git)
+    {
+        _git = git;
+        // Before any lookup, so the first git run
+        // collects contributors along with the dates.
+        _git.Request(GitFields.Contributors);
+    }
+
     public IReadOnlyList<Page> Process(IReadOnlyList<Page> items)
         => items.Select(p =>
-            git.Find("@/docs/" + p.SourcePath,
+            _git.Find("@/docs/" + p.SourcePath,
                 GitFields.Dates | GitFields.Contributors)
                 is { } f
-                ? p with { Updated = f.LastModified }
+                ? p with
+                {
+                    Updated = f.LastModified,
+                    Authors = f.Contributors
+                }
                 : p).ToList();
 }
 ```
 
 `Find` accepts an `@/` repo path, an absolute path, or a path relative to the dataset being loaded. It returns `null` when git has no history, and it never throws. `IsAvailable` tells you whether git runs in this project.
+
+### Choose what to read with GitFields
+
+`Find` takes a `GitFields` value that says which data you need. It is a flags enum, so combine values with `|`.
+
+| Value | What you get |
+|---|---|
+| `GitFields.Dates` (the default) | `Created`, `LastModified` and `LastCommitSha`. `Contributors` is empty. |
+| `GitFields.Contributors` | The contributors list as well. Dates and the SHA are always filled. |
+
+Contributors make git print more, so Bevel.Git only collects them once something asks:
+
+- `GitMetadata<T>` asks for you when the record has a `[GitContributors]` member.
+- When you call `Find` yourself, call `Request(GitFields.Contributors)` in your processor's constructor, as above. Processors are created before any dataset loads, so the first git run already includes contributors. `Request` never runs git.
+- If you skip `Request`, results are still correct: the first `Find` that asks for contributors reads that folder's history once more.
+
+### What Find returns
+
+`Find` returns a `GitFileInfo`, or `null` when git has no history for the file:
+
+| Member | Value |
+|---|---|
+| `Created` | Date of the first commit that touched the file. |
+| `LastModified` | Date of the last commit that touched the file. |
+| `LastCommitSha` | Hash of that last commit. `null` for a date from the file-time fallback. |
+| `Contributors` | `GitContributor(Name, Email, Commits)` entries, most commits first. Empty unless you asked for `GitFields.Contributors`. |
 
 ## Diagnostics
 

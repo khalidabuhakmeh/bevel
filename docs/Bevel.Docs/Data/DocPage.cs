@@ -1,3 +1,4 @@
+using Bevel.Git;
 using Bevel.Markdown;
 using Bevel.SocialCards;
 
@@ -67,7 +68,8 @@ public sealed record DocPage(
     IReadOnlyList<DocHeading>? Anchors = null,
     DateTimeOffset? Published = null,
     DateTimeOffset? Modified = null,
-    int LineOffset = 0)
+    int LineOffset = 0,
+    IReadOnlyList<GitContributor>? Contributors = null)
 {
     /// <summary>Suffix <see cref="HeadTitle" /> adds to every page title that does not already name the brand.</summary>
     public const string TitleSuffix = " — Bevel docs";
