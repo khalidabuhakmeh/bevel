@@ -1303,6 +1303,20 @@ a[aria-current="page"] > .nav-label--accent {
     padding-left: 30px;
 }
 
+/* h3s nest under their h2; the outer list draws the rule, so nested lists don't draw a second one. */
+.otp ul ul {
+    border-left: 0;
+}
+
+/* Long outlines (see TocOutline.CollapseThreshold): h2s only, plus the section holding the active link. */
+.otp__list--collapse ul {
+    display: none;
+}
+
+.otp__list--collapse > li:has(.is-active) > ul {
+    display: block;
+}
+
 .otp-disclosure {
     display: none;
     margin: var(--s-6) 0 0;
