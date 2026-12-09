@@ -13,6 +13,7 @@ Versions come from git tags via [MinVer](https://github.com/adamralph/minver); t
 ```sh
 dotnet pack src/Bevel -c Release -o artifacts            # Bevel.<version>.nupkg + .snupkg
 dotnet pack src/Bevel.Markdown -c Release -o artifacts   # Bevel.Markdown.<version>.nupkg (+ .snupkg)
+dotnet pack src/Bevel.Feeds -c Release -o artifacts      # Bevel.Feeds.<version>.nupkg (+ .snupkg)
 dotnet pack src/Bevel.Csv -c Release -o artifacts        # Bevel.Csv.<version>.nupkg (+ .snupkg)
 dotnet pack src/Bevel.Toml -c Release -o artifacts       # Bevel.Toml.<version>.nupkg (+ .snupkg)
 dotnet pack src/Bevel.Formats -c Release -o artifacts    # Bevel.Formats.<version>.nupkg (+ .snupkg)
@@ -26,7 +27,7 @@ dotnet pack src/Bevel.Templates -c Release -o artifacts  # Bevel.Templates.<vers
 ./eng/template-test.sh                                   # repacks all packages, installs templates into an isolated hive, builds and exports each
 ```
 
-Eleven packages are released together at the same version: `Bevel`, `Bevel.Markdown` (opt-in Markdown processors and components), `Bevel.Csv`, `Bevel.Toml`, `Bevel.Formats` (opt-in data formats), `Bevel.SocialCards` (opt-in Open Graph card images), `Bevel.Pagefind` (opt-in full-text search), `Bevel.StructuredData` (opt-in schema.org JSON-LD), `Bevel.Images` (opt-in responsive WebP images), `Bevel.Git` (opt-in git dates and contributors) and `Bevel.Templates` (`dotnet new bevel`, `dotnet new bevel-blog`, `dotnet new bevel-socialcard`).
+Twelve packages are released together at the same version: `Bevel`, `Bevel.Markdown` (opt-in Markdown processors and components), `Bevel.Feeds` (opt-in RSS, Atom and JSON Feed), `Bevel.Csv`, `Bevel.Toml`, `Bevel.Formats` (opt-in data formats), `Bevel.SocialCards` (opt-in Open Graph card images), `Bevel.Pagefind` (opt-in full-text search), `Bevel.StructuredData` (opt-in schema.org JSON-LD), `Bevel.Images` (opt-in responsive WebP images), `Bevel.Git` (opt-in git dates and contributors) and `Bevel.Templates` (`dotnet new bevel`, `dotnet new bevel-blog`, `dotnet new bevel-socialcard`).
 The templates pin their `Bevel` reference to the pack version at pack time (the literal `BEVEL_PACKAGE_VERSION` in the template
 `.csproj` files is replaced while staging), so a template always restores the Bevel it was released with.
 
@@ -42,17 +43,17 @@ A new optional package also needs one docs entry: `docs/Bevel.Docs/Data/Docs/ext
 Bevel publishes with [NuGet trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): GitHub Actions exchanges a short-lived OIDC token for a one-hour NuGet API key. No long-lived secret is stored.
 
 1. On nuget.org, open **Trusted Publishing** and add a policy: Repository Owner `khalidabuhakmeh`, Repository `bevel`, Workflow File `release.yml`, Environment empty.
-   The policy is a repo-wide wildcard, so it also covers `Bevel.Markdown`, `Bevel.Csv`, `Bevel.Toml`, `Bevel.Formats`, `Bevel.SocialCards`, `Bevel.Pagefind`, `Bevel.StructuredData`, `Bevel.Images` and `Bevel.Git`; no per-package policy is needed.
+   The policy is a repo-wide wildcard, so it also covers `Bevel.Markdown`, `Bevel.Feeds`, `Bevel.Csv`, `Bevel.Toml`, `Bevel.Formats`, `Bevel.SocialCards`, `Bevel.Pagefind`, `Bevel.StructuredData`, `Bevel.Images` and `Bevel.Git`; no per-package policy is needed.
 2. Set the repository variable `NUGET_USER` to your nuget.org profile name (not your email): `gh variable set NUGET_USER -R khalidabuhakmeh/bevel`.
 3. Until `NUGET_USER` is set, the release workflow builds, tests and creates the GitHub Release but skips the NuGet push (with a notice).
 
 ## Cutting a release
 
-The latest release is `v0.12.0` (the opt-in Bevel.Git package for git dates, last commit and contributors, `BevelLoadContext.CurrentDataset`/`ResolveSourcePath`, `SourcePath` for per-file items, and BEVEL138–BEVEL142). Patch releases for an older minor line are cut from a `release/<major>.<minor>.x` branch (for example `v0.8.2` from `release/0.8.x`). For a later release, use the next version in the commands below.
+The latest release is `v0.13.0` (the opt-in Bevel.Feeds package for RSS 2.0, Atom and JSON Feed 1.1, and the `bevel-blog` template switched to Bevel.Feeds and core `MapSitemap`). Patch releases for an older minor line are cut from a `release/<major>.<minor>.x` branch (for example `v0.8.2` from `release/0.8.x`). For a later release, use the next version in the commands below.
 
 ```sh
-git tag v0.12.0
-git push origin v0.12.0
+git tag v0.13.0
+git push origin v0.13.0
 ```
 
 `release.yml` builds, tests, packs, runs the smoke test and the template test (which repacks all packages into `artifacts/`, so it must run after the smoke test and before the push), pushes all `.nupkg` files to NuGet (`--skip-duplicate`) and attaches the `.nupkg`/`.snupkg` files to a GitHub Release.
