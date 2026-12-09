@@ -1,7 +1,7 @@
 ---
 title: Required values and Unique
 description: Make members optional with defaults or nullable types, and fail the build on duplicate slugs with Unique.
-order: 5
+order: 6
 since: "0.1"
 ---
 

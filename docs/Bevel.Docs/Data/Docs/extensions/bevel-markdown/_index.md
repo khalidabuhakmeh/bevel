@@ -55,10 +55,10 @@ Pick where to go next:
 ::: cards
 - [Set it up](/extensions/bevel-markdown/setup/){icon=build} — Register the package for the build and for your pages, and set options.
 - [Use it](/extensions/bevel-markdown/usage/){icon=article} — Compute values, render a page and handle untrusted HTML.
-- [Service](/extensions/bevel-markdown/service/){icon=data_object} — `IBevelMarkdown`, `BevelMarkdownOptions` and the result types.
-- [Processors](/extensions/bevel-markdown/processors/){icon=settings} — Excerpt, word count, reading time, headings and more.
-- [Components](/extensions/bevel-markdown/components/){icon=dashboard_customize} — `MarkdownContent`, `TableOfContents` and AssetBase.
 - [Components in Markdown](/extensions/bevel-markdown/markdown-components/){icon=deployed_code} — Place your own allow-listed Razor components with a one-line tag (preview).
+- [Components](/extensions/bevel-markdown/components/){icon=dashboard_customize} — `MarkdownContent`, `TableOfContents` and AssetBase.
+- [Processors](/extensions/bevel-markdown/processors/){icon=settings} — Excerpt, word count, reading time, headings and more.
+- [Service](/extensions/bevel-markdown/service/){icon=data_object} — `IBevelMarkdown`, `BevelMarkdownOptions` and the result types.
 :::
 
 ## Related

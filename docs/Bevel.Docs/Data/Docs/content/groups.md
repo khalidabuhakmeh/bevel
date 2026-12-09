@@ -1,7 +1,7 @@
 ---
 title: Groups
 description: Turn tags, categories, dates and flags into group datasets, generate typed group pages, and write custom groupers.
-order: 7
+order: 8
 since: "0.1"
 ---
 

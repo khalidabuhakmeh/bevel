@@ -1,7 +1,7 @@
 ---
 title: Split a list into pages
 description: Use MapStaticPaged to split a list over several pages, with page 1 at the root and links to the neighbors.
-order: 3
+order: 5
 since: "0.1"
 ---
 

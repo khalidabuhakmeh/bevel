@@ -14,13 +14,8 @@
   @if (!Wide)
   {
   <div class="rail">
-    <OnThisPage Toc="Doc.Toc"/>
-    @if (Doc.EditUrl.Length > 0)
-    {
-      <div class="rail__actions">
-        <a href="@Doc.EditUrl" rel="noopener"><span class="icon" aria-hidden="true">edit</span> Edit this page</a>
-      </div>
-    }
+    <OnThisPage Toc="Doc.Toc" EditUrl="@Doc.EditUrl"/>
+    <SponsorCard Doc="Doc"/>
   </div>
   }
 </div>

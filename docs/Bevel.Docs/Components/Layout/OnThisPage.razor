@@ -1,6 +1,6 @@
 @using Bevel.Docs.Data
 
-@if (Toc is { Count: > 0 })
+@if (Toc is { Count: > 0 } || (!Disclosure && EditLink))
 {
   @if (Disclosure)
   {
@@ -13,8 +13,20 @@
   else
   {
     <nav class="otp" aria-labelledby="otp-title" data-toc>
-      <h2 class="otp__title" id="otp-title"><span class="icon" aria-hidden="true">toc</span> On this page</h2>
-      @List
+      <div class="otp__head">
+        <h2 class="otp__title" id="otp-title"><span class="icon" aria-hidden="true">toc</span> On this page</h2>
+        @if (EditLink)
+        {
+          <a class="otp__edit" href="@EditUrl" rel="noopener" aria-label="Edit this page on GitHub" title="Edit this page on GitHub"><span class="icon" aria-hidden="true">edit</span> Edit</a>
+        }
+      </div>
+      @if (Toc is { Count: > 0 })
+      {
+        @List
+      }
+      @* Always shown in the rail, with or without headings. "#top" scrolls to the top of the document when no element
+         has that id (HTML spec), so no script is needed. *@
+      <a class="otp__top" href="#top"><span class="icon" aria-hidden="true">arrow_upward</span> Back to top</a>
     </nav>
   }
 }
@@ -25,6 +37,12 @@
   /// <summary>Render the collapsible mobile/tablet variant instead of the sticky rail.</summary>
   [Parameter]
   public bool Disclosure { get; set; }
+
+  /// <summary>GitHub edit URL for the page. Shown as a compact link in the header row (rail variant only).</summary>
+  [Parameter]
+  public string? EditUrl { get; set; }
+
+  private bool EditLink => !string.IsNullOrEmpty(EditUrl);
 
   private RenderFragment List => @<ul>
                                    @foreach (var h in Toc!)

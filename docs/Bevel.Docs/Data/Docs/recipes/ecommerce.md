@@ -1,7 +1,7 @@
 ---
 title: Build a product catalog
 description: Build a static storefront with Markdown products, a demo cart, search and Product schema by following samples/Bevel.Ecommerce, then pick a real checkout.
-order: 2
+order: 3
 since: "0.8"
 ---
 

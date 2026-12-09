@@ -41,7 +41,7 @@
                 var collapsed = item.Children.Count > 0 && !showChildren;
                 <li class="@(showChildren ? "nav-group" : collapsed ? "nav-folder" : "")">
                   <a href="@Links.Asset(item.Url)" aria-current="@(item.Url == Url ? "page" : null)">
-                    @item.Title
+                    <span class="nav-title">@item.Title</span><NavLabel Label="@item.Label" Tone="@item.LabelTone"/>
                     @if (collapsed)
                     {
                       <span class="icon chev" aria-hidden="true">chevron_right</span>
@@ -53,7 +53,7 @@
                       @foreach (var child in item.Children)
                       {
                         <li><a href="@Links.Asset(child.Url)"
-                               aria-current="@(child.Url == Url ? "page" : null)">@child.Title</a></li>
+                               aria-current="@(child.Url == Url ? "page" : null)"><span class="nav-title">@child.Title</span><NavLabel Label="@child.Label" Tone="@child.LabelTone"/></a></li>
                       }
                     </ul>
                   }

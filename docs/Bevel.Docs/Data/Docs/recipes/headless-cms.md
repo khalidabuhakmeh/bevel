@@ -1,7 +1,7 @@
 ---
 title: Load content from a headless CMS
 description: Fetch posts from Contentful (or Sanity) at build time with a data loader, keep the token out of your output, and render the result safely.
-order: 10
+order: 9
 since: "0.10"
 ---
 

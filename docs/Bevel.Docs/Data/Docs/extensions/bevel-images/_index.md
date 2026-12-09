@@ -1,7 +1,7 @@
 ---
 title: Bevel.Images
 description: Turn images into responsive WebP (and optionally AVIF) variants at build time with the optional Bevel.Images package and a drop-in BevelImage component.
-order: 8
+order: 2
 since: "0.8"
 ---
 
@@ -31,6 +31,8 @@ It works only on images you ask for. An image gets variants when it is rendered 
 > **Preview.** The package is new and its API may change before 1.0. It is not required: core Bevel serves and exports images without it.
 
 ## Quick start
+
+Four steps take you from a plain image to responsive variants: install, register, use the component, export.
 
 ::: steps
 ### Install the package

@@ -14,7 +14,7 @@ public sealed class StepsExtensionTests
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(html, "<li class=\"step\">").Count);
         Assert.Contains("<span class=\"step__badge\" aria-hidden=\"true\">01</span>", html);
         Assert.Contains("<span class=\"step__badge\" aria-hidden=\"true\">02</span>", html);
-        Assert.Contains("<h3 class=\"step__title\" id=\"install\">Install</h3>",
+        Assert.Contains("<h3 class=\"step__title\" id=\"install\">Install<a class=\"heading-anchor\" href=\"#install\"",
             html.Replace(" id=\"install\" class=\"step__title\"", " class=\"step__title\" id=\"install\""));
         Assert.Contains("<code>dotnet new</code>", html);
         Assert.Equal(["guide"], toc.Select(t => t.Id));
@@ -34,5 +34,19 @@ public sealed class StepsExtensionTests
     {
         var (_, _, d) = ExtensionHost.Render("::: steps\n:::\n", new StepsExtension());
         Assert.Equal("DOCS011", Assert.Single(d.Items).Code);
+    }
+
+    [Fact]
+    public void Step_headings_get_a_hover_anchor_to_their_own_id_and_stay_out_of_the_toc()
+    {
+        var md = "## Guide\n\n::: steps\n### Install\nText.\n\n### Install\nAgain.\n:::\n\n### Plain\n";
+        var (html, toc, d) = ExtensionHost.Render(md, new StepsExtension());
+        Assert.Empty(d.Items);
+        Assert.Contains("href=\"#install\" aria-label=\"Link to Install\"", html);
+        Assert.Contains("href=\"#install-1\"", html);
+        Assert.Contains("<span class=\"icon\" aria-hidden=\"true\">link</span></a></h3>", html);
+        // Ids unchanged, a plain heading gets no anchor, and only non-step headings reach the TOC.
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(html, "class=\"heading-anchor\"").Count);
+        Assert.Equal(["guide", "plain"], toc.Select(t => t.Id));
     }
 }

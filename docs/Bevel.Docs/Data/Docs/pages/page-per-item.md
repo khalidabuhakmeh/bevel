@@ -1,7 +1,7 @@
 ---
 title: Render one page per item
 description: Map a route with a token and an items delegate, and Bevel renders one page for each item in your data.
-order: 2
+order: 3
 since: "0.1"
 ---
 

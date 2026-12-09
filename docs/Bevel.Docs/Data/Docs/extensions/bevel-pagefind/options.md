@@ -1,7 +1,7 @@
 ---
 title: Options
 description: Every Bevel.Pagefind option, its default and the Pagefind flag it maps to, plus the BEVEL_PAGEFIND_* environment variables and which setting wins.
-order: 1
+order: 2
 since: "0.7"
 ---
 

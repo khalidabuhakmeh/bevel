@@ -1,5 +1,6 @@
 ---
 title: Bevel documentation
+seoTitle: "Bevel: .NET static site generator for ASP.NET Core and Razor"
 description: Build static sites with ASP.NET Core. Bevel turns your files into typed data and renders Razor pages at build time.
 ---
 
@@ -16,53 +17,49 @@ dotnet new bevel -n MySite
 
 ---
 
-## How it works
+## How Bevel works
 
-Your content stays in plain files. Bevel turns it into typed data and HTML in three steps.
+Three steps take your content from files to a finished site.
 
 ::: steps
 ### You add files
 
-You put Markdown, JSON, YAML, or XML under `Data/`. You describe each collection with a C# record.
+Put Markdown, JSON, YAML or XML files under `Data/`. A [C# record](xref:content/datasets) describes each collection.
 
-### Bevel types them
+### Bevel checks and compiles them
 
-At build time, Bevel reads every file and checks it. You get [`ISiteData`](xref:content/datasets) with one typed property per collection.
+At build time, Bevel checks every file and turns it into typed C# data your pages can read.
 
-### You export plain HTML
+### You export the site
 
-You map Razor pages with [`MapStatic`](xref:pages/map-static). While you work, they render live. One command writes them as static files.
+Your Razor pages render live while you work. One command writes the whole site as static HTML, plus extras like social cards.
 :::
 
-<ol class="flow" aria-label="From files to plain HTML">
-<li class="flow__col"><span class="flow__node"><b>Data/ files</b><small>md·json·yaml·xml</small></span></li>
-<li class="flow__col"><span class="flow__node flow__node--key"><b>Prebuild</b><small>at build time</small></span><i class="flow__arrow" aria-hidden="true"></i><span class="flow__node"><b><code>ISiteData</code></b><small>typed C# data</small></span></li>
-<li class="flow__col"><span class="flow__node"><b>Razor pages</b><small>MapStatic routes</small></span><i class="flow__arrow flow__arrow--fork" aria-hidden="true"></i><ul class="flow__out"><li class="flow__node flow__node--out"><b>Live pages</b><small>while developing</small></li><li class="flow__node flow__node--out"><b>Static files</b><small>on export</small></li></ul></li>
-</ol>
+[See the code behind each step](xref:get-started/how-bevel-works)
 
 ---
 
 ## Start here
 
-Run a working site in five minutes, or build a full one step by step.
+Use the quickstart to get a site running fast, or build one from scratch in the tutorial.
 
 ::: cards
 - [Quickstart](/get-started/quickstart/){icon=bolt} — Create a site from a template and see it run in five minutes.
 - [Tutorial](/get-started/tutorial/){icon=format_list_numbered} — Build a conference site from an empty folder to published pages.
 :::
 
-Already running a site? Go straight to these.
+Already working with a Bevel site, or adding Bevel to an existing ASP.NET Core app? Start here.
 
 ::: cards compact
-- [Extensions](/extensions/){icon=extension} — Optional packages, like Bevel.Markdown, that save you setup work.
-- [Content and data](/content/){icon=menu_book} — Load Markdown, JSON and YAML into typed data, one task at a time.
+- [Extensions](/extensions/){icon=extension} — Optional packages that save you time and energy on common static site features.
+- [Content and data](/content/){icon=menu_book} — Learn to load any data, including Markdown, JSON and YAML.
 :::
 
 ---
 
 ## See what people build
 
-Three sites, all built with Bevel and exported as plain HTML. Each one is a project you can read, run and copy.
+Three sites, all built with Bevel and exported as plain HTML. Each one is a great starting point for your own site.
 
 ::: showcase
 - [Bevel Conf](/get-started/tutorial/){img=conference-home-thumb} — A conference site with speakers, a schedule and a calendar feed. You build it in the tutorial.
@@ -74,7 +71,7 @@ Three sites, all built with Bevel and exported as plain HTML. Each one is a proj
 
 ## A peek at the code
 
-Follow one talk from a Markdown file to a page. This is real code from the conference site you build in the tutorial.
+Follow one talk through the Bevel pipeline, step by step, from a Markdown file to the final page. This is real code from the conference site you build in the tutorial.
 
 ::: tabs
 ### 1. The content

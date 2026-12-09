@@ -1,8 +1,10 @@
 ---
 title: Components in Markdown
 description: Let Markdown place live Razor components with a one-line tag. Mark a component with MarkdownComponent and Bevel.Markdown checks tags against that allow-list.
-order: 7
+order: 4
 since: "0.10"
+label: Preview
+labelTone: accent
 ---
 
 Write a self-closing tag alone on a line, and the reader sees a live Razor component instead of the text. The component has to opt in first, so Markdown authors can only reach what you allow.

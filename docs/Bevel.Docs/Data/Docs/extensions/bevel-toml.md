@@ -1,7 +1,7 @@
 ---
 title: Bevel.Toml
 description: Load TOML files as typed records with the optional Bevel.Toml package, including how date-times, arrays of tables and errors map.
-order: 3
+order: 8
 since: "0.5"
 ---
 

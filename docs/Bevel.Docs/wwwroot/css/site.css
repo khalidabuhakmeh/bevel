@@ -10,7 +10,7 @@
     font-style: normal;
     font-weight: 100 700;
     font-display: block;
-    src: url("../fonts/material-symbols-rounded.woff2?v=44ba51a913") format("woff2");
+    src: url("../fonts/material-symbols-rounded.woff2?v=52e5d8720b") format("woff2");
 }
 
 @font-face {
@@ -199,14 +199,14 @@ a {
     color: var(--text);
     text-decoration: underline;
     text-decoration-color: var(--accent);
-    text-decoration-thickness: 3px;
-    text-underline-offset: 3px;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
 }
 
-/* background-color only: the shorthand would wipe background-image, which draws the bevel edge and fill on
-   link-styled bevels (icon buttons, prev/next, cards), so their corner looked cut off on hover. */
+/* One hover cue for links: text links thicken their underline. No background highlight; navigation rows (sidebar,
+   TOC) use their own row fill instead and carry no underline, so a link never gets both. */
 a:hover {
-    background-color: var(--accent-tint);
+    text-decoration-thickness: 3px;
 }
 
 :focus-visible {
@@ -280,7 +280,7 @@ a:hover {
  * How it works: clip-path draws ONE silhouette that includes the shadow. Its diagonal is the cut line; because the
  * shadow offset runs along that same 45-degree line, the shadow, border and fill all share one bevelled outline, on
  * any background and in dark mode. No page-colored patches. The diagonal border is a gradient tile in the corner. */
-:where(.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block) {
+:where(.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block, .badge) {
     --cut: 24px;
     --bw: 3px;
     --sh: 6px;
@@ -288,7 +288,7 @@ a:hover {
     --shade: var(--shadow);
 }
 
-.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block {
+.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block, .badge {
     position: relative;
     border: var(--bw) solid var(--edge);
     background-image: linear-gradient(to bottom left, transparent calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071 + var(--bw)), transparent calc(var(--cut) * 0.7071 + var(--bw))),
@@ -323,10 +323,6 @@ a:hover {
     font: 700 16px/24px var(--sans);
     text-decoration: none;
     cursor: pointer;
-}
-
-.btn:hover {
-    background-color: transparent;
 }
 
 .btn--ink {
@@ -412,10 +408,6 @@ a:hover {
     line-height: 1;
 }
 
-.brand:hover {
-    background: none;
-}
-
 .brand img {
     width: 28px;
     height: 36px;
@@ -444,6 +436,13 @@ a:hover {
     text-decoration: none;
     padding: 6px 10px;
     line-height: 24px;
+}
+
+.top-nav a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 8px;
 }
 
 .top-nav a[aria-current] {
@@ -579,16 +578,12 @@ a:hover {
     }
 }
 
+/* The sidebar and the rail flow with the page: one scroll for the whole page, no nested scroll areas. The sidebar
+   stretches to the row height so its divider runs the full length of the article. The mobile drawer overrides this. */
 .sidebar {
-    position: sticky;
-    top: var(--header-h);
-    align-self: start;
-    height: calc(100vh - var(--header-h));
-    overflow-y: auto;
     padding: var(--s-6) var(--s-10) var(--s-8) 0;
     margin-right: 0;
     border-right: 1px solid var(--line);
-    scrollbar-width: thin;
 }
 
 .sidebar ul {
@@ -632,7 +627,9 @@ a:hover {
 }
 
 .nav-sub a {
-    display: block;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s-2);
     padding: 7px 14px;
     font-size: 15px;
     line-height: 24px;
@@ -661,16 +658,18 @@ a:hover {
     font-weight: 700;
 }
 
-/* A collapsed folder (children hidden until the reader is inside it): a chevron hints there is more. */
-.nav-sub .nav-folder > a {
-    display: flex;
-    align-items: center;
-    gap: var(--s-2);
+/* Every sidebar row is a flex row: the title wraps on the left, and a label pill and (for a collapsed folder) the
+   chevron sit on the right, aligned to the first line of the title. */
+.nav-title {
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
+/* A collapsed folder (children hidden until the reader is inside it): a chevron hints there is more. */
 .nav-sub .nav-folder > a .chev {
-    margin-left: auto;
+    flex: none;
     font-size: 20px;
+    line-height: 24px;
     color: var(--muted);
 }
 
@@ -679,12 +678,63 @@ a:hover {
     padding: 5px 12px;
 }
 
-.badge-mini {
+.badge-mini, .nav-label {
     font: 700 11px/1 var(--mono);
     background: var(--surface);
     padding: 3px 5px;
     margin-left: 6px;
     color: var(--muted);
+}
+
+/* Label pill after a sidebar title (front matter `label` and `labelTone`). Square, uppercase mono, tokens only. */
+.nav-label {
+    margin-left: 0;
+    margin-top: 3px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 10px;
+    border: 1px solid var(--line);
+}
+
+.nav-label--accent {
+    background: var(--accent-tint);
+    color: var(--text);
+    border-color: var(--accent-tint);
+}
+
+/* On the active row the row itself is --accent-tint, so an accent pill would vanish into it: fill it solid instead. */
+a[aria-current="page"] > .nav-label--accent {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+}
+
+/* Ink: inverted, the text color as the fill, so it flips with the theme (ink on paper in light, paper on ink in dark). */
+.nav-label--ink {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+}
+
+.nav-label--new {
+    background: var(--mint);
+    color: var(--on-accent);
+    border-color: var(--mint);
+}
+
+.nav-label--caution {
+    background: var(--brick-tint);
+    color: var(--text);
+    border-color: var(--brick-tint);
+}
+
+.badge--label {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
 }
 
 /* ---------- Breadcrumb, header, article ---------- */
@@ -760,14 +810,17 @@ a:hover {
     gap: var(--s-2) var(--s-3);
 }
 
+/* Badges use the shared bevel recipe: an 8px cut, 2px edge, no shadow. Colors set --fill, never background. */
 .badge {
+    --cut: 8px;
+    --bw: 2px;
+    --sh: 0px;
+    --fill: var(--surface);
     display: inline-flex;
     align-items: center;
     gap: 6px;
     font: 700 13px/18px var(--mono);
-    padding: 3px 10px 3px 8px;
-    border: 2px solid var(--edge);
-    background: var(--surface);
+    padding: 3px 12px 3px 8px;
     color: var(--text);
     white-space: nowrap;
 }
@@ -777,20 +830,47 @@ a:hover {
 }
 
 .badge--experimental {
-    background: var(--accent-tint);
+    --fill: var(--accent-tint);
 }
 
 .badge--new {
-    background: var(--mint);
+    --fill: var(--mint);
     color: var(--on-accent);
 }
 
 .badge--deprecated {
-    background: var(--brick-tint);
+    --fill: var(--brick-tint);
 }
 
 .badge--since {
-    background: var(--surface);
+    --fill: var(--surface);
+}
+
+/* Label badges in the meta row: the sidebar pill tones on the full-size badge (which keeps its 2px edge). The doubled
+   class beats the base .badge fill. */
+.badge.badge--label-neutral {
+    --fill: var(--surface);
+    color: var(--muted);
+}
+
+.badge.badge--label-accent {
+    --fill: var(--accent-tint);
+    color: var(--text);
+}
+
+.badge.badge--label-ink {
+    --fill: var(--text);
+    color: var(--bg);
+}
+
+.badge.badge--label-new {
+    --fill: var(--mint);
+    color: var(--on-accent);
+}
+
+.badge.badge--label-caution {
+    --fill: var(--brick-tint);
+    color: var(--text);
 }
 
 .prose {
@@ -839,7 +919,7 @@ a:hover {
     overflow-wrap: anywhere;
 }
 
-.prose .heading-anchor, .prose a.anchor {
+.prose .heading-anchor, .prose a.anchor, .step__title .heading-anchor {
     font-size: 0.7em;
     margin-left: 0.4em;
     text-decoration: none;
@@ -847,8 +927,24 @@ a:hover {
     opacity: 0;
 }
 
-.prose :is(h2, h3, h4):hover .heading-anchor, .prose :is(h2, h3, h4):hover a.anchor, .prose .heading-anchor:focus-visible {
+.prose .heading-anchor:hover, .prose a.anchor:hover, .step__title .heading-anchor:hover {
+    color: var(--text);
+}
+
+.prose :is(h2, h3, h4):hover .heading-anchor, .prose :is(h2, h3, h4):hover a.anchor, .prose .heading-anchor:focus-visible,
+.step__title:hover .heading-anchor, .step__title .heading-anchor:focus-visible {
     opacity: 1;
+}
+
+.step__title .heading-anchor .icon {
+    font-size: 1em;
+    vertical-align: -0.1em;
+}
+
+@media (hover: none) {
+    .step__title .heading-anchor {
+        opacity: 1;
+    }
 }
 
 .prose code {
@@ -942,7 +1038,7 @@ a:hover {
 }
 
 .doc-footer {
-    margin-top: var(--s-12);
+    margin-top: var(--s-8);
     padding-top: var(--s-5);
     border-top: 1px solid var(--line);
     display: flex;
@@ -972,7 +1068,7 @@ a:hover {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--s-6);
-    margin-top: var(--s-8);
+    margin-top: var(--s-12);
     padding-right: 6px;
 }
 
@@ -983,10 +1079,6 @@ a:hover {
     padding: var(--s-5) var(--s-5) var(--s-5);
     text-decoration: none;
     min-height: 100px;
-}
-
-.prev-next__link:hover {
-    background-color: transparent;
 }
 
 .prev-next__link--next {
@@ -1018,14 +1110,147 @@ a:hover {
     letter-spacing: -0.01em;
 }
 
+/* Start/end panels: fill the empty pager column on the first and last page. Dashed and flat, so they never read as links. */
+.prev-next__end {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s-4);
+    padding: var(--s-5);
+    min-height: 100px;
+    border: 1px dashed var(--muted);
+    background: transparent;
+}
+
+.prev-next__end--finish {
+    grid-column: 2;
+}
+
+.prev-next__gem {
+    flex: none;
+    box-sizing: content-box;
+    padding: 6px 7px;
+    background: var(--snippet-text);
+    border: 1px solid var(--line);
+}
+
+.prev-next__end .prev-next__label {
+    margin-bottom: var(--s-1);
+}
+
+.prev-next__end-title {
+    display: block;
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 24px;
+}
+
+.prev-next__end-text {
+    display: block;
+    margin-top: var(--s-1);
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--muted);
+}
+
+.prev-next__end-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    margin-top: var(--s-1);
+    font-size: 14px;
+    line-height: 21px;
+}
+
+.prev-next__end-link .icon {
+    font-size: 18px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .prev-next__gem {
+        transition: rotate 180ms ease;
+    }
+
+    .prev-next__end:hover .prev-next__gem {
+        rotate: -8deg;
+    }
+}
+
 /* ---------- On this page rail ---------- */
+/* The rail (ToC, Back to top, sponsor card) sticks under the header. It only scrolls on its own when it is taller
+   than the window, which a normal page never is. */
 .rail {
     position: sticky;
     top: var(--header-h);
     align-self: start;
     max-height: calc(100vh - var(--header-h));
     overflow-y: auto;
-    padding: var(--s-8) 0 var(--s-8) 0;
+    scrollbar-width: thin;
+    padding: var(--s-8) 0 var(--s-10) 0;
+}
+
+.otp a.otp__top {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    margin: var(--s-4) 0 0;
+    padding: 0;
+    border-left: 0;
+    font: 500 13px/20px var(--sans);
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.otp a.otp__top .icon {
+    font-size: 16px;
+}
+
+.otp a.otp__top:hover, .otp a.otp__top:focus-visible {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+}
+
+/* "Updated Dec 8, 2026" in the meta row: plain muted text, not a badge. */
+.doc-updated {
+    align-self: center;
+    font: 500 14px/20px var(--sans);
+    color: var(--muted);
+}
+
+.otp__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+    margin: 0 0 var(--s-4);
+}
+
+.otp__edit {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    font: 500 13px/20px var(--sans);
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.otp__edit .icon {
+    font-size: 18px;
+}
+
+.otp__edit:hover, .otp__edit:focus-visible {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+}
+
+.otp__edit:focus-visible {
+    outline: 3px solid var(--text);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--accent);
 }
 
 .otp__title {
@@ -1035,7 +1260,7 @@ a:hover {
     font: 700 13px/20px var(--mono);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    margin: 0 0 var(--s-4);
+    margin: 0;
 }
 
 .otp__title .icon {
@@ -1060,7 +1285,7 @@ a:hover {
     margin-left: -2px;
 }
 
-.otp a:hover {
+.otp a:not(.otp__edit, .otp__top):hover {
     color: var(--text);
     background: var(--surface);
 }
@@ -1073,32 +1298,6 @@ a:hover {
 
 .otp .otp__l3 a {
     padding-left: 30px;
-}
-
-.otp + .rail__actions {
-    margin-top: var(--s-6);
-}
-
-.rail__actions a {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s-2);
-    padding: 5px 0;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--muted);
-    text-decoration: none;
-}
-
-.rail__actions a:hover {
-    color: var(--text);
-    text-decoration: underline;
-    text-decoration-color: var(--accent);
-    text-decoration-thickness: 3px;
-}
-
-.rail__actions .icon {
-    font-size: 18px;
 }
 
 .otp-disclosure {
@@ -1195,8 +1394,7 @@ a:hover {
 }
 
 .site-footer a:hover {
-    background: transparent;
-    text-decoration-thickness: 4px;
+    text-decoration-thickness: 3px;
 }
 
 .site-footer__sponsor {
@@ -1432,6 +1630,15 @@ a:hover {
         grid-column: 1;
     }
 
+    /* One column: the real link comes first, so the start panel moves after it. */
+    .prev-next__end--finish {
+        grid-column: 1;
+    }
+
+    .prev-next__end--start {
+        order: 2;
+    }
+
     .prev-next__link {
         --cut: 18px;
     }
@@ -1509,10 +1716,6 @@ a:hover {
     text-decoration: none;
 }
 
-.card__link:hover {
-    background: none;
-}
-
 .card__link::after {
     content: "";
     position: absolute;
@@ -1573,7 +1776,58 @@ a:hover {
     line-height: 22px;
 }
 
-/* ---------- Alerts: aside.alert.alert--note|tip|important|warning|caution > .alert__rail(.icon) + .alert__body(.alert__label) ---------- */
+/* Call to action: one full-width accent card (primary-button language: accent fill, ink text), larger title and an arrow. */
+.cards.cards--cta {
+    grid-template-columns: 1fr;
+}
+
+.cards--cta > .card {
+    --fill: var(--accent);
+    --cut: 20px;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s-4);
+    padding: var(--s-6) var(--s-8);
+    color: var(--on-accent);
+}
+
+.cards--cta > .card:nth-child(even) {
+    --fill: var(--accent);
+}
+
+.cards--cta > .card:hover {
+    --fill: var(--accent);
+}
+
+.cards--cta .card__icon {
+    background: var(--on-accent);
+    color: var(--accent);
+}
+
+.cards--cta .card__content {
+    flex: 1;
+}
+
+.cards--cta .card__title {
+    font-size: 24px;
+    line-height: 32px;
+}
+
+.cards--cta .card__link, .cards--cta .card__desc {
+    color: var(--on-accent);
+}
+
+.cards--cta .card__arrow {
+    display: grid;
+    flex: none;
+    font-size: 32px;
+}
+
+.cards--cta > .card:hover .card__arrow {
+    translate: 4px 0;
+}
+
+/* ---------- Alerts: aside.alert.alert--note|tip|important|warning|caution|try > .alert__rail(.icon) + .alert__body(.alert__label) ---------- */
 .alert {
     --cut: 16px;
     --bw: 2px;
@@ -1649,6 +1903,13 @@ a:hover {
     --fill: var(--brick-tint);
     --alert-rail: var(--brick);
     --rail-icon: var(--alert-caution-icon);
+}
+
+/* TRY: the action callout. Citrine rail (the action color, as on primary buttons) on the cream info surface, so it never reads as IMPORTANT (citrine body). Both tokens switch with the theme; the icon is ink on citrine in both. */
+.alert--try {
+    --fill: var(--surface);
+    --alert-rail: var(--accent);
+    --rail-icon: var(--on-accent);
 }
 
 /* ---------- Steps: ol.steps > li.step > .step__badge + .step__body ---------- */
@@ -1839,10 +2100,6 @@ a:hover {
     color: var(--text);
 }
 
-.card > a.card__title:hover {
-    background: none;
-}
-
 .card > a.card__title:focus-visible {
     outline-offset: 6px;
 }
@@ -2024,15 +2281,14 @@ a:hover {
     color: var(--muted);
 }
 
-/* "How it works": three step columns with the data-flow diagram directly beneath, stages aligned to the columns.
-   Scoped to the home sections, so ::: steps on article pages is untouched. Quiet-tier diagram nodes (hairline, no shadow);
-   only the prebuild stage carries the accent. Below 720px both stack into one vertical list. */
-.home-section:has(.flow) {
+/* "How Bevel works": three step columns joined by a rule. Scoped to the home sections, so ::: steps on article
+   pages is untouched. Below 720px the steps stack into one vertical list. */
+.home-section:has(.steps) {
     padding: var(--s-12) 0;
     --flow-gap: var(--s-10);
 }
 
-.home-section:has(.flow) h2 {
+.home-section:has(.steps) h2 {
     margin-bottom: var(--s-2);
 }
 
@@ -2070,190 +2326,14 @@ a:hover {
     margin: 0;
 }
 
-.flow {
-    list-style: none;
-    margin: var(--s-10) 0 0 !important;
-    padding: 0 !important;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: var(--flow-gap, var(--s-10));
-    align-items: stretch;
-}
-
-.flow__col {
-    position: relative;
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-.flow__node {
-    flex: 1 1 0;
-    min-width: 0;
-    display: grid;
-    gap: 2px;
-    padding: var(--s-3) var(--s-4);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    color: var(--text);
-    list-style: none;
-    margin: 0;
-}
-
-.flow__node b {
-    font: 800 16px/22px var(--sans);
-}
-
-.flow__node b code {
-    font: inherit;
-    background: none;
-    padding: 0;
-}
-
-.flow__node small {
-    font: 400 12px/16px var(--mono);
-    color: var(--muted);
-}
-
-.flow__node--key {
-    background: var(--accent);
-    border: 2px solid var(--edge);
-    color: var(--on-accent);
-}
-
-.flow__node--key small {
-    color: var(--on-accent);
-}
-
-.flow__node--out {
-    background: var(--accent-tint);
-}
-
-.flow__out {
-    flex: 1 1 0;
-    min-width: 0;
-    list-style: none;
-    margin: 0 !important;
-    padding: 0 !important;
-    display: grid;
-    gap: var(--s-3);
-}
-
-/* arrows: a 2px shaft with a CSS triangle head. In a column they sit between nodes; between columns they hang in the gap. */
-.flow__arrow, .flow__col:not(:last-child)::after {
-    flex: none;
-    position: relative;
-    width: var(--s-6);
-    height: 2px;
-    background: var(--edge);
-}
-
-.flow__arrow::after, .flow__col:not(:last-child)::after {
-    content: "";
-}
-
-.flow__arrow::after {
-    position: absolute;
-    right: -1px;
-    top: -5px;
-    border: 6px solid transparent;
-    border-left: 8px solid var(--edge);
-    border-right: 0;
-}
-
-.flow__col:not(:last-child)::after {
-    position: absolute;
-    left: calc(100% + 1px);
-    top: 50%;
-    width: calc(var(--flow-gap, var(--s-10)) - 2px);
-    background: linear-gradient(var(--edge), var(--edge)) 0 5px / calc(100% - 7px) 2px no-repeat;
-    height: 12px;
-    translate: 0 -6px;
-    clip-path: none;
-}
-
-.flow__col:not(:last-child)::before {
-    content: "";
-    position: absolute;
-    left: calc(100% + var(--flow-gap, var(--s-10)) - 9px);
-    top: 50%;
-    translate: 0 -6px;
-    border: 6px solid transparent;
-    border-left: 8px solid var(--edge);
-    border-right: 0;
-}
-
-/* fork: one stem splits to the two outputs */
-.flow__arrow--fork {
-    width: var(--s-6);
-    background: linear-gradient(var(--edge), var(--edge)) 0 50% / 12px 2px no-repeat;
-    align-self: stretch;
-    height: auto;
-}
-
-.flow__arrow--fork::after {
-    display: none;
-}
-
-/* .prose li adds a vertical margin that would open a gap in the spine (each half assumes the outputs sit exactly
-   var(--s-3) apart), so the stem would meet nothing. Pin it to zero like the other flow lists. */
-.flow__out > li {
-    position: relative;
-    margin: 0 !important;
-}
-
-/* each output draws its half of the spine (an L from the stem) plus its arrowhead */
-.flow__out > li::before {
-    content: "";
-    position: absolute;
-    right: 100%;
-    margin-right: 0;
-    width: 12px;
-    top: 50%;
-    bottom: calc(var(--s-3) / -2);
-    border-top: 2px solid var(--edge);
-    border-left: 2px solid var(--edge);
-}
-
-.flow__out > li:last-child::before {
-    top: calc(var(--s-3) / -2);
-    bottom: 50%;
-    border-top: 0;
-    border-bottom: 2px solid var(--edge);
-}
-
-.flow__out > li::after {
-    content: "";
-    position: absolute;
-    right: 100%;
-    top: calc(50% - 6px);
-    border: 6px solid transparent;
-    border-left: 8px solid var(--edge);
-    border-right: 0;
-}
-
 @media (max-width: 1099px) {
-    .home-section:has(.flow) {
+    .home-section:has(.steps) {
         --flow-gap: var(--s-8);
-    }
-
-    .flow__node {
-        padding: var(--s-2) var(--s-3);
-    }
-
-    .flow__node small {
-        font-size: 11px;
     }
 }
 
 @media (max-width: 719px) {
-    .flow {
-        margin-top: var(--s-8) !important;
-    }
-
-    .home-section:has(.flow) {
+    .home-section:has(.steps) {
         padding: var(--s-10) 0;
     }
 
@@ -2279,76 +2359,11 @@ a:hover {
     .home-section .step:last-child::after {
         display: none;
     }
-
-    .flow {
-        display: block;
-    }
-
-    .flow__col {
-        flex-direction: column;
-        align-items: stretch;
-        margin-bottom: var(--s-10) !important;
-    }
-
-    .flow__col:last-child {
-        margin-bottom: 0 !important;
-    }
-
-    /* vertical arrows */
-    .flow__arrow {
-        width: 2px;
-        height: var(--s-6);
-        align-self: center;
-    }
-
-    .flow__arrow::after {
-        right: auto;
-        left: -5px;
-        top: auto;
-        bottom: -1px;
-        border: 6px solid transparent;
-        border-top: 8px solid var(--edge);
-        border-bottom: 0;
-    }
-
-    .flow__col:not(:last-child)::after {
-        left: calc(50% - 1px);
-        top: calc(100% + 1px);
-        width: 12px;
-        height: calc(var(--s-10) - 2px);
-        translate: 0 0;
-        background: linear-gradient(var(--edge), var(--edge)) 0 0 / 2px calc(100% - 7px) no-repeat;
-    }
-
-    .flow__col:not(:last-child)::before {
-        left: calc(50% - 6px);
-        top: calc(100% + var(--s-10) - 9px);
-        translate: 0 0;
-        border: 6px solid transparent;
-        border-top: 8px solid var(--edge);
-        border-bottom: 0;
-    }
-
-    .flow__arrow--fork {
-        background: var(--edge);
-        width: 2px;
-        height: var(--s-6);
-    }
-
-    .flow__arrow--fork::after {
-        display: block;
-    }
-
-    .flow__out > li::before,
-    .flow__out > li::after {
-        display: none;
-    }
 }
 
 .home-section .cards {
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 }
-
 
 /* "See what people build" (::: showcase). Quiet tier: hairline border, no hard shadow, so the two full-bevel start cards
    above stay the primary actions and these screenshots carry the visual weight. The title link stretches over the item. */
@@ -2443,8 +2458,8 @@ a:hover {
 .showcase__item:hover .showcase__link {
     text-decoration: underline;
     text-decoration-color: var(--accent);
-    text-decoration-thickness: 3px;
-    text-underline-offset: 4px;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
 }
 
 .showcase__desc {
@@ -2607,10 +2622,6 @@ a:hover {
     padding: var(--s-3) var(--s-4);
     text-decoration: none;
     border-left: 4px solid transparent;
-}
-
-.search-modal__item:hover {
-    background: transparent;
 }
 
 .search-modal__item[aria-selected="true"] {
@@ -2955,6 +2966,102 @@ a:hover {
     font-weight: 700;
 }
 
+/* ---------- Sponsor card: the "Built with bevel" badge as a small full-bevel accent in the article rail ----------
+ * Alert geometry on the shared bevel recipe (inputs only). An ink strip with the gem sits on top, a citrine button below. */
+.sponsor-card {
+    --cut: 16px;
+    --bw: 2px;
+    --sh: 4px;
+    --fill: var(--bg);
+    margin: var(--s-8) var(--s-2) 0 0; /* right margin keeps the hard shadow inside the scrolling rail */
+    overflow: hidden;
+}
+
+.sponsor-card__strip {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    height: 40px;
+    padding: 0 var(--s-4);
+    color: var(--snippet-text);
+    /* repeats the recipe's diagonal edge tile on top of the ink, so the cut keeps its border in dark mode */
+    background: linear-gradient(to bottom left, transparent calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071 + var(--bw)), transparent calc(var(--cut) * 0.7071 + var(--bw))) right calc(var(--bw) * -1) top calc(var(--bw) * -1) / calc(var(--cut) + var(--bw) * 2) calc(var(--cut) + var(--bw) * 2) no-repeat,
+    var(--snippet-bg);
+}
+
+.sponsor-card__gem {
+    display: block;
+    width: 16px;
+    height: 21px;
+}
+
+.sponsor-card__label {
+    margin: 0;
+    font: 700 12px/16px var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* The strip is dark in both themes, so use the dark-theme --brick, like the footer. */
+.sponsor-card__heart {
+    margin-left: auto;
+    font-size: 18px;
+    color: #FF8F7D;
+}
+
+.sponsor-card__body-wrap {
+    padding: var(--s-4) var(--s-4) var(--s-5);
+}
+
+.sponsor-card__title {
+    margin: 0 0 var(--s-2);
+    font: 800 18px/24px var(--sans);
+    letter-spacing: -0.01em;
+    color: var(--text);
+}
+
+.sponsor-card__body {
+    margin: 0 0 var(--s-4);
+    font: 400 14px/21px var(--sans);
+    color: var(--muted);
+}
+
+.sponsor-card__cta.btn {
+    --cut: 10px;
+    --bw: 2px;
+    --sh: 3px;
+    display: flex;
+    justify-content: space-between;
+    min-height: 36px;
+    padding: 5px 12px;
+    margin-right: 3px; /* room for the button's hard shadow */
+    font: 600 14px/22px var(--sans);
+}
+
+.sponsor-card__cta .icon {
+    font-size: 18px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sponsor-card__gem {
+        transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .sponsor-card:hover .sponsor-card__gem, .sponsor-card:focus-within .sponsor-card__gem {
+        transform: rotate(-8deg) scale(1.08);
+    }
+
+    .sponsor-card:hover .sponsor-card__heart, .sponsor-card:focus-within .sponsor-card__heart {
+        animation: sponsor-beat 0.6s ease-in-out 1;
+    }
+}
+
+@keyframes sponsor-beat {
+    0%, 100% { transform: scale(1); }
+    40% { transform: scale(1.15); }
+}
+
 /* ---------- Home: testimonials ---------- */
 .testimonials {
     display: grid;
@@ -3170,3 +3277,100 @@ a:hover {
     color: var(--text);
 }
 
+/* ---------- Link rows: ul.link-rows > li.link-row (Related / Next lists). Outlined, no fill, a small leading page icon,
+   one stretched link. No arrows: those belong to the prev/next pager below. ---------- */
+.link-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+    margin: var(--s-5) 0 !important;
+    padding: 0 !important;
+    list-style: none;
+}
+
+.link-row {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s-3);
+    min-width: 0;
+    margin: 0 !important;
+    padding: var(--s-3) var(--s-4);
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+}
+
+.link-row__content {
+    flex: 1;
+    min-width: 0;
+}
+
+.link-row__content > p {
+    margin: 0 !important;
+}
+
+.link-row__title {
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 24px;
+}
+
+.link-row__link {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.link-row__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.link-row__link:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+.link-row__desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--muted);
+}
+
+.link-row__icon {
+    flex: none;
+    margin-top: 2px;
+    font-size: 20px;
+    color: var(--muted);
+    transition: color 120ms ease;
+}
+
+.link-row:hover, .link-row:has(:focus-visible) {
+    border-color: var(--accent);
+}
+
+.link-row:hover .link-row__icon, .link-row:has(:focus-visible) .link-row__icon {
+    color: var(--text);
+}
+
+.link-row:has(:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+@media (max-width: 640px) {
+    .link-rows {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .link-row__icon {
+        transition: none;
+    }
+}

@@ -16,6 +16,8 @@ Most problems show up as `file(line,col): error BEVEL0xx` in the build. Bevel li
 
 ## The build
 
+Start here when `dotnet build` fails or your data looks wrong. Find the message that matches yours.
+
 ### I get `CS0234: namespace 'Pages' does not exist`
 
 SDK 11.0.100's Razor generator has a bug. When you build through a symlinked project path, it drops the folder from component namespaces, so `Pages/Home.razor` becomes `MyApp.Home`.
@@ -125,6 +127,8 @@ The errors are [[BEVEL043]], [[BEVEL044]] and [[BEVEL086]].
 
 ## The export
 
+These problems show up when you run the export, or when the exported files are not what you expected.
+
 ### The export refuses to run
 
 Bevel stops before it writes anything when it finds a route that needs authorization: static files cannot enforce it. Serve the route live only, or allow it into the export if you really want it public:
@@ -177,6 +181,8 @@ Bevel checks every output path before the first page renders. A duplicate path, 
 A step you added with `AfterExport` or `AddBevelExportStep` threw. The files are already written. Bevel wraps the error and names the step, and `--bevel-build` exits with code 1. Fix the step, then export again.
 
 ## Links and files
+
+Use these when links, paths or images work in development but break in the exported site.
 
 ### My links break under a sub-path
 

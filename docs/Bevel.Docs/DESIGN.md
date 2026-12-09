@@ -14,14 +14,14 @@ Every color is a Sketch Color Variable (swatch). Mocks never use raw hex. Dark v
 |---|---|---|---|---|
 | `--bg` | Page background | `#FBF6EE` | `#16161D` | Paper / dark Bg |
 | `--text` | Body text, headings, icons | `#16161D` | `#FBF6EE` | Ink / dark Text |
-| `--surface` | Code, cream cards, active nav row, tabs | `#F2EADC` | `#22222B` | Cream / dark Surface |
+| `--surface` | Code, cream cards, active nav row, tabs, TRY body | `#F2EADC` | `#22222B` | Cream / dark Surface |
 | `--surface-raised` | Search box, header buttons, WARNING body | `#FFFFFF` | `#22222B` | White / dark Surface |
 | `--band` | Alternate home section background (`.home-section--alt`), a half-step from `--bg` toward `--surface` | `#F6F0E5` | `#1C1C24` | Paper Band / dark Band |
 | `--line` | Hairlines, tree guides, sidebar rule | `#E4DACA` | `#34343F` | Line / dark Line |
 | `--muted` | Secondary text, line numbers, meta | `#5B5B66` | `#AAAAB6` | Graphite / dark Muted |
 | `--edge` | Bevel border color | `#16161D` | `#FBF6EE` | Ink / dark Text |
 | `--shadow` | Hard bevel shadow | `#16161D` | `#4A4A58` | Ink / dark Shadow |
-| `--accent` | Citrine: buttons, underlines, active bars, chips | `#FFC21A` | `#FFC21A` | Citrine (both) |
+| `--accent` | Citrine: buttons, underlines, active bars, chips, TRY rail | `#FFC21A` | `#FFC21A` | Citrine (both) |
 | `--accent-tint` | Highlighted lines, active rows, TL;DR panel, IMPORTANT body | `#FFEAA6` | `#3D3414` | Citrine Light / dark Citrine Tint |
 | `--on-accent` | Text and icons on citrine, mint, warning, brick-dark | `#16161D` | `#16161D` | Ink (both) |
 | `--snippet-bg` | TL;DR snippet, ink button, footer | `#16161D` | `#0D0D12` | Ink / dark Footer |
@@ -68,6 +68,8 @@ Every body and label pairing in the mocks is at least 4.5:1.
 | Dark: ink on dark brick | 8.1 |
 | Dark: citrine on bg (underline, active bar) | 11.1 |
 | Dark: paper on footer | 18.0 |
+| Label pill, light: graphite on cream (neutral) / ink on citrine tint (accent) / ink on mint (new) / ink on brick tint (caution) | 5.6 / 15.1 / 9.1 / 14.2 |
+| Label pill, dark: muted on surface (neutral) / paper on citrine tint (accent) / ink on mint (new) / paper on brick tint (caution) | 6.9 / 11.5 / 9.1 / 13.8 |
 
 Forbidden pairings (they fail): citrine text on paper (1.5), citrine deep text on paper (3.1), paper text on dark brick (2.1). Lines, shadows and hairlines are decoration, not text, and are not held to 4.5:1.
 
@@ -98,7 +100,7 @@ Forbidden pairings (they fail): citrine text on paper (1.5), citrine deep text o
 
 **Display tracking.** Never tighter than -0.02em at display sizes (`display`, `h1-section`, `h1`). Black-weight Inter at -0.03em closes up letter pairs. `h2` and `card-title` already sit at or looser than -0.02em; keep them there.
 
-Links are `--text` with a 3px `--accent` underline. Hover swaps in an `--accent-tint` highlight. There are no eyebrows or kickers above headings; the breadcrumb carries location.
+Links are `--text` with a 2px `--accent` underline, offset 0.22em so it clears descenders. Hover thickens the underline to 3px and adds no background. One hover cue per link: text links use the underline, navigation rows (sidebar, TOC) use a row fill and carry no underline, never both. Keep the underline: it is the only cue that separates a prose link from body text. There are no eyebrows or kickers above headings; the breadcrumb carries location.
 
 ## Spacing scale
 
@@ -132,7 +134,7 @@ Links are `--text` with a 3px `--accent` underline. Hover swaps in an `--accent-
 | Mobile content | 350 (390 viewport minus 2 x 20) |
 | Mobile drawer | 334 wide plus a 6px hard shadow, full height |
 
-Desktop grid: `280px 640px 296px`, centered in 1360 (40 + 280 + 72 + 640 + 72 + 296 + 40 = 1440). The sidebar and rail are `position: sticky; top: 72px`.
+Desktop grid: `280px 640px 296px`, centered in 1360 (40 + 280 + 72 + 640 + 72 + 296 + 40 = 1440). The page has one scroll: the sidebar flows with the content and stretches the full row so its divider reaches the footer. The header and the rail (ToC, "Back to top", sponsor card) are sticky; the rail only scrolls on its own if it is taller than the window. The mobile drawer keeps its own scroll.
 
 ## Breakpoints
 
@@ -171,6 +173,7 @@ Do not paint a page-colored triangle over the corner. It breaks on other backgro
 | Code block | 16 | 3 | 5 | `--surface` |
 | Search input | 14 (header 12) | 3 (header 2) | 5 (header 4) | `--surface-raised` |
 | Alert | 16 | 2 | 4 | per alert body |
+| Sponsor card | 16 | 2 | 4 | `--bg`, ink badge strip |
 | File tree | 16 | 2 | 4 | `--surface` |
 | Header icon button, copy button | 8-10 | 2 | 3-4 | `--surface-raised` / `--bg` |
 | Step number tile | 10 | 2 | 3 | `--accent` |
@@ -193,7 +196,7 @@ Home sections come in three tones. Pick one per section in `Pages/HomePage.razor
 | Band | `.home-section--alt` | `--band` | A subtle step to give the scroll rhythm (How it works, A peek at the code) |
 | Ink | `.home-section--ink` | Light `#16161D` (`--snippet-bg`), dark `#0D0D12` | The two strong beats: the testimonials and "See what people build" |
 
-Ink inverts the section to the dark palette in **both** themes, like the footer. The class re-scopes the dark tokens so headings, muted text, prose links and inline code render correctly with no per-component rules. In dark mode the ink band is the deeper `#0D0D12` (the dark `--snippet-bg`), not `#16161D`, so it still reads as a step against the page. Home order: hero, How it works (band), Testimonials (ink), Start here, See what people build (ink), A peek at the code (band), footer. Cards inside an ink section (testimonials, showcase items) are paper with ink text in light mode, so they pop; the testimonial bevel gets a citrine hard shadow (the gray `--shadow` disappears on `#16161D`), and showcase items hover with a citrine border. In dark mode they keep the `#22222B` surface, a paper edge and the gray shadow. Highlight marks stay ink on citrine (11.1:1). Paper cards on ink also reset `--accent-tint` to the light `#FFEAA6`, so link hovers (such as the testimonial name) stay ink on pale citrine instead of ink on the ink section's dark `#3D3414`. The `design.sketch` swatches for `--band` and the ink tone are not updated yet.
+Ink inverts the section to the dark palette in **both** themes, like the footer. The class re-scopes the dark tokens so headings, muted text, prose links and inline code render correctly with no per-component rules. In dark mode the ink band is the deeper `#0D0D12` (the dark `--snippet-bg`), not `#16161D`, so it still reads as a step against the page. Home order: hero, How Bevel works (band), Testimonials (ink), Start here, See what people build (ink), A peek at the code (band), footer. Cards inside an ink section (testimonials, showcase items) are paper with ink text in light mode, so they pop; the testimonial bevel gets a citrine hard shadow (the gray `--shadow` disappears on `#16161D`), and showcase items hover with a citrine border. In dark mode they keep the `#22222B` surface, a paper edge and the gray shadow. Highlight marks stay ink on citrine (11.1:1). The `design.sketch` swatches for `--band` and the ink tone are not updated yet.
 
 ## Surface tiers
 
@@ -212,6 +215,7 @@ Rules:
 
 - **Tier by context, not by component.** A card is full bevel on `/` and section index pages (`SectionLanding`), and quiet inside an article. One page shows at most a few full-bevel surfaces, so they read as the primary actions.
 - **Quiet surfaces keep their meaning.** Alerts keep the 46px rail, icon and text label. The rail replaces the 2px edge on its side; the other three sides use the 1px `--line` hairline. Code blocks keep the title bar, copy button and the 1px `--line` rule under the bar.
+- **The sponsor card is the one deliberate full-bevel accent** in the article rail. It is the only brand flair on an article page, so keep it small and keep everything else on the page quiet.
 - **Secondary and ink buttons** (`--bg` and `--snippet-bg` fills) use the quiet tier except when they sit beside a primary CTA in a hero, where they match it.
 - **Implementation.** A modifier on the shared recipe (`.bevel--quiet`, or a `--tier: quiet` set by the page layout) sets `--cut: 0; --bw: 1px; --sh: 0; --edge: var(--line)`. It uses the existing inputs. Add no new colors. Focus styling is unchanged.
 - **As shipped.** The quiet rules live at the end of `site.css` (doubled selectors lift them over the component rules). Code blocks, alerts, file trees, prev/next links and the `btn--plain`/`btn--ink` buttons are always quiet. Cards are quiet inside `article.doc--article` (a `page` doc) and full bevel on the home page and section/folder landings. Code blocks keep their `--cb-bg` fill (equal to `--surface` in light, one step darker than `--surface` in dark) so the syntax palette contrast stays verified. Hero terminal block is quiet too.
@@ -220,8 +224,10 @@ Rules:
 
 - **Header**: gem + `Bevel` wordmark (Inter 900 24) + `DOCS` citrine chip, nav (`Guides`, `Recipes`, `Reference`, `GitHub`; active link has a 3px citrine underline), search input (260 wide, shows a `⌘ K` key hint), a sponsor icon button (`favorite` heart, outline (FILL 0) in `--muted` at rest and `--brick` on hover and focus, so it stays quiet until the reader reaches for it; links to GitHub Sponsors, accessible name "Sponsor Bevel on GitHub"; hidden below 768 where the footer link remains), theme toggle button. 1px `--line` bottom rule. Dark mode: the gem's ink outline disappears on `--bg`, so the production site should use `Logo/Gem Line` or put the gem on a small paper chip.
 - **Sidebar**: 7 sections in this order: Get started, Content & data, Pages & routing, Build & deploy, Recipes, Reference, Help. Each has an icon and a chevron. The open section gets a `--surface` row, a 2px `--line` guide for its children, and the active child has a 4px `--accent` bar plus an `--accent-tint` row with weight 700.
-- **Article**: quiet mono breadcrumb, h1 (reading scale, no underline bar), lead, meta row only when meaningful (Since > 0.1, Experimental; diagnostics: severity · code · Since), **TL;DR panel** first, then content, then a single muted footer row ("Edit this page on GitHub", "Report a problem"), then prev/next, then footer.
-- **"On this page" rail**: title with a `toc` icon, a 2px `--line` rule, the active item has a 4px `--accent` bar and weight 700, others are `--muted`. Below it one muted "Edit this page" link (no divider). Mobile: a plain disclosure row with hairline borders, no bevel.
+- **Label pill** (front matter `label`, `labelTone`: `neutral`, `accent`, `new`, `caution`, `ink`; Data/DocsBuild.cs validates, DOCS034 and DOCS035): square, uppercase mono 10 (sidebar `.nav-label`, extends `.badge-mini`), inline-flex and nowrap, 1px border in the fill color (`--line` for neutral). Tones: neutral `--surface` + `--muted`, accent `--accent-tint` + `--text`, new `--mint` + `--on-accent`, caution `--brick-tint` + `--text`, ink `--text` + `--bg` (inverted, flips with the theme; about 17:1; used by Advanced). On the active row an accent pill fills solid `--accent` + `--on-accent` so it does not vanish into the `--accent-tint` row. The pill sits at the right edge of the row (`.nav-title` takes the rest), aligned to the title's first line. The same label shows as a full-size `.badge.badge--label-*` in the meta row under the H1. In the sidebar a visually hidden ", " precedes the pill, so the link name reads "Build a conference site, Tutorial". Breadcrumb and prev/next keep the plain title.
+- **Article**: quiet mono breadcrumb, h1 (reading scale, no underline bar), lead, meta row only when meaningful (label, Since > 0.1, Experimental, and a muted "Updated Dec 8, 2026" `<time>` from the last git commit of the source; diagnostics: severity · code · Since), **TL;DR panel** first, then content, then `## Related`/`## Next` link lists as compact outlined rows (`.link-rows`: leading `article` page icon, no arrow, deduplicated against prev/next; arrows belong only to the pager), then prev/next (the first page has no Previous and the last has no Next; each empty column gets a flat **start/end panel**: 1px dashed `--muted` border, transparent fill, no bevel, no arrow, so it never reads as a link. Gem on a small paper chip (`--snippet-text` with a `--line` border, so the ink outline shows in dark mode), mono label "Press start" or "Level complete", title 18/24 700, muted text; the end panel carries one underlined "Star Bevel on GitHub" link with a leading `star` icon. Below 768 the real card comes first and the start panel moves after it. The gem tilts on hover under `no-preference` only), then a single muted footer row ("Edit this page on GitHub", "Report a problem"), then footer.
+- **"On this page" rail**: a header row with the title (`toc` icon) on the left and a compact "Edit" link (`edit` icon, Inter 500 13, `--muted`, accessible name "Edit this page on GitHub") on the right; on hover and focus it turns `--text` with a 2px `--accent` underline. Under it a 2px `--line` rule, the active item has a 4px `--accent` bar and weight 700, others are `--muted`. A page with no headings still shows the header row with the edit link. Mobile: a plain disclosure row with hairline borders, no bevel.
+- **Sponsor card**: the "Built with bevel" badge as a small full-bevel accent below the ToC in the rail (32 gap; alert geometry: cut 16, 2px `--edge`, 4px `--shadow`, `--bg` fill, on the shared `.bevel` recipe). An ink badge strip (40 tall, `--snippet-bg` with `--snippet-text`, padding 0 16) holds the gem (16x21), the label "SPONSOR BEVEL" (Mono 700 12, 0.08em, uppercase) and a `favorite` heart (18) in dark `--brick` `#FF8F7D` on the right, like the footer. The strip repeats the recipe's diagonal edge so the cut keeps its border in dark mode. The body (padding 16-20) has the title (h2, Inter 800 18/24, -0.01em, `--text`), the text (Inter 14/21, `--muted`) and a full-width primary citrine button (cut 10, 2px border, 3px shadow, 36 tall, Inter 600 14, ink text, trailing `arrow_forward`). Motion, only under `prefers-reduced-motion: no-preference`: on hover or focus-within the gem tilts (`rotate(-8deg) scale(1.08)`, 180ms) and the heart beats once (1 to 1.15 to 1); the button keeps the standard lift and press. No looping animation. The message depends on the page (`Data/Sponsor/sponsor.yml`, see CONTRIBUTING-DOCS.md). Wide and tool layouts have no rail, so no card.
 - **Footer**: `--snippet-bg` band, gem, "Bevel docs", mono tagline "Razor in. Plain HTML out. Built with Bevel.", links with citrine underlines; the last link is "Sponsor" with a small outline `favorite` heart in `--snippet-muted` that turns `--brick` on hover (use dark `--brick` `#FF8F7D` on the footer).
 - **Nav drawer** (mobile): 334 wide, `--bg`, 3px edge border and a 6px hard `--shadow` on the right, scrim over the rest, close button top right, search input, the same sidebar list, theme toggle pinned at the bottom.
 - **Code block**: 48px title bar (file icon, filename in Mono 700 14, language label in `--muted`, copy button), a 1px `--line` rule under it, then a line-number gutter (52 wide, `--muted`, right-aligned, 1px `--line` rule). Lines are 26px tall. Highlighted lines: a full-row `--accent-tint` fill with a 1px hairline above and below (`--cb-mark`) and a bold line number, no side stripe. Diff lines: `+` on `--mint-tint` and `-` on `--brick-tint`, each with a 1px hairline above and below in `--mint` / `--brick`. The `+` and `-` signs are real characters (Mono 700), so diffs never rely on color alone. Code text stays `--text`; only comments use `--muted`. The token palette for syntax highlighting is chosen in the highlighting task and must keep 4.5:1 on `--surface`.
@@ -233,7 +239,7 @@ Rules:
 
 ## Alert mapping
 
-Five alert kinds. Every alert has a colored icon rail, an icon, and an uppercase mono **text label**, so meaning never depends on color alone. The label and body text always use `--text`.
+Six alert kinds. Every alert has a colored icon rail, an icon, and an uppercase mono **text label**, so meaning never depends on color alone. The label and body text always use `--text`.
 
 | Kind | Icon (Material Symbols Rounded) | Rail, light | Rail icon, light | Body, light | Rail, dark | Rail icon, dark | Body, dark |
 |---|---|---|---|---|---|---|---|
@@ -242,8 +248,9 @@ Five alert kinds. Every alert has a colored icon rail, an icon, and an uppercase
 | `IMPORTANT` | `priority_high` | Citrine | ink | Citrine Light | Citrine | ink | dark Citrine Tint |
 | `WARNING` | `warning` | Citrine Deep | ink | White | dark Warning | ink | dark Surface |
 | `CAUTION` | `dangerous` | Brick | paper | Brick Tint | dark Brick | ink | dark Brick Tint |
+| `TRY` (label "Try it") | `play_arrow` | Citrine | ink | Cream | Citrine | ink | dark Surface |
 
-Markdown source maps to GitHub-style alerts: `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`. Geometry: 16 cut, 2px edge, 4px shadow, a 46px rail running the full height inside the border, label at 20px from the rail (Mono 700 12, 0.08em), body Inter 16 / 25.
+Markdown source maps to GitHub-style alerts: `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`, plus the docs-only `> [!TRY]` (an action callout: "do this now", citrine like the primary buttons, on the info surface). Geometry: 16 cut, 2px edge, 4px shadow, a 46px rail running the full height inside the border, label at 20px from the rail (Mono 700 12, 0.08em), body Inter 16 / 25.
 
 ## Icons
 
@@ -255,7 +262,7 @@ Google Material Symbols **Rounded** (Apache 2.0), unfilled (`FILL` 0), weight 40
 | Sidebar sections | Get started `rocket_launch`, Content & data `dataset`, Pages & routing `alt_route`, Build & deploy `construction`, Recipes `menu_book`, Reference `code`, Help `help` |
 | Sidebar state | `expand_more`, `chevron_right` |
 | Article | `home` (breadcrumb), `edit` (edit on GitHub), `arrow_back`, `arrow_forward`, `history` (since), `science` (experimental), `new_releases`, `block` |
-| Rail | `toc`, `edit`, `bug_report`, `arrow_upward` |
+| Rail | `toc`, `edit`, `favorite`, `arrow_forward`, `bug_report`, `arrow_upward` |
 | Code | `description` (file title), `content_copy` (copy), `check` (copied state, production) |
 | File tree | `folder`, `folder_open`, `description`, `data_object`, `code` |
 | Alerts | `info`, `lightbulb`, `priority_high`, `warning`, `dangerous` |
@@ -263,7 +270,7 @@ Google Material Symbols **Rounded** (Apache 2.0), unfilled (`FILL` 0), weight 40
 
 ## Motion
 
-All gated by `prefers-reduced-motion: no-preference`. Hover lift on cards and buttons, link highlight fade. No opacity-only keyframes, no scroll-jacking. The drawer slides in from the left in 180ms and the scrim fades in with it (under reduced motion, both just appear).
+All gated by `prefers-reduced-motion: no-preference`. Hover lift on cards and buttons. No opacity-only keyframes, no scroll-jacking. The drawer slides in from the left in 180ms and the scrim fades in with it (under reduced motion, both just appear).
 
 ## Accessibility checklist
 

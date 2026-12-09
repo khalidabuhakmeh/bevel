@@ -18,11 +18,11 @@
 @* og:image / twitter:image: generated card (or the shared home/section card), else hand-made `ogImage`, else DefaultImage. *@
 @if (Doc.Kind is DocKind.Home or DocKind.Section)
 {
-  <SocialCardMeta Route="@CardRoute" Alt="@Title"/>
+  <SocialCardMeta Route="@CardRoute" Alt="@Doc.Title"/>
 }
 else
 {
-  <SocialCardMeta Item="Doc" Src="@Doc.OgImage" Alt="@Title"/>
+  <SocialCardMeta Item="Doc" Src="@Doc.OgImage" Alt="@Doc.Title"/>
 }
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="@Title"/>
@@ -39,7 +39,8 @@ else
   /// <summary>Front matter description as plain text: Markdown code ticks and emphasis markers removed for meta tags.</summary>
   private string Description => Doc.Description.Replace("`", "").Replace("**", "");
 
-  private string Title => Doc.Kind == DocKind.Home ? Doc.Title : $"{Doc.Title} — Bevel docs";
+  /// <summary>For &lt;title&gt;, og:title and twitter:title: <c>seoTitle ?? title</c> plus the site suffix rule (see <see cref="DocPage.HeadTitle"/>).</summary>
+  private string Title => Doc.HeadTitle;
   private string Canonical => Links.AbsoluteUrl(Links.Asset(Doc.Url));
 
   /// <summary>Single shared card route for the home page and section index pages (see Program.cs).</summary>

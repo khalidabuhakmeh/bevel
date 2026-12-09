@@ -1,7 +1,7 @@
 ---
 title: Bevel.StructuredData
 description: Add safe schema.org JSON-LD to your pages with the optional Bevel.StructuredData package, typed nodes and an export check that fails on invalid markup.
-order: 7
+order: 5
 since: "0.7"
 ---
 
@@ -57,6 +57,8 @@ Use it when your pages describe things a search engine can show in a special way
 > **Preview.** The package is new and its API may change before 1.0. It is not required: you can write JSON-LD by hand with `<JsonLd />` or without any package at all.
 
 ## Quick start
+
+Five steps add JSON-LD to your site: install, configure, wrap your layout, describe a page, export.
 
 ::: steps
 ### Install the package

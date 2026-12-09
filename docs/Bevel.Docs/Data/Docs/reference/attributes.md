@@ -1,7 +1,7 @@
 ---
 title: Attributes
 description: Every public Bevel attribute with its arguments, properties, targets and the diagnostics it can raise.
-order: 3
+order: 2
 ---
 
 Look here for the exact arguments of each attribute. The record below shows the common ones working together on a real blog post.

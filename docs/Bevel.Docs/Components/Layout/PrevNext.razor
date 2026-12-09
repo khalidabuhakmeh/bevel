@@ -4,14 +4,36 @@
 @if (Prev is not null || Next is not null)
 {
   <nav class="prev-next" aria-label="Previous and next">
-    @if (Prev is not null)
+    @if (Prev is null)
+    {
+      <div class="prev-next__end prev-next__end--start">
+        <img class="prev-next__gem" src="@Links.Asset("/img/bevel-gem.svg")" alt="" width="20" height="26"/>
+        <div>
+          <span class="prev-next__label">Press start</span>
+          <span class="prev-next__end-title">You're on page one</span>
+          <span class="prev-next__end-text">Every page from here is one Next away.</span>
+        </div>
+      </div>
+    }
+    else
     {
       <a class="prev-next__link" rel="prev" href="@Links.Asset(Prev.Url)">
         <span class="prev-next__label"><span class="icon" aria-hidden="true">arrow_back</span> Previous</span>
         <span class="prev-next__title">@Prev.Title</span>
       </a>
     }
-    @if (Next is not null)
+    @if (Next is null)
+    {
+      <div class="prev-next__end prev-next__end--finish">
+        <img class="prev-next__gem" src="@Links.Asset("/img/bevel-gem.svg")" alt="" width="20" height="26"/>
+        <div>
+          <span class="prev-next__label">Level complete</span>
+          <span class="prev-next__end-title">You reached the last page</span>
+          <a class="prev-next__end-link" href="https://github.com/khalidabuhakmeh/bevel" rel="noopener"><span class="icon" aria-hidden="true">star</span> Star Bevel on GitHub</a>
+        </div>
+      </div>
+    }
+    else
     {
       <a class="prev-next__link prev-next__link--next" rel="next" href="@Links.Asset(Next.Url)">
         <span class="prev-next__label">Next <span class="icon" aria-hidden="true">arrow_forward</span></span>

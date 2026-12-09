@@ -82,6 +82,20 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
         derived = derived.Select(p => sectionTitles.TryGetValue(p.Section, out var t) ? p with { SectionTitle = t } : p)
             .ToList();
 
+        // Previous / next along the reading order. Computed before rendering (it needs only titles and URLs) so extensions
+        // can drop Related/Next links that repeat the page's own prev/next targets.
+        var sequence = DocsNavigation.Sequence(derived);
+        var neighbors = new Dictionary<string, (DocLink? Prev, DocLink? Next)>(StringComparer.Ordinal);
+        for (var i = 0; i < sequence.Count; i++)
+        {
+            var prev = i > 0 ? new DocLink(sequence[i - 1].Title, sequence[i - 1].Url) : null;
+            var next = i + 1 < sequence.Count ? new DocLink(sequence[i + 1].Title, sequence[i + 1].Url) : null;
+            neighbors[sequence[i].SourcePath] = (prev, next);
+        }
+
+        derived = derived.Select(p => neighbors.TryGetValue(p.SourcePath, out var n) ? p with { Prev = n.Prev, Next = n.Next } : p)
+            .ToList();
+
         // Render with the full (derived) page list available to extensions (xrefs).
         // Two passes: headings can come from extensions (rendered includes, steps, tabs), so xrefs need the real rendered Toc of every page.
         // Pass 1 renders silently to collect each page's headings; pass 2 renders for real with xrefs resolved against them.
@@ -89,16 +103,7 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
         var withHeadings = derived
             .Select(p => p with { Anchors = Render(p, derived, silent, readFile, reference).Anchors }).ToList();
         var rendered = withHeadings.Select(p => Render(p, withHeadings, diagnostics, readFile, reference)).ToList();
-
-        // Previous / next along the reading order.
-        var sequence = DocsNavigation.Sequence(rendered);
-        var links = new Dictionary<string, DocPage>(StringComparer.Ordinal);
-        for (var i = 0; i < sequence.Count; i++)
-        {
-            var prev = i > 0 ? new DocLink(sequence[i - 1].Title, sequence[i - 1].Url) : null;
-            var next = i + 1 < sequence.Count ? new DocLink(sequence[i + 1].Title, sequence[i + 1].Url) : null;
-            links[sequence[i].SourcePath] = sequence[i] with { Prev = prev, Next = next };
-        }
+        var links = rendered.ToDictionary(static p => p.SourcePath, static p => p, StringComparer.Ordinal);
 
         var ordered = new List<DocPage>(rendered.Count);
         ordered.AddRange(rendered.Where(static p => p.Kind == DocKind.Home));
@@ -117,6 +122,11 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
         return ordered;
     }
 
+    /// <summary>The closed set of <c>labelTone</c> values. They map to <c>.nav-label--*</c> and <c>.badge--label-*</c>.</summary>
+    public static readonly string[] LabelTones = ["neutral", "accent", "new", "caution", "ink"];
+
+    public const int MaxLabelLength = 16;
+
     /// <summary>Derives kind, section, folder, slug, URL and edit URL from the source path. Returns null (after reporting) for unusable files.</summary>
     public static DocPage? Derive(DocPage page, string editBase, IDocsDiagnostics diagnostics)
     {
@@ -132,6 +142,29 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
             diagnostics.Report(true, "DOCS002", "'description' is empty.", file, 1, 1);
             return null;
         }
+
+        if (!string.IsNullOrWhiteSpace(page.Label) && page.Label.Trim().Length > MaxLabelLength)
+        {
+            diagnostics.Report(true, "DOCS035",
+                $"'label' is too long ({page.Label.Trim().Length} characters). Keep it to {MaxLabelLength} or fewer, such as \"Tutorial\" or \"New\".",
+                file, 1, 1);
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(page.LabelTone) &&
+            !LabelTones.Contains(page.LabelTone.Trim(), StringComparer.OrdinalIgnoreCase))
+        {
+            diagnostics.Report(true, "DOCS034",
+                $"Unknown 'labelTone' \"{page.LabelTone}\". Use one of: {string.Join(", ", LabelTones)}.", file, 1, 1);
+            return null;
+        }
+
+        page = page with
+        {
+            Label = string.IsNullOrWhiteSpace(page.Label) ? null : page.Label.Trim(),
+            LabelTone = string.IsNullOrWhiteSpace(page.Label) ? null
+                : string.IsNullOrWhiteSpace(page.LabelTone) ? "neutral" : page.LabelTone.Trim().ToLowerInvariant()
+        };
 
         var segments = page.SourcePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var name = Path.GetFileNameWithoutExtension(segments[^1]);

@@ -1,7 +1,7 @@
 ---
 title: Nested folders
 description: Read Markdown from every folder below a root with the ** wildcard, and learn how index.md files get their slug.
-order: 4
+order: 5
 since: "0.1"
 ---
 

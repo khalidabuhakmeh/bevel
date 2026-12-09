@@ -1,7 +1,7 @@
 ---
 title: MSBuild properties
 description: Every Bevel MSBuild property you can set in your project file, with defaults.
-order: 2
+order: 5
 ---
 
 Use these when a default does not fit your build, for example to export on `dotnet publish`. Set them in the project file, as below.

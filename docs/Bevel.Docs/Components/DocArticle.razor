@@ -10,7 +10,7 @@
 </SectionContent>
 
 <DocsLayout Doc="Doc">
-  <article id="top" class="@(Doc.Kind == DocKind.Page ? "doc--article" : null)" data-pagefind-body>
+  <article id="top" class="@(Doc.Kind == DocKind.Page ? "doc--article" : null)" data-pagefind-body="@(Doc.Nav ? "" : null)">
     <span hidden data-pagefind-filter="section[data-v]" data-v="@(SectionNav?.Title ?? "Home")"></span>
     <span hidden data-pagefind-meta="section[data-v]" data-v="@(SectionNav?.Title ?? "Home")"></span>
     @if (Doc.Kind != DocKind.Home)
@@ -58,10 +58,22 @@
         <p class="lede">@Doc.Description</p>
       }
 
-      @if (ShowSince(Doc.Since))
+      @if (ShowSince(Doc.Since) || Doc.Label is not null || Doc.Modified is not null)
       {
         <ul class="badges" data-pagefind-ignore>
-          <li class="badge badge--since"><span class="icon" aria-hidden="true">history</span> Since @Doc.Since</li>
+          @if (Doc.Label is not null)
+          {
+            <li class="badge badge--label badge--label-@(Doc.LabelTone ?? "neutral")">@Doc.Label</li>
+          }
+          @if (ShowSince(Doc.Since))
+          {
+            <li class="badge badge--since"><span class="icon" aria-hidden="true">history</span> Since @Doc.Since</li>
+          }
+          @if (Doc.Modified is { } modified)
+          {
+            @* Last commit date of the page's source (DocsGitDates). A typo fix counts too; that is fine. *@
+            <li class="doc-updated">Updated <time datetime="@modified.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@modified.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)</time></li>
+          }
         </ul>
       }
 
@@ -79,6 +91,9 @@
 
     @if (Doc.Kind != DocKind.Home)
     {
+      <div data-pagefind-ignore>
+        <PrevNext Prev="Doc.Prev" Next="Doc.Next"/>
+      </div>
       <div class="doc-footer" data-pagefind-ignore>
         @if (Doc.EditUrl.Length > 0)
         {
@@ -86,9 +101,6 @@
         }
         <a href="https://github.com/khalidabuhakmeh/bevel/issues/new?title=@Uri.EscapeDataString("Docs: " + Doc.Title)&body=@Uri.EscapeDataString("Page: " + Doc.Url)"
            rel="noopener"><span class="icon" aria-hidden="true">bug_report</span> Report a problem</a>
-      </div>
-      <div data-pagefind-ignore>
-        <PrevNext Prev="Doc.Prev" Next="Doc.Next"/>
       </div>
     }
   </article>
@@ -108,9 +120,9 @@
     ? Data.Diagnostics.FirstOrDefault(d => d.Slug == Doc.Slug)
     : null;
 
-  /// <summary>The one place the "Since" badge rule lives: show it only when the page arrived after the 0.1 baseline release.</summary>
+  /// <summary>The one place the "Since" badge rule lives: show it only when <see cref="DocsFeatures.ShowSinceBadges"/> is on and the page arrived after the 0.1 baseline release.</summary>
   private static bool ShowSince(string? since)
-    => Version.TryParse(since, out var v) && v > new Version(0, 1);
+    => DocsFeatures.ShowSinceBadges && Version.TryParse(since, out var v) && v > new Version(0, 1);
 
   private NavSection? SectionNav => Data.Nav.Sections.FirstOrDefault(s => s.Slug == Doc.Section);
 }

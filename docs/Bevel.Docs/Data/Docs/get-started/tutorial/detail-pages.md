@@ -1,5 +1,6 @@
 ---
 title: 5. A page per session and speaker
+seoTitle: "Generate a page per item with Bevel MapStatic"
 description: Map one route to a whole list and get a page for every session and speaker, with Markdown rendered by Bevel.Markdown.
 order: 5
 since: "0.1"
@@ -168,7 +169,7 @@ In `Pages/HomePage.razor`, make each speaker's name a link. The page already inj
 Keep the rest of the file (the `head` section, the hero and the banner) as it was.
 :::
 
-## Run it
+## Run the site
 
 Open the schedule and click a session title. You should land on a session page with the time, the room, the speaker's name and the talk text. Click the speaker.
 
@@ -176,7 +177,8 @@ Open the schedule and click a session title. You should land on a session page w
 
 <Screenshot Src="/img/tutorial/speaker-page-light.png" Dark="/img/tutorial/speaker-page-dark.png" Alt="A speaker page for Priya Raman with a back link to the home page, a large PR monogram tile beside her name, her role and handle, a short bio, and a Sessions heading above one card for her talk, From Forty Minutes to Forty Seconds." Caption="Step 5: a speaker page that lists the speaker's sessions." />
 
-Try it: add a new session file, save, and open `/sessions/your-file-name`. It exists.
+> [!TRY]
+> Add a new session file, save, and open `/sessions/your-file-name`. It exists.
 
 > [!NOTE]
 > **Why it works this way.** Routes live in `MapStatic` and nowhere else. `Links.To(session)` asks Bevel for the URL, so slugs always match. If a link points at a page that does not exist, the export fails, so a broken internal link never ships. See <xref:pages/page-per-item> and <xref:pages/links>.

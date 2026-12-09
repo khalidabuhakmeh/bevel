@@ -23,6 +23,18 @@ public sealed class CardsExtensionTests
         Assert.DoesNotContain("Read the guide", html);
     }
 
+    [Fact]
+    public void Cta_variant_adds_modifier_class_and_arrow()
+    {
+        var (html, _, d) = ExtensionHost.Render(
+            "::: cards cta\n- [Start](/go/){icon=play_arrow} — Begin.\n:::\n", new CardsExtension());
+        Assert.Empty(d.Items);
+        Assert.Contains("<ul class=\"cards cards--cta\">", html);
+        Assert.Contains("<span class=\"card__arrow\">", html);
+        Assert.Contains(">arrow_forward</span>", html);
+        Assert.DoesNotContain("card__arrow", ExtensionHost.Render("::: cards\n- [A](/a/) — b\n:::\n", new CardsExtension()).Html);
+    }
+
     [Theory]
     [InlineData("::: cards\nJust text.\n:::\n")]
     [InlineData("::: cards\n- No link here\n:::\n")]

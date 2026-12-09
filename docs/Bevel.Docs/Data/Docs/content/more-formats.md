@@ -1,7 +1,7 @@
 ---
 title: JSON Lines, .env and INI
 description: Load JSON Lines, .env and INI files into typed records. All three are built into Bevel, so you add no package.
-order: 3
+order: 4
 since: "0.5"
 ---
 

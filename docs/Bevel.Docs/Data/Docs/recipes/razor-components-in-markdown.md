@@ -2,6 +2,7 @@
 title: Embed Razor components in Markdown
 description: Moved. Place live Razor components in Markdown with the Bevel.Markdown MarkdownComponent attribute, now documented with the Bevel.Markdown extension.
 order: 8
+nav: false
 since: "0.10"
 ---
 

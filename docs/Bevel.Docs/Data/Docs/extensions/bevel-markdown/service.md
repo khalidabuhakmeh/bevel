@@ -1,7 +1,7 @@
 ---
 title: Service
 description: IBevelMarkdown, BevelMarkdownOptions, AddBevelMarkdown, RenderedMarkdown, MarkdownHeading and BevelMarkdownException, member by member.
-order: 4
+order: 7
 since: "0.4"
 ---
 

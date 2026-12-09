@@ -1,7 +1,7 @@
 ---
 title: Components
 description: Parameters, markup and AssetBase rules for MarkdownContent and TableOfContents.
-order: 6
+order: 5
 since: "0.4"
 ---
 

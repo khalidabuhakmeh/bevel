@@ -4,6 +4,8 @@ description: Design a Bevel.SocialCards card in your browser, then download one 
 order: 4
 layout: tool
 since: "0.6"
+label: Tool
+labelTone: neutral
 ---
 
 Use the builder to design a social card without writing the template by hand. You get the files to paste into your project.
@@ -16,6 +18,8 @@ Use the builder to design a social card without writing the template by hand. Yo
 Pick a style, change colors, fonts and layout, and watch the card update. The builder writes the template, the stylesheet, the font registration and the `Program.cs` lines for you. It runs in your browser, makes no network calls beyond loading its own preview and font files from this site, and never uploads a background image you choose. Setup and options are in [Bevel.SocialCards](/extensions/bevel-socialcards/) and [Use it](/extensions/bevel-socialcards/usage/).
 
 ## How to use the result
+
+The builder gives you a zip, not a hosted service. Three steps put its output into your site.
 
 ::: steps
 ### Download everything

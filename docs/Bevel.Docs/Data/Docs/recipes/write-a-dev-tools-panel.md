@@ -1,8 +1,10 @@
 ---
 title: Write a dev tools panel
 description: Add your own panel to the Bevel dev tools toolbar, page and JSON API by implementing IBevelDevToolsPanel and registering it with one call.
-order: 9
+order: 10
 since: "0.7"
+label: Advanced
+labelTone: ink
 ---
 
 Add a panel when you want a site-specific number, such as a word count, in the dev tools. You write one class and register it.
@@ -41,6 +43,8 @@ builder.Services.AddBevelDevToolsPanel<WordCountPanel>();
 That is the whole job. The panel shows up in the toolbar, on the `/_bevel` page and in the JSON API (<xref:help/dev-tools>) with no other change. Panels are only created in the Development environment, never in production or during an export.
 
 ## Steps
+
+Four steps build a panel: implement the interface, pick where it shows, return a result, register it.
 
 ::: steps
 ### Implement the interface

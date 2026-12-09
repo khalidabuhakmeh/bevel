@@ -1,0 +1,11 @@
+@* The pill at the right edge of a sidebar row (the row is a flex container; see .nav-title in site.css). The hidden
+   comma keeps the link name readable: "Build a conference site, Tutorial". *@
+@if (!string.IsNullOrEmpty(Label))
+{
+  <span class="visually-hidden">,</span> <span class="nav-label nav-label--@(Tone ?? "neutral")">@Label</span>
+}
+
+@code {
+  [Parameter] public string? Label { get; set; }
+  [Parameter] public string? Tone { get; set; }
+}

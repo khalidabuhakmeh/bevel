@@ -46,6 +46,22 @@ Bevel's tone is plain and direct. You talk to the reader. You tell them what to 
 7. **Show, don't describe.** See below.
 8. **Lead with purpose.** The first thing under the front matter is a sentence or two that says what the page is for and what the reader gets. Never open a page with a bare code block. Then show the snippet.
 9. **Title every shell block.** Give each `bash` block `title="Terminal"`. Titles on other blocks name the file (`Program.cs`). A block with no title renders a slim bar with only the language and Copy, so leave the title off only for output or a tree.
+10. **Never stack headings.** Every heading is followed by at least one sentence before the next heading or `::: steps` block. Use it to say what the subsections cover or how to choose between them. A heading that runs straight into another heading, or into the first step, fails the build (DOCS036). Tab labels are not headings, so `::: tabs` is fine.
+
+    Before:
+
+    ```markdown
+    ## Troubleshooting
+    ### The toolbar does not show
+    ```
+
+    After:
+
+    ```markdown
+    ## Troubleshooting
+    Most problems come from the toolbar not loading. Start with the first fix, then work down.
+    ### The toolbar does not show
+    ```
 
 ### Show, don't describe
 
@@ -136,11 +152,24 @@ Front matter is YAML between two `---` lines at the top of the file.
 | `title` | Yes | Page heading, browser title, sidebar label. |
 | `description` | Yes | One sentence for search results and link previews. **160 characters or fewer.** Longer fails or warns at build. |
 | `order` | Yes | Number that sorts the page inside its section. Lower comes first. |
+| `nav` | No | Set `nav: false` to keep a page published but hide it from the sidebar, prev/next links, section landing lists and site search. Use it for "moved" stubs so old links keep working. Default `true`. |
 | `since` | No | Bevel version that added the feature, such as `0.5`. Shows a badge. |
+| `seoTitle` | No | Title for the browser tab, search results, `og:title` and `twitter:title`. Falls back to `title`. Bevel adds ` — Bevel docs` unless the text already contains "Bevel". The H1, sidebar, breadcrumbs and prev/next links keep `title`. |
 | `ogImage` | No | Path to a hand-made social card image. When set, Bevel does not generate a card for the page. Leave it out to get a generated card. |
+| `label` | No | Short pill (16 characters or fewer) shown after the title in the sidebar and in the badge row under the page heading. Breadcrumbs and prev/next keep plain `title`, so do not repeat the label in the title. |
+| `labelTone` | No | Color of the pill: `neutral` (default), `accent`, `new`, `caution` or `ink` (inverted: the text color as the fill, so it flips with the theme). Any other value fails the build (DOCS034); a label over 16 characters fails too (DOCS035). Example: `label: Tutorial` with `labelTone: accent`. |
+| `sponsor` | No | Picks the sponsor card message by id from `Data/Sponsor/sponsor.yml`. `none` or `false` hides the card. Default: the message that matches the page URL. |
 | `card` | No | Tweaks the generated social card, for example `card:` with `title`, `description`, `tags` or `template: hero` (the big gem layout). Ignored when `ogImage` is set. |
 
+**Labeling policy.** Use labels sparingly: a page with a label should stand out for a reason. The vocabulary is `Tutorial` (accent), `Preview` (accent, the API may change before 1.0), `Tool` (neutral, an interactive full-screen tool) and `Advanced` (ink, the deep end of a section). `New` (tone `new`) is only for pages added in the current release. Remove it at the next release.
+
 You do not set `slug` or `section`. Bevel takes the slug from the file name and the section from the folder.
+
+## Sponsor card messages
+
+The card under "On this page" reads `Data/Sponsor/sponsor.yml`. Each item has an `id` (required, unique), `title` (about 6 words), `body` (one or two short sentences, about 140 characters or fewer), and optional `match`, `cta` (default "Sponsor Bevel") and `url` (default GitHub Sponsors). Write in the second person, plainly, with no pressure.
+
+`match` lists URL prefixes such as `/deploy/`. The longest prefix of the page URL wins, so `/extensions/bevel-socialcards/` beats `/extensions/`. The one item without `match` is the default. To pick a message by hand, set `sponsor: {id}` in the front matter. Use `sponsor: none` to hide the card. Pages with `layout: wide` or `layout: tool` have no rail and no card.
 
 ## Sections and ordering
 
@@ -188,7 +217,7 @@ Each optional package gets exactly one entry under `extensions/`. Social cards, 
 
 ### Alerts
 
-Five kinds: `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`. Any other kind fails the build (DOCS010).
+Six kinds: `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`, `TRY`. `TRY` is the "Try it" action callout: a short instruction the reader should do right now. Any other kind fails the build (DOCS010).
 
 ```markdown
 > [!TIP]

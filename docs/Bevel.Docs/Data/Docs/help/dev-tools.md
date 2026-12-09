@@ -1,7 +1,7 @@
 ---
 title: Dev tools
 description: See build info, routes, data, diagnostics and package status in a toolbar, on a /_bevel page and as JSON while you run your Bevel site in Development.
-order: 5
+order: 3
 since: "0.7"
 ---
 
@@ -285,6 +285,8 @@ builder.AddBevel(options => options.DevTools.Enabled = false);
 With `Enabled = false` there is no toolbar, no page and no API. To keep the page and API but not the toolbar, set `Toolbar = false`.
 
 ## Troubleshooting
+
+Dev tools run only while you develop. Find your symptom below.
 
 ### The toolbar does not show
 

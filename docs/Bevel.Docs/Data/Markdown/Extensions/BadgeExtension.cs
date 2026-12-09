@@ -9,6 +9,7 @@ using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
+using Bevel.Docs.Data;
 
 namespace Bevel.Docs.Data.Markdown;
 
@@ -39,19 +40,36 @@ public sealed class BadgeExtension : IDocsMarkdownExtension
 
     public void Process(MarkdownDocument document, DocsRenderContext context)
     {
-        foreach (var badge in document.Descendants<BadgeInline>())
+        foreach (var badge in document.Descendants<BadgeInline>().ToList())
         {
             if (badge.Kind == "since")
             {
                 if (!VersionPattern.IsMatch(badge.Value))
                     context.Error("DOCS016",
                         $"Invalid version ':since[{badge.Value}]'. Use a version such as 0.5 or 1.2.0.", badge.Line);
+                if (!DocsFeatures.ShowSinceBadges) Consume(badge);
             }
             else if (!Kinds.ContainsKey(badge.Value))
                 context.Error("DOCS016",
                     $":badge[{badge.Value}] is not a known badge. Use one of: {string.Join(", ", Kinds.Keys)}.",
                     badge.Line);
         }
+    }
+
+    /// <summary>Removes a hidden marker and the space that would be left doubled or dangling around it.</summary>
+    private static void Consume(BadgeInline badge)
+    {
+        var next = badge.NextSibling as LiteralInline;
+        var atEdge = badge.NextSibling is null ||
+                     next is { Content.Length: > 0 } && !char.IsLetterOrDigit(next.Content.Text[next.Content.Start]);
+        if (atEdge && badge.PreviousSibling is LiteralInline { Content.Length: > 0 } prev)
+        {
+            var slice = prev.Content;
+            while (slice.Length > 0 && slice.Text[slice.End] == ' ') slice.End--;
+            prev.Content = slice;
+        }
+
+        badge.Remove();
     }
 
     private static readonly Regex VersionPattern = new(@"^\d+(\.\d+){0,2}$", RegexOptions.Compiled);
@@ -102,6 +120,7 @@ public sealed class BadgeExtension : IDocsMarkdownExtension
     {
         protected override void Write(HtmlRenderer renderer, BadgeInline obj)
         {
+            if (obj.Kind == "since" && !DocsFeatures.ShowSinceBadges) return;
             if (Describe(obj) is not var (label, icon, modifier)) return;
             renderer.Write(
                 $"<span class=\"badge badge--{modifier}\">{ComponentBlocks.Icon(icon)}{ComponentBlocks.Esc(label)}</span>");

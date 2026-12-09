@@ -1,8 +1,10 @@
 ---
 title: Teach Bevel a new format
 description: Add any text format to Bevel datasets by writing a small format reader, with no loader and no changes to your records.
-order: 4
+order: 13
 since: "0.3"
+label: Advanced
+labelTone: ink
 ---
 
 If your data is in a format Bevel does not read, such as a `.kv` file, write a format reader. It is one small class, and your record and `[DataSource]` stay as they are.

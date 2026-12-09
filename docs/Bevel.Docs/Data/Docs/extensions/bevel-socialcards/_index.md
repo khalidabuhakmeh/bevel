@@ -1,7 +1,7 @@
 ---
 title: Bevel.SocialCards
 description: Generate a 1200×630 social card (Open Graph image) for every page with the optional Bevel.SocialCards package, from a Razor template and plain CSS.
-order: 5
+order: 3
 since: "0.6"
 ---
 

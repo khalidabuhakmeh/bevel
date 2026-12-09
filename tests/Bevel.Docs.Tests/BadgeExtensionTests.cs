@@ -1,3 +1,4 @@
+using Bevel.Docs.Data;
 using Bevel.Docs.Data.Markdown;
 
 namespace Bevel.Docs.Tests;
@@ -7,6 +8,7 @@ public sealed class BadgeExtensionTests
     [Fact]
     public void Renders_since_and_named_badges_inline()
     {
+        using var _ = DocsFeatures.OverrideShowSinceBadges(true);
         var (html, _, d) =
             ExtensionHost.Render("Added :since[0.5] and :badge[experimental], :badge[new], :badge[deprecated].\n",
                 new BadgeExtension());
@@ -44,5 +46,27 @@ public sealed class BadgeExtensionTests
         Assert.Empty(d.Items);
         Assert.Contains("10:30", html);
         Assert.Contains("<code>:since[x]</code>", html);
+    }
+
+    [Fact]
+    public void Hidden_since_marker_is_consumed_without_leaking_or_double_space()
+    {
+        Assert.False(DocsFeatures.ShowSinceBadges);
+        var (html, _, d) = ExtensionHost.Render("Read files :since[0.5] now :badge[new].\n\nEnd :since[0.5]\n",
+            new BadgeExtension());
+        Assert.Empty(d.Items);
+        Assert.DoesNotContain("badge--since", html);
+        Assert.DoesNotContain(":since", html);
+        Assert.DoesNotContain("  ", html);
+        Assert.Contains("<p>Read files now ", html);
+        Assert.Contains("<p>End</p>", html);
+        Assert.Contains("badge--new", html);
+    }
+
+    [Fact]
+    public void Hidden_since_marker_still_validates_the_version()
+    {
+        var (_, _, d) = ExtensionHost.Render(":since[soon]\n", new BadgeExtension());
+        Assert.Equal("DOCS016", Assert.Single(d.Items).Code);
     }
 }

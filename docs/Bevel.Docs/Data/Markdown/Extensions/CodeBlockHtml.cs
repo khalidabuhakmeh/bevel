@@ -81,7 +81,7 @@ internal static class CodeBlockHtml
     private static string? NormalizeRanges(string text, int lineCount, out string? error)
     {
         error = null;
-        var parts = new List<string>();
+        var runs = new List<(int Start, int End)>();
         foreach (var raw in text.Split(',', StringSplitOptions.TrimEntries))
         {
             var m = RangeRegex().Match(raw);
@@ -105,10 +105,20 @@ internal static class CodeBlockHtml
                 return null;
             }
 
-            parts.Add(a == b ? a.ToString() : $"{a}-{b}");
+            runs.Add((a, b));
         }
 
-        return parts.Count == 0 ? null : string.Join(',', parts);
+        // Join overlapping and touching ranges ({1-2,3} is one run, like {1-3}); a gap keeps two runs. The page script draws
+        // each run of consecutive lines as one highlighted block.
+        var merged = new List<(int Start, int End)>();
+        foreach (var run in runs.OrderBy(static r => r.Start))
+            if (merged.Count > 0 && run.Start <= merged[^1].End + 1)
+                merged[^1] = (merged[^1].Start, Math.Max(merged[^1].End, run.End));
+            else merged.Add(run);
+
+        return merged.Count == 0
+            ? null
+            : string.Join(',', merged.Select(static r => r.Start == r.End ? r.Start.ToString() : $"{r.Start}-{r.End}"));
     }
 
     /// <summary>Splits diff markers. Returns null (after reporting) when a line has no valid marker.</summary>

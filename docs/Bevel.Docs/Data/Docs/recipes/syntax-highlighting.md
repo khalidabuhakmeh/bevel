@@ -39,6 +39,8 @@ The `language-*` class on `<code>` tells MicroLighter which grammar to use. The 
 
 ## Use MicroLighter on your site
 
+Three steps add the same highlighter this site uses: copy the files, add a theme, run it.
+
 ::: steps
 ### Copy the files
 Copy MicroLighter into `wwwroot/vendor/microlighter/`. This site vendors version 2.2.0 from the npm package and lists every change it made in [`VENDORED.md`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/vendor/microlighter/VENDORED.md). Keep the `LICENSE` file with the code.

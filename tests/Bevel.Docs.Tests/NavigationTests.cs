@@ -46,6 +46,22 @@ public sealed class NavigationTests
     }
 
     [Fact]
+    public void Hidden_page_is_out_of_the_tree_and_prev_next_but_neighbors_link_across_it()
+    {
+        var items = Pages.Sample();
+        items.Add(Pages.Make("a/moved.md", "Moved", 1) with { Nav = false });
+        var pages = Pages.Build(items);
+        DocPage Get(string path) => pages.Single(p => p.SourcePath == path);
+
+        var tree = DocsNavigation.BuildTree(pages);
+        Assert.DoesNotContain(tree.Sections.SelectMany(s => s.Items), i => i.Title == "Moved");
+        Assert.DoesNotContain(DocsNavigation.Sequence(pages), p => p.Title == "Moved");
+        Assert.Equal("Alpha", Get("a/first.md").Next!.Title);
+        Assert.Equal("/a/zeta/", Get("a/alpha.md").Next!.Url);
+        Assert.Equal("/a/moved/", Get("a/moved.md").Url);
+    }
+
+    [Fact]
     public void Edit_url_points_at_the_source_file()
     {
         var pages = Pages.Build(Pages.Sample(), editBase: "https://example.test/edit/main");
@@ -86,5 +102,42 @@ public sealed class NavigationTests
         var ok = new CollectingDiagnostics();
         Pages.Build([.. Pages.Sample(), Pages.Make("a/ok.md", "Ok", description: new string('x', 160))], ok);
         Assert.DoesNotContain(ok.Items, i => i.Code == "DOCS001");
+    }
+
+    [Fact]
+    public void Label_and_tone_flow_to_page_and_nav_items()
+    {
+        var pages = Pages.Sample();
+        pages[7] = pages[7] with { Label = " Tutorial ", LabelTone = "Accent" };
+        pages[8] = pages[8] with { Label = "New" };
+        var built = Pages.Build(pages);
+        var tour = built.Single(p => p.SourcePath == "b/tour/_index.md");
+        Assert.Equal(("Tutorial", "accent"), (tour.Label, tour.LabelTone));
+        var item = DocsNavigation.BuildTree(built).Sections[0].Items[1];
+        Assert.Equal(("Tutorial", "accent"), (item.Label, item.LabelTone));
+        Assert.Equal(("New", "neutral"), (item.Children[0].Label, item.Children[0].LabelTone));
+    }
+
+    [Fact]
+    public void Unknown_label_tone_fails_with_DOCS034()
+    {
+        var d = new CollectingDiagnostics();
+        var pages = Pages.Sample();
+        pages[2] = pages[2] with { Label = "Hot", LabelTone = "purple" };
+        Pages.Build(pages, d);
+        var e = Assert.Single(d.Items, i => i.Code == "DOCS034");
+        Assert.True(e.IsError);
+        Assert.Contains("neutral, accent, new, caution, ink", e.Message);
+        Assert.Contains("a/zeta.md", e.File);
+    }
+
+    [Fact]
+    public void Overlong_label_fails_with_DOCS035()
+    {
+        var d = new CollectingDiagnostics();
+        var pages = Pages.Sample();
+        pages[2] = pages[2] with { Label = new string('x', 17) };
+        Pages.Build(pages, d);
+        Assert.Contains(d.Items, i => i.Code == "DOCS035" && i.IsError);
     }
 }

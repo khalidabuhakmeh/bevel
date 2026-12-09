@@ -1,7 +1,7 @@
 ---
 title: CLI and environment
 description: The --bevel-build flag, environment variables, build environment and exit codes that control exports and the prebuild.
-order: 6
+order: 4
 ---
 
 The export is a flag on your own app, not a separate tool. These are the flags, variables and exit codes, starting with the commands you will use most.

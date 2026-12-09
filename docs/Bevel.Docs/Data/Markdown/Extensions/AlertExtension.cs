@@ -1,4 +1,4 @@
-// Classes: alert alert--note|tip|important|warning|caution; alert__rail; alert__body; alert__label. Icons: info, lightbulb, priority_high, warning, dangerous.
+// Classes: alert alert--note|tip|important|warning|caution|try; alert__rail; alert__body; alert__label. Icons: info, lightbulb, priority_high, warning, dangerous, play_arrow.
 // DOCS010: unknown alert kind.
 
 using Markdig;
@@ -19,7 +19,8 @@ public sealed class AlertExtension : IDocsMarkdownExtension
             ["TIP"] = ("Tip", "lightbulb"),
             ["IMPORTANT"] = ("Important", "priority_high"),
             ["WARNING"] = ("Warning", "warning"),
-            ["CAUTION"] = ("Caution", "dangerous")
+            ["CAUTION"] = ("Caution", "dangerous"),
+            ["TRY"] = ("Try it", "play_arrow")
         };
 
     public int Order => 10;

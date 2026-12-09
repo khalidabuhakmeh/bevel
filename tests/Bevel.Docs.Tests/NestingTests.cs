@@ -148,9 +148,11 @@ public sealed class NestingTests
     [Fact]
     public void Badges_inside_steps_tabs_cards_lists_and_quotes()
     {
-        var html = Html(
-            "::: steps\n### One :since[0.5]\nText :badge[new]\n:::\n\n::: tabs\n### T\n:badge[experimental]\n:::\n\n::: cards\n- [A](/a/other/) - Desc :since[0.2]\n:::\n\n- li :badge[deprecated]\n\n> q :since[0.1]\n");
-        Assert.Equal(6, Count(html, "class=\"badge badge--"));
+        const string md =
+            "::: steps\n### One :since[0.5]\nText :badge[new]\n:::\n\n::: tabs\n### T\n:badge[experimental]\n:::\n\n::: cards\n- [A](/a/other/) - Desc :since[0.2]\n:::\n\n- li :badge[deprecated]\n\n> q :since[0.1]\n";
+        using (DocsFeatures.OverrideShowSinceBadges(true))
+            Assert.Equal(6, Count(Html(md), "class=\"badge badge--"));
+        Assert.Equal(3, Count(Html(md), "class=\"badge badge--"));
     }
 
     [Fact]

@@ -344,11 +344,20 @@
     font-weight: 700;
 }
 
-/* Marked rows are a full-row tint plus a hairline above and below (no side stripe). Highlighted rows also set the line
-   number in bold, so the mark never relies on color alone; added and removed rows carry a real + or - sign. */
-.code-block__row.is-hl {
+/* Marked rows are a full-row tint plus a hairline above and below (no side stripe). A run of consecutive highlighted lines is
+   drawn as ONE overlay (.code-block__hl-run, built by code-blocks.js) carrying the tint and both hairlines, so no seam shows
+   between rows at fractional pixel positions. The rows keep .is-hl only to set the line number in bold, so the mark never
+   relies on color alone; added and removed rows carry a real + or - sign. */
+.code-block__hl-run {
+    position: absolute;
+    left: 0;
+    right: 0;
     background: var(--cb-hl);
     box-shadow: inset 0 1px 0 var(--cb-mark), inset 0 -1px 0 var(--cb-mark);
+}
+
+.code-block__row {
+    position: relative;
 }
 
 .code-block__row.is-add {

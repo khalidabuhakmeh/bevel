@@ -48,6 +48,22 @@ function row(cls, n, glyph, hasNums, hasDiff) {
     return r;
 }
 
+// One overlay per run of consecutive highlighted lines: a single element (tint plus top and bottom hairline) so no seam can
+// show between rows, whatever the fractional pixel position of the block. Rows keep is-hl for the bold line number.
+function addRuns(layer, count, kindFor) {
+    for (let i = 1; i <= count; i++) {
+        if (kindFor(i) !== "is-hl") continue;
+        let end = i;
+        while (end < count && kindFor(end + 1) === "is-hl") end++;
+        const run = document.createElement("div");
+        run.className = "code-block__hl-run";
+        run.style.top = `calc(var(--cb-pad-top) + ${i - 1} * var(--cb-lh))`;
+        run.style.height = `calc(${end - i + 1} * var(--cb-lh))`;
+        layer.prepend(run);
+        i = end;
+    }
+}
+
 function enhanceLayout(figure) {
     const pre = figure.querySelector("pre");
     if (!pre || figure.dataset.enhanced) return;
@@ -70,12 +86,20 @@ function enhanceLayout(figure) {
     if (titleEl) titleEl.title = titleEl.textContent; // the bar ellipsizes long names on narrow screens
     pre.setAttribute("aria-label", (titleEl?.textContent || "Code") + " code");
 
-    const clsFor = i => del.has(i) ? "is-del" : add.has(i) ? "is-add" : hl.has(i) ? "is-hl" : "";
+    const kindFor = i => del.has(i) ? "is-del" : add.has(i) ? "is-add" : hl.has(i) ? "is-hl" : "";
+    // A run of consecutive highlighted lines is one block: only its first row draws the top rule and only its last row the
+    // bottom rule, so there are no rules between its rows. A single highlighted line is both start and end.
+    const clsFor = i => {
+        const kind = kindFor(i);
+        if (kind !== "is-hl") return kind;
+        return kind + (kindFor(i - 1) === kind ? "" : " is-hl-start") + (kindFor(i + 1) === kind ? "" : " is-hl-end");
+    };
     if (hl.size || diff) {
         const bands = document.createElement("div");
         bands.className = "code-block__bands";
         bands.setAttribute("aria-hidden", "true");
         for (let i = 1; i <= count; i++) bands.append(row(clsFor(i)));
+        addRuns(bands, count, kindFor);
         body.prepend(bands);
     }
     if (nums || diff) {
@@ -83,6 +107,7 @@ function enhanceLayout(figure) {
         gutter.className = "code-block__gutter";
         gutter.setAttribute("aria-hidden", "true");
         for (let i = 1; i <= count; i++) gutter.append(row(clsFor(i), i, del.has(i) ? "\u2212" : add.has(i) ? "+" : "", nums, diff));
+        addRuns(gutter, count, kindFor);
         body.append(gutter);
         body.style.setProperty("--cb-gutter", (nums ? 44 : 0) + (diff ? 28 : 0) + "px");
     }

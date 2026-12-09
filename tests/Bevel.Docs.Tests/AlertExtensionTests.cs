@@ -10,6 +10,7 @@ public sealed class AlertExtensionTests
     [InlineData("IMPORTANT", "important", "Important", "priority_high")]
     [InlineData("WARNING", "warning", "Warning", "warning")]
     [InlineData("CAUTION", "caution", "Caution", "dangerous")]
+    [InlineData("TRY", "try", "Try it", "play_arrow")]
     public void Renders_every_kind(string kind, string css, string label, string icon)
     {
         var (html, _, d) = ExtensionHost.Render($"> [!{kind}]\n> Body with `code`.\n", new AlertExtension());
@@ -37,5 +38,14 @@ public sealed class AlertExtensionTests
         Assert.True(error.IsError);
         Assert.Equal("DOCS010", error.Code);
         Assert.Equal(3, error.Line);
+    }
+
+    [Fact]
+    public void Try_callout_works_inside_a_list_item_and_in_lowercase()
+    {
+        var (html, _, d) = ExtensionHost.Render("- item\n\n  > [!try]\n  > Run `dotnet watch`.\n", new AlertExtension());
+        Assert.Empty(d.Items);
+        Assert.Contains("<aside class=\"alert alert--try\" role=\"note\">", html);
+        Assert.Contains("<p class=\"alert__label\">Try it</p>", html);
     }
 }

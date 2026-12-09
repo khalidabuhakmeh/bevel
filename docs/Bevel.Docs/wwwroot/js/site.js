@@ -96,7 +96,7 @@
     // ---- Scroll-spy for "On this page" ----
     var toc = document.querySelector("[data-toc]");
     if (toc && "IntersectionObserver" in window) {
-        var links = Array.prototype.slice.call(document.querySelectorAll(".otp a[href^='#']"));
+        var links = Array.prototype.slice.call(document.querySelectorAll(".otp li a[href^='#']"));
         var byId = {};
         links.forEach(function (a) {
             var id = decodeURIComponent(a.getAttribute("href").slice(1));

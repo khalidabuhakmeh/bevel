@@ -1,5 +1,6 @@
 ---
 title: 3. Sessions in Markdown
+seoTitle: "Markdown content with front matter in Bevel"
 description: Write one Markdown file per session and link each to its speaker with a reference.
 order: 3
 since: "0.1"
@@ -28,7 +29,7 @@ The `[GroupByDate]` line on `Start` builds the `Days` group you use in step 4. I
 ### Write your sessions
 Create one `.md` file per session in `Data/Sessions/`. The sample has eight. Copy them from [`samples/Bevel.Conference/Data/Sessions`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference/Data/Sessions), or write your own with the same front matter.
 
-### Prove it works
+### Prove the link works
 Add a sessions list to the bottom of `Pages/HomePage.razor`. The schedule page replaces it in the next step. The whole file now reads:
 
 ```razor title="Pages/HomePage.razor"
@@ -79,13 +80,14 @@ Add a sessions list to the bottom of `Pages/HomePage.razor`. The schedule page r
 ```
 :::
 
-## Run it
+## Run the site
 
 Save and refresh. You should see a list of sessions in time order. Each line shows the speaker's name, and you never wrote a lookup.
 
 <Screenshot Src="/img/tutorial/sessions-light.png" Dark="/img/tutorial/sessions-dark.png" Alt="The home page with the hero, audience photo and the speakers list with monogram avatars, then a Sessions heading above a plain bulleted list of eight lines. Each line shows a day and time, the session title in bold, and the speaker name, from Wed 09:30 Keynote: Static First to Thu 15:00 Closing Panel." Caption="Step 3: sessions from Markdown, each with its speaker." />
 
-Try it: change `speakerId: priya` to `speakerId: nobody` and save. The build fails and names the file and the missing key. A broken link in your data cannot reach your readers.
+> [!TRY]
+> Change `speakerId: priya` to `speakerId: nobody` and save. The build fails and names the file and the missing key. A broken link in your data cannot reach your readers.
 
 > [!NOTE]
 > **Why it works this way.** Bevel reads the Markdown front matter and the raw body. It does not turn Markdown into HTML, because how you render it is your call. You do that in step 5.
