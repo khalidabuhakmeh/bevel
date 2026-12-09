@@ -25,6 +25,7 @@
     <InternalsVisibleTo Include="Bevel.Tests" />
     <InternalsVisibleTo Include="Bevel.Csv.Tests" />
     <InternalsVisibleTo Include="Bevel.Toml.Tests" />
+    <InternalsVisibleTo Include="Bevel.Git.Tests" />
     <InternalsVisibleTo Include="Bevel.Formats.Tests" />
   </ItemGroup>
 

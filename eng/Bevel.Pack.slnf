@@ -5,6 +5,7 @@
       "src/Bevel/Bevel.csproj",
       "src/Bevel.Csv/Bevel.Csv.csproj",
       "src/Bevel.Toml/Bevel.Toml.csproj",
+      "src/Bevel.Git/Bevel.Git.csproj",
       "src/Bevel.Formats/Bevel.Formats.csproj",
       "src/Bevel.Markdown/Bevel.Markdown.csproj",
       "src/Bevel.SocialCards/Bevel.SocialCards.csproj",

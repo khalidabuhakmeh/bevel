@@ -106,6 +106,7 @@ jobs:
       - run: dotnet pack src/Bevel.Markdown -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Csv -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Toml -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.Git -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Formats -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.SocialCards -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Pagefind -c Release --no-build -o artifacts
