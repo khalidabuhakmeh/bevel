@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Bevel.Feeds` (preview): optional package that publishes RSS 2.0, Atom and JSON Feed 1.1. `app.MapRssFeed(route, sp => BevelFeed)`, `MapAtomFeed` and `MapJsonFeed` map a feed with the content type for its format. The model is `BevelFeed`, `BevelFeedItem`, `BevelFeedAuthor` and `BevelFeedEnclosure` (records with init members). Root-relative URLs are treated as `Links` output, so the path base is never added twice; `BevelOptions.SiteUrl` is required. Output is deterministic. Invalid input, an Atom feed with no dates or a missing `SiteUrl` throws an `InvalidOperationException` that names the route. No new diagnostics.
+
+### Changed
+
+- The `bevel-blog` template now uses Bevel.Feeds for `rss.xml` and core `MapSitemap` for `sitemap.xml`, and `SyndicationBuilder.cs` is gone. The sitemap lists sorted URLs. `BevelOptions.SiteUrl` is set in `Program.cs`, and `baseUrl` is removed from `site.yaml`. The sample blog switched the same way.
+
 ## 0.12.0 (2026-12-09)
 
 ### Added

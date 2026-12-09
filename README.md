@@ -30,6 +30,7 @@ Bevel does not render Markdown. The optional [`Bevel.Markdown`](https://khalidab
 | [`Bevel.StructuredData`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/) | Safe schema.org JSON-LD: one merged `@graph` per page, typed nodes and an export check. |
 | [`Bevel.Images`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/) | Responsive WebP images for `<BevelImage>` and Markdown, with cached variants and the original as a fallback. |
 | [`Bevel.Git`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-git/) | Git dates, last commit and contributors on your records, opt-in per member. |
+| [`Bevel.Feeds`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-feeds/) | RSS 2.0, Atom and JSON Feed 1.1 from your site data. |
 | [`Bevel.Templates`](https://www.nuget.org/packages/Bevel.Templates) | `dotnet new` starter templates: `bevel`, `bevel-blog` and `bevel-socialcard`. |
 
 Bevel is pre-1.0, so APIs can change between minor versions. Read the [changelog](https://khalidabuhakmeh.github.io/bevel/help/changelog/) before you upgrade.
