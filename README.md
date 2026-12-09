@@ -29,6 +29,7 @@ Bevel does not render Markdown. The optional [`Bevel.Markdown`](https://khalidab
 | [`Bevel.Pagefind`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-pagefind/) | Full-text search for exported sites, with a search component. |
 | [`Bevel.StructuredData`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/) | Safe schema.org JSON-LD: one merged `@graph` per page, typed nodes and an export check. |
 | [`Bevel.Images`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/) | Responsive WebP images for `<BevelImage>` and Markdown, with cached variants and the original as a fallback. |
+| [`Bevel.Git`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-git/) | Git dates, last commit and contributors on your records, opt-in per member. |
 | [`Bevel.Templates`](https://www.nuget.org/packages/Bevel.Templates) | `dotnet new` starter templates: `bevel`, `bevel-blog` and `bevel-socialcard`. |
 
 Bevel is pre-1.0, so APIs can change between minor versions. Read the [changelog](https://khalidabuhakmeh.github.io/bevel/help/changelog/) before you upgrade.
@@ -129,7 +130,7 @@ Built a site with Bevel? Say so.
   <a href="https://khalidabuhakmeh.github.io/bevel/"><img src="https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/never-under-construction.gif" width="468" height="60" alt="Never under construction. It's static."></a>
 </p>
 
-See all the [badges and copy-paste snippets](https://khalidabuhakmeh.github.io/bevel/help/badges/).
+See all the [badges and copy-paste snippets](https://khalidabuhakmeh.github.io/bevel/community/badges/).
 
 ## Sponsor
 

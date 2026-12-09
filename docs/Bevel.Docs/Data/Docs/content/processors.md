@@ -138,6 +138,7 @@ var sample = ctx.ReadAllText("@/samples/App/Program.cs");
 
 - `ctx.RepoRootPath` is the nearest parent directory with `.git`, else with a `.sln`/`.slnx`, else the content root. Set `Bevel:RepoRoot` in configuration to override it.
 - `ctx.ResolvePath("@/samples/App/Program.cs")` resolves against the repo root. Other relative paths use the content root. `ctx.ResolveRepoPath(path)` is the repo-only form.
+- `ctx.CurrentDataset` is the dataset being loaded (`Name`, `SourcePath`, `SourceBase`), and `ctx.ResolveSourcePath(item.SourcePath)` turns an item's `SourcePath` into an absolute path. Bevel.Git uses it (<xref:extensions/bevel-git>).
 - `ctx.ReadAllText(path)`, `ctx.ReadTextAsync(path)` and `ctx.FileExists(path)` read through the context and register the file as a build input. Changing it (or creating a missing one) reruns the prebuild.
 - If you read a file yourself, call `ctx.RegisterInputFile(path)`.
 

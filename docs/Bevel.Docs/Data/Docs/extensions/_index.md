@@ -15,5 +15,6 @@ Extensions are optional packages released alongside Bevel. They give you a faste
 - [Bevel.StructuredData](/extensions/bevel-structureddata/){icon=account_tree} — Add safe schema.org JSON-LD with typed nodes and an export check.
 - [Bevel.Formats](/extensions/bevel-formats/){icon=extension} — Add CSV, TSV and TOML with one call.
 - [Bevel.Csv](/extensions/bevel-csv/){icon=database} — Read CSV and TSV files as lists of typed records.
+- [Bevel.Git](/extensions/bevel-git/){icon=history} — Add created and modified dates, commit SHA and contributors from git history.
 - [Bevel.Toml](/extensions/bevel-toml/){icon=data_object} — Read TOML files as typed records.
 :::

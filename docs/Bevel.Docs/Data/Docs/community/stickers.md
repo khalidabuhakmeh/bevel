@@ -1,7 +1,7 @@
 ---
 title: Stickers
 description: Download Bevel sticker artwork, ready to print, and put the gem on your laptop.
-order: 8
+order: 2
 ---
 
 Your laptop lid is empty. Fix that. These are Bevel stickers you can download and send to any sticker printer.
@@ -89,5 +89,5 @@ A hazard-striped banner: "it's static. finished at compile time." It echoes the 
 
 ## Related
 
-- <xref:help/badges>
+- <xref:community/badges>
 - <xref:help/faq>

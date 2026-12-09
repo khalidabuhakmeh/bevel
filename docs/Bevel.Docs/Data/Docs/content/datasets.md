@@ -61,7 +61,7 @@ Data/
 - Anything else is relative to the project root, or absolute.
 - The last segment may be a wildcard (`./*.md`). It matches files in that directory only, sorted by path. No matches gives an empty list. A missing directory is an error.
 - A bare `**` segment matches folders at any depth. See <xref:content/nested-folders>.
-- `SourcePath` is the path relative to the wildcard root, with `/` separators. For `./*.md` it is the file name.
+- `SourcePath` is the path relative to the wildcard root, with `/` separators. For `./*.md` it is the file name. Per-file JSON, YAML and registered-format datasets (`./*.json`) fill a `SourcePath` member too.
 
 ## How Bevel orders datasets
 

@@ -62,7 +62,7 @@ internal static class BevelRequired
     }
 
     public static void Check(Type type, JsonObject obj, string dataset, string where, bool markdown,
-        IReadOnlyList<ProcessorBinding> processors, bool typeProcessed)
+        IReadOnlyList<ProcessorBinding> processors, bool typeProcessed, bool fileGlob = false)
     {
         if (typeProcessed) return; // a type-level processor fills the item in
         var plan = CheckPlans.GetOrAdd(type, static t => BuildCheckPlan(t));
@@ -72,6 +72,7 @@ internal static class BevelRequired
             if (markdown && (c.Name.Equals("Slug", StringComparison.OrdinalIgnoreCase) ||
                              c.Name.Equals("SourcePath", StringComparison.OrdinalIgnoreCase) ||
                              c.Name.Equals("RawMarkdown", StringComparison.OrdinalIgnoreCase))) continue;
+            if (fileGlob && c.Name.Equals("SourcePath", StringComparison.OrdinalIgnoreCase)) continue;
             if (IsProcessed(processors, c.Name) || BevelBinding.Find(obj, c.Name) is not null) continue;
             (missing ??= []).Add(c);
         }

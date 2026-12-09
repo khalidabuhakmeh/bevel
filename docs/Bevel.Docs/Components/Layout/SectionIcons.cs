@@ -12,6 +12,7 @@ public static class SectionIcons
         "recipes" => "menu_book",
         "reference" => "code",
         "help" => "help",
+        "community" => "groups",
         _ => "article",
     };
 }

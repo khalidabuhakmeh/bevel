@@ -1185,7 +1185,10 @@ a[aria-current="page"] > .nav-label--accent {
     max-height: calc(100vh - var(--header-h));
     overflow-y: auto;
     scrollbar-width: thin;
-    padding: var(--s-8) 0 var(--s-10) 0;
+    /* 8px of left padding offset by a negative margin: nothing moves, but the scroll container's clip edge sits 8px
+       further out, so the contributors hover can slide avatars left without being cut off. */
+    margin-left: calc(var(--s-2) * -1);
+    padding: var(--s-8) 0 var(--s-10) var(--s-2);
 }
 
 .otp a.otp__top {
@@ -1298,6 +1301,20 @@ a[aria-current="page"] > .nav-label--accent {
 
 .otp .otp__l3 a {
     padding-left: 30px;
+}
+
+/* h3s nest under their h2; the outer list draws the rule, so nested lists don't draw a second one. */
+.otp ul ul {
+    border-left: 0;
+}
+
+/* Long outlines (see TocOutline.CollapseThreshold): h2s only, plus the section holding the active link. */
+.otp__list--collapse ul {
+    display: none;
+}
+
+.otp__list--collapse > li:has(.is-active) > ul {
+    display: block;
 }
 
 .otp-disclosure {
@@ -1449,6 +1466,18 @@ a[aria-current="page"] > .nav-label--accent {
 
     .sidebar {
         padding-right: var(--s-6);
+    }
+}
+
+/* Five top-nav links plus the 260px search box don't fit below ~1150px, so the search box becomes its icon button
+   before the top nav itself hides at 1023px. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+    .search-trigger {
+        display: none;
+    }
+
+    .icon-btn.site-header__mobile {
+        display: inline-grid;
     }
 }
 
@@ -3373,4 +3402,74 @@ a[aria-current="page"] > .nav-label--accent {
     .link-row__icon {
         transition: none;
     }
+}
+
+/* ---------- Contributors: overlapping avatar stack in the rail (Bevel.Git) ----------
+ * ul.contributors__stack > li.contributors__item > img.contributors__avatar (or span.contributors__avatar.contributors__more). */
+.contributors {
+    margin: var(--s-8) var(--s-2) 0 0;
+}
+
+.contributors__title {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    margin: 0 0 var(--s-3);
+    font: 700 13px/20px var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.contributors__title .icon {
+    font-size: 20px;
+}
+
+.contributors__stack {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 var(--s-2);
+}
+
+.contributors__item {
+    margin: 0 0 0 calc(var(--s-2) * -1);
+    padding: 0;
+}
+
+/* Hover one avatar: it lifts to the front and the others slide away from it on both sides. Transforms keep the hovered
+   avatar under the cursor (no hover flicker); the rail leaves 8px of room on the left for the first avatar. */
+.contributors__item:hover {
+    position: relative;
+    z-index: 1;
+    transform: translateY(-2px);
+}
+
+.contributors__item:hover ~ .contributors__item {
+    transform: translateX(var(--s-2));
+}
+
+.contributors__item:has(~ .contributors__item:hover) {
+    transform: translateX(calc(var(--s-2) * -1));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .contributors__item {
+        transition: transform 160ms ease-out;
+    }
+}
+
+.contributors__avatar {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: 0 0 0 2px var(--bg);
+}
+
+.contributors__more {
+    background: var(--text);
+    color: var(--bg);
+    font: 700 11px/1 var(--mono);
 }

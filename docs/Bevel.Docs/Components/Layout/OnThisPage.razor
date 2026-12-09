@@ -44,10 +44,23 @@
 
   private bool EditLink => !string.IsNullOrEmpty(EditUrl);
 
-  private RenderFragment List => @<ul>
-                                   @foreach (var h in Toc!)
+  // h3s nest under their h2. Long outlines get otp__list--collapse: CSS shows only the h2s plus the section holding
+  // the scroll-spy's active link (site.js), so pages like the changelog stay usable.
+  private RenderFragment List => @<ul class="@(TocOutline.ShouldCollapse(Toc!) ? "otp__list--collapse" : null)">
+                                   @foreach (var entry in TocOutline.Group(Toc!))
                                    {
-                                     <li class="@(h.Level >= 3 ? "otp__l3" : "")"><a href="#@h.Id">@h.Text</a></li>
+                                     <li class="@(entry.Heading.Level >= 3 ? "otp__l3" : null)">
+                                       <a href="#@entry.Heading.Id">@entry.Heading.Text</a>
+                                       @if (entry.Children.Count > 0)
+                                       {
+                                         <ul>
+                                           @foreach (var h in entry.Children)
+                                           {
+                                             <li class="otp__l3"><a href="#@h.Id">@h.Text</a></li>
+                                           }
+                                         </ul>
+                                       }
+                                     </li>
                                    }
                                  </ul>;
 

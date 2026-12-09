@@ -173,7 +173,7 @@ The card under "On this page" reads `Data/Sponsor/sponsor.yml`. Each item has an
 
 ## Sections and ordering
 
-The docs have seven sections. Each is a folder under `Data/Docs/`:
+The docs have nine sections. Each is a folder under `Data/Docs/`:
 
 ```tree
 Data/Docs/
@@ -183,9 +183,11 @@ Data/Docs/
 ├── content/
 ├── pages/
 ├── deploy/
+├── extensions/
 ├── recipes/
 ├── reference/
-└── help/
+├── help/
+└── community/
 ```
 
 - Every folder has an `_index.md`. It is the section landing page at `/{section}/`.

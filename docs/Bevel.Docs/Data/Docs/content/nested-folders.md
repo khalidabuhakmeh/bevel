@@ -32,7 +32,7 @@ Guides/
 - `./*.md` reads one folder only.
 - The part before the first wildcard is the root. Other wildcards are only allowed in the last segment.
 - Files are sorted by their path (ordinal, `/` separators), so the order is stable.
-- `SourcePath` is the path relative to the root, for example `intro/index.md`. For `./*.md` it is the file name.
+- `SourcePath` is the path relative to the root, for example `intro/index.md`. For `./*.md` it is the file name. A `SourcePath` member is also filled for per-file JSON, YAML and registered-format items.
 - A file named `index.md` (or `index.markdown`) below the root gets the name of its folder as its slug. `intro/index.md` has the slug `intro`. A `slug:` in the front matter still wins. An `index.md` at the root keeps the slug `index`.
 
 ## Hidden files and links

@@ -15,6 +15,7 @@
       <a href="@Links.Asset("/get-started/")" aria-current="@(Active == "guides" ? "page" : null)">Guides</a>
       <a href="@Links.Asset("/recipes/")" aria-current="@(Active == "recipes" ? "page" : null)">Recipes</a>
       <a href="@Links.Asset("/reference/")" aria-current="@(Active == "reference" ? "page" : null)">Reference</a>
+      <a href="@Links.Asset("/community/")" aria-current="@(Active == "community" ? "page" : null)">Community</a>
       <a href="https://github.com/khalidabuhakmeh/bevel" rel="noopener">GitHub</a>
     </nav>
     <div class="site-header__end">
@@ -40,5 +41,5 @@
   [Parameter]
   public string Section { get; set; } = "";
 
-  private string Active => Section switch { "" => "", "recipes" => "recipes", "reference" => "reference", _ => "guides" };
+  private string Active => Section switch { "" => "", "recipes" => "recipes", "reference" => "reference", "community" => "community", _ => "guides" };
 }

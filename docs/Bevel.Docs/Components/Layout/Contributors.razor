@@ -1,0 +1,31 @@
+@using Bevel.Docs.Data
+
+@* Who changed this page's source file (Bevel.Git): an overlapping Gravatar stack in the rail. *@
+@if (Doc.Contributors is { Count: > 0 } all)
+{
+  var shown = all.Take(MaxShown).ToList();
+  var more = all.Count - shown.Count;
+  <section class="contributors" aria-labelledby="contributors-title" data-pagefind-ignore>
+    <h2 class="contributors__title" id="contributors-title"><span class="icon" aria-hidden="true">groups</span> Contributors</h2>
+    <ul class="contributors__stack">
+      @foreach (var c in shown)
+      {
+        <li class="contributors__item" title="@c.Name">
+          <img class="contributors__avatar" src="@ContributorAvatars.UrlFor(c.Email)" alt="@c.Name" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer"/>
+        </li>
+      }
+      @if (more > 0)
+      {
+        <li class="contributors__item" title="@more more">
+          <span class="contributors__avatar contributors__more" role="img" aria-label="@more more contributors">+@more</span>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@code {
+  private const int MaxShown = 5;
+
+  [Parameter, EditorRequired] public DocPage Doc { get; set; } = default!;
+}

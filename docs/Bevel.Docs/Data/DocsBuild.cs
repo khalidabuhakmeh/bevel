@@ -1,4 +1,5 @@
 using Bevel.Docs.Data.Markdown;
+using Bevel.Git;
 
 namespace Bevel.Docs.Data;
 
@@ -21,37 +22,27 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
     public const string DefaultRepoEditBase = "https://github.com/khalidabuhakmeh/bevel/edit/main/";
     public const int MaxDescriptionLength = 160;
 
-    private readonly BevelLoadContext _ctx;
+    private const string DiagnosticsYmlPath = "docs/Bevel.Docs/Data/Diagnostics/diagnostics.yml";
 
-    public DocsBuild(BevelLoadContext ctx) => _ctx = ctx;
+    private readonly BevelLoadContext _ctx;
+    private readonly IGitHistory _git;
+
+    public DocsBuild(BevelLoadContext ctx, IGitHistory git)
+    {
+        _ctx = ctx;
+        _git = git;
+        // Contributors are read with the dates in one git run per folder (the rail shows them).
+        _git.Request(GitFields.Contributors);
+    }
 
     public IReadOnlyList<DocPage> Process(IReadOnlyList<DocPage> items)
     {
         var editBase = _ctx.Configuration["Docs:RepoEditBase"];
         var reference = new DocsReference(_ctx.Get<IReadOnlyList<DiagnosticEntry>>("Diagnostics"),
             _ctx.Get<IReadOnlyList<OptionSet>>("Options"));
-        var gitDates = DocsGitDates.Load(_ctx.RepoRootPath, _ctx.Log);
         return Build(items, editBase, new ContextDiagnostics(_ctx), path => _ctx.ReadAllText(path), reference,
-            repoPath => gitDates.TryGetValue(repoPath, out var d) ? d : FileTimes(_ctx, repoPath));
-    }
-
-    /// <summary>
-    ///     Fallback for a file with no git history (new and uncommitted, or no git): its last-write time for both dates, so
-    ///     the page still carries dates in development. A missing file gives null (no dates).
-    /// </summary>
-    private static (DateTimeOffset First, DateTimeOffset Last)? FileTimes(BevelLoadContext ctx, string repoPath)
-    {
-        try
-        {
-            var full = ctx.ResolveRepoPath(repoPath);
-            if (!File.Exists(full)) return null;
-            var t = new DateTimeOffset(File.GetLastWriteTimeUtc(full), TimeSpan.Zero);
-            return (t, t);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return null;
-        }
+            repoPath => _git.Find("@/" + repoPath) is { } f ? (f.Created, f.LastModified) : null,
+            repoPath => _git.Find("@/" + repoPath, GitFields.Dates | GitFields.Contributors)?.Contributors);
     }
 
     /// <summary>
@@ -60,7 +51,8 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
     /// </summary>
     public static IReadOnlyList<DocPage> Build(IReadOnlyList<DocPage> items, string? repoEditBase,
         IDocsDiagnostics diagnostics, Func<string, string>? readFile = null, DocsReference? reference = null,
-        Func<string, (DateTimeOffset First, DateTimeOffset Last)?>? dateOf = null)
+        Func<string, (DateTimeOffset First, DateTimeOffset Last)?>? dateOf = null,
+        Func<string, IReadOnlyList<GitContributor>?>? contributorsOf = null)
     {
         reference ??= DocsReference.Empty;
         // One generated page per diagnostic code (no .md files): /reference/diagnostics/bevelNNN/.
@@ -73,6 +65,7 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
 
         derived = LinkDiagnosticLines(derived, readFile);
         if (dateOf is not null) derived = derived.Select(p => WithDates(p, dateOf)).ToList();
+        if (contributorsOf is not null) derived = derived.Select(p => WithContributors(p, contributorsOf)).ToList();
         CheckUrls(derived, diagnostics);
         CheckLandings(derived, diagnostics);
 
@@ -226,13 +219,19 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
         }).ToList();
     }
 
+    /// <summary>Contributors of the page's source file (diagnostic pages: diagnostics.yml). Empty or missing history stays null.</summary>
+    private static DocPage WithContributors(DocPage page, Func<string, IReadOnlyList<GitContributor>?> contributorsOf)
+        => contributorsOf(RepoPathOf(page)) is { Count: > 0 } c ? page with { Contributors = c } : page;
+
+    private static string RepoPathOf(DocPage page)
+        => page.EditUrl.Contains("Diagnostics/diagnostics.yml", StringComparison.Ordinal)
+            ? DiagnosticsYmlPath
+            : RepoContentPath + page.SourcePath;
+
     /// <summary>Published = first commit date, Modified = last commit date of the page's source (diagnostic pages: diagnostics.yml).</summary>
     private static DocPage WithDates(DocPage page, Func<string, (DateTimeOffset First, DateTimeOffset Last)?> dateOf)
     {
-        var path = page.EditUrl.Contains("Diagnostics/diagnostics.yml", StringComparison.Ordinal)
-            ? DocsGitDates.DiagnosticsYmlPath
-            : RepoContentPath + page.SourcePath;
-        return dateOf(path) is { } d ? page with { Published = d.First, Modified = d.Last } : page;
+        return dateOf(RepoPathOf(page)) is { } d ? page with { Published = d.First, Modified = d.Last } : page;
     }
 
     private static void CheckUrls(List<DocPage> pages, IDocsDiagnostics diagnostics)
