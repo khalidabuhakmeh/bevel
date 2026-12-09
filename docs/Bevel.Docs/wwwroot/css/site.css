@@ -1176,9 +1176,46 @@ a[aria-current="page"] > .nav-label--accent {
 }
 
 /* ---------- On this page rail ---------- */
+/* The rail (ToC, Back to top, sponsor card) sticks under the header. It only scrolls on its own when it is taller
+   than the window, which a normal page never is. */
 .rail {
+    position: sticky;
+    top: var(--header-h);
     align-self: start;
+    max-height: calc(100vh - var(--header-h));
+    overflow-y: auto;
+    scrollbar-width: thin;
     padding: var(--s-8) 0 var(--s-10) 0;
+}
+
+.otp a.otp__top {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    margin: var(--s-4) 0 0;
+    padding: 0;
+    border-left: 0;
+    font: 500 13px/20px var(--sans);
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.otp a.otp__top .icon {
+    font-size: 16px;
+}
+
+.otp a.otp__top:hover, .otp a.otp__top:focus-visible {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+}
+
+/* "Updated Dec 8, 2026" in the meta row: plain muted text, not a badge. */
+.doc-updated {
+    align-self: center;
+    font: 500 14px/20px var(--sans);
+    color: var(--muted);
 }
 
 .otp__head {
@@ -1248,7 +1285,7 @@ a[aria-current="page"] > .nav-label--accent {
     margin-left: -2px;
 }
 
-.otp a:not(.otp__edit):hover {
+.otp a:not(.otp__edit, .otp__top):hover {
     color: var(--text);
     background: var(--surface);
 }

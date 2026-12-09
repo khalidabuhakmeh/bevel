@@ -58,7 +58,7 @@
         <p class="lede">@Doc.Description</p>
       }
 
-      @if (ShowSince(Doc.Since) || Doc.Label is not null)
+      @if (ShowSince(Doc.Since) || Doc.Label is not null || Doc.Modified is not null)
       {
         <ul class="badges" data-pagefind-ignore>
           @if (Doc.Label is not null)
@@ -68,6 +68,11 @@
           @if (ShowSince(Doc.Since))
           {
             <li class="badge badge--since"><span class="icon" aria-hidden="true">history</span> Since @Doc.Since</li>
+          }
+          @if (Doc.Modified is { } modified)
+          {
+            @* Last commit date of the page's source (DocsGitDates). A typo fix counts too; that is fine. *@
+            <li class="doc-updated">Updated <time datetime="@modified.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@modified.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)</time></li>
           }
         </ul>
       }
