@@ -123,7 +123,11 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Sample
         rss.EnsureSuccessStatusCode();
         var rssXml = await rss.Content.ReadAsStringAsync(ct);
         Assert.Contains("<?xml", rssXml);
-        Assert.Contains("<rss version=\"2.0\">", rssXml);
+        Assert.Contains("<rss version=\"2.0\"", rssXml);
+        Assert.Equal("application/rss+xml", rss.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("<atom:link href=\"https://bevel-dispatch.example.dev/rss.xml\" rel=\"self\"", rssXml);
+        Assert.Contains("<guid isPermaLink=\"true\">https://bevel-dispatch.example.dev/posts/getting-started-with-bevel</guid>",
+            rssXml);
 
         var sitemap = await client.GetAsync("/sitemap.xml", ct);
         sitemap.EnsureSuccessStatusCode();

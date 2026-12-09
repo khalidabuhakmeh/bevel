@@ -4,5 +4,4 @@ namespace BevelSite.Data;
 public sealed record SiteConfig(
     string Title,
     string Description,
-    string BaseUrl,
     string Copyright);

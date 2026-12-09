@@ -57,7 +57,6 @@ You get one `Site` dataset loaded from `site.json`, a layout and a home page. St
 MyBlog/
 ├── MyBlog.csproj
 ├── Program.cs
-├── SyndicationBuilder.cs
 ├── Components/
 │   ├── MainLayout.razor
 │   └── PostCard.razor
@@ -85,7 +84,8 @@ MyBlog/
 
 - Posts live in `Data/Posts/*.md`, or `Data/Posts/<slug>/index.md` with images beside them.
 - `draft: true` keeps a post out of Release exports. Drafts show in `dotnet watch` and Debug builds.
-- Set `baseUrl` in `Data/Site/site.yaml` to your site's origin, with no path.
+- Set `BevelOptions.SiteUrl` in `Program.cs` to your site's origin, with no path. The RSS feed (<xref:extensions/bevel-feeds>) and the sitemap use it.
+- The template references `Bevel`, `Bevel.Markdown`, `Bevel.Feeds` and `Bevel.SocialCards`.
 - With `--no-sample-content`, only `welcome.md` is included. Without it, you get `hello-world.md`, a folder post with an image and a draft, and no `welcome.md`.
 
 > [!WARNING]

@@ -4,6 +4,7 @@
     <Project Path="src/Bevel.Csv/Bevel.Csv.csproj" />
     <Project Path="src/Bevel.Toml/Bevel.Toml.csproj" />
     <Project Path="src/Bevel.Git/Bevel.Git.csproj" />
+    <Project Path="src/Bevel.Feeds/Bevel.Feeds.csproj" />
     <Project Path="src/Bevel.Formats/Bevel.Formats.csproj" />
     <Project Path="src/Bevel.Markdown/Bevel.Markdown.csproj" />
     <Project Path="src/Bevel.SocialCards/Bevel.SocialCards.csproj" />
@@ -20,6 +21,7 @@
     <Project Path="tests/Bevel.Csv.Tests/Bevel.Csv.Tests.csproj" />
     <Project Path="tests/Bevel.Toml.Tests/Bevel.Toml.Tests.csproj" />
     <Project Path="tests/Bevel.Git.Tests/Bevel.Git.Tests.csproj" />
+    <Project Path="tests/Bevel.Feeds.Tests/Bevel.Feeds.Tests.csproj" />
     <Project Path="tests/Bevel.Formats.Tests/Bevel.Formats.Tests.csproj" />
     <Project Path="tests/Bevel.Markdown.Tests/Bevel.Markdown.Tests.csproj" />
     <Project Path="tests/Bevel.Markdown.Tests.InvalidComponents/Bevel.Markdown.Tests.InvalidComponents.csproj" />

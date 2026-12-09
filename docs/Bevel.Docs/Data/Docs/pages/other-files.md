@@ -10,9 +10,8 @@ Not every output is a page. Use these routes for the feed, sitemap, robots file 
 
 ```csharp title="Program.cs"
 app.MapStatic(
-    "/rss.xml",
-    (ISiteData data, ISiteLinks links) =>
-        BevelResults.Xml(BuildRss(data, links)));
+    "/humans.txt",
+    () => BevelResults.Text("Built with Bevel.\n"));
 
 app.MapSitemap();   // /sitemap.xml
 app.MapRobots();    // /robots.txt
@@ -56,6 +55,7 @@ app.MapStatic<PrivatePage>("/private").ExcludeFromSitemap();
 - The sitemap skips routes with other extensions (`/rss.xml`, `/calendar.ics`), `/404.html`, routes with `ExcludeFromStaticExport()`, and routes with `ExcludeFromSitemap()`. An excluded route is still exported and served.
 - `MapRobots(route = "/robots.txt", sitemapRoute = "/sitemap.xml", disallow = null)` writes `User-agent: *`, one `Disallow:` line per path (the path base is added), and a `Sitemap:` line when `SiteUrl` is set. Pass `sitemapRoute: null` to omit it. No `disallow` entries means everything is allowed.
 - `MapSitemap` throws if `SiteUrl` is not set.
+- For RSS, Atom and JSON Feed, use the optional Bevel.Feeds package instead of writing the XML yourself. See <xref:extensions/bevel-feeds>.
 
 > [!NOTE]
 > The sitemap follows <xref:BevelOptions.TrailingSlash> :since[0.11]. With the default, URLs have no trailing slash and match what `Links.To` returns. With `Always`, they end in `/`. The `trailingSlash:` parameter overrides the option: `true` adds the slash for `DirectoryIndex` (ignored for `FlatHtml`), `false` never adds it. See <xref:pages/links#choose-a-trailing-slash-policy>.

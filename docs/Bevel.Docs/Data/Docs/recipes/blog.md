@@ -50,7 +50,7 @@ You shouldn't have to leave ASP.NET Core to build a static site.
 
 ## Authors and site settings
 
-Smaller datasets sit next to the posts. `Data/Authors/authors.json` fills `data.Authors`, and `Data/Site/site.yaml` fills a single `data.Site` object with the title, description and `baseUrl`. A root array in a file makes a list. A root object makes one item.
+Smaller datasets sit next to the posts. `Data/Authors/authors.json` fills `data.Authors`, and `Data/Site/site.yaml` fills a single `data.Site` object with the title, description and copyright. The sample also keeps its site address in `baseUrl` there. In the `bevel-blog` template, the address is `BevelOptions.SiteUrl` in `Program.cs`. A root array in a file makes a list. A root object makes one item.
 
 ## Releases from a CSV file
 
@@ -109,7 +109,22 @@ Only files that match a pattern are published. `index.md` is never served.
 
 ## Feeds, sitemap and search
 
-Routes that are not pages return `BevelResults.Xml(...)` or `BevelResults.Json(...)`. The sample writes `/rss.xml`, `/sitemap.xml` and `/search-index.json` this way. `SyndicationBuilder.cs` builds the two XML files. For the search file, see <xref:recipes/search-index>.
+Routes that are not pages return `BevelResults.Xml(...)` or `BevelResults.Json(...)`. The sample writes `/rss.xml`, `/sitemap.xml` and `/search-index.json` this way. The RSS feed uses the optional Bevel.Feeds package, and the sitemap uses core `MapSitemap`. Both read `BevelOptions.SiteUrl`.
+
+```csharp title="Program.cs" nocompile
+app.MapRssFeed("/rss.xml", sp =>
+{
+    var data = sp.GetRequiredService<ISiteData>();
+    var links = sp.GetRequiredService<ISiteLinks>();
+    return new BevelFeed(data.Site.Title,
+        data.Posts.Select(p =>
+            new BevelFeedItem(links.To(p), p.Title)));
+});
+
+app.MapSitemap();
+```
+
+See <xref:extensions/bevel-feeds> for Atom, JSON Feed and the URL rule. For the search file, see <xref:recipes/search-index>.
 
 ## Structured data
 

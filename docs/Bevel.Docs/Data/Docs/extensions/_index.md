@@ -16,5 +16,6 @@ Extensions are optional packages released alongside Bevel. They give you a faste
 - [Bevel.Formats](/extensions/bevel-formats/){icon=extension} — Add CSV, TSV and TOML with one call.
 - [Bevel.Csv](/extensions/bevel-csv/){icon=database} — Read CSV and TSV files as lists of typed records.
 - [Bevel.Git](/extensions/bevel-git/){icon=history} — Add created and modified dates, commit SHA and contributors from git history.
+- [Bevel.Feeds](/extensions/bevel-feeds/){icon=rss_feed} — Publish RSS, Atom and JSON Feed from your site data.
 - [Bevel.Toml](/extensions/bevel-toml/){icon=data_object} — Read TOML files as typed records.
 :::

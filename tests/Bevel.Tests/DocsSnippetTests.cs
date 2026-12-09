@@ -249,7 +249,6 @@ public sealed partial class DocsSnippetTests
                             {{usings}}
                             public static class __Fragment
                             {
-                                private static string BuildRss(ISiteData data, ISiteLinks links) => "";
                                 private static string BuildSitemap(IEnumerable<string> pages) => "";
                                 public static async Task Run({{parameters}})
                                 {

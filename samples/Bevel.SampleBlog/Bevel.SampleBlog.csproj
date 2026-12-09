@@ -10,6 +10,7 @@
   <ItemGroup>
     <PackageReference Include="CsvHelper" Version="34.1.0" />
     <ProjectReference Include="..\..\src\Bevel\Bevel.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.Feeds\Bevel.Feeds.csproj" />
     <ProjectReference Include="..\..\src\Bevel.Markdown\Bevel.Markdown.csproj" />
     <ProjectReference Include="..\..\src\Bevel.Pagefind\Bevel.Pagefind.csproj" />
     <ProjectReference Include="..\..\src\Bevel.StructuredData\Bevel.StructuredData.csproj" />
