@@ -23,9 +23,10 @@
       @if (Toc is { Count: > 0 })
       {
         @List
-        @* "#top" scrolls to the top of the document with no matching id (HTML spec), so no script is needed. *@
-        <a class="otp__top" href="#top"><span class="icon" aria-hidden="true">arrow_upward</span> Back to top</a>
       }
+      @* Always shown in the rail, with or without headings. "#top" scrolls to the top of the document when no element
+         has that id (HTML spec), so no script is needed. *@
+      <a class="otp__top" href="#top"><span class="icon" aria-hidden="true">arrow_upward</span> Back to top</a>
     </nav>
   }
 }
