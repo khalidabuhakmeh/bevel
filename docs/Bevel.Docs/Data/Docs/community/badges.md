@@ -1,12 +1,12 @@
 ---
 title: Badges
 description: Show off your Bevel site with 90s-style "Built with Bevel" badges, buttons, banners and a webring. Copy a snippet and ship it.
-order: 7
+order: 1
 since: "0.5"
 ogImage: /img/badges-social-card.png
 ---
 
-Show where your site came from with a "Built with Bevel" badge. Copy the markup, point it at the image, and you are done. Want something for your laptop? See <xref:help/stickers>.
+Show where your site came from with a "Built with Bevel" badge. Copy the markup, point it at the image, and you are done. Want something for your laptop? See <xref:community/stickers>.
 
 
 ```html
@@ -160,5 +160,5 @@ Every badge has a still version: `{name}.png` (1x) and `{name}@2x.png` (2x). Mos
 
 ## Related
 
-- <xref:help/stickers>
+- <xref:community/stickers>
 - <xref:help/faq>

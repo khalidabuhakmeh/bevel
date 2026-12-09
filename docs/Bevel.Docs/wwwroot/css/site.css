@@ -1469,6 +1469,18 @@ a[aria-current="page"] > .nav-label--accent {
     }
 }
 
+/* Five top-nav links plus the 260px search box don't fit below ~1150px, so the search box becomes its icon button
+   before the top nav itself hides at 1023px. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+    .search-trigger {
+        display: none;
+    }
+
+    .icon-btn.site-header__mobile {
+        display: inline-grid;
+    }
+}
+
 @media (max-width: 1023px) {
     :root {
         --gutter: var(--s-6);

@@ -130,7 +130,7 @@ Built a site with Bevel? Say so.
   <a href="https://khalidabuhakmeh.github.io/bevel/"><img src="https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/never-under-construction.gif" width="468" height="60" alt="Never under construction. It's static."></a>
 </p>
 
-See all the [badges and copy-paste snippets](https://khalidabuhakmeh.github.io/bevel/help/badges/).
+See all the [badges and copy-paste snippets](https://khalidabuhakmeh.github.io/bevel/community/badges/).
 
 ## Sponsor
 
