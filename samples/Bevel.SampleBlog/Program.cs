@@ -106,12 +106,22 @@ app.MapSocialCard("/cards/home.png", sp =>
 #endregion social-cards
 
 // 3. Non-HTML static endpoints using Minimal API style input -> output handlers
-app.MapStatic("/rss.xml", (ISiteData data, ISiteLinks links) =>
-    BevelResults.Xml(SyndicationBuilder.BuildRss(data.Site, data.Posts, links)));
+app.MapRssFeed("/rss.xml", sp =>
+{
+    var data = sp.GetRequiredService<ISiteData>();
+    var links = sp.GetRequiredService<ISiteLinks>();
+    return new BevelFeed(data.Site.Title, data.Posts.Select(post => new BevelFeedItem(links.To(post), post.Title)
+    {
+        Published = new DateTimeOffset(post.Date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)),
+        Summary = string.IsNullOrWhiteSpace(post.Summary) ? post.Excerpt : post.Summary
+    }))
+    {
+        Description = data.Site.Description
+    };
+});
 
-app.MapStatic("/sitemap.xml",
-    async (ISiteData data, ISiteLinks links, BevelEndpointRegistry registry, IServiceProvider sp) =>
-        BevelResults.Xml(SyndicationBuilder.BuildSitemap(data.Site.BaseUrl, links, await registry.GetRoutesAsync(sp))));
+// Sitemap: core MapSitemap lists exported pages (skips /404.html and non-page routes) using BevelOptions.SiteUrl.
+app.MapSitemap();
 
 #region search-index
 app.MapStatic("/search-index.json", (ISiteData data, ISiteLinks links) =>

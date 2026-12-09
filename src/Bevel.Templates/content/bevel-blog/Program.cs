@@ -1,3 +1,4 @@
+using Bevel.Feeds;
 using BevelSite;
 using BevelSite.Data;
 using BevelSite.Pages;
@@ -21,10 +22,9 @@ builder.Services.AddBevelSocialCards(o =>
 //#endif
 builder.AddBevel(options =>
 {
-//#if (socialCards)
-    // Origin only: og:image must be an absolute URL, so this is required for share previews to work.
+    // The site ORIGIN only (no path). Feeds, the sitemap and og:image need absolute URLs. A sub-path belongs in
+    // PathBase below, which links.To / links.Asset add for you, so putting it here would double it.
     options.SiteUrl = "https://example.com";
-//#endif
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
     // Images next to posts: Data/Posts/<slug>/diagram.svg is served and exported at /posts/<slug>/diagram.svg.
     // Only these patterns are published, so index.md is never served.
@@ -63,11 +63,24 @@ app.MapSocialCard("/cards/home.png", sp =>
 });
 
 //#endif
-// Non-HTML static endpoints.
-app.MapStatic("/rss.xml", (ISiteData data, ISiteLinks links) =>
-    BevelResults.Xml(SyndicationBuilder.BuildRss(data.Site, data.Posts, links)));
+// RSS feed (Bevel.Feeds). You own the filtering and ordering; absolute URLs come from SiteUrl + PathBase.
+app.MapRssFeed("/rss.xml", sp =>
+{
+    var data = sp.GetRequiredService<ISiteData>();
+    var links = sp.GetRequiredService<ISiteLinks>();
+    return new BevelFeed(data.Site.Title, data.Posts.OrderByDescending(p => p.Date)
+        .Select(p => new BevelFeedItem(links.To(p), p.Title)
+        {
+            Summary = string.IsNullOrWhiteSpace(p.Summary) ? p.Excerpt : p.Summary,
+            Published = new DateTimeOffset(p.Date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)
+        }))
+    {
+        Description = data.Site.Description,
+        MaxItems = 20
+    };
+});
 
-app.MapStatic("/sitemap.xml", async (ISiteData data, ISiteLinks links, BevelEndpointRegistry registry, IServiceProvider sp) =>
-    BevelResults.Xml(SyndicationBuilder.BuildSitemap(data.Site.BaseUrl, links, await registry.GetRoutesAsync(sp))));
+// Sitemap of every exported page (core Bevel; the feed is never listed).
+app.MapSitemap();
 
 app.Run();

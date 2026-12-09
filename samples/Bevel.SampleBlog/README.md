@@ -54,7 +54,7 @@ In your IDE, choose **SampleBlog (run)** or **SampleBlog (watch)**. Both enable 
 | Social cards | `AddBevelSocialCards`, `MapSocialCards<BlogPost>`, `MapSocialCard("/cards/home.png")` |
 | Pagefind | `<PagefindSearch Mode="Modal">` in `MainLayout.razor` |
 | Structured data | `AddBevelStructuredData` |
-| Feeds | RSS and sitemap via `SyndicationBuilder.cs` and `MapStatic` |
+| Feeds | RSS via `MapRssFeed` (Bevel.Feeds), sitemap via core `MapSitemap` |
 | Build info | `Data.Build` in `BuildFooter.razor` |
 | Dev tools | Built-in panels at `/_bevel` in Development |
 

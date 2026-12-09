@@ -1,6 +1,4 @@
 title: "My Bevel Blog"
 description: "Notes on building things, written in Markdown and rendered with Razor components."
-# The site ORIGIN only (no path). A sub-path belongs in BevelOptions.PathBase (Program.cs), which
-# links.To / links.Asset add for you, so putting it here would double it in rss.xml and sitemap.xml.
-baseUrl: https://example.com
+# The site origin (https://example.com) and any sub-path are set in Program.cs: BevelOptions.SiteUrl and PathBase.
 copyright: "Built with ASP.NET Core and Bevel."

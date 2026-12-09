@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Packs Bevel, Bevel.Markdown, Bevel.Csv, Bevel.Toml, Bevel.Git, Bevel.Formats, Bevel.SocialCards, Bevel.Pagefind, Bevel.StructuredData, Bevel.Images and Bevel.Templates, installs the template pack into an ISOLATED template hive (the user's global
+# Packs Bevel, Bevel.Markdown, Bevel.Feeds, Bevel.Csv, Bevel.Toml, Bevel.Git, Bevel.Formats, Bevel.SocialCards, Bevel.Pagefind, Bevel.StructuredData, Bevel.Images and Bevel.Templates, installs the template pack into an ISOLATED template hive (the user's global
 # `dotnet new` installs are never touched), and for every template/option combination runs
 # new -> restore -> build -> `dotnet run -- --bevel-build`, then checks the exported files and the template .gitignore.
 # SKIP_PACK=1 reuses already-packed nupkgs instead of wiping artifacts/ and repacking; nothing in the directory is ever deleted.
 # PACKAGES_DIR (default: <repo>/artifacts) is the directory holding them (only with SKIP_PACK); it must contain exactly one nupkg for each of the
-# 10 packages, all sharing one version. Without SKIP_PACK, behaviour is unchanged.
+# 12 packages, all sharing one version. Without SKIP_PACK, behaviour is unchanged.
 set -euo pipefail
 
 TFM="${BEVEL_SMOKE_TFM:-net10.0}"   # templates target net10.0; kept for symmetry with smoke-test.sh
@@ -32,6 +32,7 @@ if [[ -z "${SKIP_PACK:-}" ]]; then
   rm -rf "$ARTIFACTS"
   dotnet pack "$ROOT/src/Bevel" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Markdown" -c Release -o "$ARTIFACTS" --nologo -v q
+  dotnet pack "$ROOT/src/Bevel.Feeds" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Csv" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Toml" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Git" -c Release -o "$ARTIFACTS" --nologo -v q
@@ -46,7 +47,7 @@ fi
 shopt -s nullglob
 if [[ -n "${SKIP_PACK:-}" ]]; then
   PK_VERSIONS=()
-  for id in Bevel Bevel.Markdown Bevel.Csv Bevel.Toml Bevel.Git Bevel.Formats Bevel.SocialCards Bevel.Pagefind Bevel.StructuredData Bevel.Images Bevel.Templates; do
+  for id in Bevel Bevel.Markdown Bevel.Feeds Bevel.Csv Bevel.Toml Bevel.Git Bevel.Formats Bevel.SocialCards Bevel.Pagefind Bevel.StructuredData Bevel.Images Bevel.Templates; do
     pk=("$ARTIFACTS/$id".[0-9]*.nupkg)
     [[ ${#pk[@]} -eq 1 ]] || fail "expected exactly one $id nupkg in $ARTIFACTS, found ${#pk[@]}"
     v="$(basename "${pk[0]}" .nupkg)"; PK_VERSIONS+=("${v#"$id".}")
@@ -59,7 +60,7 @@ TPKG="${TPKGS[0]}"
 VER="$(basename "$TPKG" .nupkg)"; VER="${VER#Bevel.Templates.}"
 [[ -f "$ARTIFACTS/Bevel.$VER.nupkg" ]] || fail "Bevel.$VER.nupkg missing: Bevel and Bevel.Templates versions differ"
 [[ -f "$ARTIFACTS/Bevel.Markdown.$VER.nupkg" ]] || fail "Bevel.Markdown.$VER.nupkg missing: Bevel.Markdown version differs"
-for p in Csv Toml Git Formats SocialCards Pagefind StructuredData Images; do
+for p in Feeds Csv Toml Git Formats SocialCards Pagefind StructuredData Images; do
   [[ -f "$ARTIFACTS/Bevel.$p.$VER.nupkg" ]] || fail "Bevel.$p.$VER.nupkg missing: Bevel.$p version differs"
 done
 echo "==> Version $VER"
@@ -67,7 +68,7 @@ shopt -u nullglob
 
 # Make sure freshly packed versions are used, not stale copies from the global packages cache.
 GLOBAL="$(dotnet nuget locals global-packages --list | sed 's/^global-packages: //')"
-rm -rf "${GLOBAL%/}/bevel" "${GLOBAL%/}/bevel.markdown" "${GLOBAL%/}/bevel.socialcards" "${GLOBAL%/}/bevel.csv" "${GLOBAL%/}/bevel.toml" "${GLOBAL%/}/bevel.git" "${GLOBAL%/}/bevel.formats" "${GLOBAL%/}/bevel.pagefind" "${GLOBAL%/}/bevel.structureddata" "${GLOBAL%/}/bevel.images" "${GLOBAL%/}/bevel.templates"
+rm -rf "${GLOBAL%/}/bevel" "${GLOBAL%/}/bevel.markdown" "${GLOBAL%/}/bevel.feeds" "${GLOBAL%/}/bevel.socialcards" "${GLOBAL%/}/bevel.csv" "${GLOBAL%/}/bevel.toml" "${GLOBAL%/}/bevel.git" "${GLOBAL%/}/bevel.formats" "${GLOBAL%/}/bevel.pagefind" "${GLOBAL%/}/bevel.structureddata" "${GLOBAL%/}/bevel.images" "${GLOBAL%/}/bevel.templates"
 
 echo "==> Installing Bevel.Templates into isolated hive"
 dotnet new install "$TPKG" --debug:custom-hive "$HIVE" >/dev/null
@@ -87,7 +88,7 @@ run_case() {  # run_case <dir-name> <template> <new-args...>
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
-    <packageSource key="local"><package pattern="Bevel" /><package pattern="Bevel.Markdown" /><package pattern="Bevel.SocialCards" /></packageSource>
+    <packageSource key="local"><package pattern="Bevel" /><package pattern="Bevel.Markdown" /><package pattern="Bevel.Feeds" /><package pattern="Bevel.SocialCards" /></packageSource>
     <packageSource key="nuget.org"><package pattern="*" /></packageSource>
   </packageSourceMapping>
 </configuration>
@@ -133,7 +134,9 @@ contains posts/folder-post/index.html 'src="/posts/folder-post/diagram.svg"'
 has about/index.html
 has 404.html
 has rss.xml; contains rss.xml "<link>https://example.com/</link>"; contains rss.xml "Hello, World"; contains rss.xml "https://example.com/posts/hello-world"
+contains rss.xml 'rel="self"'; contains rss.xml "<pubDate>"; contains rss.xml 'isPermaLink="true"'
 has sitemap.xml; contains sitemap.xml "https://example.com/about"
+! grep -q "rss.xml" wwwroot/sitemap.xml || fail "feed listed in the sitemap"
 hasnot posts/draft-post/index.html
 ! grep -q "Unpublished Draft" wwwroot/rss.xml wwwroot/index.html wwwroot/sitemap.xml || fail "draft leaked into the export"
 hasnot posts/welcome/index.html
@@ -153,6 +156,8 @@ run_case blogbase bevel-blog --base-path /repo
 has index.html; contains index.html 'href="/repo/css/site.css"'
 contains rss.xml "<link>https://example.com/repo/</link>"
 contains rss.xml "https://example.com/repo/posts/hello-world"
+contains rss.xml 'href="https://example.com/repo/rss.xml"'
+! grep -q 'repo/repo' wwwroot/rss.xml wwwroot/sitemap.xml || fail "path base doubled in rss/sitemap"
 contains sitemap.xml "https://example.com/repo/about"
 contains posts/folder-post/index.html 'src="/repo/posts/folder-post/diagram.svg"'
 
