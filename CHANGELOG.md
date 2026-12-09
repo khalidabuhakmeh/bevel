@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Bevel.Git` (preview): optional package that reads file history from the `git` CLI. `services.AddBevelGit()` registers `IGitHistory.Find(path, fields)` (created and last-modified date, last commit SHA, contributors). `[Process<GitMetadata<T>>]` fills members marked `[GitCreated]`, `[GitLastModified]`, `[GitCommit]` and `[GitContributors]` (`Overwrite = true` lets git replace an existing value). Contributors are ordered by commits, honor `.mailmap` and `Co-authored-by:` trailers, and can exclude bots and be capped. Options: `Enabled`, `Timeout`, `PathScope`, `Paths`, `MaxScopeRuns`, `WarnOnShallowClone`, `Fallback`, `MaxOutputBytes`, `ExcludeBots`, `IncludeCoAuthors`, `MaxContributors`, `GitExecutable`. New diagnostics `BEVEL138` (shallow clone), `BEVEL139` (git failed or timed out), `BEVEL140` (no or invalid markers), `BEVEL141` (no `SourcePath`) and `BEVEL142` (`AddBevelGit()` not called).
+- `BevelLoadContext.CurrentDataset` (a `BevelDatasetInfo` with `Name`, `SourcePath` and `SourceBase`) and `BevelLoadContext.ResolveSourcePath(sourcePath)`, so processors can resolve an item's `SourcePath` to a file.
+
+### Changed
+
+- Items loaded from a `FileGlob` source (per-file JSON, YAML and registered formats) now get a `SourcePath` value when the type has a `SourcePath` member, as Markdown items already did.
+
+### Docs
+
+- The docs site uses Bevel.Git for page dates. A renamed page now keeps its original published date.
+- New Bevel.Git page under Extensions, and short notes on the datasets, nested folders and processors pages.
+
 ## 0.11.0 (2026-12-07)
 
 ### Added

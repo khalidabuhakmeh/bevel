@@ -1923,3 +1923,119 @@
   related:
     - deploy/other-hosts
     - pages/links
+
+- code: BEVEL138
+  severity: Warning
+  since: "0.12"
+  title: "Git repository is a shallow clone"
+  summary: "Bevel.Git found a shallow clone, so git dates and contributors can be wrong or incomplete."
+  meaning: |-
+    Bevel.Git reads dates and contributors from `git log`. A shallow clone has only part of the history, so the "created" date of a file is the date of the oldest commit that was fetched, not the real first commit, and contributors who committed earlier are missing. The build still succeeds and uses what git returns. CI systems often clone shallow by default (`actions/checkout` fetches one commit).
+  example: |-
+    warning BEVEL138: Bevel.Git: this repository is a shallow clone; Created dates and contributors may be wrong or incomplete. Fetch the full history (for example actions/checkout with fetch-depth: 0) or set WarnOnShallowClone = false. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel138/
+  fix: |-
+    Fetch the full history in CI. With GitHub Actions:
+
+    ```yaml
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    ```
+
+    If you accept the limits (for example local builds of a shallow clone), silence the warning:
+
+    ```csharp
+    services.AddBevelGit(o => o.WarnOnShallowClone = false);
+    ```
+  related:
+    - extensions/bevel-git
+    - BEVEL139
+
+- code: BEVEL139
+  severity: Warning
+  since: "0.12"
+  title: "Git failed or timed out"
+  summary: "A git command run by Bevel.Git failed, timed out or printed too much, so some git data is skipped."
+  meaning: |-
+    Bevel.Git runs `git` while the site builds. If a command in a git repository exits with an error, runs longer than `BevelGitOptions.Timeout`, or prints more than `MaxOutputBytes`, Bevel reports this warning once per build and returns no git data for the affected files. The build still succeeds, and values from front matter stay as they are. If `git check-mailmap` fails while mapping co-authors, they are omitted and this warning says so.
+
+    When git is not installed or the project is not in a git repository, Bevel does not report this warning: it writes a line to the build log and skips git data.
+  example: |-
+    warning BEVEL139: Bevel.Git: 'git log' timed out after 30s; git dates and contributors are skipped for the affected files. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel139/
+  fix: |-
+    Read the message for the cause. Raise `Timeout` or `MaxOutputBytes` for a very large repository, or keep `PathScope` at `DatasetFolders` (the default) so git reads less.
+
+    ```csharp
+    services.AddBevelGit(o => o.Timeout = TimeSpan.FromMinutes(2));
+    ```
+  related:
+    - extensions/bevel-git
+    - BEVEL138
+
+- code: BEVEL140
+  severity: Error
+  since: "0.12"
+  title: "Git markers are missing or invalid"
+  summary: "GitMetadata<T> found no git marker on the item type, or a marked member has an unsupported type or no setter."
+  meaning: |-
+    `[Process<GitMetadata<T>>]` only fills members marked with `[GitCreated]`, `[GitLastModified]`, `[GitCommit]` or `[GitContributors]`. There is no fallback by member name. The build stops when the type has no marker, when a marker is on a member whose type does not fit (for example a `string` marked `[GitCreated]`), or when the member cannot be set.
+  example: |-
+    error BEVEL140: Post: no members are marked. Mark members with [GitCreated], [GitLastModified], [GitCommit] or [GitContributors]; git data is only applied to marked members. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel140/
+  fix: |-
+    Mark at least one member with a settable, supported type. Dates are `DateTimeOffset?`, `DateTimeOffset` or `DateTime?`, the commit is `string?`, and contributors are a list or array of `GitContributor` or of names.
+
+    ```csharp
+    [DataSource("Posts", "./*.md")]
+    [Process<GitMetadata<Post>>]
+    public sealed record Post(string SourcePath)
+    {
+        [GitLastModified] public DateTimeOffset? Updated { get; init; }
+    }
+    ```
+  related:
+    - extensions/bevel-git
+    - BEVEL141
+
+- code: BEVEL141
+  severity: Error
+  since: "0.12"
+  title: "Git metadata needs a SourcePath"
+  summary: "GitMetadata<T> needs a readable string SourcePath member to find the file in git."
+  meaning: |-
+    `GitMetadata<T>` looks up each item by its `SourcePath`. The item type has no readable `string SourcePath` member, so it cannot tell which file an item came from. Bevel fills `SourcePath` for Markdown files and for per-file JSON, YAML and registered-format datasets (`./*.json`, `./**/*.yaml`).
+  example: |-
+    error BEVEL141: Posts: 'Post' has no readable string property 'SourcePath'. Git data is looked up by the item's source file; add 'string SourcePath' (Markdown datasets and file-per-item datasets fill it). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel141/
+  fix: |-
+    Add a `string SourcePath` member to the type, and use a data source that fills it (a wildcard path).
+
+    ```csharp
+    public sealed record Post(string SourcePath, string Title);
+    ```
+  related:
+    - extensions/bevel-git
+    - BEVEL140
+
+- code: BEVEL142
+  severity: Error
+  since: "0.12"
+  title: "AddBevelGit() was not called"
+  summary: "A dataset uses GitMetadata<T>, but Bevel.Git was never registered."
+  meaning: |-
+    `GitMetadata<T>` needs the `IGitHistory` service from `AddBevelGit()`. Bevel.Git is opt-in, so nothing registers it for you.
+  example: |-
+    error BEVEL142: GitMetadata<Post> needs the git history service, which is not registered. Call services.AddBevelGit() in your IBevelDataStartup.ConfigureServices. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel142/
+  fix: |-
+    Call `AddBevelGit()` from your `IBevelDataStartup`.
+
+    ```csharp
+    public sealed class DataStartup : IBevelDataStartup
+    {
+        public void ConfigureServices(
+            IServiceCollection services,
+            IConfiguration configuration)
+            => services.AddBevelGit();
+    }
+    ```
+  related:
+    - extensions/bevel-git
+    - content/loaders

@@ -1,4 +1,5 @@
 using Bevel.Docs.Data.Markdown;
+using Bevel.Git;
 
 namespace Bevel.Docs.Data;
 
@@ -21,37 +22,24 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
     public const string DefaultRepoEditBase = "https://github.com/khalidabuhakmeh/bevel/edit/main/";
     public const int MaxDescriptionLength = 160;
 
-    private readonly BevelLoadContext _ctx;
+    private const string DiagnosticsYmlPath = "docs/Bevel.Docs/Data/Diagnostics/diagnostics.yml";
 
-    public DocsBuild(BevelLoadContext ctx) => _ctx = ctx;
+    private readonly BevelLoadContext _ctx;
+    private readonly IGitHistory _git;
+
+    public DocsBuild(BevelLoadContext ctx, IGitHistory git)
+    {
+        _ctx = ctx;
+        _git = git;
+    }
 
     public IReadOnlyList<DocPage> Process(IReadOnlyList<DocPage> items)
     {
         var editBase = _ctx.Configuration["Docs:RepoEditBase"];
         var reference = new DocsReference(_ctx.Get<IReadOnlyList<DiagnosticEntry>>("Diagnostics"),
             _ctx.Get<IReadOnlyList<OptionSet>>("Options"));
-        var gitDates = DocsGitDates.Load(_ctx.RepoRootPath, _ctx.Log);
         return Build(items, editBase, new ContextDiagnostics(_ctx), path => _ctx.ReadAllText(path), reference,
-            repoPath => gitDates.TryGetValue(repoPath, out var d) ? d : FileTimes(_ctx, repoPath));
-    }
-
-    /// <summary>
-    ///     Fallback for a file with no git history (new and uncommitted, or no git): its last-write time for both dates, so
-    ///     the page still carries dates in development. A missing file gives null (no dates).
-    /// </summary>
-    private static (DateTimeOffset First, DateTimeOffset Last)? FileTimes(BevelLoadContext ctx, string repoPath)
-    {
-        try
-        {
-            var full = ctx.ResolveRepoPath(repoPath);
-            if (!File.Exists(full)) return null;
-            var t = new DateTimeOffset(File.GetLastWriteTimeUtc(full), TimeSpan.Zero);
-            return (t, t);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return null;
-        }
+            repoPath => _git.Find("@/" + repoPath) is { } f ? (f.Created, f.LastModified) : null);
     }
 
     /// <summary>
@@ -230,7 +218,7 @@ public sealed class DocsBuild : IDatasetProcessor<DocPage>
     private static DocPage WithDates(DocPage page, Func<string, (DateTimeOffset First, DateTimeOffset Last)?> dateOf)
     {
         var path = page.EditUrl.Contains("Diagnostics/diagnostics.yml", StringComparison.Ordinal)
-            ? DocsGitDates.DiagnosticsYmlPath
+            ? DiagnosticsYmlPath
             : RepoContentPath + page.SourcePath;
         return dateOf(path) is { } d ? page with { Published = d.First, Modified = d.Last } : page;
     }

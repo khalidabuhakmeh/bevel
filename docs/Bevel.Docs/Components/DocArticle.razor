@@ -71,7 +71,7 @@
           }
           @if (Doc.Modified is { } modified)
           {
-            @* Last commit date of the page's source (DocsGitDates). A typo fix counts too; that is fine. *@
+            @* Last commit date of the page's source (Bevel.Git). A typo fix counts too; that is fine. *@
             <li class="doc-updated">Updated <time datetime="@modified.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@modified.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)</time></li>
           }
         </ul>
