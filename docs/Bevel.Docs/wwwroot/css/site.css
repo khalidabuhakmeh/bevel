@@ -280,7 +280,7 @@ a:hover {
  * How it works: clip-path draws ONE silhouette that includes the shadow. Its diagonal is the cut line; because the
  * shadow offset runs along that same 45-degree line, the shadow, border and fill all share one bevelled outline, on
  * any background and in dark mode. No page-colored patches. The diagonal border is a gradient tile in the corner. */
-:where(.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block) {
+:where(.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block, .badge) {
     --cut: 24px;
     --bw: 3px;
     --sh: 6px;
@@ -288,7 +288,7 @@ a:hover {
     --shade: var(--shadow);
 }
 
-.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block {
+.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block, .badge {
     position: relative;
     border: var(--bw) solid var(--edge);
     background-image: linear-gradient(to bottom left, transparent calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071 + var(--bw)), transparent calc(var(--cut) * 0.7071 + var(--bw))),
@@ -814,14 +814,17 @@ a[aria-current="page"] > .nav-label--accent {
     gap: var(--s-2) var(--s-3);
 }
 
+/* Badges use the shared bevel recipe: an 8px cut, 2px edge, no shadow. Colors set --fill, never background. */
 .badge {
+    --cut: 8px;
+    --bw: 2px;
+    --sh: 0px;
+    --fill: var(--surface);
     display: inline-flex;
     align-items: center;
     gap: 6px;
     font: 700 13px/18px var(--mono);
-    padding: 3px 10px 3px 8px;
-    border: 2px solid var(--edge);
-    background: var(--surface);
+    padding: 3px 12px 3px 8px;
     color: var(--text);
     white-space: nowrap;
 }
@@ -831,46 +834,46 @@ a[aria-current="page"] > .nav-label--accent {
 }
 
 .badge--experimental {
-    background: var(--accent-tint);
+    --fill: var(--accent-tint);
 }
 
 .badge--new {
-    background: var(--mint);
+    --fill: var(--mint);
     color: var(--on-accent);
 }
 
 .badge--deprecated {
-    background: var(--brick-tint);
+    --fill: var(--brick-tint);
 }
 
 .badge--since {
-    background: var(--surface);
+    --fill: var(--surface);
 }
 
 /* Label badges in the meta row: the sidebar pill tones on the full-size badge (which keeps its 2px edge). The doubled
    class beats the base .badge fill. */
 .badge.badge--label-neutral {
-    background: var(--surface);
+    --fill: var(--surface);
     color: var(--muted);
 }
 
 .badge.badge--label-accent {
-    background: var(--accent-tint);
+    --fill: var(--accent-tint);
     color: var(--text);
 }
 
 .badge.badge--label-ink {
-    background: var(--text);
+    --fill: var(--text);
     color: var(--bg);
 }
 
 .badge.badge--label-new {
-    background: var(--mint);
+    --fill: var(--mint);
     color: var(--on-accent);
 }
 
 .badge.badge--label-caution {
-    background: var(--brick-tint);
+    --fill: var(--brick-tint);
     color: var(--text);
 }
 
