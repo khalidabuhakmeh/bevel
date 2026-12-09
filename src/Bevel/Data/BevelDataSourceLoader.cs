@@ -26,6 +26,7 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
 
     private string _full = ""; // resolved absolute file/directory (or directory for patterns)
     private bool _isMarkdown;
+    private bool _isFileGlob; // one object per file; items get a SourcePath relative to the dataset directory
     private string? _pattern; // wildcard last segment, if any
 
     public BevelDataSourceLoader(Type targetType, DataSourceAttribute source)
@@ -71,7 +72,7 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
     // Returns false when a processor removed the item (single-object datasets: error).
     private bool BindItem<T>(JsonObject obj, string where, out T item, bool single = false)
     {
-        BevelRequired.Check(typeof(T), obj, Name, where, _isMarkdown, Processors, TypeProcessors.Count > 0);
+        BevelRequired.Check(typeof(T), obj, Name, where, _isMarkdown, Processors, TypeProcessors.Count > 0, _isFileGlob);
         var bound = BevelBinding.Bind(typeof(T), obj, Name, where)!;
         if (TypeProcessors.Count == 0)
         {
@@ -128,6 +129,8 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
 
     public async Task<object?> LoadAsync(BevelLoadContext context, CancellationToken cancellationToken = default)
     {
+        var previous = context.CurrentDataset;
+        context.SetCurrentDataset(new BevelDatasetInfo(Name, _source.Path, context.ContentRootPath));
         try
         {
             var result = await LoadCoreAsync(context, cancellationToken);
@@ -142,6 +145,10 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
             throw new BevelDataSourceException(
                 $"Dataset '{Name}' (path '{_source.Path}'{(_full.Length > 0 ? $", resolved '{_full}'" : "")}): {ex.Message}",
                 ex);
+        }
+        finally
+        {
+            context.SetCurrentDataset(previous);
         }
     }
 
@@ -170,6 +177,10 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         _full = full;
         _pattern = pattern;
         _ctx = context;
+
+        // Item SourcePaths are relative to the dataset directory for directory/pattern datasets, else the content root.
+        var perFileBase = pattern is not null || Directory.Exists(full);
+        context.SetCurrentDataset(new BevelDatasetInfo(Name, declared, perFileBase ? full : context.ContentRootPath));
 
         if (pattern is not null)
         {
@@ -344,14 +355,21 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
 
     private async Task<object?> FileGlob<T>(BevelLoadContext c, CancellationToken ct)
     {
+        _isFileGlob = true;
         var resolver = Resolver<T>(c);
         var list = new List<T>();
+        var declaresSourcePath = typeof(T).GetProperty("SourcePath", BindingFlags.Public | BindingFlags.Instance |
+                                                                     BindingFlags.IgnoreCase)?.PropertyType == typeof(string);
         foreach (var file in GlobFiles(c))
         {
             var node = await ReadNodeAsync(c, file, _reader!, ct);
             var where = $"'{Path.GetFileName(file)}'";
             var obj = node as JsonObject ?? throw new BevelDataSourceException(
                 $"Dataset '{Name}': {where} must contain an object (pattern datasets bind one {typeof(T).Name} per file).");
+            if (declaresSourcePath && BevelBinding.Find(obj, "SourcePath") is null)
+                BevelBinding.Set(obj, "SourcePath",
+                    Path.GetRelativePath(_full, c.ResolvePath(file)).Replace('\\', '/')
+                        .Normalize(System.Text.NormalizationForm.FormC));
             resolver?.Resolve(obj, where);
             Process(obj, where);
             if (BindItem<T>(obj, where, out var kept)) list.Add(kept);

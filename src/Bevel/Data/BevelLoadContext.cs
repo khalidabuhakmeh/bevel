@@ -115,6 +115,31 @@ public sealed class BevelLoadContext
     }
 
     /// <summary>
+    ///     The dataset being loaded right now, or <c>null</c> outside a dataset load. It is set while items are
+    ///     bound, processed and post-processed, so processors can resolve an item's <c>SourcePath</c>. Nested loads
+    ///     restore the outer value when they finish.
+    /// </summary>
+    public BevelDatasetInfo? CurrentDataset { get; private set; }
+
+    internal void SetCurrentDataset(BevelDatasetInfo? dataset)
+    {
+        CurrentDataset = dataset;
+    }
+
+    /// <summary>
+    ///     Resolves an item's <c>SourcePath</c> to an absolute path. A path starting with <c>@/</c> is relative to
+    ///     <see cref="RepoRootPath" />, an absolute path is returned as is, and any other path is relative to
+    ///     <see cref="BevelDatasetInfo.SourceBase" /> of <see cref="CurrentDataset" /> (the dataset directory for
+    ///     Markdown directories and file patterns), or to <see cref="ContentRootPath" /> outside a load.
+    /// </summary>
+    public string ResolveSourcePath(string sourcePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
+        if (IsRepoPath(sourcePath) || Path.IsPathRooted(sourcePath)) return ResolvePath(sourcePath);
+        return Path.GetFullPath(Path.Combine(CurrentDataset?.SourceBase ?? ContentRootPath, sourcePath));
+    }
+
+    /// <summary>
     ///     Records a file as an input of the data build so it is tracked for changes. A missing file is tracked
     ///     through its directory, so creating it reruns the build too. Accepts <c>@/</c> repo paths.
     /// </summary>
