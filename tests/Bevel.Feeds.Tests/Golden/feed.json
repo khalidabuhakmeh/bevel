@@ -1,0 +1,50 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "My Blog",
+  "home_page_url": "https://example.com/repo/",
+  "feed_url": "https://example.com/repo/feed",
+  "description": "All about things",
+  "icon": "https://example.com/logo.png",
+  "language": "en-US",
+  "authors": [
+    {
+      "name": "Site Owner"
+    }
+  ],
+  "items": [
+    {
+      "id": "https://example.com/posts/b",
+      "url": "https://example.com/posts/b",
+      "title": "Second \u0026 \u003Cbest\u003E",
+      "content_html": "\u003Cp\u003Ea \u0026 b\u003C/p\u003E\u003Cscript\u003Ex\u003C/script\u003E",
+      "summary": "Plain summary",
+      "image": "https://example.com/img/b.png",
+      "date_published": "2024-03-05T05:30:15Z",
+      "date_modified": "2024-03-06T08:00:00Z",
+      "authors": [
+        {
+          "name": "Ann",
+          "url": "https://example.com/about"
+        }
+      ],
+      "tags": [
+        "dotnet",
+        "web"
+      ],
+      "attachments": [
+        {
+          "url": "https://example.com/files/b.mp3",
+          "mime_type": "audio/mpeg",
+          "size_in_bytes": 1234
+        }
+      ]
+    },
+    {
+      "id": "tag:example.com,2024:a",
+      "url": "https://other.example/a",
+      "title": "First",
+      "content_text": "Only summary",
+      "date_published": "2024-01-02T03:04:05Z"
+    }
+  ]
+}

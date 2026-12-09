@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>https://example.com/repo/feed</id>
+  <title>My Blog</title>
+  <updated>2024-03-06T08:00:00Z</updated>
+  <link rel="self" type="application/atom+xml" href="https://example.com/repo/feed" />
+  <link rel="alternate" href="https://example.com/repo/" />
+  <author>
+    <name>Site Owner</name>
+    <email>owner@example.com</email>
+  </author>
+  <subtitle>All about things</subtitle>
+  <logo>https://example.com/logo.png</logo>
+  <entry>
+    <id>https://example.com/posts/b</id>
+    <title>Second &amp; &lt;best&gt;</title>
+    <updated>2024-03-06T08:00:00Z</updated>
+    <published>2024-03-05T05:30:15Z</published>
+    <link rel="alternate" href="https://example.com/posts/b" />
+    <link rel="enclosure" type="audio/mpeg" href="https://example.com/files/b.mp3" length="1234" />
+    <author>
+      <name>Ann</name>
+      <uri>https://example.com/about</uri>
+      <email>ann@example.com</email>
+    </author>
+    <category term="dotnet" />
+    <category term="web" />
+    <summary type="text">Plain summary</summary>
+    <content type="html">&lt;p&gt;a &amp; b&lt;/p&gt;&lt;script&gt;x&lt;/script&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:example.com,2024:a</id>
+    <title>First</title>
+    <updated>2024-01-02T03:04:05Z</updated>
+    <published>2024-01-02T03:04:05Z</published>
+    <link rel="alternate" href="https://other.example/a" />
+    <summary type="text">Only summary</summary>
+  </entry>
+</feed>

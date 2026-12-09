@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>My Blog</title>
+    <link>https://example.com/repo/</link>
+    <description>All about things</description>
+    <atom:link href="https://example.com/repo/feed" rel="self" type="application/rss+xml" />
+    <language>en-US</language>
+    <managingEditor>owner@example.com (Site Owner)</managingEditor>
+    <lastBuildDate>Wed, 06 Mar 2024 08:00:00 GMT</lastBuildDate>
+    <image>
+      <url>https://example.com/logo.png</url>
+      <title>My Blog</title>
+      <link>https://example.com/repo/</link>
+    </image>
+    <item>
+      <title>Second &amp; &lt;best&gt;</title>
+      <link>https://example.com/posts/b</link>
+      <guid isPermaLink="true">https://example.com/posts/b</guid>
+      <pubDate>Tue, 05 Mar 2024 05:30:15 GMT</pubDate>
+      <description>Plain summary</description>
+      <content:encoded>&lt;p&gt;a &amp; b&lt;/p&gt;&lt;script&gt;x&lt;/script&gt;</content:encoded>
+      <category>dotnet</category>
+      <category>web</category>
+      <author>ann@example.com (Ann)</author>
+      <enclosure url="https://example.com/files/b.mp3" length="1234" type="audio/mpeg" />
+    </item>
+    <item>
+      <title>First</title>
+      <link>https://other.example/a</link>
+      <guid isPermaLink="false">tag:example.com,2024:a</guid>
+      <pubDate>Tue, 02 Jan 2024 03:04:05 GMT</pubDate>
+      <description>Only summary</description>
+    </item>
+  </channel>
+</rss>

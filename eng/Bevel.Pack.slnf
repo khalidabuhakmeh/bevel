@@ -8,6 +8,7 @@
       "src/Bevel.Git/Bevel.Git.csproj",
       "src/Bevel.Formats/Bevel.Formats.csproj",
       "src/Bevel.Markdown/Bevel.Markdown.csproj",
+      "src/Bevel.Feeds/Bevel.Feeds.csproj",
       "src/Bevel.SocialCards/Bevel.SocialCards.csproj",
       "src/Bevel.Images/Bevel.Images.csproj",
       "src/Bevel.Pagefind/Bevel.Pagefind.csproj",

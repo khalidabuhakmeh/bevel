@@ -104,6 +104,7 @@ jobs:
       - run: dotnet build eng/Bevel.Pack.slnf -c Release --no-restore
       - run: dotnet pack src/Bevel -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Markdown -c Release --no-build -o artifacts
+      - run: dotnet pack src/Bevel.Feeds -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Csv -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Toml -c Release --no-build -o artifacts
       - run: dotnet pack src/Bevel.Git -c Release --no-build -o artifacts
