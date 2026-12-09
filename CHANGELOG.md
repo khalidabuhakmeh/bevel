@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 (2026-12-09)
 
 ### Added
 
@@ -15,6 +15,7 @@
 
 - The docs site uses Bevel.Git for page dates. A renamed page now keeps its original published date.
 - New Bevel.Git page under Extensions, and short notes on the datasets, nested folders and processors pages.
+- Doc pages show their contributors (Gravatar avatars) in the right rail, read with Bevel.Git.
 
 ## 0.11.0 (2026-12-07)
 
