@@ -3,6 +3,11 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 
+  <!-- Repo-wide build tooling: MinVer derives versions from git tags. Only for packable projects in a git checkout. -->
+  <ItemGroup Condition="'$(IsPackable)' == 'true' and Exists('$(MSBuildThisFileDirectory).git')">
+    <GlobalPackageReference Include="MinVer" Version="6.0.0" PrivateAssets="all" />
+  </ItemGroup>
+
   <!-- Library dependencies keep the ranges consumers see in the nuspec. A project that needs another version uses VersionOverride. -->
   <ItemGroup>
     <PackageVersion Include="CsvHelper" Version="[34.0.0,35.0.0)" />
@@ -19,7 +24,6 @@
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.9" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="Microsoft.Playwright.Xunit.v3" Version="1.65.2" />
-    <PackageVersion Include="MinVer" Version="6.0.0" />
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.13" />
     <PackageVersion Include="System.IO.Hashing" Version="10.0.0" />
     <PackageVersion Include="Tomlyn" Version="[2.0.0,3.0.0)" />

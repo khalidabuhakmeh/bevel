@@ -41,9 +41,4 @@
     <MinVerDefaultPreReleaseIdentifiers>alpha.0</MinVerDefaultPreReleaseIdentifiers>
     <MinVerMinimumMajorMinor>0.1</MinVerMinimumMajorMinor>
   </PropertyGroup>
-
-  <!-- Versions come from Directory.Packages.props. -->
-  <ItemGroup Condition="'$(IsPackable)' == 'true' and Exists('$(MSBuildThisFileDirectory).git')">
-    <PackageReference Include="MinVer" PrivateAssets="all" />
-  </ItemGroup>
 </Project>
