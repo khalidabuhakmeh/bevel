@@ -7,11 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Bevel" Version="BEVEL_PACKAGE_VERSION" />
-    <PackageReference Include="Bevel.Markdown" Version="BEVEL_PACKAGE_VERSION" />
-    <PackageReference Include="Bevel.Feeds" Version="BEVEL_PACKAGE_VERSION" />
+    <PackageReference Include="Bevel" VersionOverride="BEVEL_PACKAGE_VERSION" />
+    <PackageReference Include="Bevel.Markdown" VersionOverride="BEVEL_PACKAGE_VERSION" />
+    <PackageReference Include="Bevel.Feeds" VersionOverride="BEVEL_PACKAGE_VERSION" />
     <!--#if (socialCards)-->
-    <PackageReference Include="Bevel.SocialCards" Version="BEVEL_PACKAGE_VERSION" />
+    <PackageReference Include="Bevel.SocialCards" VersionOverride="BEVEL_PACKAGE_VERSION" />
     <!--#endif-->
   </ItemGroup>
 

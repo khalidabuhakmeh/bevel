@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Markdig" Version="1.2.0" />
+    <PackageReference Include="Markdig" />
     <ProjectReference Include="..\..\src\Bevel\Bevel.csproj" />
     <ProjectReference Include="..\..\src\Bevel.SocialCards\Bevel.SocialCards.csproj" />
     <ProjectReference Include="..\..\src\Bevel.Pagefind\Bevel.Pagefind.csproj" />

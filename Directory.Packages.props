@@ -1,0 +1,35 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <!-- Repo-wide build tooling: MinVer derives versions from git tags. Only for packable projects in a git checkout. -->
+  <ItemGroup Condition="'$(IsPackable)' == 'true' and Exists('$(MSBuildThisFileDirectory).git')">
+    <GlobalPackageReference Include="MinVer" Version="6.0.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Library dependencies keep the ranges consumers see in the nuspec. A project that needs another version uses VersionOverride. -->
+  <ItemGroup>
+    <PackageVersion Include="CsvHelper" Version="[34.0.0,35.0.0)" />
+    <PackageVersion Include="Deque.AxeCore.Playwright" Version="4.14.0" />
+    <PackageVersion Include="Markdig" Version="[1.2.0,2.0.0)" />
+    <PackageVersion Include="Meziantou.Framework.Fonts" Version="[1.0.16]" />
+    <!-- Lockstep: Bevel.Images and Bevel.SocialCards must use the same Imaging version. -->
+    <PackageVersion Include="Meziantou.Framework.Imaging" Version="[1.2.24]" />
+    <PackageVersion Include="Meziantou.Framework.WebPlatform.Imaging" Version="[1.0.21]" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="17.14.28" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.9" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.Playwright.Xunit.v3" Version="1.65.2" />
+    <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.13" />
+    <PackageVersion Include="System.IO.Hashing" Version="10.0.0" />
+    <PackageVersion Include="Tomlyn" Version="[2.0.0,3.0.0)" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageVersion Include="xunit.v3" Version="3.0.1" />
+    <PackageVersion Include="xunit.v3.assert" Version="3.0.1" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.0" />
+  </ItemGroup>
+</Project>

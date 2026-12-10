@@ -92,6 +92,7 @@
   <!--
     Version pinning: templates hold the literal token BEVEL_PACKAGE_VERSION. At pack time the content is copied to
     obj/templates/ with the token replaced by this package's MinVer version, and the staged copy is what gets packed.
+    The token sits in VersionOverride="..." so the generated project restores with or without central package management.
     Bevel and Bevel.Templates share the repo's tags, so the versions always match.
   -->
   <Target Name="BevelStageTemplates" BeforeTargets="_GetPackageFiles" DependsOnTargets="MinVer">
