@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="CsvHelper" VersionOverride="34.1.0" />
+    <PackageReference Include="CsvHelper" />
     <ProjectReference Include="..\..\src\Bevel\Bevel.csproj" />
     <ProjectReference Include="..\..\src\Bevel.Feeds\Bevel.Feeds.csproj" />
     <ProjectReference Include="..\..\src\Bevel.Markdown\Bevel.Markdown.csproj" />
