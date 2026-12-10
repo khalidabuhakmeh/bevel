@@ -95,7 +95,7 @@ run_case() {  # run_case <dir-name> <template> <new-args...>
 XML
   dotnet new "$template" -n "Foo$name" -o . --debug:custom-hive "$HIVE" "$@" >/dev/null
   [[ -f "Foo$name.csproj" ]] || fail "[$name] Foo$name.csproj not generated"
-  grep -q "Include=\"Bevel\" Version=\"$VER\"" "Foo$name.csproj" || fail "[$name] csproj does not pin Bevel $VER"
+  grep -q "Include=\"Bevel\" VersionOverride=\"$VER\"" "Foo$name.csproj" || fail "[$name] csproj does not pin Bevel $VER"
   ! grep -rq BEVEL_PACKAGE_VERSION . || fail "[$name] BEVEL_PACKAGE_VERSION left in generated files"
   ! grep -rq BEVEL_BASE_PATH . || fail "[$name] BEVEL_BASE_PATH left in generated files"
   dotnet restore --nologo -v q || dotnet restore --nologo -v q --source "$ARTIFACTS" --source "$GLOBAL"
@@ -167,7 +167,7 @@ has index.html; has cards/home.png; has cards/hello-world.png
 for f in wwwroot/cards/*.png; do
   [[ "$(head -c 8 "$f" | xxd -p)" == "89504e470d0a1a0a" ]] || fail "$f is not a PNG"
 done
-grep -q "Include=\"Bevel.SocialCards\" Version=\"$VER\"" Fooblogcards.csproj || fail "csproj does not pin Bevel.SocialCards $VER"
+grep -q "Include=\"Bevel.SocialCards\" VersionOverride=\"$VER\"" Fooblogcards.csproj || fail "csproj does not pin Bevel.SocialCards $VER"
 contains index.html 'property="og:image"'; contains index.html '/cards/home.png'
 contains posts/hello-world/index.html 'og:image'; contains posts/hello-world/index.html '/cards/hello-world.png'
 hasnot posts/draft-post/index.html

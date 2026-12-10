@@ -29,7 +29,7 @@ dotnet pack src/Bevel.Templates -c Release -o artifacts  # Bevel.Templates.<vers
 
 Twelve packages are released together at the same version: `Bevel`, `Bevel.Markdown` (opt-in Markdown processors and components), `Bevel.Feeds` (opt-in RSS, Atom and JSON Feed), `Bevel.Csv`, `Bevel.Toml`, `Bevel.Formats` (opt-in data formats), `Bevel.SocialCards` (opt-in Open Graph card images), `Bevel.Pagefind` (opt-in full-text search), `Bevel.StructuredData` (opt-in schema.org JSON-LD), `Bevel.Images` (opt-in responsive WebP images), `Bevel.Git` (opt-in git dates and contributors) and `Bevel.Templates` (`dotnet new bevel`, `dotnet new bevel-blog`, `dotnet new bevel-socialcard`).
 The templates pin their `Bevel` reference to the pack version at pack time (the literal `BEVEL_PACKAGE_VERSION` in the template
-`.csproj` files is replaced while staging), so a template always restores the Bevel it was released with.
+`.csproj` files is replaced while staging), so a template always restores the Bevel it was released with. The template packages use `VersionOverride` (not `Version`) so they also restore inside a repo whose parent `Directory.Packages.props` turns on central package management.
 
 The single `Bevel` package contains the library (`lib/net10.0`), the MSBuild integration (`buildTransitive/`) and the
 prebuild tool with its dependencies (`tools/net10.0/any/`). `Bevel.Prebuild` is not a NuGet dependency.

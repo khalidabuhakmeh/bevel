@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Bevel" Version="BEVEL_PACKAGE_VERSION" />
+    <PackageReference Include="Bevel" VersionOverride="BEVEL_PACKAGE_VERSION" />
   </ItemGroup>
 
 </Project>
