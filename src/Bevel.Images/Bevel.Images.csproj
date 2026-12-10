@@ -16,7 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Bevel\Bevel.csproj" />
-    <PackageReference Include="Meziantou.Framework.Imaging" Version="$(MeziantouImagingVersion)" />
+    <PackageReference Include="Meziantou.Framework.Imaging" />
   </ItemGroup>
 
   <ItemGroup>

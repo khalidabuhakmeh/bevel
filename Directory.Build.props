@@ -24,11 +24,6 @@
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
   </PropertyGroup>
 
-  <!-- Single pinned Meziantou.Framework.Imaging version shared by Bevel.Images and Bevel.SocialCards. -->
-  <PropertyGroup>
-    <MeziantouImagingVersion>[1.2.24]</MeziantouImagingVersion>
-  </PropertyGroup>
-
   <!-- Reproducible builds, symbols, SourceLink. -->
   <PropertyGroup>
     <Deterministic>true</Deterministic>
@@ -52,8 +47,9 @@
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-23fw-v26w-5fgq" />
   </ItemGroup>
 
+  <!-- Versions come from Directory.Packages.props. -->
   <ItemGroup Condition="'$(IsPackable)' == 'true' and Exists('$(MSBuildThisFileDirectory).git')">
-    <PackageReference Include="MinVer" Version="6.0.0" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.103" PrivateAssets="all" />
+    <PackageReference Include="MinVer" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" />
   </ItemGroup>
 </Project>
