@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.14.0 (2026-12-16)
+
+### Added
+
+- `Bevel.Minify` (preview): optional package for HTML, CSS, and JavaScript minification powered by NUglify. `services.AddBevelMinify(...)` registers `IBevelMinifier` and automatic export minification for HTML and `.css`/`.js`/`.mjs` assets, with `app.MapMinifiedAssets(...)` and `BevelMinifyResults` for on-demand and exported asset minification with ETags.
+- `IBevelPageContext`: scoped pre-render context available in layouts and pages during both live requests and parallel exports (`ExportParallelism > 1`). Exposes `Route`, `AbsoluteUrl`, `Item` (mapped model or `BevelPagedResult<T>` slice), `PageType`, and `IsActive(path, prefix)` normalized for `PathBase`, `OutputStyle`, and `TrailingSlash`.
+- Non-HTML `BevelResults.Razor<T>` overloads accepting a `contentType` parameter (for example `"text/plain; charset=utf-8"` or `"application/xml; charset=utf-8"`). Non-HTML results skip `DefaultLayout` (while still honoring explicit `@layout`), doctype prepending, HTML link rewriting, and DevTools toolbar injection.
+- `app.MapRobots(Action<RobotsBuilder>, string route = "/robots.txt")`: fluent builder overload supporting comments, per-agent `Allow`/`Disallow`/`CrawlDelay`, `AllowAll`/`DisallowAll`, `PathBase`-aware paths, and default/extra/absolute sitemaps.
+- `BevelOptions` now binds automatically from the `"Bevel"` `IConfiguration` section (`appsettings.json` and `BEVEL__*` environment variables) before user callbacks run. Added DI-aware `Action<TOptions, IServiceProvider>` overloads on `AddBevel`, `AddBevelSocialCards`, and `AddBevelStructuredData`.
+- `Bevel.Markdown`: added `ProseClass` on `<MarkdownContent>` to wrap each non-whitespace HTML segment independently so prose typography styles do not bleed into embedded `[MarkdownComponent]`s.
+- `Bevel.StructuredData`: added `RawStructuredDataNode` (for merging arbitrary schema.org types into `<StructuredData />`'s `@graph` with `BEVEL120`/`BEVEL122` validation), plus typed `ProductGroupNode`, `CollectionPageNode`, `ItemListNode`, and `ListItemNode` records.
+- `Bevel.SocialCards`: parameterless `<SocialCardMeta />` now automatically resolves the generated card for `IBevelPageContext.Item`, falling back to `DefaultImage` for unmapped items.
+
+### Changed
+
+- `samples/Bevel.Conference` and the tutorial docs now use `IBevelPageContext` and `Page.IsActive(...)` instead of the custom `CurrentPage` service and `StateHasChanged`/`IDisposable` event plumbing.
+- Repository build adopted central package management (`Directory.Packages.props`), and templates use `VersionOverride` so they restore cleanly inside repos with central package management enabled.
+
+### Docs
+
+- Added documentation for `Bevel.Minify`, `IBevelPageContext`, non-HTML `BevelResults.Razor<T>`, the `MapRobots` builder, `Bevel` configuration binding and DI options overloads, `<MarkdownContent ProseClass="..." />`, the new `Bevel.StructuredData` nodes, and parameterless `<SocialCardMeta />`.
+
 ## 0.13.1 (2026-12-09)
 
 ### Docs

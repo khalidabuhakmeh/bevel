@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs Bevel, Bevel.Markdown, Bevel.Feeds, Bevel.Csv, Bevel.Toml, Bevel.Git, Bevel.Formats, Bevel.SocialCards, Bevel.Pagefind, Bevel.StructuredData, Bevel.Images and Bevel.Templates, installs the template pack into an ISOLATED template hive (the user's global
+# Packs Bevel, Bevel.Markdown, Bevel.Feeds, Bevel.Csv, Bevel.Toml, Bevel.Git, Bevel.Formats, Bevel.SocialCards, Bevel.Pagefind, Bevel.StructuredData, Bevel.Images, Bevel.Minify and Bevel.Templates, installs the template pack into an ISOLATED template hive (the user's global
 # `dotnet new` installs are never touched), and for every template/option combination runs
 # new -> restore -> build -> `dotnet run -- --bevel-build`, then checks the exported files and the template .gitignore.
 # SKIP_PACK=1 reuses already-packed nupkgs instead of wiping artifacts/ and repacking; nothing in the directory is ever deleted.
@@ -41,13 +41,14 @@ if [[ -z "${SKIP_PACK:-}" ]]; then
   dotnet pack "$ROOT/src/Bevel.Pagefind" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.StructuredData" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Images" -c Release -o "$ARTIFACTS" --nologo -v q
+  dotnet pack "$ROOT/src/Bevel.Minify" -c Release -o "$ARTIFACTS" --nologo -v q
   dotnet pack "$ROOT/src/Bevel.Templates" -c Release -o "$ARTIFACTS" --nologo -v q
 fi
 
 shopt -s nullglob
 if [[ -n "${SKIP_PACK:-}" ]]; then
   PK_VERSIONS=()
-  for id in Bevel Bevel.Markdown Bevel.Feeds Bevel.Csv Bevel.Toml Bevel.Git Bevel.Formats Bevel.SocialCards Bevel.Pagefind Bevel.StructuredData Bevel.Images Bevel.Templates; do
+  for id in Bevel Bevel.Markdown Bevel.Feeds Bevel.Csv Bevel.Toml Bevel.Git Bevel.Formats Bevel.SocialCards Bevel.Pagefind Bevel.StructuredData Bevel.Images Bevel.Minify Bevel.Templates; do
     pk=("$ARTIFACTS/$id".[0-9]*.nupkg)
     [[ ${#pk[@]} -eq 1 ]] || fail "expected exactly one $id nupkg in $ARTIFACTS, found ${#pk[@]}"
     v="$(basename "${pk[0]}" .nupkg)"; PK_VERSIONS+=("${v#"$id".}")
@@ -60,7 +61,7 @@ TPKG="${TPKGS[0]}"
 VER="$(basename "$TPKG" .nupkg)"; VER="${VER#Bevel.Templates.}"
 [[ -f "$ARTIFACTS/Bevel.$VER.nupkg" ]] || fail "Bevel.$VER.nupkg missing: Bevel and Bevel.Templates versions differ"
 [[ -f "$ARTIFACTS/Bevel.Markdown.$VER.nupkg" ]] || fail "Bevel.Markdown.$VER.nupkg missing: Bevel.Markdown version differs"
-for p in Feeds Csv Toml Git Formats SocialCards Pagefind StructuredData Images; do
+for p in Feeds Csv Toml Git Formats SocialCards Pagefind StructuredData Images Minify; do
   [[ -f "$ARTIFACTS/Bevel.$p.$VER.nupkg" ]] || fail "Bevel.$p.$VER.nupkg missing: Bevel.$p version differs"
 done
 echo "==> Version $VER"
