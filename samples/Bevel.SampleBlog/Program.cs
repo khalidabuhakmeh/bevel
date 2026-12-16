@@ -3,6 +3,7 @@ using Bevel.SampleBlog.Data;
 using Bevel.SampleBlog.Pages;
 using Bevel.SampleBlog.Services;
 using Bevel.Images;
+using Bevel.Minify;
 using Bevel.Pagefind;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
@@ -44,6 +45,12 @@ builder.Services.AddBevelStructuredData(o =>
 });
 #endregion structured-data
 
+#region minify
+// Minify: HTML pages, plus CSS from Styles/ served at /css (minified in Production and on export, as written in Development).
+// The source lives outside wwwroot so the export can write the minified file there without overwriting it.
+builder.Services.AddBevelMinify();
+#endregion minify
+
 builder.AddBevel(options =>
 {
     options.SiteUrl = "https://bevel-dispatch.example.dev"; // origin only; og:image must be absolute
@@ -59,6 +66,8 @@ builder.AddBevel(options =>
 var app = builder.Build();
 
 app.UseStaticFiles();
+
+app.MapMinifiedAssets("Styles", "/css", "**/*.css");
 
 // Unknown URLs render the Bevel /404.html page and keep the 404 status.
 #region pages-status-codes

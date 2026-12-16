@@ -49,6 +49,7 @@ internal sealed class BevelStaticExporter
     private readonly BevelOptions _options;
     private readonly BevelEndpointRegistry _registry;
     private readonly IServiceProvider _services;
+    private readonly IBevelAssetTransform[] _assetTransforms;
 
     public BevelStaticExporter(
         IServiceProvider services,
@@ -56,8 +57,10 @@ internal sealed class BevelStaticExporter
         IHostEnvironment environment,
         IOptions<BevelOptions> options,
         ILogger<BevelStaticExporter> logger,
-        IEnumerable<BevelDataBuildEnvironment>? dataEnvironments = null)
+        IEnumerable<BevelDataBuildEnvironment>? dataEnvironments = null,
+        IEnumerable<IBevelAssetTransform>? assetTransforms = null)
     {
+        _assetTransforms = assetTransforms?.ToArray() ?? [];
         _dataEnvironments = dataEnvironments?.Select(static e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList() ?? [];
         _services = services;
@@ -128,6 +131,8 @@ internal sealed class BevelStaticExporter
 
         // 4. Plan and validate every output path; allocate staging paths. Sequential and deterministic.
         var plan = PlanOutputs(locations, expansion, staging, cancellationToken);
+
+        await TransformAssetsAsync(plan, staging, parallelism, cancellationToken);
 
         // 5. Render pages.
         var pages = await RenderPagesAsync(plan.Pages, expansion, parallelism, cancellationToken);
@@ -337,6 +342,132 @@ internal sealed class BevelStaticExporter
         PlanAssetFolders(locations, writtenRelativePaths, foldedPaths, caseCollisions, assetOwners, extras);
         PlanStaticAssets(locations, writtenRelativePaths, foldedPaths, caseCollisions, assetOwners, extras);
         return new OutputPlan(pages, extras, caseCollisions);
+    }
+
+    /// <summary>
+    ///     Runs registered <see cref="IBevelAssetTransform" />s over copied assets (not contributed files) into staging
+    ///     files, hashed from the staged bytes. Matching transforms chain in registration order. If assets fail, the
+    ///     failure of the lowest-index asset is thrown.
+    /// </summary>
+    private async Task TransformAssetsAsync(OutputPlan plan, BevelExportStaging staging, int parallelism,
+        CancellationToken cancellationToken)
+    {
+        if (_assetTransforms.Length == 0 || plan.Extras.Count == 0) return;
+
+        var jobs = new List<(int Index, IBevelAssetTransform[] Transforms, string Staged)>();
+        for (var i = 0; i < plan.Extras.Count; i++)
+        {
+            var file = plan.Extras[i];
+            if (file.AssetSource is null || file.Contributed) continue;
+            var matching = _assetTransforms.Where(t => t.CanTransform(file.Relative)).ToArray();
+            if (matching.Length > 0) jobs.Add((i, matching, staging.NextFilePath()));
+        }
+
+        if (jobs.Count == 0) return;
+
+        var failures = new Exception?[jobs.Count];
+        var lowestFailure = int.MaxValue;
+
+        async Task Run(int j, CancellationToken ct)
+        {
+            if (j > Volatile.Read(ref lowestFailure)) return;
+            var (index, transforms, staged) = jobs[j];
+            var file = plan.Extras[index];
+            try
+            {
+                plan.Extras[index] = await TransformAssetAsync(file, transforms, staged, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                failures[j] = new InvalidOperationException(
+                    $"Asset transform failed for '{file.Relative}': {ex.Message}", ex);
+                int seen;
+                while (j < (seen = Volatile.Read(ref lowestFailure)) &&
+                       Interlocked.CompareExchange(ref lowestFailure, j, seen) != seen)
+                {
+                }
+            }
+        }
+
+        if (parallelism <= 1 || jobs.Count <= 1)
+        {
+            for (var j = 0; j < jobs.Count; j++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await Run(j, cancellationToken);
+                if (failures[j] is not null) break;
+            }
+        }
+        else
+        {
+            try
+            {
+                await Parallel.ForEachAsync(Enumerable.Range(0, jobs.Count),
+                    new ParallelOptions { MaxDegreeOfParallelism = parallelism, CancellationToken = cancellationToken },
+                    async (j, ct) => await Run(j, ct));
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+        }
+
+        for (var j = 0; j < failures.Length; j++)
+            if (failures[j] is { } failure)
+                ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    private static async Task<PlannedFile> TransformAssetAsync(PlannedFile file, IBevelAssetTransform[] transforms,
+        string staged, CancellationToken cancellationToken)
+    {
+        await using var input = new FileStream(file.AssetSource!, FileMode.Open, FileAccess.Read, FileShare.Read, 81920,
+            FileOptions.Asynchronous | FileOptions.SequentialScan);
+        await using var output = new FileStream(staged, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None,
+            81920, FileOptions.Asynchronous);
+        await using var body = new BevelHashingStream(output);
+
+        Stream current = input;
+        MemoryStream? intermediate = null;
+        try
+        {
+            for (var i = 0; i < transforms.Length; i++)
+            {
+                var last = i == transforms.Length - 1;
+                Stream destination = last ? body : new MemoryStream();
+                await transforms[i].TransformAsync(current, destination, file.Relative, cancellationToken);
+                if (last) break;
+                var next = (MemoryStream)destination;
+                next.Position = 0;
+                intermediate?.Dispose();
+                intermediate = next;
+                current = next;
+            }
+        }
+        finally
+        {
+            intermediate?.Dispose();
+        }
+
+        await body.FlushAsync(cancellationToken);
+        var size = output.Length;
+        string hash;
+        if (body.IsReliable(size))
+        {
+            hash = body.GetHashHex();
+        }
+        else
+        {
+            output.Position = 0;
+            hash = Convert.ToHexStringLower(await SHA256.HashDataAsync(output, cancellationToken));
+        }
+
+        // AssetSource stays set: it still identifies the file as an asset (owner text, AssetsCopied). A non-null
+        // StagedPath tells commit and byte counting to use the staged, transformed bytes.
+        return file with { StagedPath = staged, Hash = hash, Size = size };
     }
 
     /// <summary>
@@ -906,12 +1037,12 @@ internal sealed class BevelStaticExporter
             var same = File.Exists(file.FullPath) && hashes.Get(file.FullPath) == desiredHashes[file.Relative];
             if (same) unchanged++;
             else written++;
-            bytes += file.AssetSource is not null && !file.Contributed ? new FileInfo(file.AssetSource).Length : file.Size;
+            bytes += file.StagedPath is null ? new FileInfo(file.AssetSource!).Length : file.Size;
             if (file.AssetSource is not null)
             {
                 if (!same)
                 {
-                    if (file.Contributed) File.Move(file.StagedPath!, file.FullPath, true);
+                    if (file.StagedPath is not null) File.Move(file.StagedPath, file.FullPath, true);
                     else BevelOutputManifest.CopyAtomic(file.AssetSource, file.FullPath);
                 }
 

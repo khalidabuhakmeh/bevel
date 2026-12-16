@@ -18,4 +18,5 @@ Extensions are optional packages released alongside Bevel. They give you a faste
 - [Bevel.Git](/extensions/bevel-git/){icon=history} — Add created and modified dates, commit SHA and contributors from git history.
 - [Bevel.Feeds](/extensions/bevel-feeds/){icon=rss_feed} — Publish RSS, Atom and JSON Feed from your site data.
 - [Bevel.Toml](/extensions/bevel-toml/){icon=data_object} — Read TOML files as typed records.
+- [Bevel.Minify](/extensions/bevel-minify/){icon=code} — Minify HTML, CSS and JavaScript at export time and in Production.
 :::

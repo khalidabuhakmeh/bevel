@@ -2039,3 +2039,101 @@
   related:
     - extensions/bevel-git
     - content/loaders
+
+- code: BEVEL143
+  severity: Warning
+  since: "0.13"
+  title: "CSS minification failed"
+  summary: "NUglify could not minify the CSS content, so the original is used."
+  meaning: |-
+    NUglify reported an error for the CSS content, or produced empty output for non-empty input. With the default `OnError = Warn`, Bevel.Minify logs this warning and keeps the original, unminified content. With `OnError = Fail` it is an error and the request or export stops. Bevel.Minify never tries to repair invalid input.
+  example: |-
+    warning BEVEL143: CSS minification failed for '/site.css': (1,1): syntax error. The original content is kept. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel143/
+  fix: |-
+    Fix the syntax error that the message points to. If the content uses syntax NUglify does not support, exclude the file or skip minification for it.
+
+    ```csharp
+    builder.Services.AddBevelMinify(o => o.Exclude.Add("**/vendor/**"));
+    ```
+  related:
+    - extensions/bevel-minify
+    - BEVEL144
+    - BEVEL145
+
+- code: BEVEL144
+  severity: Warning
+  since: "0.13"
+  title: "JavaScript minification failed"
+  summary: "NUglify could not minify the JavaScript content, so the original is used."
+  meaning: |-
+    NUglify reported an error for the JavaScript content, or produced empty output for non-empty input. With the default `OnError = Warn`, Bevel.Minify logs this warning and keeps the original, unminified content. With `OnError = Fail` it is an error and the request or export stops. Bevel.Minify never tries to repair invalid input.
+  example: |-
+    warning BEVEL144: JavaScript minification failed for '/site.js': (1,1): syntax error. The original content is kept. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel144/
+  fix: |-
+    Fix the syntax error that the message points to. If the content uses syntax NUglify does not support, exclude the file or skip minification for it.
+
+    ```csharp
+    builder.Services.AddBevelMinify(o => o.Exclude.Add("**/vendor/**"));
+    ```
+  related:
+    - extensions/bevel-minify
+    - BEVEL143
+    - BEVEL145
+
+- code: BEVEL145
+  severity: Warning
+  since: "0.13"
+  title: "HTML minification failed"
+  summary: "NUglify could not minify the HTML content, so the original is used."
+  meaning: |-
+    NUglify reported an error for the HTML content, or produced empty output for non-empty input. With the default `OnError = Warn`, Bevel.Minify logs this warning and keeps the original, unminified content. With `OnError = Fail` it is an error and the request or export stops. Bevel.Minify never tries to repair invalid input.
+  example: |-
+    warning BEVEL145: HTML minification failed for '/site.html': (1,1): syntax error. The original content is kept. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel145/
+  fix: |-
+    Fix the syntax error that the message points to. If the content uses syntax NUglify does not support, exclude the file or skip minification for it.
+
+    ```csharp
+    builder.Services.AddBevelMinify(o => o.Exclude.Add("**/vendor/**"));
+    ```
+  related:
+    - extensions/bevel-minify
+    - BEVEL143
+    - BEVEL144
+
+- code: BEVEL146
+  severity: Error
+  since: "0.13"
+  title: "Minified asset would overwrite its own source"
+  summary: "A mapped minified asset has the same path as its source file in wwwroot."
+  meaning: |-
+    A minified mapping serves a file at a route, but the source file lives in `wwwroot` at the same path. Exporting into `wwwroot` (`OutputPath = null`) would replace the source with its minified copy, which Bevel refuses to do.
+  example: |-
+    error BEVEL146: 'wwwroot/css/site.css' is the source of the minified route '/css/site.css' and would be overwritten by the export. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel146/
+  fix: |-
+    Move the source out of `wwwroot`, use a different route such as `/css/site.min.css`, or export to a separate folder.
+
+    ```csharp
+    builder.Services.AddBevel(o => o.OutputPath = "dist");
+    ```
+  related:
+    - extensions/bevel-minify
+    - BEVEL147
+
+- code: BEVEL147
+  severity: Error
+  since: "0.13"
+  title: "Unsupported file extension for a minified mapping"
+  summary: "A file matched by a minified mapping is not CSS, JavaScript or HTML."
+  meaning: |-
+    Bevel.Minify detects the format from the file extension: `.css`, `.js`, `.mjs`, `.html` and `.htm`. Any other file matched by a glob, or passed to `MapMinifiedFile`, stops startup, so nothing is published by accident.
+  example: |-
+    error BEVEL147: 'Styles/readme.txt' matched pattern '**/*' has an unsupported extension '.txt'. Supported: .css, .js, .mjs, .html, .htm. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel147/
+  fix: |-
+    Narrow the pattern to supported extensions.
+
+    ```csharp
+    app.MapMinifiedAssets("Styles", "/css", "**/*.css");
+    ```
+  related:
+    - extensions/bevel-minify
+    - BEVEL146

@@ -138,7 +138,7 @@ internal sealed class BevelRazorResult : IResult
         var renderer = httpContext.RequestServices.GetRequiredService<BevelRazorRenderer>();
         var paramDict = Parameters is null ? null : new Dictionary<string, object?>(Parameters);
         var html = await renderer.RenderAsync(ComponentType, paramDict, httpContext.RequestServices);
-        html = BevelHtmlLinks.Apply(html, httpContext);
+        html = BevelOutputPipeline.Apply(html, "text/html; charset=utf-8", httpContext);
 
         var body = new UTF8Encoding(false).GetBytes(html);
         BevelReexecution.ApplyStatus(httpContext, StatusCode);
@@ -244,8 +244,7 @@ internal sealed class BevelContentResult : IResult
         {
             (var encoding, contentType) = ResolveEncoding(_contentType);
             var text = _content ?? string.Empty;
-            if (contentType.StartsWith("text/html", StringComparison.OrdinalIgnoreCase))
-                text = BevelHtmlLinks.Apply(text, httpContext);
+            text = BevelOutputPipeline.Apply(text, contentType, httpContext);
             body = encoding.GetBytes(text);
         }
 
