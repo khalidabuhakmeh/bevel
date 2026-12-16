@@ -1,0 +1,5 @@
+@layout ProbeLayout
+<h1>Page @Model.PageNumber</h1>
+@code {
+  [Parameter] public BevelPagedResult<TestBlogArticle> Model { get; set; } = default!;
+}

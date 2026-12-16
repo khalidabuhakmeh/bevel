@@ -42,6 +42,7 @@ They ship no CSS. The class names below are stable, so you can style them.
 | `AssetBase` | `string?` | none | Prefix for relative URLs. |
 | `Rendered` | `RenderedMarkdown?` | none | A finished result, usually from `IBevelMarkdownRenderer.RenderAsync`. It is emitted exactly as given: nothing is parsed or optimized here. |
 | `Class` | `string?` | `prose` | Class of the wrapper `div`. Pass `null` for none. |
+| `ProseClass` | `string?` | none | Class for a `div` around each HTML segment; components render outside it. See below. |
 | `OptimizeImages` | `bool?` | `null` | `false` turns off responsive images for this component, with `Content` or `Rendered`. `null` follows the site default. `true` cannot enable them when `Bevel.Images` is not registered. |
 | `ImageSizes` | `string?` | none | The `sizes` attribute for images in this content. Ignored when images are not optimized. |
 | `SourceName` | `string?` | none | Source file name used in component error messages, such as `Data/Posts/a.md`. |
@@ -53,6 +54,26 @@ It renders `<div class="prose">…html…</div>`.
 When `Bevel.Images` is registered too, `![]()` images in `Content` become responsive WebP `<picture>` elements. A `Rendered` result is emitted as given, so render it with `IBevelMarkdownRenderer.RenderAsync` to get the same images. `OptimizeImages` and `ImageSizes` control it for one component (and are the `OptimizeImages` and `ImageSizes` options of `RenderAsync`). Everything else is explained in one place: <xref:extensions/bevel-images/setup#markdown-images>.
 
 When the Markdown has `[MarkdownComponent]` tags, `MarkdownContent` renders them in place, from `Rendered.Segments` or from `Content`. See <xref:extensions/bevel-markdown/markdown-components>.
+
+## Per-segment prose styling
+
+`ProseClass` wraps each HTML segment in its own `div` and renders embedded components outside it, so a component can be full-bleed while the text keeps typographic styling and its width limit.
+
+```razor
+<MarkdownContent Content="@body" ProseClass="prose" />
+```
+
+```html
+<div class="prose"><p>before</p></div>
+<section class="hero">…component…</section>
+<div class="prose"><p>after</p></div>
+```
+
+With Tailwind Typography, `ProseClass="prose"` keeps `prose` (and its `max-width`) off your components. Whitespace-only segments are skipped.
+
+- `ProseClass` set, `Class` not passed: no outer `div`.
+- Both set (`Class="article-body" ProseClass="prose"`): an outer `<div class="article-body">` holds the prose divs and components as direct children.
+- `ProseClass` null or empty: unchanged, one `Class` wrapper.
 
 ## MarkdownComponentSlot
 

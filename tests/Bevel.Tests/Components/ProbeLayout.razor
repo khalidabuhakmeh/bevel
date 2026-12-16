@@ -1,0 +1,7 @@
+@inherits LayoutComponentBase
+@inject IBevelPageContext Page
+<html>
+<body data-route="@Page.Route" data-type="@Page.PageType?.Name" data-slug="@((Page.Item as TestBlogArticle)?.Slug ?? "none")" data-pagenum="@((Page.Item as BevelPagedResult<TestBlogArticle>)?.PageNumber.ToString() ?? "none")" data-home="@Page.IsActive("/").ToString()" data-posts="@Page.IsActive("/posts", true).ToString()">
+@Body
+</body>
+</html>

@@ -239,7 +239,10 @@ public static class BevelEndpointExtensions
 
                 foreach (var item in await LoadAsync(http.RequestServices, ct))
                     if (template.Matches(item, http.Request.RouteValues))
+                    {
+                        http.RequestServices.GetService<BevelPageContext>()?.Set(http.Request.Path.Value ?? "/", item, null);
                         return await render(item, http.RequestServices, ct);
+                    }
 
                 return Results.NotFound();
             });
@@ -481,7 +484,8 @@ public static class BevelEndpointExtensions
 
     private static IResult RenderItem<TPage>(object? item) where TPage : IComponent
     {
-        return BevelResults.Razor<TPage>(BevelConventionBinder.BindParameters(typeof(TPage), item));
+        return new BevelRazorResult(typeof(TPage),
+            BevelResults.ToParameterDictionary(BevelConventionBinder.BindParameters(typeof(TPage), item))) { Item = item };
     }
 
     /// <summary>
@@ -542,6 +546,8 @@ public static class BevelEndpointExtensions
 
             endpointBuilder.RequestDelegate = context =>
             {
+                context.RequestServices.GetService<BevelPageContext>()
+                    ?.Set(context.Request.Path.Value ?? "/", null, null, BevelReexecution.IsReexecuting(context));
                 BevelReexecution.BeginEndpoint(context);
                 return inner(context);
             };

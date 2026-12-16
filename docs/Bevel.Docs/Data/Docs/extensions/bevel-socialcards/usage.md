@@ -210,6 +210,12 @@ Put the tag in the post page's head content. Set `SiteUrl` in `AddBevel` so the 
 <SocialCardMeta Item="Post" />
 ```
 
+On a page mapped from an item, you can leave out every parameter. `<SocialCardMeta />` reads `IBevelPageContext.Item` (the mapped item for item pages, the `BevelPagedResult<T>` slice for paged pages). An item without a card falls back to `Src`/`DefaultImage`. An explicit `Item`, `Route` or `Src` always wins over the page's item, and `Mapping` still resolves the ambiguity rule ([[BEVEL109]]).
+
+```razor title="Pages/PostPage.razor" nocompile
+<SocialCardMeta />
+```
+
 ### Preview and export
 Open the card under `dotnet watch`, then export to write the PNGs. A second export logs `Social cards: 0 generated, N skipped`.
 

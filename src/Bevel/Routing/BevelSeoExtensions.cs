@@ -70,6 +70,23 @@ public static class BevelSeoExtensions
         });
     }
 
+    /// <summary>
+    ///     Maps <c>robots.txt</c> from a fluent <see cref="RobotsBuilder" />: several user agents, allow/disallow rules,
+    ///     crawl delay, comments and sitemaps. <paramref name="configure" /> runs once, when the route is mapped.
+    /// </summary>
+    public static RouteHandlerBuilder MapRobots(
+        this IEndpointRouteBuilder endpoints,
+        Action<RobotsBuilder> configure,
+        string route = "/robots.txt")
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        ArgumentNullException.ThrowIfNull(configure);
+        var builder = new RobotsBuilder();
+        configure(builder);
+        return endpoints.MapStatic(route, (ISiteLinks links, IOptions<BevelOptions> options) =>
+            BevelResults.Text(builder.Build(links, options.Value)));
+    }
+
     /// <summary>Keeps the route out of the sitemap built by <see cref="MapSitemap" /> (it is still exported and served).</summary>
     public static TBuilder ExcludeFromSitemap<TBuilder>(this TBuilder builder)
         where TBuilder : IEndpointConventionBuilder

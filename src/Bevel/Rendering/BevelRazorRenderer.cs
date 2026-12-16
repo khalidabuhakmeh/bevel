@@ -28,16 +28,18 @@ internal sealed class BevelRazorRenderer
 
     public Task<string> RenderAsync<TComponent>(
         IDictionary<string, object?>? parameters = null,
-        IServiceProvider? requestServices = null)
+        IServiceProvider? requestServices = null,
+        bool html = true)
         where TComponent : IComponent
     {
-        return RenderAsync(typeof(TComponent), parameters, requestServices);
+        return RenderAsync(typeof(TComponent), parameters, requestServices, html);
     }
 
     public async Task<string> RenderAsync(
         Type componentType,
         IDictionary<string, object?>? parameters = null,
-        IServiceProvider? requestServices = null)
+        IServiceProvider? requestServices = null,
+        bool html = true)
     {
         ArgumentNullException.ThrowIfNull(componentType);
         if (!typeof(IComponent).IsAssignableFrom(componentType))
@@ -47,9 +49,9 @@ internal sealed class BevelRazorRenderer
         var sp = requestServices ?? _services;
         await using var htmlRenderer = new HtmlRenderer(sp, _loggerFactory);
 
-        var html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+        var output = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
         {
-            var layoutType = ResolveLayoutType(componentType);
+            var layoutType = ResolveLayoutType(componentType, html);
             if (layoutType is not null)
             {
                 RenderFragment body = builder =>
@@ -68,8 +70,8 @@ internal sealed class BevelRazorRenderer
                     [nameof(LayoutView.ChildContent)] = body
                 });
 
-                var output = await htmlRenderer.RenderComponentAsync<LayoutView>(layoutParams);
-                return output.ToHtmlString();
+                var rendered = await htmlRenderer.RenderComponentAsync<LayoutView>(layoutParams);
+                return rendered.ToHtmlString();
             }
 
             var parameterView = parameters is { Count: > 0 }
@@ -80,15 +82,15 @@ internal sealed class BevelRazorRenderer
             return root.ToHtmlString();
         });
 
-        return NormalizeDoctype(html);
+        return html ? NormalizeDoctype(output) : output;
     }
 
-    private Type? ResolveLayoutType(Type componentType)
+    private Type? ResolveLayoutType(Type componentType, bool html)
     {
         if (componentType.GetCustomAttribute<NoLayoutAttribute>() is not null) return null;
 
         var layoutAttr = componentType.GetCustomAttribute<LayoutAttribute>();
-        return layoutAttr?.LayoutType ?? _options.DefaultLayout;
+        return layoutAttr?.LayoutType ?? (html ? _options.DefaultLayout : null);
     }
 
     private string NormalizeDoctype(string html)

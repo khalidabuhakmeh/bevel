@@ -1,4 +1,5 @@
 @namespace Bevel.SocialCards
+@using Microsoft.Extensions.DependencyInjection
 @using Microsoft.Extensions.Logging
 @using Microsoft.Extensions.Options
 @inherits ComponentBase
@@ -7,6 +8,7 @@
 @inject IOptions<BevelOptions> SiteOptions
 @inject IOptions<BevelSocialCardOptions> CardOptions
 @inject ILogger<SocialCardMeta> Logger
+@inject IServiceProvider Services
 @* Social share meta tags (Open Graph + Twitter). Place it where the page's <head> content goes (for example in a
    SectionContent for your layout's head outlet). Every attribute value is HTML-encoded by Razor. *@
 @if (_image is { } image)
@@ -81,6 +83,12 @@
         if (Item is not null)
         {
             generated = Urls.ForItem(Item, Mapping);
+        }
+        else if (string.IsNullOrWhiteSpace(Route) && string.IsNullOrWhiteSpace(Src)
+                 && Services.GetService<IBevelPageContext>()?.Item is { } pageItem)
+        {
+            // Zero-parameter form: use the page's own item. Unmapped items yield null and fall through to DefaultImage.
+            generated = Urls.ForItem(pageItem, Mapping);
         }
         else if (!string.IsNullOrWhiteSpace(Route))
         {

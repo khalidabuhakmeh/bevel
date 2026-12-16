@@ -37,30 +37,20 @@ Create `Components/SessionCard.razor`. One card shows one session. It takes a `S
 The card shows the speaker's avatar next to the name. You turn the title and the name into links in step 5.
 
 ### Write the schedule page
-Create `Pages/SchedulePage.razor`. This is the whole file. The `@code` block at the bottom tells the layout which menu link is the current page. You add that piece next:
+Create `Pages/SchedulePage.razor`. This is the whole file.
 
 <<< @/samples/Bevel.Conference/Pages/SchedulePage.razor title="Pages/SchedulePage.razor"
 
 Each group has `Text` (the label, such as "Wednesday, May 12"), `Value`, `Count` and `Items`.
 
-### Remember the current page
-A menu should show where you are. A page and the layout do not know about each other, so give them a small shared object. Create `Components/CurrentPage.cs`:
-
-<<< @/samples/Bevel.Conference/Components/CurrentPage.cs title="Components/CurrentPage.cs"
-
-A page calls `Current.Set("schedule")`. The layout listens for `Changed` and draws the matching link as the current one. Register the class in `Program.cs` in the next step. It is scoped, so every exported page gets its own copy.
-
 ### Map the schedule page
-Add the schedule route to `Program.cs`, after the home route. Also add a `using` for the `Components` folder and register `CurrentPage`. The file now reads:
+Add the schedule route to `Program.cs`, after the home route. Also add a `using` for the `Components` folder. The file now reads:
 
 ```csharp title="Program.cs" nocompile
 using Bevel.Conference.Components;
 using Bevel.Conference.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Lets a page mark its nav item as current.
-builder.Services.AddScoped<CurrentPage>();
 
 builder.AddBevel();
 
@@ -75,14 +65,13 @@ app.Run();
 ```
 
 ### Add a menu link
-Add a `<nav>` inside the header of `Components/MainLayout.razor`, after the brand link. Inject `CurrentPage`, mark the link with `aria-current="page"` when the schedule is the current page, and re-render when it changes. The whole file now reads:
+Add a `<nav>` inside the header of `Components/MainLayout.razor`, after the brand link. Inject `IBevelPageContext` and mark the link with `aria-current="page"` when `Page.IsActive` says the schedule is the current page. The whole file now reads:
 
 ```razor title="Components/MainLayout.razor"
 @inherits LayoutComponentBase
 @inject ISiteData Data
 @inject ISiteLinks Links
-@inject CurrentPage Current
-@implements IDisposable
+@inject IBevelPageContext Page
 
 <!DOCTYPE html>
 <html lang="en">
@@ -101,7 +90,8 @@ Add a `<nav>` inside the header of `Components/MainLayout.razor`, after the bran
   </a>
   <nav aria-label="Main">
     <a href="@(Links.To<SchedulePage>())"
-       aria-current="@(Current.Key == "schedule"
+       aria-current="@(Page.IsActive(
+                       Links.To<SchedulePage>(), prefix: true)
                        ? "page" : null)">Schedule</a>
   </nav>
 </header>
@@ -123,17 +113,6 @@ Add a `<nav>` inside the header of `Components/MainLayout.razor`, after the bran
 </footer>
 </body>
 </html>
-
-@code {
-  // A page tells CurrentPage which nav item it is.
-  // Re-render so the nav shows it.
-  protected override void OnInitialized()
-      => Current.Changed += OnChanged;
-
-  private void OnChanged() => InvokeAsync(StateHasChanged);
-
-  public void Dispose() => Current.Changed -= OnChanged;
-}
 ```
 
 The stylesheet draws a link with `aria-current="page"` as the current one, and screen readers announce it the same way.

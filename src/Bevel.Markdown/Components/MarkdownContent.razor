@@ -3,22 +3,74 @@
 @inject IServiceProvider Services
 
 <CascadingValue Value="_rendered" IsFixed="false">
-    @if (_rendered?.Segments is { } segments)
+    @if (!PerSegment)
     {
-        <div class="@Class">@foreach (var segment in segments)
+        if (_rendered?.Segments is { } segments)
+        {
+            <div class="@Class">@foreach (var segment in segments)
 {
     <MarkdownComponentSlot Segment="segment" SourceName="@SourceName" LineOffset="@LineOffset" />
 }</div>
+        }
+        else
+        {
+            <div class="@Class">@((MarkupString)(_rendered?.Html ?? ""))</div>
+        }
+    }
+    else if (Outer)
+    {
+        <div class="@Class">@PerSegmentBody</div>
     }
     else
     {
-        <div class="@Class">@((MarkupString)(_rendered?.Html ?? ""))</div>
+        @PerSegmentBody
     }
     @ChildContent
 </CascadingValue>
 
 @code {
     private RenderedMarkdown? _rendered;
+    private bool _classExplicit;
+
+    private bool PerSegment => !string.IsNullOrEmpty(ProseClass);
+    private bool Outer => !PerSegment || _classExplicit;
+
+    private RenderFragment PerSegmentBody => __builder =>
+    {
+        if (_rendered?.Segments is { } segs)
+        {
+            foreach (var segment in segs)
+            {
+                if (segment.Component is not null)
+                {
+                    <MarkdownComponentSlot Segment="segment" SourceName="@SourceName" LineOffset="@LineOffset" />
+                }
+                else if (segment.Html is { } html && !string.IsNullOrWhiteSpace(html))
+                {
+                    <div class="@ProseClass">@((MarkupString)html)</div>
+                }
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(_rendered?.Html))
+        {
+            <div class="@ProseClass">@((MarkupString)_rendered!.Html)</div>
+        }
+    };
+
+    /// <summary>
+    ///     CSS class applied to each HTML segment separately. Embedded <c>[MarkdownComponent]</c> segments render
+    ///     outside it, so they can be full-bleed. When set (and <see cref="Class"/> is not passed) the outer wrapper div
+    ///     is omitted; pass <see cref="Class"/> explicitly to keep an outer wrapper. Null or empty keeps the single
+    ///     <see cref="Class"/> wrapper.
+    /// </summary>
+    [Parameter] public string? ProseClass { get; set; }
+
+    /// <inheritdoc />
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        _classExplicit = parameters.TryGetValue<string?>(nameof(Class), out _);
+        return base.SetParametersAsync(parameters);
+    }
 
     /// <summary>Markdown source. Ignored when <see cref="Rendered"/> is supplied.</summary>
     [Parameter] public string? Content { get; set; }

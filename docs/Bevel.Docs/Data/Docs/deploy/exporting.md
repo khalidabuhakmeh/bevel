@@ -27,6 +27,26 @@ In export mode `AddBevel` swaps the server for a no-op one, so no port is bound.
 
 Use `builder.AddBevel(...)`, not `services.AddBevel`. The second fails with a clear error if a server is registered later. You can also call `app.ExportStaticSiteAsync()` yourself.
 
+### Configure Bevel from appsettings and the environment
+
+`AddBevel` binds the `Bevel` configuration section onto [`BevelOptions`](xref:reference/options) before your callback runs, so code overrides configuration. Without an `IConfiguration` it is skipped.
+
+```json title="appsettings.json"
+{
+  "Bevel": {
+    "SiteUrl": "https://example.com",
+    "PathBase": "/docs"
+  }
+}
+```
+
+Environment variables work too: `BEVEL__SITEURL=https://example.com`. When a value needs a registered service, use the `(options, sp)` overload (also on `builder.AddBevel`, `AddBevelSocialCards` and `AddBevelStructuredData`); it runs after configuration binding:
+
+```csharp
+builder.AddBevel((options, sp) =>
+    options.SiteUrl = sp.GetRequiredService<ISiteInfo>().Url);
+```
+
 ### Export during publish
 
 Set the property in your project file:

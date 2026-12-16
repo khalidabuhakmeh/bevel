@@ -115,3 +115,18 @@ public sealed record ProductNode : StructuredDataNode
     public AggregateRatingNode? AggregateRating { get; init; }
     public string? Url { get; init; }
 }
+
+/// <summary>schema.org <c>ProductGroup</c>: a set of product variants (size, color, ...). Variants are written as <c>hasVariant</c>.</summary>
+public sealed record ProductGroupNode : StructuredDataNode
+{
+    public required string Name { get; init; }
+    public string? Description { get; init; }
+    public string? Url { get; init; }
+    /// <summary>A <see cref="BrandNode"/> (or Organization / <see cref="NodeRef"/>).</summary>
+    public StructuredDataNode? Brand { get; init; }
+    /// <summary>Written as <c>productGroupID</c>.</summary>
+    public string? ProductGroupId { get; init; }
+    /// <summary>Property names such as <c>size</c> or <c>color</c>; short names expand to <c>https://schema.org/size</c>, absolute http(s) URLs are kept.</summary>
+    public IReadOnlyList<string>? VariesBy { get; init; }
+    public IReadOnlyList<ProductNode>? HasVariant { get; init; }
+}

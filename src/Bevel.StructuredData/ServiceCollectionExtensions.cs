@@ -33,4 +33,18 @@ public static class BevelStructuredDataServiceCollectionExtensions
         services.AddBevelDevToolsPanel<StructuredDataDevToolsPanel>();
         return services;
     }
+
+    /// <summary>
+    ///     Like <see cref="AddBevelStructuredData(IServiceCollection, Action{BevelStructuredDataOptions}?)" />, but
+    ///     <paramref name="configure" /> also receives the <see cref="IServiceProvider" />.
+    /// </summary>
+    [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+    public static IServiceCollection AddBevelStructuredData(this IServiceCollection services,
+        Action<BevelStructuredDataOptions, IServiceProvider> configure)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configure);
+        services.AddOptions<BevelStructuredDataOptions>().Configure<IServiceProvider>(configure);
+        return services.AddBevelStructuredData();
+    }
 }

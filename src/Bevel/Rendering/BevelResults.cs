@@ -54,6 +54,64 @@ public static class BevelResults
             statusCode);
     }
 
+    /// <summary>
+    ///     Renders the Razor component <typeparamref name="TComponent" /> as a non-HTML response (for example
+    ///     <c>text/plain</c> for <c>llms.txt</c> or <c>application/xml</c> for a feed). <see cref="BevelOptions.DefaultLayout" />,
+    ///     doctype normalization, HTML link rewriting and the DevTools toolbar are skipped; an explicit <c>@layout</c> is honored.
+    ///     Razor HTML-encodes output: emit raw text with <c>@((MarkupString)value)</c>.
+    /// </summary>
+    /// <param name="parameters">Component parameters taken from an object's properties.</param>
+    /// <param name="contentType">The response content type, e.g. <c>text/plain; charset=utf-8</c>.</param>
+    /// <param name="statusCode">The HTTP status code.</param>
+    public static IResult Razor<TComponent>(object? parameters, string contentType,
+        int statusCode = StatusCodes.Status200OK)
+        where TComponent : IComponent
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
+        return new BevelRazorResult(typeof(TComponent), ToParameterDictionary(parameters), statusCode, contentType);
+    }
+
+    /// <summary>
+    ///     As <see cref="Razor{TComponent}(object?, string, int)" /> with an explicit parameter dictionary. A literal
+    ///     <c>null</c> binds here (the most specific overload) and means "no parameters".
+    /// </summary>
+    /// <param name="parameters">Component parameters, or <c>null</c> for none.</param>
+    /// <param name="contentType">The response content type, e.g. <c>application/xml; charset=utf-8</c>.</param>
+    /// <param name="statusCode">The HTTP status code.</param>
+    public static IResult Razor<TComponent>(IDictionary<string, object?>? parameters, string contentType,
+        int statusCode = StatusCodes.Status200OK)
+        where TComponent : IComponent
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
+        return new BevelRazorResult(typeof(TComponent),
+            parameters is null ? null : new Dictionary<string, object?>(parameters), statusCode, contentType);
+    }
+
+    /// <summary>As <see cref="Razor{TComponent}(object?, string, int)" /> for a component <see cref="Type" />.</summary>
+    /// <param name="componentType">The component type.</param>
+    /// <param name="parameters">Component parameters taken from an object's properties.</param>
+    /// <param name="contentType">The response content type.</param>
+    /// <param name="statusCode">The HTTP status code.</param>
+    public static IResult Razor(Type componentType, object? parameters, string contentType,
+        int statusCode = StatusCodes.Status200OK)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
+        return new BevelRazorResult(componentType, ToParameterDictionary(parameters), statusCode, contentType);
+    }
+
+    /// <summary>As <see cref="Razor(Type, object?, string, int)" /> with an explicit parameter dictionary.</summary>
+    /// <param name="componentType">The component type.</param>
+    /// <param name="parameters">Component parameters.</param>
+    /// <param name="contentType">The response content type.</param>
+    /// <param name="statusCode">The HTTP status code.</param>
+    public static IResult Razor(Type componentType, IDictionary<string, object?>? parameters, string contentType,
+        int statusCode = StatusCodes.Status200OK)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
+        return new BevelRazorResult(componentType,
+            parameters is null ? null : new Dictionary<string, object?>(parameters), statusCode, contentType);
+    }
+
     /// <summary>Returns an HTML document.</summary>
     public static IResult Html(string html, int statusCode = StatusCodes.Status200OK)
     {
@@ -119,13 +177,21 @@ internal sealed class BevelRazorResult : IResult
     public BevelRazorResult(
         Type componentType,
         IReadOnlyDictionary<string, object?>? parameters = null,
-        int statusCode = StatusCodes.Status200OK)
+        int statusCode = StatusCodes.Status200OK,
+        string contentType = "text/html; charset=utf-8")
     {
         ArgumentNullException.ThrowIfNull(componentType);
         ComponentType = componentType;
         Parameters = parameters;
         StatusCode = statusCode;
+        ContentType = contentType;
     }
+
+    public string ContentType { get; }
+    internal bool IsHtml => ContentType.StartsWith("text/html", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The item this page was mapped from (exposed through <see cref="IBevelPageContext.Item" />).</summary>
+    internal object? Item { get; init; }
 
     public Type ComponentType { get; }
     public IReadOnlyDictionary<string, object?>? Parameters { get; }
@@ -137,12 +203,14 @@ internal sealed class BevelRazorResult : IResult
 
         var renderer = httpContext.RequestServices.GetRequiredService<BevelRazorRenderer>();
         var paramDict = Parameters is null ? null : new Dictionary<string, object?>(Parameters);
-        var html = await renderer.RenderAsync(ComponentType, paramDict, httpContext.RequestServices);
-        html = BevelOutputPipeline.Apply(html, "text/html; charset=utf-8", httpContext);
+        httpContext.RequestServices.GetService<BevelPageContext>()
+            ?.Set(httpContext.Request.Path.Value ?? "/", Item, ComponentType);
+        var html = await renderer.RenderAsync(ComponentType, paramDict, httpContext.RequestServices, IsHtml);
+        html = BevelOutputPipeline.Apply(html, ContentType, httpContext);
 
         var body = new UTF8Encoding(false).GetBytes(html);
         BevelReexecution.ApplyStatus(httpContext, StatusCode);
-        httpContext.Response.ContentType = "text/html; charset=utf-8";
+        httpContext.Response.ContentType = ContentType;
         httpContext.Response.ContentLength = body.Length;
         if (!HttpMethods.IsHead(httpContext.Request.Method))
             await httpContext.Response.Body.WriteAsync(body, httpContext.RequestAborted);

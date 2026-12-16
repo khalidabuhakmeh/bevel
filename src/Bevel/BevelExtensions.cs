@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
@@ -18,6 +19,7 @@ public static class BevelExtensions
     ///     Adds Bevel static page rendering, endpoint registry, and static exporter services,
     ///     and automatically registers prebuild-generated data interfaces/implementations found on the entry assembly.
     /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static IServiceCollection AddBevel(
         this IServiceCollection services,
         Action<BevelOptions>? configure = null,
@@ -27,8 +29,49 @@ public static class BevelExtensions
 
         services.AddOptions<BevelOptions>();
         services.TryAddEnumerable(ServiceDescriptor
+            .Singleton<Microsoft.Extensions.Options.IConfigureOptions<BevelOptions>, BevelConfigurationBinder>());
+        services.TryAddEnumerable(ServiceDescriptor
             .Singleton<Microsoft.Extensions.Options.IValidateOptions<BevelOptions>, BevelOptionsValidator>());
         if (configure is not null) services.Configure(configure);
+        return AddBevelCore(services, Assembly.GetCallingAssembly(), additionalAssemblies);
+    }
+
+    /// <summary>
+    ///     Like <see cref="AddBevel(IServiceCollection, Action{BevelOptions}?, Assembly[])" />, but
+    ///     <paramref name="configure" /> also receives the <see cref="IServiceProvider" /> so options can use registered
+    ///     services. Runs after configuration binding (the <c>Bevel</c> section).
+    /// </summary>
+    [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static IServiceCollection AddBevel(
+        this IServiceCollection services,
+        Action<BevelOptions, IServiceProvider> configure,
+        params Assembly[] additionalAssemblies)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configure);
+        services.AddOptions<BevelOptions>();
+        services.TryAddEnumerable(ServiceDescriptor
+            .Singleton<Microsoft.Extensions.Options.IConfigureOptions<BevelOptions>, BevelConfigurationBinder>());
+        services.TryAddEnumerable(ServiceDescriptor
+            .Singleton<Microsoft.Extensions.Options.IValidateOptions<BevelOptions>, BevelOptionsValidator>());
+        services.AddOptions<BevelOptions>().Configure<IServiceProvider>(configure);
+        return AddBevelCore(services, Assembly.GetCallingAssembly(), additionalAssemblies);
+    }
+
+    private sealed class BevelConfigurationBinder(IServiceProvider services)
+        : Microsoft.Extensions.Options.IConfigureOptions<BevelOptions>
+    {
+        public void Configure(BevelOptions options)
+        {
+            var section = services.GetService<Microsoft.Extensions.Configuration.IConfiguration>()?.GetSection("Bevel");
+            if (section is not null) Microsoft.Extensions.Configuration.ConfigurationBinder.Bind(section, options);
+        }
+    }
+
+    private static IServiceCollection AddBevelCore(IServiceCollection services, Assembly callingAssembly,
+        Assembly[] additionalAssemblies)
+    {
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, BevelOptionsStartupValidator>());
 
         services.TryAddSingleton<BevelEndpointRegistry>();
@@ -37,6 +80,8 @@ public static class BevelExtensions
         services.TryAddSingleton<Microsoft.AspNetCore.Http.IHttpContextAccessor,
             Microsoft.AspNetCore.Http.HttpContextAccessor>();
         services.TryAddScoped<ISiteLinks, SiteLinks>();
+        services.TryAddScoped<BevelPageContext>();
+        services.TryAddScoped<IBevelPageContext>(sp => sp.GetRequiredService<BevelPageContext>());
         services.TryAddScoped<BevelExportState>();
         services.TryAddSingleton<BevelExportProgress>();
         services.TryAddSingleton<BevelExportedFileServer>();
@@ -53,7 +98,7 @@ public static class BevelExtensions
 
         var assembliesToScan = new HashSet<Assembly>();
         if (Assembly.GetEntryAssembly() is { } entry) assembliesToScan.Add(entry);
-        assembliesToScan.Add(Assembly.GetCallingAssembly());
+        assembliesToScan.Add(callingAssembly);
         foreach (var asm in additionalAssemblies)
             if (asm is not null)
                 assembliesToScan.Add(asm);
@@ -70,12 +115,32 @@ public static class BevelExtensions
     ///     (<c>UseKestrel()</c>, <c>UseTestServer()</c>, a manual <c>IServer</c> registration) is registered after this call.
     ///     Requires the default service provider (it uses <c>ConfigureContainer&lt;IServiceCollection&gt;</c>).
     /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static WebApplicationBuilder AddBevel(
         this WebApplicationBuilder builder,
         Action<BevelOptions>? configure = null,
         params Assembly[] additionalAssemblies)
     {
         ArgumentNullException.ThrowIfNull(builder);
+        var assemblies = additionalAssemblies.Append(Assembly.GetCallingAssembly()).ToArray();
+        builder.Services.AddBevel(configure, assemblies);
+        builder.Host.ConfigureContainer<IServiceCollection>((_, services) => BevelExportMode.DecorateServer(services));
+        return builder;
+    }
+
+    /// <summary>
+    ///     Like <see cref="AddBevel(WebApplicationBuilder, Action{BevelOptions}?, Assembly[])" />, but
+    ///     <paramref name="configure" /> also receives the <see cref="IServiceProvider" />.
+    /// </summary>
+    [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static WebApplicationBuilder AddBevel(
+        this WebApplicationBuilder builder,
+        Action<BevelOptions, IServiceProvider> configure,
+        params Assembly[] additionalAssemblies)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(configure);
         var assemblies = additionalAssemblies.Append(Assembly.GetCallingAssembly()).ToArray();
         builder.Services.AddBevel(configure, assemblies);
         builder.Host.ConfigureContainer<IServiceCollection>((_, services) => BevelExportMode.DecorateServer(services));

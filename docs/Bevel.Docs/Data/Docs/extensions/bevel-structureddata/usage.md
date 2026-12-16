@@ -182,6 +182,75 @@ Guide: [Profile page](https://developers.google.com/search/docs/appearance/struc
 
 Types: [Article](https://schema.org/Article), [BlogPosting](https://schema.org/BlogPosting), [NewsArticle](https://schema.org/NewsArticle), [TechArticle](https://schema.org/TechArticle).
 
+### ProductGroup
+
+`ProductGroupNode` describes a product with variants. Put each variant in `HasVariant` as a `ProductNode`; URLs and images resolve against the site like any other node. `VariesBy` accepts short names such as `size` or `color` (written as `https://schema.org/size`) or full http(s) URLs. Each variant is validated with the Product rules (`name` required, plus any supplied `offers`, `review` or `aggregateRating`). A missing `hasVariant`, `productGroupID` or `variesBy` is a BEVEL121 warning.
+
+```csharp title="ProductGroup"
+var group = new ProductGroupNode
+{
+    Name = "Shirt",
+    ProductGroupId = "SHIRT",
+    VariesBy = ["size", "color"],
+    HasVariant =
+    [
+        new ProductNode
+        {
+            Name = "Shirt S",
+            Url = "/shirt?size=s",
+            Offers =
+            [
+                new OfferNode
+                {
+                    Price = 19m,
+                    PriceCurrency = "USD",
+                    Availability = OfferAvailability.InStock,
+                    PriceValidUntil = new DateOnly(2099, 1, 1),
+                },
+            ],
+        },
+    ],
+};
+```
+
+### CollectionPage, ItemList and ListItem
+
+`CollectionPageNode` takes an `ItemListNode` as `MainEntity`. `ItemListNode.Items` holds `ListItemNode`s; the package writes `numberOfItems` and a 1-based `position` for every item. A `ListItemNode` can carry a `Name`, a `Url` and a nested `Item` node.
+
+```csharp title="Collection page"
+var collection = new CollectionPageNode
+{
+    Name = "Posts",
+    Url = "/posts/",
+    MainEntity = new ItemListNode
+    {
+        Items =
+        [
+            new ListItemNode
+            {
+                Name = "Hello",
+                Url = "/posts/hello/",
+            },
+        ],
+    },
+};
+```
+
+### RawStructuredDataNode
+
+Use `RawStructuredDataNode` for a schema.org type that has no typed node. Set `Type` (empty is a BEVEL120 error and the node is omitted) and put the fields in `Properties`. `@context` is ignored; `@id` and `@type` keys are a BEVEL120 error, so use `Id` and `Type`. Nested nodes and `NodeRef`s are written normally, but plain string URLs in `Properties` are not resolved. `Extra` is merged last and wins over `Properties`.
+
+```csharp title="Raw node"
+var raw = new RawStructuredDataNode
+{
+    Type = "Recipe",
+    Properties = new Dictionary<string, object?>
+    {
+        ["name"] = "Pie",
+    },
+};
+```
+
 ### BreadcrumbList
 
 `BreadcrumbNode` needs at least two items. Every item except the last needs a URL. The package writes the `position` of each item, because JSON-LD arrays are unordered by default.

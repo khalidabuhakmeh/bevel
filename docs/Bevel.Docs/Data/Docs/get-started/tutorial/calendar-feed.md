@@ -28,7 +28,7 @@ Here is what the parts do:
 - `Fold` splits lines longer than 75 bytes. It counts bytes, not characters, so a letter like "ã" stays whole. Both `Fold` and `Build` use the `NewLine` constant, because iCalendar lines end in `\r\n`.
 
 ### Add the using
-The route calls `CalendarFeed`, so `Program.cs` needs `using Bevel.Conference;` next to the other `using` lines. This is the finished `Program.cs` of the sample, with the `CurrentPage` registration from step 4, the Markdown setup from step 5 and the path base and 404 page you add in step 7. It also registers `Bevel.StructuredData`, which adds JSON-LD for search engines. The tutorial does not cover it. See <xref:extensions/bevel-structureddata>.
+The route calls `CalendarFeed`, so `Program.cs` needs `using Bevel.Conference;` next to the other `using` lines. This is the finished `Program.cs` of the sample, with the Markdown setup from step 5 and the path base and 404 page you add in step 7. It also registers `Bevel.StructuredData`, which adds JSON-LD for search engines. The tutorial does not cover it. See <xref:extensions/bevel-structureddata>.
 
 <<< @/samples/Bevel.Conference/Program.cs title="Program.cs"
 

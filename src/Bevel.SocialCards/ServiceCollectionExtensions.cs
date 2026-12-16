@@ -46,6 +46,20 @@ public static class BevelSocialCardServiceCollectionExtensions
         services.AddBevelDevToolsPanel<SocialCardsDevToolsPanel>();
         return services;
     }
+
+    /// <summary>
+    ///     Like <see cref="AddBevelSocialCards(IServiceCollection, Action{BevelSocialCardOptions}?)" />, but
+    ///     <paramref name="configure" /> also receives the <see cref="IServiceProvider" />.
+    /// </summary>
+    [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+    public static IServiceCollection AddBevelSocialCards(this IServiceCollection services,
+        Action<BevelSocialCardOptions, IServiceProvider> configure)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configure);
+        services.AddOptions<BevelSocialCardOptions>().Configure<IServiceProvider>(configure);
+        return services.AddBevelSocialCards();
+    }
 }
 
 internal sealed class SocialCardOptionsValidator(IServiceProvider services) : IValidateOptions<BevelSocialCardOptions>

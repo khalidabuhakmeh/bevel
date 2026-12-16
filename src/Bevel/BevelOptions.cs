@@ -213,7 +213,7 @@ public sealed class BevelOptions
     /// <summary>
     ///     Public origin of the deployed site, for example <c>https://example.com</c>. Used where an absolute URL is
     ///     required: <see cref="ISiteLinks.AbsoluteUrl(string)" />, <see cref="BevelSeoExtensions.MapSitemap" /> and
-    ///     <see cref="BevelSeoExtensions.MapRobots" />. Default: <c>null</c> (none).
+    ///     <see cref="BevelSeoExtensions.MapRobots(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder, string, string?, IEnumerable{string}?)" />. Default: <c>null</c> (none).
     ///     <para>
     ///         Must be an absolute <c>http</c> or <c>https</c> URL. Only the scheme and host (and port) are used; a path in
     ///         the value is ignored, because the sub-path of the site is <see cref="PathBase" />

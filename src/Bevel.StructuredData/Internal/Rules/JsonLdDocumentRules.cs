@@ -10,15 +10,15 @@ internal sealed class JsonLdDocumentRules : IJsonLdDocumentRules
 {
     public IEnumerable<StructuredDataIssue> Check(JsonElement root)
     {
-        var nodes = new List<JsonElement>();
+        var nodes = new List<(JsonElement Node, bool IsVariant)>();
         Collect(root, nodes, 0);
         var byId = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        foreach (var n in nodes)
+        foreach (var (n, _) in nodes)
             if (Id(n) is { } id && !IsRef(n)) byId.TryAdd(id, n);
 
         var issues = new List<StructuredDataIssue>();
         var events = 0;
-        foreach (var node in nodes)
+        foreach (var (node, isVariant) in nodes)
         {
             if (IsRef(node)) continue;
             var types = TypesOf(node);
@@ -36,7 +36,7 @@ internal sealed class JsonLdDocumentRules : IJsonLdDocumentRules
                 if (g == GoogleGuidance.Event) { events++; CheckEvent(node, byId, issues, label); }
                 else if (g == GoogleGuidance.BreadcrumbList) CheckBreadcrumb(node, byId, issues, label);
                 else if (g == GoogleGuidance.ProfilePage) CheckProfile(node, byId, issues, label);
-                if (g == GoogleGuidance.Product) CheckProduct(node, byId, issues, label);
+                if (g == GoogleGuidance.Product) CheckProduct(node, byId, issues, label, isVariant);
                 else if (g == GoogleGuidance.AggregateOffer) { } // table-driven only
                 else if (g == GoogleGuidance.Review) CheckReview(node, byId, issues, label, GoogleGuidance.Review, standalone: true, parentHasName: true);
                 else if (g == GoogleGuidance.AggregateRating) CheckAggregateRating(node, byId, issues, label, standalone: true);
@@ -59,10 +59,10 @@ internal sealed class JsonLdDocumentRules : IJsonLdDocumentRules
     /// </summary>
     internal static IEnumerable<StructuredDataIssue> CheckMerchantListing(JsonElement product, JsonElement graph, DateOnly today)
     {
-        var nodes = new List<JsonElement>();
+        var nodes = new List<(JsonElement Node, bool IsVariant)>();
         Collect(graph, nodes, 0);
         var byId = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        foreach (var n in nodes)
+        foreach (var (n, _) in nodes)
             if (Id(n) is { } id && !IsRef(n)) byId.TryAdd(id, n);
 
         var issues = new List<StructuredDataIssue>();
@@ -131,10 +131,10 @@ internal sealed class JsonLdDocumentRules : IJsonLdDocumentRules
         (g == GoogleGuidance.BreadcrumbList && p == "itemListElement") || (g == GoogleGuidance.Event && p == "location")
         || (g == GoogleGuidance.ProfilePage && p == "mainEntity");
 
-    private static void CheckProduct(JsonElement node, Dictionary<string, JsonElement> byId, List<StructuredDataIssue> issues, string label)
+    private static void CheckProduct(JsonElement node, Dictionary<string, JsonElement> byId, List<StructuredDataIssue> issues, string label, bool isVariant)
     {
         var g = GoogleGuidance.Product;
-        if (!Has(node, "review", byId) && !Has(node, "aggregateRating", byId) && !Has(node, "offers", byId))
+        if (!isVariant && !Has(node, "review", byId) && !Has(node, "aggregateRating", byId) && !Has(node, "offers", byId))
             Err(issues, g, label, "needs at least one of 'review', 'aggregateRating' or 'offers'", "offers");
         var i = 0;
         foreach (var o0 in Values(node, "offers"))
@@ -346,12 +346,14 @@ internal sealed class JsonLdDocumentRules : IJsonLdDocumentRules
         return set;
     }
 
-    private static void Collect(JsonElement e, List<JsonElement> into, int depth)
+    private static void Collect(JsonElement e, List<(JsonElement Node, bool IsVariant)> into, int depth, bool isVariant = false)
     {
         if (depth > 8) return;
-        if (e.ValueKind == JsonValueKind.Array) { foreach (var i in e.EnumerateArray()) Collect(i, into, depth + 1); return; }
+        if (e.ValueKind == JsonValueKind.Array) { foreach (var i in e.EnumerateArray()) Collect(i, into, depth + 1, isVariant); return; }
         if (e.ValueKind != JsonValueKind.Object) return;
-        if (e.TryGetProperty("@graph", out var g)) { Collect(g, into, depth + 1); if (!e.TryGetProperty("@type", out _)) return; }
-        into.Add(e);
+        if (e.TryGetProperty("@graph", out var g)) { Collect(g, into, depth + 1, isVariant); if (!e.TryGetProperty("@type", out _)) return; }
+        into.Add((e, isVariant));
+        // ProductGroup variants are Product nodes nested under hasVariant; validate them while exempting standalone review/rating/offers.
+        if (TypesOf(e).Contains("ProductGroup")) foreach (var v in Values(e, "hasVariant")) Collect(v, into, depth + 1, isVariant: true);
     }
 }

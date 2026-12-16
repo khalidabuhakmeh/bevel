@@ -805,6 +805,7 @@ internal sealed class BevelStaticExporter
                 RequestServices = scope.ServiceProvider,
                 RequestAborted = cancellationToken
             };
+            scope.ServiceProvider.GetRequiredService<BevelPageContext>().Set(job.Entry.Route, job.Entry.Item, null);
             httpContext.Request.Method = HttpMethods.Get;
             httpContext.Request.Path = job.Entry.Route;
             if (_options.PathBase.Length > 0) httpContext.Request.PathBase = _options.PathBase;

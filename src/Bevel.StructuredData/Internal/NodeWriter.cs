@@ -188,6 +188,66 @@ internal static class NodeWriter
                 Put(d, "aggregateRating", Child(n.AggregateRating, ctx));
                 Put(d, "url", Url(ctx, n.Url, "url"));
                 break;
+            case RawStructuredDataNode n:
+                if (string.IsNullOrWhiteSpace(n.Type))
+                {
+                    ctx.Error(Diagnostics.MalformedNode, "RawStructuredDataNode.Type is required; the node is omitted.");
+                    return d;
+                }
+
+                Start(d, ctx, n.Type.Trim(), n);
+                if (n.Properties is not null)
+                    foreach (var (key, value) in n.Properties)
+                    {
+                        if (key == "@context") continue;
+                        if (key is "@id" or "@type")
+                        {
+                            ctx.Error(Diagnostics.MalformedNode, $"Properties key '{key}' is ignored; set the node's Id or Type instead.");
+                            continue;
+                        }
+
+                        Put(d, key, NormalizeRaw(value, ctx));
+                    }
+
+                break;
+            case ProductGroupNode n:
+                Start(d, ctx, "ProductGroup", n);
+                Put(d, "name", n.Name);
+                Put(d, "description", n.Description);
+                Put(d, "url", Url(ctx, n.Url, "url"));
+                Put(d, "brand", Child(n.Brand, ctx));
+                Put(d, "productGroupID", n.ProductGroupId);
+                if (n.VariesBy is { Count: > 0 } vb)
+                {
+                    var vals = vb.Where(static v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim())
+                        .Select(static v => v.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || v.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? v : Schema + v)
+                        .ToList();
+                    if (vals.Count > 0) d["variesBy"] = vals.Count == 1 ? vals[0] : vals;
+                }
+
+                Put(d, "hasVariant", Children(n.HasVariant, ctx));
+                break;
+            case CollectionPageNode n:
+                Start(d, ctx, "CollectionPage", n);
+                Put(d, "name", n.Name);
+                Put(d, "description", n.Description);
+                Put(d, "url", Url(ctx, n.Url, "url"));
+                Put(d, "mainEntity", Child(n.MainEntity, ctx));
+                break;
+            case ItemListNode n:
+                Start(d, ctx, "ItemList", n);
+                Put(d, "name", n.Name);
+                if (n.Items is { Count: > 0 })
+                {
+                    d["numberOfItems"] = n.Items.Count;
+                    var list = new List<object?>();
+                    for (var i = 0; i < n.Items.Count; i++) list.Add(WriteListItem(n.Items[i], ctx, i + 1));
+                    d["itemListElement"] = list;
+                }
+
+                break;
+            case ListItemNode n:
+                return WriteListItem(n, ctx, null);
             default:
                 throw new NotSupportedException($"Unsupported node type {node.GetType().Name}.");
         }
@@ -195,6 +255,27 @@ internal static class NodeWriter
         MergeExtra(d, node, ctx);
         return d;
     }
+
+    private static Dictionary<string, object?> WriteListItem(ListItemNode n, NodeWriteContext ctx, int? position)
+    {
+        var d = new Dictionary<string, object?>();
+        Start(d, ctx, "ListItem", n);
+        if (position is { } p) d["position"] = p;
+        Put(d, "name", n.Name);
+        Put(d, "url", Url(ctx, n.Url, "url"));
+        Put(d, "item", Child(n.Item, ctx));
+        MergeExtra(d, n, ctx);
+        return d;
+    }
+
+    private static object? NormalizeRaw(object? value, NodeWriteContext ctx) => value switch
+    {
+        StructuredDataNode n => Write(n, ctx),
+        string or null => value,
+        IReadOnlyDictionary<string, object?> m => m.ToDictionary(static kv => kv.Key, kv => NormalizeRaw(kv.Value, ctx)),
+        System.Collections.IEnumerable e => e.Cast<object?>().Select(v => NormalizeRaw(v, ctx)).ToList(),
+        _ => value,
+    };
 
     private static string? Currency(NodeWriteContext ctx, string? code)
     {

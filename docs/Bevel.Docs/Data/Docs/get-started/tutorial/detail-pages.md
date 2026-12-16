@@ -28,8 +28,6 @@ using Bevel.Conference.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddScoped<CurrentPage>();
-
 builder.AddBevel();
 
 var app = builder.Build();
@@ -72,8 +70,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Render time: <MarkdownContent> needs IBevelMarkdown.
 builder.Services.AddSiteMarkdown();
-
-builder.Services.AddScoped<CurrentPage>();
 
 builder.AddBevel();
 ```

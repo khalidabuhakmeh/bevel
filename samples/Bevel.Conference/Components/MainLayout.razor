@@ -1,8 +1,7 @@
 @inherits LayoutComponentBase
 @inject ISiteData Data
 @inject ISiteLinks Links
-@inject CurrentPage Current
-@implements IDisposable
+@inject IBevelPageContext Page
 
 <!DOCTYPE html>
 <StructuredDataScope>
@@ -22,7 +21,7 @@
   <a class="brand" href="@(Links.To<HomePage>())">Bevel Conf <span>2027</span></a>
   @* #region nav *@
   <nav aria-label="Main">
-    <a href="@(Links.To<SchedulePage>())" aria-current="@(Current.Key == "schedule" ? "page" : null)">Schedule</a>
+    <a href="@(Links.To<SchedulePage>())" aria-current="@(Page.IsActive(Links.To<SchedulePage>(), prefix: true) ? "page" : null)">Schedule</a>
     <a href="@Links.Route("/calendar.ics")">Calendar</a>
   </nav>
   @* #endregion nav *@
@@ -39,11 +38,3 @@
 </html>
 </StructuredDataScope>
 
-@code {
-  // A page tells CurrentPage which nav item it is. Re-render so the nav shows it.
-  protected override void OnInitialized() => Current.Changed += OnChanged;
-
-  private void OnChanged() => InvokeAsync(StateHasChanged);
-
-  public void Dispose() => Current.Changed -= OnChanged;
-}

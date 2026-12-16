@@ -1,0 +1,5 @@
+@inject IBevelPageContext Page
+@((MarkupString)Text)
+@code {
+  string Text => "# Site\n<a href=\"/docs\">Docs</a> type=" + Page.PageType?.Name + " route=" + Page.Route + " café";
+}

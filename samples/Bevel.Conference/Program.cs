@@ -9,9 +9,6 @@ var builder = WebApplication.CreateBuilder(args);
 // Render time: <MarkdownContent> needs IBevelMarkdown. DataStartup calls the same method for build time.
 builder.Services.AddSiteMarkdown();
 
-// Lets a page mark its nav item as current (see Components/CurrentPage.cs).
-builder.Services.AddScoped<CurrentPage>();
-
 #region pathbase
 // Hosted under a sub-path (GitHub Pages project sites)? Set it here and every link and asset follows.
 // Pass it from the environment so the same code works locally and in CI: BEVEL_PATH_BASE=/bevel-conf

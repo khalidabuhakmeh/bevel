@@ -211,6 +211,26 @@ public static class SegmentDump
 
 To render segments yourself, for example behind your own HTML handling, use `<MarkdownComponentSlot Segment="@segment" />`. See <xref:extensions/bevel-markdown/components#markdowncomponentslot>.
 
+## Per-segment prose styling
+
+`ProseClass` wraps each HTML segment in its own `div` and renders embedded components outside it, so a component can be full-bleed while the text keeps typographic styling and its width limit.
+
+```razor
+<MarkdownContent Content="@body" ProseClass="prose" />
+```
+
+```html
+<div class="prose"><p>before</p></div>
+<section class="hero">…component…</section>
+<div class="prose"><p>after</p></div>
+```
+
+With Tailwind Typography, `ProseClass="prose"` keeps `prose` (and its `max-width`) off your components. Whitespace-only segments are skipped.
+
+- `ProseClass` set, `Class` not passed: no outer `div`.
+- Both set (`Class="article-body" ProseClass="prose"`): an outer `<div class="article-body">` holds the prose divs and components as direct children.
+- `ProseClass` null or empty: unchanged, one `Class` wrapper.
+
 ## Limits
 
 - **Where.** Top level and directly inside `:::` containers only. A tag in a list item or block quote stays literal.

@@ -53,6 +53,9 @@ internal static class GoogleGuidance
     // Product snippet. Required "review/aggregateRating/offers" is a one-of, checked structurally.
     public static readonly TypeGuidance Product = new("Product", ["Product"], ["name"], [], Docs + "product-snippet");
 
+    public static readonly TypeGuidance ProductGroup = new("ProductGroup", ["ProductGroup"], ["name"],
+        ["hasVariant", "productGroupID", "variesBy"], Docs + "product-variants");
+
     // Nested in Product (price may also come from priceSpecification.price).
     public static readonly TypeGuidance ProductOffer = new("Offer", [], ["price"], ["priceCurrency", "availability", "priceValidUntil"], Docs + "product-snippet");
 
@@ -74,5 +77,5 @@ internal static class GoogleGuidance
         ["availability", "itemCondition", "url", "priceValidUntil"], Docs + "merchant-listing");
 
     public static readonly TypeGuidance[] Types =
-        [Article, TechArticle, BreadcrumbList, Event, Organization, WebSite, ProfilePage, Product, AggregateOffer, Review, AggregateRating];
+        [Article, TechArticle, BreadcrumbList, Event, Organization, WebSite, ProfilePage, Product, ProductGroup, AggregateOffer, Review, AggregateRating];
 }

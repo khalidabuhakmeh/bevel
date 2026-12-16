@@ -1,6 +1,5 @@
 @layout MainLayout
 @inject ISiteData Data
-@inject CurrentPage Current
 
 <SectionContent SectionName="head">
   <title>Schedule — @Data.Site.Title</title>
@@ -22,6 +21,3 @@
 }
 @* #endregion schedule-days *@
 
-@code {
-  protected override void OnInitialized() => Current.Set("schedule");
-}
