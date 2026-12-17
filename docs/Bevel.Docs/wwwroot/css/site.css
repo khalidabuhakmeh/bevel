@@ -885,6 +885,10 @@ a[aria-current="page"] > .nav-label--accent {
     margin: 0 0 var(--s-5);
 }
 
+.prose p, .prose li {
+    overflow-wrap: break-word;
+}
+
 .prose ul, .prose ol {
     padding-left: var(--s-6);
 }

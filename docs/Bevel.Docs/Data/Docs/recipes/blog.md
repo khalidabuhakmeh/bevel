@@ -11,7 +11,7 @@ Start a blog from the `bevel-blog` template. These four commands install it, cre
 dotnet new install Bevel.Templates
 dotnet new bevel-blog -n MyBlog
 cd MyBlog
-dotnet watch
+dotnet watch --no-hot-reload
 ```
 
 That gives you a blog to start from. This page walks through the bigger [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog) so you can see every part. Run it with `dotnet watch --no-hot-reload --project samples/Bevel.SampleBlog`.
@@ -140,9 +140,6 @@ dotnet run -c Release --project samples/Bevel.SampleBlog \
 ```
 
 The sample exports into its `wwwroot` folder. Deploy that folder to any static host. See <xref:reference/cli-and-environment> for output folders.
-
-> [!NOTE]
-> **Why it works this way.** Data has no routes and pages have no data loading code. Data is typed C# from `dotnet build`. Routes are plain Minimal API calls. You can change a URL in one place and every `Links.To(...)` call follows.
 
 ## Related
 

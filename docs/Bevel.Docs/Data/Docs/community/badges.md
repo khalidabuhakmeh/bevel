@@ -92,7 +92,7 @@ Download the file you want. Static sites should own their files, so save it into
 
 ### HTML
 
-A static badge has a 1x and a 2x PNG. Use `srcset` so sharp screens get the sharp one.
+A static badge has 1x and 2x PNGs. Use `srcset` so sharp screens get the sharp one.
 
 ```html
 <a href="https://khalidabuhakmeh.github.io/bevel/">

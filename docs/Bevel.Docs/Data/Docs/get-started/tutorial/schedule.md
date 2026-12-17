@@ -6,12 +6,15 @@ order: 4
 since: "0.1"
 ---
 
-You never wrote code to split sessions by day. The `[GroupByDate]` attribute on `Session.Start` made Bevel build a `Days` group for you. This step shows it on a page.
+You never wrote code to split sessions by day. The `[GroupByDate]` attribute on `Session.Start` made Bevel build a
+`Days` group for you. This step shows it on a page.
 
 <<< @/samples/Bevel.Conference/Pages/SchedulePage.razor#schedule-days title="Pages/SchedulePage.razor"
 
 ::: steps
+
 ### Build a card
+
 Create `Components/SessionCard.razor`. One card shows one session. It takes a `Session` as a parameter:
 
 ```razor title="Components/SessionCard.razor"
@@ -37,6 +40,7 @@ Create `Components/SessionCard.razor`. One card shows one session. It takes a `S
 The card shows the speaker's avatar next to the name. You turn the title and the name into links in step 5.
 
 ### Write the schedule page
+
 Create `Pages/SchedulePage.razor`. This is the whole file.
 
 <<< @/samples/Bevel.Conference/Pages/SchedulePage.razor title="Pages/SchedulePage.razor"
@@ -44,10 +48,10 @@ Create `Pages/SchedulePage.razor`. This is the whole file.
 Each group has `Text` (the label, such as "Wednesday, May 12"), `Value`, `Count` and `Items`.
 
 ### Map the schedule page
-Add the schedule route to `Program.cs`, after the home route. Also add a `using` for the `Components` folder. The file now reads:
+
+Add the schedule route to `Program.cs`, after the home route. The file now reads:
 
 ```csharp title="Program.cs" nocompile
-using Bevel.Conference.Components;
 using Bevel.Conference.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -65,7 +69,10 @@ app.Run();
 ```
 
 ### Add a menu link
-Add a `<nav>` inside the header of `Components/MainLayout.razor`, after the brand link. Inject `IBevelPageContext` and mark the link with `aria-current="page"` when `Page.IsActive` says the schedule is the current page. The whole file now reads:
+
+Add a `<nav>` inside the header of `Components/MainLayout.razor`, after the brand link. Inject `IBevelPageContext` and
+mark the link with `aria-current="page"` when `Page.IsActive` says the schedule is the current page. The whole file now
+reads:
 
 ```razor title="Components/MainLayout.razor"
 @inherits LayoutComponentBase
@@ -118,19 +125,19 @@ Add a `<nav>` inside the header of `Components/MainLayout.razor`, after the bran
 The stylesheet draws a link with `aria-current="page"` as the current one, and screen readers announce it the same way.
 
 ### Drop the sessions list from the home page
-The schedule replaces the list you added to `Pages/HomePage.razor` in step 3. Delete the `<h2>Sessions</h2>` heading and the `<ul>` under it. The home page is back to the hero and the speakers.
+
+The schedule replaces the list you added to `Pages/HomePage.razor` in step 3. Delete the `<h2>Sessions</h2>` heading and
+the `<ul>` under it. The home page is back to the hero and the speakers.
 :::
 
 ## Run the site
 
-Open `/schedule`. You should see two day headings, "Wednesday, May 12" and "Thursday, May 13", with session cards under each.
+Open `/schedule`. You should see two headings, "Wednesday, May 12" and "Thursday, May 13", with session cards under
+each.
 
 <Screenshot Src="/img/tutorial/schedule-light.png" Dark="/img/tutorial/schedule-dark.png" Alt="The Schedule page. The header has a Schedule link marked as the current page. Two day headings, Wednesday, May 12 and Thursday, May 13, each sit above four session cards showing time range, room, title, the speaker with a small monogram avatar, and summary. The footer carries the photo credit." Caption="Step 4: the schedule, grouped by day without a line of grouping code." />
 
 > [!TRY]
 > Move one session to another date in its front matter. It jumps to the right day. Give a session a third date and a third day appears.
-
-> [!NOTE]
-> **Why it works this way.** Groups are part of the prebuild. They are computed once at build time, and `Items` are the same objects that are in `Data.Sessions`.
 
 Next: <xref:get-started/tutorial/detail-pages>.

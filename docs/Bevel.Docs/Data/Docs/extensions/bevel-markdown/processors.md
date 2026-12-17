@@ -24,7 +24,7 @@ All of them parse with your configured pipeline. Null input counts as empty.
 
 ## Write your own
 
-The built-in processors are sealed. You cannot subclass them and attributes take no arguments, so a different excerpt length per member needs your own processor. Inject `IBevelMarkdown` in the constructor like any other service:
+The built-in processors are sealed. You cannot subclass them, and attributes take no arguments, so a different excerpt length per member needs your own processor. Inject `IBevelMarkdown` in the constructor like any other service:
 
 ```csharp title="Data/Posts/ShortExcerpt.cs" nocompile
 using Bevel.Markdown;

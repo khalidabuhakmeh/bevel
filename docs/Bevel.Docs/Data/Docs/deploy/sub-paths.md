@@ -5,7 +5,7 @@ order: 3
 since: "0.1"
 ---
 
-A site at `you.github.io/repo/` breaks every link that starts with `/`. Set a path base once and Bevel fixes links and assets for you.
+A site at `you.github.io/repo/` breaks every link that starts with `/`. Set a path base once, and Bevel fixes links and assets for you.
 
 
 ```csharp title="Program.cs" nocompile
@@ -19,6 +19,10 @@ builder.AddBevel(options =>
 Set <xref:BevelOptions.PathBase> when the site lives under a sub-path, such as `https://you.github.io/repo/`. Bevel normalizes it to `/segment[/segment]` with no trailing slash. `"/"` and empty mean none. `?`, `#`, `{` and `}` throw.
 
 ## What changes, and what does not
+
+Setting `PathBase` prefixes generated links and assets, while exported files stay unprefixed on disk.
+
+<Screenshot Src="/img/deploy/pathbase-rewriting-light.png" Dark="/img/deploy/pathbase-rewriting-dark.png" Alt="Diagram showing how setting options.PathBase to /repo prefixes generated URLs for Links.To, Links.Asset, Links.Route, Bevel.SocialCards, and Bevel.Pagefind while keeping exported files unprefixed at the root of the dist output folder." Caption="Generated links pick up /repo; exported files stay at the root of dist/." />
 
 - **Links change.** `Links.To(...)` returns `/repo/posts/x/`. `Links.Asset("/css/site.css")` returns `/repo/css/site.css`. `Links.Route(...)` also gets the prefix. Absolute URLs are not touched.
 - **Export layout does not change.** Files are written at unprefixed paths: `posts/x/index.html`, not `repo/posts/x/index.html`. You upload the output folder so the host serves it at `/repo/`.
@@ -89,9 +93,6 @@ builder.AddBevel(o =>
 `Links.AbsoluteUrl(Links.To(page))` then returns `https://you.github.io/repo/guide/x`.
 
 If you pass `SiteUrl = "https://you.github.io/repo/"`, Bevel ignores the `/repo` part. Set `PathBase` too. Sitemap URLs are built from both.
-
-> [!NOTE]
-> **Why it works this way.** The export always writes the same files. Only the links change, so you can host one export under any prefix by uploading it to the right location.
 
 ## Related
 

@@ -4,8 +4,8 @@ description: The bevel and bevel-blog dotnet new templates, their options and wh
 order: 1
 ---
 
-The templates give you a working Bevel site in one command. Pick one below, or add the social card item template to an existing project.
-
+The templates give you a working Bevel site in one command. Pick one below, or add the social card item template to an
+existing project.
 
 ```bash title="Terminal"
 dotnet new install Bevel.Templates
@@ -14,20 +14,22 @@ dotnet new bevel-blog -n MyBlog --site-title "My Blog"
 
 <Since Version="0.2" />
 
-The `Bevel.Templates` package adds two project templates and one item template (see [below](#the-bevel-socialcard-item-template)). Each pins its `Bevel` package reference to the version of the template pack, set when the pack is built.
+The `Bevel.Templates` package adds two project templates and one item template
+(see [below](#the-bevel-socialcard-item-template)). Each pins its `Bevel` package reference to the version of the
+template pack, set when the pack is built.
 
-| Template | Short name | What you get |
-| --- | --- | --- |
-| Bevel static site | `bevel` | A minimal site: one dataset, one Razor page. |
-| Bevel blog | `bevel-blog` | A Markdown blog with authors, paging, RSS and a sitemap. |
+| Template          | Short name   | What you get                                             |
+|-------------------|--------------|----------------------------------------------------------|
+| Bevel static site | `bevel`      | A minimal site: one dataset, one Razor page.             |
+| Bevel blog        | `bevel-blog` | A Markdown blog with authors, paging, RSS and a sitemap. |
 
 ## Options
 
-| Option | Templates | Default | Meaning |
-| --- | --- | --- | --- |
-| `--site-title` | both | `My Bevel Site` (`bevel`), `My Bevel Blog` (`bevel-blog`) | The site title. Keep it JSON-safe: no double quotes or backslashes. |
-| `--base-path` | both | empty | Path base for hosting under a sub-path such as `/repo` (GitHub project pages). |
-| `--no-sample-content` | `bevel-blog` | `false` | Include only `Data/Posts/welcome.md` instead of the sample posts. |
+| Option                | Templates    | Default                                                   | Meaning                                                                        |
+|-----------------------|--------------|-----------------------------------------------------------|--------------------------------------------------------------------------------|
+| `--site-title`        | both         | `My Bevel Site` (`bevel`), `My Bevel Blog` (`bevel-blog`) | The site title. Keep it JSON-safe: no double quotes or backslashes.            |
+| `--base-path`         | both         | empty                                                     | Path base for hosting under a sub-path such as `/repo` (GitHub project pages). |
+| `--no-sample-content` | `bevel-blog` | `false`                                                   | Include only `Data/Posts/welcome.md` instead of the sample posts.              |
 
 The name you pass with `-n` becomes the project name and folder.
 
@@ -49,7 +51,8 @@ MyBevelSite/
     └── css/site.css
 ```
 
-You get one `Site` dataset loaded from `site.json`, a layout and a home page. Start here when you want to add your own datasets.
+You get one `Site` dataset loaded from `site.json`, a layout and a home page. Start here when you want to add your own
+datasets.
 
 ## The bevel-blog template
 
@@ -84,12 +87,16 @@ MyBlog/
 
 - Posts live in `Data/Posts/*.md`, or `Data/Posts/<slug>/index.md` with images beside them.
 - `draft: true` keeps a post out of Release exports. Drafts show in `dotnet watch` and Debug builds.
-- Set `BevelOptions.SiteUrl` in `Program.cs` to your site's origin, with no path. The RSS feed (<xref:extensions/bevel-feeds>) and the sitemap use it.
+- Set `BevelOptions.SiteUrl` in `Program.cs` to your site's origin, with no path. The RSS feed
+  (<xref:extensions/bevel-feeds>) and the sitemap use it.
 - The template references `Bevel`, `Bevel.Markdown`, `Bevel.Feeds` and `Bevel.SocialCards`.
-- With `--no-sample-content`, only `welcome.md` is included. Without it, you get `hello-world.md`, a folder post with an image and a draft, and no `welcome.md`.
+- With `--no-sample-content`, only `welcome.md` is included. Without it, you get `hello-world.md`, a folder post with an
+  image and a draft, and no `welcome.md`.
 
 > [!WARNING]
-> Always export with `-c Release` (or `dotnet publish -p:BevelExportOnPublish=true`). A Debug build runs build-time code as `Development`, and the `DropDrafts` processor keeps drafts there. `dotnet run -- --bevel-build` in Debug would publish your drafts.
+> Always export with `-c Release` (or `dotnet publish -p:BevelExportOnPublish=true`). A Debug build runs build-time code
+> as `Development`, and the `DropDrafts` processor keeps drafts there. `dotnet run -- --bevel-build` in Debug would
+> publish your drafts.
 
 ## The bevel-socialcard item template
 
@@ -100,21 +107,24 @@ dotnet new bevel-socialcard -n SocialCard
 dotnet new bevel-socialcard -n SocialCard --style blueprint
 ```
 
-This is an item template for a project that already uses `Bevel.SocialCards`. It adds an editable card to the project you run it in.
+This is an item template for a project that already uses `Bevel.SocialCards`. It adds an editable card to the project
+you run it in.
 
-| Option | Default | Meaning |
-| --- | --- | --- |
-| `-n`, `--name` | `SocialCard` | The component class name. It must not be `DefaultSocialCard`, which is the package's built-in card. |
-| `--style` | `minimal-light` | Copies that style's background and CSS into `wwwroot/cards/`. Choose `none` to skip the copy. |
+| Option         | Default         | Meaning                                                                                             |
+|----------------|-----------------|-----------------------------------------------------------------------------------------------------|
+| `-n`, `--name` | `SocialCard`    | The component class name. It must not be `DefaultSocialCard`, which is the package's built-in card. |
+| `--style`      | `minimal-light` | Copies that style's background and CSS into `wwwroot/cards/`. Choose `none` to skip the copy.       |
 
-You get `Components/SocialCard.razor` (`@inherits SocialCardComponent`), `wwwroot/cards/social-card.css` and a short README. The template prints the lines to register it:
+You get `Components/SocialCard.razor` (`@inherits SocialCardComponent`), `wwwroot/cards/social-card.css` and a short
+README. The template prints the lines to register it:
 
 ```csharp nocompile
 o.UseTemplate<SocialCard>();
 o.Stylesheets.Add("cards/social-card.css");
 ```
 
-The stylesheet is plain CSS on purpose: scoped `.razor.css` does not apply to a card. See <xref:extensions/bevel-socialcards> for the reason and for everything a template can read.
+The stylesheet is plain CSS on purpose: scoped `.razor.css` does not apply to a card.
+See <xref:extensions/bevel-socialcards> for the reason and for everything a template can read.
 
 ## Preview and export
 
@@ -125,7 +135,8 @@ dotnet watch --no-hot-reload
 dotnet run -c Release -- --bevel-build
 ```
 
-The export goes into `wwwroot/`, which is git-ignored. `wwwroot/css/` is kept. Deploy that folder to any static host. See <xref:reference/cli-and-environment>.
+The export goes into `wwwroot/`, which is git-ignored. `wwwroot/css/` is kept. Deploy that folder to any static host.
+See <xref:reference/cli-and-environment>.
 
 ## Related
 

@@ -63,16 +63,9 @@ Data/
 - A bare `**` segment matches folders at any depth. See <xref:content/nested-folders>.
 - `SourcePath` is the path relative to the wildcard root, with `/` separators. For `./*.md` it is the file name. Per-file JSON, YAML and registered-format datasets (`./*.json`) fill a `SourcePath` member too.
 
-## How Bevel orders datasets
+## Load order
 
-Bevel builds a graph of every dataset, with edges from `[DependsOn]` and `[Reference]`. It validates the graph, then runs datasets in layers. Two settings only break ties inside a layer, and lower numbers run first: the `LoadOrder` property of `[DataSource]` (as on `SiteConfig` above), and the `[LoadOrder]` attribute on a custom `IBevelDataLoader` class. Neither can make a dataset run before one it depends on. The build prints the result:
-
-```text
-data graph: [Authors, Site] -> [Posts] -> [Posts.Tags] -> [Metrics]
-```
-
-> [!NOTE]
-> **Why it works this way.** Each dataset is stored as a UTF-8 JSON file embedded in the assembly (`Bevel.Data.<Namespace>.<Dataset>.<hash>.json`, written to `obj/.../Bevel/data/`). It is read once, on first use, through a source-generated `System.Text.Json` context. The generated C# stays small however much content you have. Bevel also reads every dataset back during the build, so nothing is lost silently.
+Bevel automatically orders datasets based on `[Reference]` and `[DependsOn]`, so referenced datasets always load first. Use `LoadOrder` on `[DataSource]` only to break ties between unrelated datasets (lower runs first). For dependency graph layers and embedded resource internals, see <xref:reference/internals>.
 
 ## Related
 

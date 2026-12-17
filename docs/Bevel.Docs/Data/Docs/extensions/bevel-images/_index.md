@@ -25,6 +25,8 @@ builder.Services.AddBevelImages();
 
 A photo straight from a camera can be several megabytes, and a phone does not need all of them. `Bevel.Images` makes smaller [WebP](https://developers.google.com/speed/webp) copies of an image at a few widths and renders a `<picture>` with a `srcset`, so each visitor downloads the size that fits. Your original file stays as the `<img>` fallback and is never changed.
 
+<Screenshot Src="/img/bevel-images/responsive-variants-light.png" Dark="/img/bevel-images/responsive-variants-dark.png" Alt="Chart showing WebP variant sizes from a 2560-pixel source PNG. A 665 KB source shrinks to 244 KB at 2560w (63 percent smaller), 163 KB at 1920w (75 percent smaller), 97 KB at 1280w (85 percent smaller), 52 KB at 800w (92 percent smaller), and 26 KB at 480w (96 percent smaller). A 430 KB hero PNG shrinks to 28 KB at 1280w and 9 KB at 480w, with width and height attributes added so the layout does not shift." Caption="WebP variants encoded from two docs screenshots at export." />
+
 It works only on images you ask for. An image gets variants when it is rendered through `<BevelImage>`, written as `![]()` in Markdown that `<MarkdownContent>` renders, or marked with `data-bevel-image` (see [Optimize your own images](xref:extensions/bevel-images/extending)), and only if it is a file Bevel serves from `wwwroot` or from an [asset folder](xref:pages/images). Nothing scans your folders, and an unmarked `<img>` is left alone.
 
 > [!NOTE]

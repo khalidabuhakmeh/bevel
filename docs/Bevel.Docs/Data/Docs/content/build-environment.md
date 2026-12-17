@@ -20,7 +20,7 @@ Build-time code runs under one environment name. That covers processors, loaders
 
 ## Changing it reruns the prebuild
 
-Bevel resolves the name in MSBuild once, passes it to the prebuild, and treats it as an input. Changing it (for example `ASPNETCORE_ENVIRONMENT=Staging dotnet build`) reruns the step. Switching back reruns it again.
+Bevel resolves the name in MSBuild once, passes it to the prebuild, and treats it as an input. Changing it (for example, `ASPNETCORE_ENVIRONMENT=Staging dotnet build`) reruns the step. Switching back reruns it again.
 
 ## Exporting Development data
 
@@ -29,9 +29,6 @@ The generated data records the environment in `[assembly: BevelDataRegistration(
 ## In configuration
 
 Configuration follows `WebApplication.CreateBuilder`: `appsettings.json`, `appsettings.{Environment}.json`, user secrets (Development only), then environment variables. The content root is the project directory.
-
-> [!NOTE]
-> **Why it works this way.** The data is built once and frozen. Tracking the environment as an input means a stale Development build never hides behind an up-to-date check.
 
 ## Related
 

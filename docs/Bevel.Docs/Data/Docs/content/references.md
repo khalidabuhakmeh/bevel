@@ -5,7 +5,7 @@ order: 7
 since: "0.1"
 ---
 
-A reference lets one dataset point at an item in another, such as a post at its author. You mark the member and Bevel resolves it.
+A reference lets one dataset point at an item in another, such as a post at its author. You mark the member, and Bevel resolves it.
 
 ```csharp
 public sealed record BlogPost(
@@ -14,7 +14,7 @@ public sealed record BlogPost(
     [Reference("Authors")] Author Author);
 ```
 
-`[Reference("Authors")]` links a member to an item in another dataset. It works on Markdown, JSON and YAML datasets. The target becomes a dependency automatically, so Bevel orders the datasets for you.
+`[Reference("Authors")]` links a member to an item in another dataset. It works on Markdown, JSON, and YAML datasets. The target automatically becomes a dependency, so Bevel orders the datasets for you.
 
 ```markdown title="Data/Posts/hello.md"
 ---
@@ -32,7 +32,7 @@ With `authorId: ada`, `post.Author` is the same `Author` instance that is in `Da
 - `Key`: the key in the target. Defaults to `Id`, matched as a string without regard to case. `1` matches `"1"`.
 - `Required`: defaults to `true`. Empty keys, unknown ids and duplicate keys fail the build.
 
-Lists (`Author[]`, `IReadOnlyList<Author>`) resolve from a list of keys. The snapshot stores keys only, so each item is the same instance as the one in the target dataset.
+Lists (`Author[]`, `IReadOnlyList<Author>`) resolve from a list of keys. The snapshot stores only keys, so each item is the same instance as in the target dataset.
 
 ## Related items in the same dataset
 

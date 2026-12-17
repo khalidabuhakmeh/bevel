@@ -5,8 +5,8 @@ order: 4
 since: "0.1"
 ---
 
-Build every link from your routes, not from strings. If a route changes, the links follow, and a link to a missing page fails the export.
-
+Build every link from your routes, not from strings. If a route changes, the links follow, and a link to a missing page
+fails the export.
 
 ```razor title="Components/MainLayout.razor" nocompile
 @inject ISiteLinks Links
@@ -16,21 +16,24 @@ Build every link from your routes, not from strings. If a route changes, the lin
 <a href="@Links.To(post)">Read</a>
 ```
 
-Inject `ISiteLinks` and build URLs from your `MapStatic` routes. If a link points at a page that does not exist, the export fails. Broken internal links never ship.
+Inject `ISiteLinks` and build URLs from your `MapStatic` routes. If a link points at a page that does not exist, the
+export fails. Broken internal links never ship.
 
 ## Choose the right method
 
-| Method | Use it for | Example |
-| --- | --- | --- |
-| `Links.To(item)` | The page of one item. | `Links.To(post)` |
-| `Links.To<TPage>(new { ... })` | A page by type and route values. | `Links.To<PostPage>(new { Slug = "hello" })` |
-| `Links.To<TPage>()` | A page with no tokens. | `Links.To<AboutPage>()` |
-| `Links.Asset(path)` | A file in `wwwroot`. | `Links.Asset("/css/site.css")` |
-| `Links.Route(route)` | A single-route mapping that is not a page. | `Links.Route("/calendar.ics")` |
+| Method                         | Use it for                                 | Example                                      |
+|--------------------------------|--------------------------------------------|----------------------------------------------|
+| `Links.To(item)`               | The page of one item.                      | `Links.To(post)`                             |
+| `Links.To<TPage>(new { ... })` | A page by type and route values.           | `Links.To<PostPage>(new { Slug = "hello" })` |
+| `Links.To<TPage>()`            | A page with no tokens.                     | `Links.To<AboutPage>()`                      |
+| `Links.Asset(path)`            | A file in `wwwroot`.                       | `Links.Asset("/css/site.css")`               |
+| `Links.Route(route)`           | A single-route mapping that is not a page. | `Links.Route("/calendar.ics")`               |
 
-`Links.Route` throws and lists the known routes when you name a route that is not mapped. It also throws during an export when the route is excluded from the export. Routes with tokens are not matched, so use `To(...)` for those.
+`Links.Route` throws and lists the known routes when you name a route that is not mapped. It also throws during an
+export when the route is excluded from the export. Routes with tokens are not matched, so use `To(...)` for those.
 
-The conference layout builds its navigation from the routes. `Links.Route` points at the calendar feed, which `MapStatic` maps without a page:
+The conference layout builds its navigation from the routes. `Links.Route` points at the calendar feed, which
+`MapStatic` maps without a page:
 
 <<< @/samples/Bevel.Conference/Program.cs#ics-route title="Program.cs"
 
@@ -48,16 +51,17 @@ Razor can misread a generic call in an attribute. Wrap the call in parentheses:
 <a href="@(Links.To<HomePage>())">Home</a>
 ```
 
-The same applies to any `Links.To<TPage>(...)` in an attribute. Calls without a generic argument, such as `@Links.To(post)`, do not need parentheses.
+The same applies to any `Links.To<TPage>(...)` in an attribute. Calls without a generic argument, such as
+`@Links.To(post)`, do not need parentheses.
 
 ## Choose an output style
 
 `BevelOptions.OutputStyle` decides how routes map to files. Links follow it.
 
-| Style | Route `/about` | Link |
-| --- | --- | --- |
-| `DirectoryIndex` (default) | `about/index.html` | `/about` |
-| `FlatHtml` | `about.html` | `/about.html` |
+| Style                      | Route `/about`     | Link          |
+|----------------------------|--------------------|---------------|
+| `DirectoryIndex` (default) | `about/index.html` | `/about`      |
+| `FlatHtml`                 | `about.html`       | `/about.html` |
 
 ```csharp title="Program.cs" nocompile
 var builder = WebApplication.CreateBuilder(args);
@@ -67,25 +71,26 @@ builder.AddBevel(options =>
 });
 ```
 
-The root and routes that already have an extension (`/rss.xml`) do not change. In `FlatHtml` mode the live app also serves the `.html` URLs. See <xref:BevelOptions.OutputStyle>.
+The root and routes that already have an extension (`/rss.xml`) do not change. In `FlatHtml` mode the live app also
+serves the `.html` URLs. See <xref:BevelOptions.OutputStyle>.
 
 ## Choose a trailing slash policy
 
 :since[0.11] `BevelOptions.TrailingSlash` decides whether page links end in `/`. See <xref:BevelOptions.TrailingSlash>.
 
-| Value | Links | Other form of the URL |
-| --- | --- | --- |
-| `Default` | No slash. | Both `/about` and `/about/` answer 200. No redirect. |
-| `Never` | No slash. | `/about/` gets a 301 to `/about`. |
-| `Always` | Slash. | `/about` gets a 301 to `/about/`. |
+| Value     | Links     | Other form of the URL                                |
+|-----------|-----------|------------------------------------------------------|
+| `Default` | No slash. | Both `/about` and `/about/` return 200. No redirect. |
+| `Never`   | No slash. | `/about/` gets a 301 to `/about`.                    |
+| `Always`  | Slash.    | `/about` gets a 301 to `/about/`.                    |
 
 What a route becomes, by output style:
 
-| Route | `DirectoryIndex`, `Default` or `Never` | `DirectoryIndex`, `Always` | `FlatHtml`, `Default` or `Never` |
-| --- | --- | --- | --- |
-| `/` | `/` | `/` | `/` |
-| `/posts/first` | `/posts/first` | `/posts/first/` | `/posts/first.html` |
-| `/rss.xml` | `/rss.xml` | `/rss.xml` | `/rss.xml` |
+| Route          | `DirectoryIndex`, `Default` or `Never` | `DirectoryIndex`, `Always` | `FlatHtml`, `Default` or `Never` |
+|----------------|----------------------------------------|----------------------------|----------------------------------|
+| `/`            | `/`                                    | `/`                        | `/`                              |
+| `/posts/first` | `/posts/first`                         | `/posts/first/`            | `/posts/first.html`              |
+| `/rss.xml`     | `/rss.xml`                             | `/rss.xml`                 | `/rss.xml`                       |
 
 ```csharp title="Program.cs" nocompile
 builder.AddBevel(options =>
@@ -97,22 +102,25 @@ builder.AddBevel(options =>
 - The root and routes with an extension (`/rss.xml`, `/404.html`) never change. `Links.Asset` never changes.
 - `Always` needs `DirectoryIndex`. With `FlatHtml`, the app fails at startup with [[BEVEL137]].
 - The sitemap follows the option. See <xref:pages/other-files>.
-- `RewriteHtmlLinks` only adds the path base. It does not add or remove slashes.
-- Set `RedirectToCanonicalSlash = false` to shape links without the 301. See <xref:BevelOptions.RedirectToCanonicalSlash>.
-
-The redirect applies to Bevel page components only, on `GET` and `HEAD`. It does not apply to handler routes (they serve both forms, though their links still follow the policy), other endpoints, static files, dev tools, `/index.html` and `.html` alias URLs, the root, or routes with an extension. It keeps the path base and the query string. It runs after authorization, so an unauthenticated request for the other form gets the sign-in challenge, not a 301. Bevel never redirects during an export. See <xref:deploy/dev-vs-production>.
+- `RewriteHtmlLinks` only adds the path base; it does not add or remove slashes.
+- Redirects apply to Bevel page components on `GET`/`HEAD` (after authorization, preserving `PathBase` and query
+  strings), never during export. Set `RedirectToCanonicalSlash = false` to shape links without redirecting.
 
 Pick the form your host already uses. See <xref:deploy/other-hosts#trailing-slashes>.
 
 ## Links under a path base
 
-When you set <xref:BevelOptions.PathBase>, `Links.To(...)`, `Links.Asset(...)` and `Links.Route(...)` add it. `/css/site.css` becomes `/repo/css/site.css`. Absolute URLs are left alone.
+When you set <xref:BevelOptions.PathBase>, `Links.To(...)`, `Links.Asset(...)` and `Links.Route(...)` add it.
+`/css/site.css` becomes `/repo/css/site.css`. Absolute URLs are left alone.
 
-Hand-written `href="/about"` in your markup is **not** rewritten. Use `Links.To`, `Links.Route` or `Links.Asset`, or turn on `RewriteHtmlLinks` :since[0.3] for HTML you do not control. A `<base href>` element does not help: it only changes how *relative* URLs resolve, and a root-relative `href="/about"` ignores it.
+Hand-written `href="/about"` in your markup is **not** rewritten. Use `Links.To`, `Links.Route` or `Links.Asset`, or
+turn on `RewriteHtmlLinks` :since[0.3] for HTML you do not control. A `<base href>` element does not help: it only
+changes how *relative* URLs resolve, and a root-relative `href="/about"` ignores it.
 
 ## Rewrite links in HTML you cannot change
 
-:since[0.3] Markdown rendered to a `MarkupString` has no `Links` calls. Turn on `RewriteHtmlLinks` and Bevel prefixes root-relative links for you:
+:since[0.3] Markdown rendered to a `MarkupString` has no `Links` calls. Turn on `RewriteHtmlLinks` and Bevel prefixes
+root-relative links for you:
 
 This docs site turns it on, because its Markdown pages have no `Links` calls:
 
@@ -130,7 +138,8 @@ To rewrite one string, call `Links.RewriteHtmlLinks(html)`.
 
 ## Make a link absolute
 
-:since[0.3] Set `BevelOptions.SiteUrl` to your public origin, then call `Links.AbsoluteUrl` on a URL you built with `To`, `Route` or `Asset`:
+:since[0.3] Set `BevelOptions.SiteUrl` to your public origin, then call `Links.AbsoluteUrl` on a URL you built with
+`To`, `Route` or `Asset`:
 
 ```csharp title="Program.cs" nocompile
 builder.AddBevel(o =>
@@ -148,10 +157,8 @@ builder.AddBevel(o =>
       href="@Links.AbsoluteUrl(Links.To(Guide))" />
 ```
 
-`SiteUrl` keeps only the scheme, host and port. A path is ignored, because the sub-path is `PathBase`. `AbsoluteUrl` throws when `SiteUrl` is not set.
-
-> [!NOTE]
-> **Why it works this way.** Routes live in `MapStatic` only. Links come from those routes, so a renamed route updates every link, and a link to a missing page fails the export.
+`SiteUrl` keeps only the scheme, host and port. A path is ignored, because the sub-path is `PathBase`. `AbsoluteUrl`
+throws when `SiteUrl` is not set.
 
 ## Related
 

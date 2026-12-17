@@ -8,7 +8,7 @@ Your laptop lid is empty. Fix that. These are Bevel stickers you can download an
 
 <Screenshot Src="/img/stickers/laptop-silver.jpg" Alt="A silver laptop with five Bevel stickers on the lid: the gem, the wordmark slab, the seal, the razor-in code window and the never-under-construction banner" Caption="The full set on a silver lid." Priority="true" />
 
-There are seven designs. Each one comes as an SVG, a PDF and a print-ready PNG. <a href="/img/stickers/bevel-stickers.zip" download>Download all of them as one zip</a>. It holds 21 files: the print PNG, the PDF and the SVG of every design.
+There are seven designs. Each one comes as an SVG, a PDF and a print-ready PNG. <a href="/img/stickers/bevel-stickers.zip" download>Download all of them as one zip</a>. It holds 21 files: the print PNG, the PDF, and the SVG of every design.
 
 ## On a laptop
 
@@ -36,7 +36,7 @@ The Bevel gem on its own, with a little glint. It fits where a laptop logo would
 
 <img src="/img/stickers/wordmark.png" width="472" height="182" alt="Wordmark slab sticker: An ink panel with the 45° bevel cut corner and a citrine hard shadow">
 
-An ink panel with the 45° bevel cut corner and a citrine hard shadow. It holds the gem, the "bevel" wordmark and "razor in. plain html out." Artwork size: 94 × 36 mm.
+An ink panel with the 45° bevel-cut corner and a citrine hard shadow. It holds the gem, the "bevel" wordmark and "razor in. plain html out." Artwork size: 94 × 36 mm.
 
 <a href="/img/stickers/wordmark.svg" download>SVG</a> · <a href="/img/stickers/wordmark.pdf" download>PDF</a> · <a href="/img/stickers/wordmark-print.png" download>Print PNG (30 px/mm)</a>
 

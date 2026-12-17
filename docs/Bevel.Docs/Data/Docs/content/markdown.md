@@ -27,7 +27,7 @@ summary: My first post.
 Body text in **Markdown**.
 ```
 
-Bevel reads the front matter and the raw body. It does not turn Markdown into HTML. How you render it is up to you. For a fast start, the optional <xref:extensions/bevel-markdown> package renders it and adds a table of contents, excerpts and reading time. To place live Razor components inside Markdown, see <xref:extensions/bevel-markdown/markdown-components>.
+Bevel binds the front matter to your record and gives you the body as `RawMarkdown`. Add <xref:extensions/bevel-markdown> to render it with `<MarkdownContent>`, tables of contents, excerpts and reading time, or render `RawMarkdown` with your own Markdown library. To place live Razor components inside Markdown, see <xref:extensions/bevel-markdown/markdown-components>.
 
 ## What Bevel fills in
 
@@ -52,10 +52,10 @@ Matching ignores case. Document fields win, except `Slug`.
 
 ## Render the body
 
-Bevel does not render Markdown, and core has no Markdown dependency. You have two choices.
+Pick the approach that fits your site:
 
-- **Use `Bevel.Markdown`.** An optional package with an opinionated setup: Markdig, GitHub-style heading ids, build-time processors for excerpt, word count and reading time, and `<MarkdownContent>` and `<TableOfContents>` components. See <xref:extensions/bevel-markdown>.
-- **Bring your own.** Use Markdig or any other renderer in a component of your own. See <xref:recipes/markdown-extensions>.
+- **Use `Bevel.Markdown` (fastest).** Adds `<MarkdownContent>`, `<TableOfContents>`, GitHub-style heading IDs, and build-time processors for excerpts, word count, and reading time. See <xref:extensions/bevel-markdown>.
+- **Bring your own renderer.** Pass `Post.RawMarkdown` to Markdig or any other library in your own component or processor. See <xref:recipes/markdown-extensions>.
 
 ```razor title="Pages/PostPage.razor"
 @using Bevel.Markdown
@@ -69,10 +69,7 @@ Bevel does not render Markdown, and core has no Markdown dependency. You have tw
 }
 ```
 
-> [!NOTE]
-> **Why it works this way.** Syntax highlighting, extensions and a table of contents are decisions for your site. Bevel core leaves them to you, and the package gives you a starting point.
-
-Bevel does not check slugs by itself. Add `[Unique]` (see <xref:content/required-and-unique>).
+Add `[Unique(IgnoreCase = true)]` on `Slug` if you want the build to catch duplicate slugs (see <xref:content/required-and-unique>).
 
 ## Related
 

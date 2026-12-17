@@ -49,4 +49,38 @@ public sealed class StackedHeadingsTests
     {
         Assert.Empty(Run("## A\n<div>x</div>\n\n## B\n- one\n- two\n"));
     }
+
+    [Fact]
+    public void No_documentation_page_starts_on_a_heading()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Bevel.slnx"))) dir = dir.Parent;
+        var docsRoot = Path.Combine(dir!.FullName, "docs", "Bevel.Docs", "Data", "Docs");
+
+        var offenders = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(docsRoot, "*.md", SearchOption.AllDirectories))
+        {
+            var rel = Path.GetRelativePath(docsRoot, file).Replace('\\', '/');
+            if (rel == "index.md") continue;
+
+            var lines = File.ReadAllLines(file);
+            var i = 0;
+            if (lines.Length > 0 && lines[0].Trim() == "---")
+            {
+                i = 1;
+                while (i < lines.Length && lines[i].Trim() != "---") i++;
+                i++;
+            }
+
+            while (i < lines.Length && string.IsNullOrWhiteSpace(lines[i])) i++;
+            if (i < lines.Length)
+            {
+                var first = lines[i].TrimStart();
+                if (first.StartsWith('#') || first.StartsWith("::: steps", StringComparison.Ordinal))
+                    offenders.Add($"{rel}:{i + 1} ({first})");
+            }
+        }
+
+        Assert.True(offenders.Count == 0, "Documentation pages must open with a lead paragraph, not a heading:\n" + string.Join("\n", offenders));
+    }
 }

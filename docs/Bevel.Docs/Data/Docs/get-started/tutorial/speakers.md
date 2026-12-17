@@ -79,7 +79,4 @@ If `dotnet watch` is still running, save and refresh. If not, start it again wit
 > [!TRY]
 > Add a sixth speaker to the YAML and save. A card appears. Now copy an `id` so two speakers share it. The build fails and the error points at the duplicate. Remove the copy.
 
-> [!NOTE]
-> **Why it works this way.** A dataset is a typed list, not a bag of text. You get `speaker.Name` with completion, and Bevel checks the data before your page ever runs.
-
 Next: <xref:get-started/tutorial/sessions>.

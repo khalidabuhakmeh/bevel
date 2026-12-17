@@ -16,6 +16,8 @@ Write a self-closing tag alone on a line, and the reader sees a live Razor compo
 
 Add `[MarkdownComponent]` to the component. Give each value a `[Parameter]`, and mark the ones an author must set with `[EditorRequired]`:
 
+<Screenshot Src="/img/bevel-markdown/markdown-components-light.png" Dark="/img/bevel-markdown/markdown-components-dark.png" Alt="Pipeline diagram showing a Markdown file with a self-closing PascalCase component tag passing through the MarkdownComponent allow-list registry to render a typed Razor component, alongside a build-time validation branch reporting BEVELMD003 for unknown components, BEVELMD004 for malformed tags, and BEVELMD005 for bad or missing parameters." Caption="Component tags pass through the allow-list and build checks before rendering." />
+
 ```razor title="Components/Callout.razor" nocompile
 @using Bevel.Markdown
 @attribute [MarkdownComponent]

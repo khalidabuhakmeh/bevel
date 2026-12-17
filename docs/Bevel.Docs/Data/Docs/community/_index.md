@@ -1,6 +1,6 @@
 ---
 title: Community
-description: Show that your site is built with Bevel, with badges for your footer and stickers for your laptop.
+description: Show that your site is built with Bevel, with footer badges and laptop stickers.
 order: 9
 ---
 

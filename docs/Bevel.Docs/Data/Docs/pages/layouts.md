@@ -91,8 +91,8 @@ The sections namespace must be imported once, in `_Imports.razor`:
 
 The layout above injects `ISiteData` and `ISiteLinks` like any page. It uses `Links.Asset` for CSS and `Links.To` and `Links.Route` for navigation, so URLs follow your <xref:BevelOptions.PathBase>.
 
-> [!NOTE]
-> **Why it works this way.** A layout cannot receive the page's record. If your layout needs the page's data, wrap the content in a component that takes it as a parameter. This docs site does that with `DocsLayout`.
+> [!TIP]
+> A layout cannot receive the page's mapped record as a parameter. If a layout needs the page's item, wrap the page content in a shared component that takes it as a parameter (or read `IBevelPageContext.Item`).
 
 ## Know which page is rendering
 

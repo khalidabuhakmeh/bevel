@@ -5,14 +5,14 @@ order: 1
 since: "0.4"
 ---
 
-Bevel gives you Markdown as text and leaves rendering to you. Install Bevel.Markdown if you would rather start with a working setup.
-
+Render Markdown files, generate tables of contents, and compute excerpts, word counts and reading time
+with [Markdig](https://github.com/xoofx/markdig) preconfigured for Bevel.
 
 ```bash title="Terminal"
 dotnet add package Bevel.Markdown
 ```
 
-Bevel core does not render Markdown, and you do not need this package. `Bevel.Markdown` is an optional fast start. It is [Markdig](https://github.com/xoofx/markdig) with a sensible setup, a few build-time processors and two small components, so a blog or docs site works in minutes. If you prefer your own renderer, see <xref:recipes/markdown-extensions>.
+`Bevel.Markdown` is optional — if you prefer your own Markdown pipeline, see <xref:recipes/markdown-extensions>.
 
 ## Try it
 
@@ -26,40 +26,52 @@ Register it once, then render a post:
 
 ## What you get
 
-- **Processors** for excerpt, word count, reading time, headings, plain text and the first image. They run during `dotnet build`, so the values are plain data on your record.
-- **`<MarkdownContent>` and `<TableOfContents>`** that share one result, so the table of contents links always match the heading ids in the HTML.
+- **Processors** for excerpt, word count, reading time, headings, plain text, and the first image. They run during
+  `dotnet build`, so the values are plain data on your record.
+- **`<MarkdownContent>` and `<TableOfContents>`** that share one result, so the table of contents links always match the
+  heading IDs in the HTML.
 - **An `AssetBase`** that rewrites relative image and link URLs, so a post can sit next to its pictures.
-- **Components in Markdown** (preview). A Razor component marked `[MarkdownComponent]` can be placed with a one-line tag. See <xref:extensions/bevel-markdown/markdown-components>.
+- **Components in Markdown** (preview). A Razor component marked `[MarkdownComponent]` can be placed with a one-line
+  tag. See <xref:extensions/bevel-markdown/markdown-components>.
 - **A service**, <xref:IBevelMarkdown>, that you can inject anywhere for the same work in your own code.
-- **Careful defaults.** GitHub-style heading ids, the advanced Markdig extensions, and an `AllowRawHtml = false` mode that blocks unsafe URL schemes.
+- **Careful defaults.** GitHub-style heading IDs, the advanced Markdig extensions, and an `AllowRawHtml = false` mode
+  that blocks unsafe URL schemes.
 - **Diagnostics.** A missing registration fails with [[BEVELMD001]] or [[BEVELMD002]] and a fix, not a null reference.
 
 The package is pre-1.0. Its API may change between minor versions. It depends on Markdig `1.x`.
 
 ### Without and with
 
-By hand, a blog needs a pipeline, a parse for the HTML, a second parse for the table of contents with ids that must match, an excerpt rule, a word counter that skips HTML, and URL rewriting for images. That is code you write, test and keep in sync across a processor and a component.
+By hand, a blog needs a pipeline, a parse for the HTML, a second parse for the table of contents with ids that must
+match, an excerpt rule, a word counter that skips HTML, and URL rewriting for images. That is code you write, test and
+keep in sync across a processor and a component.
 
-| You need | By hand | With Bevel.Markdown |
-| --- | --- | --- |
-| HTML | Build a `MarkdownPipeline`, call `ToHtml` | `<MarkdownContent Content="@post.RawMarkdown" />` |
-| Table of contents | Walk the AST, generate ids that match the HTML | `<TableOfContents Rendered="_rendered" />` |
-| Excerpt | Find the first paragraph or a marker, strip markup, cut on a word | `[Process<ExcerptProcessor>(nameof(RawMarkdown))]` |
-| Reading time | Count words without HTML, divide, round up | `[Process<ReadingMinutesProcessor>(nameof(RawMarkdown))]` |
-| Image paths | Rewrite URLs on the AST or the HTML | `AssetBase="@AssetBase"` |
+| You need          | By hand                                                           | With Bevel.Markdown                                       |
+|-------------------|-------------------------------------------------------------------|-----------------------------------------------------------|
+| HTML              | Build a `MarkdownPipeline`, call `ToHtml`                         | `<MarkdownContent Content="@post.RawMarkdown" />`         |
+| Table of contents | Walk the AST, generate ids that match the HTML                    | `<TableOfContents Rendered="_rendered" />`                |
+| Excerpt           | Find the first paragraph or a marker, strip markup, cut on a word | `[Process<ExcerptProcessor>(nameof(RawMarkdown))]`        |
+| Reading time      | Count words without HTML, divide, round up                        | `[Process<ReadingMinutesProcessor>(nameof(RawMarkdown))]` |
+| Image paths       | Rewrite URLs on the AST or the HTML                               | `AssetBase="@AssetBase"`                                  |
 
 The package adds no CSS and no layout. You keep control of how it looks.
 
 Pick where to go next:
 
 ::: cards
-- [Set it up](/extensions/bevel-markdown/setup/){icon=build} — Register the package for the build and for your pages, and set options.
+
+- [Set it up](/extensions/bevel-markdown/setup/){icon=build} — Register the package for the build and for your pages,
+  and set options.
 - [Use it](/extensions/bevel-markdown/usage/){icon=article} — Compute values, render a page and handle untrusted HTML.
-- [Components in Markdown](/extensions/bevel-markdown/markdown-components/){icon=deployed_code} — Place your own allow-listed Razor components with a one-line tag (preview).
-- [Components](/extensions/bevel-markdown/components/){icon=dashboard_customize} — `MarkdownContent`, `TableOfContents` and AssetBase.
-- [Processors](/extensions/bevel-markdown/processors/){icon=settings} — Excerpt, word count, reading time, headings and more.
-- [Service](/extensions/bevel-markdown/service/){icon=data_object} — `IBevelMarkdown`, `BevelMarkdownOptions` and the result types.
-:::
+- [Components in Markdown](/extensions/bevel-markdown/markdown-components/){icon=deployed_code} — Place your own
+  allow-listed Razor components with a one-line tag (preview).
+- [Components](/extensions/bevel-markdown/components/){icon=dashboard_customize} — `MarkdownContent`, `TableOfContents`
+  and AssetBase.
+- [Processors](/extensions/bevel-markdown/processors/){icon=settings} — Excerpt, word count, reading time, headings and
+  more.
+- [Service](/extensions/bevel-markdown/service/){icon=data_object} — `IBevelMarkdown`, `BevelMarkdownOptions` and the
+  result types.
+  :::
 
 ## Related
 

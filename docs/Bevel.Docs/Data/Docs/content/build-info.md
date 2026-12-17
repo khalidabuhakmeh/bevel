@@ -39,7 +39,7 @@ Every build records where it came from: the version, the git commit, the toolcha
 
 ## Where the values come from
 
-Bevel runs `git` once per build, with a 5 second limit, and reads the CI environment variables listed below. Git wins when both have a value. The CI value fills a gap:
+Bevel runs `git` once per build, with a 5-second limit, and reads the CI environment variables listed below. Git wins when both have a value. The CI value fills a gap:
 
 - A tag from the CI ref fills a missing `Tag`.
 - A branch from the CI ref fills a missing `Branch`, which is how detached checkouts get a branch.
@@ -52,7 +52,7 @@ Bevel reads only these variables: `CI`, the `GITHUB_*` run, ref and sha variable
 
 Bevel writes the values to `obj/<configuration>/<framework>/Bevel/BevelBuildInfo.g.cs` as C# literals. Open it to see exactly what your site contains.
 
-The file has no clock in it. With the same git state, the same CI run and the same properties, the bytes are identical, Bevel does not rewrite the file, and `CoreCompile` stays skipped. A new commit, a new tag, a branch switch or a change in dirty state rewrites it and recompiles your project. That is expected.
+The file has no clock in it. With the same git state, the same CI run, and the same properties, the bytes are identical; Bevel does not rewrite the file, and `CoreCompile` stays skipped. A new commit, a new tag, a branch switch, or a change in dirty state rewrites it and recompiles your project. That is expected.
 
 > [!NOTE]
 > **There is no build time.** `Git.CommitDate` is the timestamp. A wall-clock value would change every build and force a recompile every time. See [Adding a build time yourself](#adding-a-build-time-yourself) if you want one.
@@ -111,7 +111,7 @@ CI systems often check out one commit and no tags. Then git has no tag to find, 
 
 ## Adding a build time yourself
 
-Bevel does not record the time of the build. If you want one, add a loader that returns it:
+Bevel does not record build time. If you want one, add a loader that returns it:
 
 ```csharp title="Data/BuiltAtLoader.cs"
 public sealed class BuiltAtLoader : IBevelDataLoader<DateTimeOffset>
@@ -136,7 +136,7 @@ For a value computed per item, use a processor (<xref:content/processors>). Do n
 
 <Since Version="0.7" />
 
-In Development, the dev tools toolbar shows a build line with the short commit, the branch and a marker when the working tree has uncommitted changes. The **Build** panel on `/_bevel` lists the same values as this page, without author emails. See <xref:help/dev-tools>.
+In Development, the dev tools toolbar shows a build line with the short commit, the branch, and a marker when the working tree has uncommitted changes. The **Build** panel on `/_bevel` lists the same values as this page, without author emails. See <xref:help/dev-tools>.
 
 ## BEVEL125
 

@@ -83,7 +83,7 @@ The workflow above uses the repository name, which is right for project pages. F
 
 ## Use trailing slashes
 
-:since[0.11] GitHub Pages answers `/about` with a 301 to `/about/` for the default `DirectoryIndex` style. GitHub does not document this, and it is not configurable. Set `TrailingSlash = Always` so your links, canonical URLs and sitemap already use the slash:
+:since[0.11] GitHub Pages answers `/about` with a 301 to `/about/` for the default `DirectoryIndex` style. GitHub does not document this, and it is not configurable. Set `TrailingSlash = Always` so your links, canonical URLs, and sitemap already use the slash:
 
 ```csharp title="Program.cs" nocompile
 builder.AddBevel(options =>
@@ -131,9 +131,6 @@ Its options set the path base and the site origin:
 <<< @/docs/Bevel.Docs/DocsSiteOptions.cs#deploy-pathbase title="DocsSiteOptions.cs"
 
 See <xref:deploy/sub-paths> for the details.
-
-> [!NOTE]
-> **Why it works this way.** GitHub Pages serves static files. Bevel exports plain files, so the Actions workflow only has to run the export and upload the folder.
 
 ## Related
 

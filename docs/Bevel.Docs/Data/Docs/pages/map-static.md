@@ -86,9 +86,6 @@ Map a 404 page and re-execute it for unknown URLs:
 
 The page renders and keeps the original status code.
 
-> [!NOTE]
-> **Why it works this way.** Bevel routes are Minimal API endpoints. Your live app and your exported site use the same mappings, so what you preview is what you publish.
-
 ## Related
 
 - <xref:pages/page-per-item>

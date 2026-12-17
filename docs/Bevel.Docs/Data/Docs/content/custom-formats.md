@@ -7,7 +7,7 @@ label: Advanced
 labelTone: ink
 ---
 
-If your data is in a format Bevel does not read, such as a `.kv` file, write a format reader. It is one small class, and your record and `[DataSource]` stay as they are.
+If your data is in a format Bevel does not read, such as a `.kv` file, write a format reader. It is a small class, and your record and `[DataSource]` stay the same.
 
 
 ```csharp title="Data/KeyValueReader.cs"
@@ -58,7 +58,7 @@ A reader turns the text of one file into a `JsonNode`. Return the same shapes Be
 | a `JsonObject` | a single `T` for a file path, one item per file for a glob |
 | a `JsonArray` of `JsonObject` | an `IReadOnlyList<T>` for a file path |
 
-Bevel reads the file for you, so it is already tracked as a build input. Editing it, adding a file that matches a glob (also in a new nested folder) and deleting one all rerun the prebuild.
+Bevel reads the file for you, so it is already tracked as a build input. Editing it, adding a file that matches a glob (also in a new nested folder), and deleting one all rerun the prebuild.
 
 If the file is invalid, throw `BevelFormatException` with a message, and a line and column when you know them:
 
@@ -69,7 +69,7 @@ throw new BevelFormatException(
     column: 1);
 ```
 
-The build fails with BEVEL099, the reader name, the file path and the line. For warnings that should not stop the build, call `source.Context.ReportWarning(code, message, source.Path, line)`.
+The build fails with BEVEL099, the reader name, the file path, and the line. For warnings that should not stop the build, call `source.Context.ReportWarning(code, message, source.Path, line)`.
 
 ## Register a reader
 
@@ -165,7 +165,7 @@ public sealed record Speaker(
     string[]? Links = null);
 ```
 
-Every file is one `Speaker`, in any folder below `speakers`. A missing `name` fails the build with BEVEL092, a repeated `slug` with BEVEL079, as for any other format.
+Every file is one `Speaker`, in any folder below `speakers`. A missing `name` fails the build with BEVEL092, and a repeated `slug` fails with BEVEL079, as with any other format.
 
 ## Example: CSV
 
@@ -218,7 +218,7 @@ public sealed record Release(
     int Downloads);
 ```
 
-Cells are strings. Binding converts them to numbers, dates and booleans, as it does for YAML.
+Cells are strings. Binding converts them to numbers, dates, and booleans, as it does for YAML.
 
 ## Rules to know
 
@@ -238,7 +238,7 @@ Cells are strings. Binding converts them to numbers, dates and booleans, as it d
 | Data from a database, an API or several datasets | A loader (<xref:content/loaders>) |
 | A format you want to share with other sites | A format reader in a package |
 
-A reader only parses. Everything after parsing (types, required members, references, processors) stays the same as for JSON and YAML, so you do not rewrite it.
+A reader only parses. Everything after parsing (types, required members, references, processors) stays the same as with JSON and YAML, so you don't rewrite it.
 
 ## Related
 

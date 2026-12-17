@@ -2,7 +2,7 @@
 title: Why Bevel
 seoTitle: "Why Bevel: static site generation for .NET developers"
 description: Why building pages ahead of time suits .NET developers, and how Bevel keeps the developer experience great.
-order: 1
+order: 6
 since: "0.1"
 ---
 
@@ -45,9 +45,6 @@ build in the tutorial. You make every decision before the build runs:
 
 Nothing is left to figure out at request time. That is the whole game.
 See <xref:get-started/how-bevel-works> for the code behind each step.
-
-> [!NOTE]
-> **Why it works this way.** Bevel does the planning at build time because that is when mistakes are cheapest to fix. Your pages stay ordinary Razor components, so you keep the tools you already know.
 
 ## Related
 

@@ -1,6 +1,6 @@
 ---
 title: Processors
-description: Compute values at build time with member, record and whole-dataset processors, and report warnings and errors with file and line.
+description: Compute values at build time with member, record, and whole-dataset processors, and report warnings and errors with file and line.
 order: 9
 since: "0.1"
 ---
@@ -94,7 +94,7 @@ public sealed class PostStats : IProcessor<BlogPost>
 - Processors are synchronous. One that throws, or a record processor that returns `null` (or a result holding `null`), fails the build ([[BEVEL085]]).
 - Processors work for JSON, YAML, XML and Markdown datasets, lists and single objects (except removal, [[BEVEL093]]).
 - A member processor cannot read another processed member, and cannot read itself. A member cannot have both `[Reference]` and `[Process]`.
-- After all processors ran, a non-nullable reference member that is still `null` fails with [[BEVEL092]].
+- After all processors run, a non-nullable reference member that is still `null` fails with [[BEVEL092]].
 - Output is embedded in the generated code, like any dataset. A processor cannot use `ISiteLinks`. If a value needs links, or you would rather not store it, compute it in your component.
 
 Processor diagnostics are [[BEVEL081]] to [[BEVEL088]] and [[BEVEL093]].

@@ -5,7 +5,7 @@ order: 8
 since: "0.1"
 ---
 
-Tag pages, category pages and monthly archives all need your posts regrouped. A grouping attribute does that at build time, so you do not write the loops.
+Tag pages, category pages, and monthly archives all need your posts regrouped. A grouping attribute does that at build time, so you do not write the loops.
 
 
 ```csharp
@@ -35,7 +35,7 @@ app.MapStatic<CategoryPage>(
     (ISiteData data) => data.Posts.Categories);
 ```
 
-Each group has `Text`, `Slug`, `Count`, `Keys` and `Items`. `Items` are the same instances as `data.Posts`. A page takes the generated type, such as `BlogPostGroups.Tag`. This is the blog sample's tag page, as compiled source:
+Each group has `Text`, `Slug`, `Count`, `Keys`, and `Items`. `Items` are the same instances as `data.Posts`. A page takes the generated type, such as `BlogPostGroups.Tag`. This is the blog sample's tag page, as compiled source:
 
 <<< @/samples/Bevel.SampleBlog/Pages/TagPage.razor title="Pages/TagPage.razor"
 
@@ -77,7 +77,7 @@ To go from a post to its category, find the group that holds it:
 ### Text
 `[GroupBy("Tags")]` takes a `string`, `string?`, `string[]`, `IReadOnlyList<string>`, `IEnumerable<string>` or `List<string>`. The value is the text. Default `OrderBy`: `Count desc, Text`.
 
-Text groups trim values, skip empty ones, and merge values that have the same slug. `Text` is the first spelling Bevel finds. Spellings that differ only in case or spacing merge silently. Spellings that differ in other ways but share a slug (`Node.js` and `Node js`) merge too, with warning [[BEVEL077]] that lists them.
+Text groups trim values, skip empty ones, and merge values that have the same slug. `Text` is the first spelling Bevel finds. Spellings that differ only in case or spacing merge silently. Spellings that differ in other ways but share a slug (`Node.js` and `Node js`) merge too, with a warning [[BEVEL077]] that lists them.
 
 ### Date
 `[GroupByDate("Archive", GroupPeriod.Month)]` takes `DateOnly`, `DateTime`, `DateTimeOffset` and nullable forms. The value is a `DateOnly`, the first day of the period. Default `OrderBy`: `Value desc`.
@@ -131,22 +131,13 @@ public partial interface ISiteData
 }
 ```
 
-`Group<TItem>` has `Text`, `Slug`, `Keys`, `Items` and `Count`. `Group<TItem, TValue>` adds a typed `Value`. The snapshot stores keys and values only. `Items` are linked to the instances in the parent list when the group is first used. Each group is read on first access.
+`Group<TItem>` has `Text`, `Slug`, `Keys`, `Items`, and `Count`. `Group<TItem, TValue>` adds a typed `Value`. The snapshot stores keys and values only. `Items` are linked to the instances in the parent list when the group is first used. Each group is read on first access.
 
 The data graph names a group dataset `Posts.Tags`. A loader that needs it declares `[DependsOn("Posts.Tags")]` and reads `context.Get<IReadOnlyList<Group<BlogPost>>>("Posts.Tags")`.
 
 ## Slugs
 
-`BevelSlug.Slugify` keeps letters and digits, removes accents and turns every other run of characters into one dash. It also spells out three symbols so common names stay distinct: `#` becomes `sharp`, `+` becomes `plus` and `&` becomes `and`. `C#` is `c-sharp`, `C++` is `c-plus-plus` and `R&D` is `r-and-d`. `ASP.NET Core` is still `asp-net-core`. Text that has no letters or digits becomes `item`.
-
-> [!WARNING]
-> **Compatibility.** Before this change, `#`, `+` and `&` were treated like any other punctuation, so `C#` produced `c` and `C++` produced `c`. Any slug you compute with `BevelSlug.Slugify` can change if the input has one of these symbols. That covers group slugs and the links or paths your own code builds with it, so existing URLs may move. Update the links, or keep the old URLs working with a redirect:
->
-> ```csharp
-> app.MapGet("/tags/c", () => Results.Redirect("/tags/c-sharp", permanent: true));
-> ```
->
-> Redirects can also live in your host or CDN. Slugs of Markdown files are not affected. They come from the file name.
+`BevelSlug.Slugify` keeps letters and digits, removes accents and turns every other run of characters into one dash. It spells out `#` (`sharp`), `+` (`plus`) and `&` (`and`) so names stay distinct: `C#` becomes `c-sharp`, `C++` becomes `c-plus-plus`, `R&D` becomes `r-and-d`, and `ASP.NET Core` becomes `asp-net-core`. Text with no letters or digits becomes `item`.
 
 ## Custom groupers
 

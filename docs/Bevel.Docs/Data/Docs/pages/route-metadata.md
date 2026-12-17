@@ -7,17 +7,18 @@ since: "0.1"
 
 When you need your own sitemap or link check, ask Bevel which routes exist instead of keeping a second list.
 
-
 ```csharp
 var routes = await registry.GetRoutesAsync(serviceProvider);
 var pages = routes.Where(r =>
     r is { IsPage: true, IsExported: true });
 ```
 
-Call `GetRoutesAsync` on `BevelEndpointRegistry` to see every route. Use it for a sitemap, a search index or a link check.
+Call `GetRoutesAsync` on `BevelEndpointRegistry` to see every route. Use it for a sitemap, a search index or a link
+check.
 
 > [!TIP]
-> For a standard sitemap, use `MapSitemap()`. See <xref:pages/other-files>. Read route metadata when you need your own format.
+> For a standard sitemap, use `MapSitemap()`. See <xref:pages/other-files>. Read route metadata when you need your own
+> format.
 
 ## Build a custom sitemap
 
@@ -60,7 +61,8 @@ Task<IReadOnlyList<BevelRouteInfo>>
 - There is one entry per route. `.html` and `/index.html` aliases are not listed. A paged root route appears once.
 - `Path` is route-relative and never includes `PathBase`.
 - `IsPage` is true for `MapStatic<TPage>` and `MapStaticPaged`. `/404.html` is a page, so skip it yourself.
-- `ContentType` is `text/html` for pages. For handler routes it is inferred from the file extension (`/rss.xml`) and may be `null`.
+- `ContentType` is `text/html` for pages. For handler routes it is inferred from the file extension (`/rss.xml`) and may
+  be `null`.
 - `IsExported` is false for routes with `ExcludeFromStaticExport()`. Those routes are still listed.
 - `GetAllRoutesAsync` returns the paths of exported routes only.
 

@@ -48,4 +48,42 @@ public sealed class AlertExtensionTests
         Assert.Contains("<aside class=\"alert alert--try\" role=\"note\">", html);
         Assert.Contains("<p class=\"alert__label\">Try it</p>", html);
     }
+
+    [Fact]
+    public void Every_blockquote_continuation_line_starts_with_angle_bracket()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Bevel.slnx"))) dir = dir.Parent;
+        var docsRoot = Path.Combine(dir!.FullName, "docs", "Bevel.Docs", "Data", "Docs");
+
+        var offenders = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(docsRoot, "*.md", SearchOption.AllDirectories))
+        {
+            var rel = Path.GetRelativePath(docsRoot, file).Replace('\\', '/');
+            var inFence = false;
+            var inQuote = false;
+            var lines = File.ReadAllLines(file);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var trimmed = lines[i].Trim();
+                if (trimmed.StartsWith("```", StringComparison.Ordinal) || trimmed.StartsWith("~~~", StringComparison.Ordinal))
+                {
+                    inFence = !inFence;
+                    inQuote = false;
+                    continue;
+                }
+
+                if (inFence) continue;
+
+                if (trimmed.StartsWith('>'))
+                    inQuote = true;
+                else if (trimmed.Length == 0 || trimmed.StartsWith("<!--", StringComparison.Ordinal))
+                    inQuote = false;
+                else if (inQuote)
+                    offenders.Add($"{rel}:{i + 1}: {trimmed}");
+            }
+        }
+
+        Assert.True(offenders.Count == 0, "Blockquote continuation lines must start with '>':\n" + string.Join("\n", offenders));
+    }
 }

@@ -7,7 +7,7 @@ label: Advanced
 labelTone: ink
 ---
 
-A loader is the escape hatch for data that has no file, such as a computed count or a database query. It runs in the prebuild and shows up on `ISiteData` like any dataset.
+A loader is an escape hatch for data with no file, such as a computed count or a database query. It runs in the prebuild and shows up on `ISiteData` like any dataset.
 
 
 ```csharp
@@ -24,7 +24,7 @@ public sealed class PostCountLoader : IBevelDataLoader<int>
 }
 ```
 
-Write a loader when a dataset does not come from a file. If it does come from a file, but in a format Bevel does not read (TOML, CSV), write a format reader instead (<xref:content/custom-formats>). You combine datasets, compute values, or call a database. A loader implements `IBevelDataLoader<T>`. Use `[DependsOn]` to run it after other datasets. The output is `data.PostCount` in any page.
+Write a loader when a dataset does not come from a file. If it does come from a file, but in a format Bevel does not read (TOML, CSV), write a format reader instead (<xref:content/custom-formats>). You combine datasets, compute values, or call a database. A loader implements `IBevelDataLoader<T>`. Use `[DependsOn]` to run it after other datasets. The output is `data.PostCount` on any page.
 
 ## Build-time services
 
@@ -44,7 +44,7 @@ public static class SiteServices
 }
 ```
 
-Write a `DataStartup` that implements `IBevelDataStartup` and calls it for the build-time step:
+Write a `DataStartup` that implements `IBevelDataStartup` and call it for the build-time step:
 
 ```csharp title="Data/DataStartup.cs" nocompile
 public sealed class DataStartup : IBevelDataStartup
@@ -65,21 +65,18 @@ builder.Services.AddSiteServices(builder.Configuration);
 The shared method is a convention. Bevel does not run `DataStartup` for the running app, and you may register different things in each place. For a real example, see `AddSiteMarkdown` in <xref:extensions/bevel-markdown/setup>.
 
 - Processors and groupers use the same services.
-- Built in: `IConfiguration`, `IHostEnvironment`, `BevelLoadContext` and `ILogger<T>`.
+- Built-in: `IConfiguration`, `IHostEnvironment`, `BevelLoadContext` and `ILogger<T>`.
 - Each loader runs in its own scope.
 - Configuration follows `WebApplication.CreateBuilder`. See <xref:content/build-environment>.
 - Prebuild compiles `Data/**/*.cs` on its own, using your project's global usings (including the SDK's implicit usings), `LangVersion`, `Nullable` and `DefineConstants`. Types from your other project folders are not visible there. A global using whose namespace prebuild cannot find is skipped and logged.
 - Packages used by `Data/**/*.cs` (EF Core, Microsoft.Data.Sqlite) load in an isolated context. A package that needs a newer `Microsoft.Extensions.*` assembly than the SDK ships will not work at build time.
 
 > [!WARNING]
-> The build needs access to whatever the loaders use, such as a database, CI included. Secrets are read at build time, and loader output is embedded in generated code. Never put secrets into a dataset. The data is as of the last build.
-
-> [!NOTE]
-> **Why it works this way.** Runtime delegates such as `app.MapStatic<TPage>(pattern, (ShopDb db) => ...)` resolve from the app's real container when the page renders, so they see everything `Program.cs` configured. Loaders run once, at build time, with their own container.
+> The build needs access to whatever the loaders use, such as a database, CI included. Secrets are read at build time, and loader output is embedded in generated code. Never put secrets into a dataset.
 
 ## Tell Bevel which files a loader reads
 
-The prebuild skips itself when no input changed.
+The prebuild skips itself when no input has changed.
 
 - Files read through `context.Read*Async` helpers (`ReadJsonAsync`, `ReadYamlAsync`, `ReadMarkdownAsync`, `ReadXmlAsync` and their directory variants) are tracked automatically.
 - A file you read yourself needs `context.RegisterInputFile(path)`. Use `RegisterInputDirectory` for a folder whose listing you read, and `RegisterRecursiveInputDirectory` when you read it recursively, so added and removed files count too.
@@ -106,12 +103,9 @@ public sealed class CountriesLoader
 }
 ```
 
-## How incremental builds decide
+## Incremental rebuilds
 
-The `BevelPrebuild` target has inputs and outputs, so MSBuild skips it when nothing changed. Inputs are `Data/**/*` (all formats), `appsettings*.json`, `bevel.json`, the project file, the prebuild tool, the generated `.rsp` files, and every file the prebuild recorded in `obj/.../Bevel/bevel-inputs.txt`. The generated `BevelData.g.cs` stays in `Compile` when the target is skipped.
-
-- `dotnet build --no-incremental` and rebuilds also run it.
-- `dotnet watch` watches `Data/**/*` (except `.cs`, which are already compile items) and `bevel.json`. Plain `dotnet watch` only hot reloads code and never reruns the prebuild for a Markdown edit. Use `dotnet watch --no-hot-reload`, which rebuilds, restarts and refreshes the browser. See <xref:deploy/dev-vs-production>.
+The `BevelPrebuild` MSBuild target skips itself when no tracked input changed (`Data/**/*`, `appsettings*.json`, `bevel.json`, registered loader inputs, and build environment). Run `dotnet build --no-incremental` to force a run, and use `dotnet watch --no-hot-reload` while developing so edits under `Data/` rebuild automatically. See <xref:get-started/local-development> and <xref:reference/internals#incremental-prebuild-inputs>.
 
 ## Example: a CSV loader
 
@@ -160,7 +154,7 @@ public sealed class DotNetReleasesLoader
 }
 ```
 
-The output is `data.Releases` in any page. Types and packages the loader uses must be declared under `Data/` or be package references, because the prebuild compiles only `Data/**/*.cs`.
+The output is `data.Releases` on any page. Types and packages the loader uses must be declared under `Data/` or be package references, because the prebuild compiles only `Data/**/*.cs`.
 
 ## Related
 

@@ -56,9 +56,6 @@ Conventions apply to all endpoints a `MapStatic*` call creates: the main route, 
 > [!WARNING]
 > `AllowStaticExport()` writes a file anyone can read. Use it only for content you are happy to publish.
 
-> [!NOTE]
-> **Why it works this way.** A static file cannot ask who is visiting. Bevel stops the export instead of silently publishing something you meant to protect.
-
 ## Static files in `wwwroot` :since[0.3]
 
 A route like `/{Section}/{Slug}` can match the URL of a file in `wwwroot`, such as `/css/site.css`. Bevel decides who wins:

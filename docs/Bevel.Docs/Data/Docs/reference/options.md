@@ -4,8 +4,8 @@ description: Every BevelOptions setting with its type, default and meaning.
 order: 3
 ---
 
-Most sites set a few of these in `AddBevel`: where the site is hosted and how the export behaves. The example below shows the common ones, and the sections after it list every option.
-
+Most sites set a few of these in `AddBevel`, where the site is hosted and how exports behave. The example below
+shows the common ones, and the sections after it list every option.
 
 ```csharp title="Program.cs"
 builder.AddBevel(options =>
@@ -44,13 +44,14 @@ builder.AddBevel(options =>
 });
 ```
 
-Each row below shows the type, the default and what the setting does. Project-file settings live on <xref:reference/msbuild-properties>.
+Each row below shows the type, the default, and what the setting does. Project-file settings live
+on <xref:reference/msbuild-properties>.
 
 Use `AddBevel` on the `WebApplicationBuilder`, not on `IServiceCollection`. The builder version makes export mode work.
 
 ## Development mode
 
-Whether the site renders live or serves exported files, and the dev tools toolbar.
+Whether the site renders live or serves exported files, and whether the dev tools toolbar appears.
 
 <OptionsTable For="BevelOptions" Only="IsDevelopment, DevTools" />
 
@@ -80,24 +81,25 @@ Where the exported site will live, so links and absolute URLs come out right.
 
 ## Export run
 
-Speed, logging and a hook that runs after the files are written.
+Speed, logging, and a hook that runs after the files are written.
 
 <OptionsTable For="BevelOptions" Only="ExportParallelism, LogStats, AfterExport" />
 
 > [!NOTE]
-> **Why it works this way.** Bevel decides export mode lazily, from your options plus the command line. It never runs your callback early, so the values you set are the values it uses.
+> Dev tools options (`BevelDevToolsOptions`: `Enabled`, `Toolbar`, `Path`, `AllowRemote`, `AllowedHosts` and
+> `PanelTimeout`) are set on `options.DevTools` and are described on <xref:help/dev-tools#options>.
 
 > [!NOTE]
-> Dev tools options (`BevelDevToolsOptions`: `Enabled`, `Toolbar`, `Path`, `AllowRemote`, `AllowedHosts` and `PanelTimeout`) are set on `options.DevTools` and are described on <xref:help/dev-tools#options>.
+> Social card options (`BevelSocialCardOptions`) are on <xref:extensions/bevel-socialcards/reference#options>. They are
+> set in `AddBevelSocialCards`, not here.
 
 > [!NOTE]
-> Social card options (`BevelSocialCardOptions`) are on <xref:extensions/bevel-socialcards/reference#options>. They are set in `AddBevelSocialCards`, not here.
+> Pagefind search options (`BevelPagefindOptions`) are on <xref:extensions/bevel-pagefind/options>. They are set in
+> `AddBevelPagefind`, not here.
 
 > [!NOTE]
-> Pagefind search options (`BevelPagefindOptions`) are on <xref:extensions/bevel-pagefind/options>. They are set in `AddBevelPagefind`, not here.
-
-> [!NOTE]
-> Structured data options (`BevelStructuredDataOptions`) are on <xref:extensions/bevel-structureddata/setup#options>. They are set in `AddBevelStructuredData`, not here.
+> Structured data options (`BevelStructuredDataOptions`) are on <xref:extensions/bevel-structureddata/setup#options>.
+> They are set in `AddBevelStructuredData`, not here.
 
 ## Related
 

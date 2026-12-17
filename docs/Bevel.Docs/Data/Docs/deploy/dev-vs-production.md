@@ -25,7 +25,7 @@ This page applies when your ASP.NET Core app serves the site. On a pure static h
 
 The default is production-first. A forgotten setting never deploys development behavior.
 
-![Diagram: when an ASP.NET Core app serves the site, Development renders pages live. In other environments Bevel serves the exported file when it matches its recorded hash, and renders live with a warning when the file is missing or changed. On a static host, the host serves the files and handles fallbacks.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/serving.svg)
+![Diagram: when an ASP.NET Core app serves the site, Development renders pages live. In other environments, Bevel serves the exported file when it matches its recorded hash, and renders live with a warning when the file is missing or changed. On a static host, the host serves the files and handles fallbacks.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/serving.svg)
 
 ## Dev tools
 
@@ -57,7 +57,7 @@ See <xref:pages/links#choose-a-trailing-slash-policy>.
 
 ## Handler routes
 
-Routes made with `MapStatic(pattern, handler)` (RSS, sitemaps, JSON) follow the same rules. In Production, Bevel serves the verified file with its recorded `Content-Type` and status, and your handler does not run. Bevel appends one endpoint filter after all conventions, so your filters, authorization, CORS and output caching run first. In Development, or when the file is missing or modified, the handler runs live and keeps its normal parameter binding.
+Routes made with `MapStatic(pattern, handler)` (RSS, sitemaps, JSON) follow the same rules. In Production, Bevel serves the verified file with its recorded `Content-Type` and status, and your handler does not run. Bevel appends one endpoint filter after all conventions, so your filters, authorization, CORS, and output caching run first. In Development, or when the file is missing or modified, the handler runs live and keeps its normal parameter binding.
 
 Routes marked `.ExcludeFromStaticExport()` and plain `app.MapGet` endpoints always run live. They are not served from the export.
 
@@ -67,62 +67,13 @@ Routes marked `.ExcludeFromStaticExport()` and plain `app.MapGet` endpoints alwa
 
 ## Data built for Development
 
-The generated data records the environment build-time code ran under. If you export data built for `Development` (a Debug build is Development), Bevel logs a warning. Content meant only for Development, such as drafts, may be included. It is a warning, not an error.
+The generated data records the environment the build-time code ran under. If you export data built for `Development` (a Debug build is Development), Bevel logs a warning. Content meant only for Development, such as drafts, may be included. It is a warning, not an error.
 
 Build with `-c Release`, or set `ASPNETCORE_ENVIRONMENT=Production`, to export production data. See <xref:content/build-environment>.
 
 ## Live reload :since[0.4.1]
 
-Run the site with `dotnet watch --no-hot-reload`. Edit a Markdown, JSON or `.cs` file under `Data/`, or `bevel.json`, and the prebuild runs again, the app restarts and the browser refreshes by itself. On this docs site that takes about 5 to 8 seconds.
-
-```bash title="Terminal"
-dotnet watch --no-hot-reload
-```
-
-Plain `dotnet watch` does not do this for `Data/` files. It hot reloads C# and Razor and sees the change in your `.md` file, but it has nothing to apply: it reports `No managed code changes to apply`, builds nothing and the prebuild never runs. `--no-hot-reload` rebuilds and restarts on source and data changes, so the prebuild runs and the page changes.
-
-| You edit | What happens |
-| --- | --- |
-| `Data/**/*` (Markdown, JSON, YAML, `.cs`) or `bevel.json` | Rebuild, prebuild runs, app restarts, browser refreshes. |
-| `.razor`, `.cs` in `Pages/` or `Components/` | Rebuild, restart, browser refreshes. |
-| `wwwroot` CSS and JS | Static asset update applied in place; browser refreshes. |
-
-The cost is that Razor and C# edits restart the app instead of applying in place. Bevel sites are small, so the restart is quick. If you mostly edit components, plain `dotnet watch` hot reloads them faster, and you restart by hand (`Ctrl+R` in the watch terminal) after editing data.
-
-In Rider or Visual Studio, add a launch profile that runs the watcher, next to the normal profile:
-
-```json title="Properties/launchSettings.json"
-{
-  "profiles": {
-    "MySite (run)": {
-      "commandName": "Project",
-      "launchBrowser": true,
-      "applicationUrl": "http://localhost:5000",
-      "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
-      }
-    },
-    "MySite (watch)": {
-      "commandName": "Executable",
-      "executablePath": "dotnet",
-      "commandLineArgs":
-          "watch --no-hot-reload --launch-profile \"MySite (run)\"",
-      "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
-      }
-    }
-  }
-}
-```
-
-Keep the `run` profile first: `dotnet run` and `dotnet watch` use the first profile when you pass none, and they cannot start an `Executable` profile. The `watch` profile starts `dotnet watch`, which uses the `run` profile for the URL, the environment and opening the browser. Use the `run` profile when you need the debugger, because the watch profile does not attach one. The templates and this docs site ship both profiles.
-
-For apps using `WebApplication.CreateBuilder`, `DOTNET_ENVIRONMENT` takes precedence over `ASPNETCORE_ENVIRONMENT` if both are set. If neither is set, the environment defaults to `Production`.
-
-- The browser refresh script is added only to HTML pages that have a `</body>` tag, in Development. Bevel pages work with it, and nothing in your site needs to change.
-- A page opened from a file or another origin does not reload. Use the URL `dotnet watch` prints.
-- Set `DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER=1` to stop `dotnet watch` opening a browser tab. Set `DOTNET_WATCH_SUPPRESS_BROWSER_REFRESH=1` to turn the refresh off.
-- If a loader reads something outside `Data/` (a database, an API), see <xref:MSBuild.BevelPrebuildAlwaysRun>.
+During local development, run `dotnet watch --no-hot-reload` so edits under `Data/` rebuild your typed data and refresh the browser. See <xref:get-started/local-development> for IDE launch profiles and environment variable options.
 
 ## Deployment flow
 
@@ -132,9 +83,6 @@ For apps using `WebApplication.CreateBuilder`, `DOTNET_ENVIRONMENT` takes preced
 Routes that need authorization are not exported unless you call `AllowStaticExport()`, so they keep rendering live.
 
 For a pure static host, upload the exported directory. Set up 404 pages, fallbacks and redirects in the host's settings.
-
-> [!NOTE]
-> **Why it works this way.** A file in `wwwroot` can skip your authorization and caching. Serving it from the Bevel endpoint keeps those rules in force, and the hash check stops a stale or edited file from reaching visitors.
 
 ## Related
 

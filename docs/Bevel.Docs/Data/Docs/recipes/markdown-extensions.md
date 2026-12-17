@@ -5,29 +5,37 @@ order: 7
 since: "0.1"
 ---
 
-Use this recipe when plain Markdown is not enough: alerts, custom containers or your own syntax. It starts with the one-line setup for Bevel.Markdown.
-
+Use this recipe when plain Markdown is not enough: alerts, custom containers or your own syntax. It starts with the
+one-line setup for Bevel.Markdown.
 
 ```csharp title="Data/SiteMarkdown.cs" nocompile
 services.AddBevelMarkdown(o => o.Pipeline(b => b.UseAlertBlocks()));
 ```
 
-Bevel does not render Markdown. It gives you the body as `RawMarkdown`, and you choose the renderer. You have two choices:
+Bevel does not render Markdown. It gives you the body as `RawMarkdown`, and you choose the renderer. You have two
+choices:
 
-- **Use `Bevel.Markdown`.** It is optional and opinionated: Markdig, GitHub-style heading ids, processors and components. Add your own Markdig extensions with `o.Pipeline(...)`. See <xref:extensions/bevel-markdown>.
-- **Bring your own.** Build a Markdig pipeline yourself and use it in a processor and a component. The rest of this page shows how, and how this docs site extends Markdig.
+- **Use `Bevel.Markdown`.** It is optional and opinionated: Markdig, GitHub-style heading ids, processors and
+  components. Add your own Markdig extensions with `o.Pipeline(...)`. See <xref:extensions/bevel-markdown>.
+- **Bring your own.** Build a Markdig pipeline yourself and use it in a processor and a component. The rest of this page
+  shows how, and how this docs site extends Markdig.
 
 ## Extend the package pipeline
 
-`Pipeline` adds extensions after the defaults, so alerts, containers and emoji are one line. Register it in the shared method that `DataStartup` and `Program.cs` both call.
+`Pipeline` adds extensions after the defaults, so alerts, containers, and emoji are one line. Register it in the shared
+method that `DataStartup` and `Program.cs` both call.
 
 <<< @/samples/Bevel.SampleBlog/Data/SiteMarkdown.cs#site-markdown
 
-Processors and components then use the same pipeline. See <xref:extensions/bevel-markdown/service>, <xref:extensions/bevel-markdown/processors> and <xref:extensions/bevel-markdown/components>.
+Processors and components then use the same pipeline.
+See <xref:extensions/bevel-markdown/service>, <xref:extensions/bevel-markdown/processors>
+and <xref:extensions/bevel-markdown/components>.
 
 ## Bring your own pipeline
 
-If you skip the package, build one pipeline and share it between a processor (build time) and a component (render time). Put the pipeline in a class under `Data/` so the build-time step can compile it, and register the class in both service containers.
+If you skip the package, build one pipeline and share it between a processor (build time) and a component (render time).
+Put the pipeline in a class under `Data/` so the build-time step can compile it, and register the class in both service
+containers.
 
 ```csharp title="Data/Markdown/MyMarkdown.cs" nocompile
 using Markdig;
@@ -58,10 +66,13 @@ public sealed class MyMarkdown
 }
 ```
 
-The prebuild cannot see your Razor or the generated `ISiteData`, so keep build-time code under `Data/`. A processor takes `MyMarkdown` in its constructor and is created from the build-time services (see <xref:content/loaders#build-time-services>).
+The prebuild cannot see your Razor or the generated `ISiteData`, so keep build-time code under `Data/`. A processor
+takes `MyMarkdown` in its constructor and is created from the build-time services
+(see <xref:content/loaders#build-time-services>).
 
 > [!WARNING]
-> Links in Markdown HTML are plain strings, so they miss your `PathBase`. Turn on link rewriting :since[0.3] and Bevel prefixes root-relative `href`, `src` and similar values for you. See <xref:BevelOptions.RewriteHtmlLinks>.
+> Links in Markdown HTML are plain strings, so they miss your `PathBase`. Turn on link rewriting :since[0.3] and Bevel
+> prefixes root-relative `href`, `src` and similar values for you. See <xref:BevelOptions.RewriteHtmlLinks>.
 
 ```csharp title="Program.cs" nocompile
 builder.AddBevel(options =>
@@ -89,7 +100,8 @@ You write an alert in Markdown like this:
 > Run `dotnet watch --no-hot-reload` to see edits as you type.
 ```
 
-The five kinds are `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`. This site renders them as `<aside class="alert alert--tip">` with an icon, and fails the build on any other kind (`DOCS010`).
+The five kinds are `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`. This site renders them as
+`<aside class="alert alert--tip">` with an icon, and fails the build on any other kind (`DOCS010`).
 
 ## Custom containers
 
@@ -104,7 +116,9 @@ var pipeline = new MarkdownPipelineBuilder()
 
 ```markdown
 ::: steps
+
 ### Install the template
+
 Run `dotnet new install Bevel.Templates`.
 :::
 ```
@@ -113,7 +127,8 @@ Markdig gives you a `CustomContainer` block with `Info` set to `steps`. You deci
 
 ## Write your own extension
 
-This site finds extensions by reflection. Each one is a class with a parameterless constructor that implements `IDocsMarkdownExtension`.
+This site finds extensions by reflection. Each one is a class with a parameterless constructor that implements
+`IDocsMarkdownExtension`.
 
 ```csharp title="Data/Markdown/Extensions/StepsExtension.cs"
 public sealed class StepsExtension : IDocsMarkdownExtension
@@ -133,13 +148,18 @@ public sealed class StepsExtension : IDocsMarkdownExtension
 }
 ```
 
-`Process` runs after parsing and before heading ids. Use it to rewrite blocks, resolve cross-references, read repo files and report problems with `context.Error(code, message, line)`. The build then fails with the file and line.
+`Process` runs after parsing and before heading IDs. Use it to rewrite blocks, resolve cross-references, read repo files
+and report problems with `context.Error(code, message, line)`. The build then fails with the file and line.
 
-The sources are in [`Data/Markdown/Extensions`](https://github.com/khalidabuhakmeh/bevel/tree/main/docs/Bevel.Docs/Data/Markdown/Extensions). Start with `AlertExtension.cs` and `StepsExtension.cs`.
+The sources are in [
+`Data/Markdown/Extensions`](https://github.com/khalidabuhakmeh/bevel/tree/main/docs/Bevel.Docs/Data/Markdown/Extensions).
+Start with `AlertExtension.cs` and `StepsExtension.cs`.
 
 ## Report problems from Markdown processing
 
-A processor that takes `BevelLoadContext` can report diagnostics with your own code. They print as `file(line,col): error CODE: message`. Any error fails the build after every dataset has loaded, so you see all of them at once. This is how this site fails on a broken cross-reference.
+A processor that takes `BevelLoadContext` can report diagnostics with your own code. They print as
+`file(line,col): error CODE: message`. Any error fails the build after every dataset has loaded, so you see all of them
+at once. This is how this site fails on a broken cross-reference.
 
 ```csharp
 public sealed class LinkCheck(BevelLoadContext ctx)
@@ -155,7 +175,8 @@ public sealed class LinkCheck(BevelLoadContext ctx)
 ```
 
 > [!NOTE]
-> **Why it works this way.** Rendering at build time means a bad link or an unknown alert fails `dotnet build`, long before a reader sees it. Rendering in the page keeps your components in control of layout.
+> **Why it works this way.** Rendering at build time means a bad link or an unknown alert fails `dotnet build`, long
+> before a reader sees it. Rendering in the page keeps your components in control of layout.
 
 ## Related
 

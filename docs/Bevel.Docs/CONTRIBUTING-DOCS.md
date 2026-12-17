@@ -93,7 +93,7 @@ builder.Services.AddBevelSocialCards(o =>
 
 Use American English spelling: color, behavior, license (noun and verb), catalog, center, gray, -ize (customize, normalize). `AmericanSpellingTests` fails the build on common British spellings. Add `<!-- spelling: allow -->` to a line that must keep one, for example a quoted license text. Fenced code blocks are skipped.
 
-Also: use active voice. Put "why" in an aside, not a separate concepts page.
+Also: use active voice. Explain "why" only when behavior would otherwise surprise the reader. Keep task pages focused on the happy path; put threat models, internal storage mechanics and exhaustive host-by-host edge cases in `reference/` (such as `reference/internals` and `reference/security`).
 
 | Don't | Do |
 | --- | --- |
@@ -110,9 +110,9 @@ Also: use active voice. Put "why" in an aside, not a separate concepts page.
 Every task page follows the same order.
 
 1. **Front matter.** Title, description, order.
-2. **TL;DR snippet.** The shortest working code. No lead-in paragraph needed.
+2. **Lead and TL;DR snippet.** One or two sentences on what the page is for, then the shortest working code.
 3. **Steps.** What you do, in order. Use `::: steps` when the order matters.
-4. **"Why it works this way" aside.** A `> [!NOTE]` with the reason. Keep it to a few sentences.
+4. **Optional note.** Add a `> [!NOTE]` or `> [!TIP]` only when a behavior would otherwise surprise the reader. Skip generic "why it works this way" boxes that restate the page or explain internals.
 5. **Related links.** Use cross-references, not raw URLs.
 
 ````markdown
@@ -122,8 +122,10 @@ description: Declare a record, point it at a folder, and read it from your pages
 order: 1
 ---
 
+Load files into typed C# data by putting `[DataSource]` on a record.
+
 ```csharp
-[DataSource("Data/Posts")]
+[DataSource("Posts", "./*.md")]
 public record Post(string Title);
 ```
 
@@ -134,9 +136,6 @@ You write a C# record for one item.
 ### Read it in a page
 You inject `ISiteData` and read `Posts`.
 :::
-
-> [!NOTE]
-> **Why it works this way.** Bevel generates `ISiteData` at build time. Your pages get typed data and the compiler checks it.
 
 ## Related
 

@@ -5,7 +5,8 @@ order: 6
 since: "0.1"
 ---
 
-This page shows the repository's [`CHANGELOG.md`](https://github.com/khalidabuhakmeh/bevel/blob/main/CHANGELOG.md), rebuilt with every docs build. Bevel is pre-1.0, so APIs can change between minor versions. Read it before you upgrade.
+This page shows the repository's [`CHANGELOG.md`](https://github.com/khalidabuhakmeh/bevel/blob/main/CHANGELOG.md),
+rebuilt with every docs build. Bevel is pre-1.0, so APIs can change between minor versions. Read it before you upgrade.
 
 <<< @/CHANGELOG.md render
 

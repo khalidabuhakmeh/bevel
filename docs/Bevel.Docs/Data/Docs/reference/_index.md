@@ -12,6 +12,8 @@ You come here to look something up. Each page is a table or a list, in the same 
 - [Options](/reference/options/){icon=tune} — Every `BevelOptions` setting with its type and default.
 - [CLI and environment](/reference/cli-and-environment/){icon=terminal} — `--bevel-build`, environment variables and exit codes.
 - [MSBuild properties](/reference/msbuild-properties/){icon=build} — Project-file settings for the prebuild and publish export.
+- [Internals](/reference/internals/){icon=account_tree} — Dataset layers, embedded resources, incremental inputs and export staging.
+- [Security and trust boundaries](/reference/security/){icon=lock} — Export trust boundaries, symlink rules, dev tools defenses and binary checks.
 - [Diagnostics](/reference/diagnostics/){icon=bug_report} — Every `BEVELnnn` code, what it means and how to fix it.
 :::
 

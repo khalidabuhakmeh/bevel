@@ -66,10 +66,7 @@ stats.WriteTo(Console.Out); // or stats.ToString()
 
 ## Where the numbers come from
 
-The build records the dataset numbers, timings and warnings as JSON in a generated file, `BevelStats.g.cs`. It sits apart from the data file, so changing timings never counts as a data change. If several data assemblies exist, you get one entry per assembly.
-
-> [!NOTE]
-> **Why it works this way.** The prebuild runs before your code compiles, so it cannot hand you objects. It writes the numbers down, and `GetBevelStatsAsync` reads them back at run time.
+The prebuild records dataset counts, timings and warnings as JSON in a generated `BevelStats.g.cs` file (separate from your dataset files, so changing timings never triggers a data change). `GetBevelStatsAsync` reads those numbers back at run time.
 
 ## See it live in Development
 

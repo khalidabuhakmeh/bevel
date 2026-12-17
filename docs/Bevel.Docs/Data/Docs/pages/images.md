@@ -55,7 +55,7 @@ A collision fails the export before anything is written. The message names both 
 
 Paths that differ only by case follow the same rule as routes.
 
-Bevel never follows symbolic links (or Windows reparse points), whether a file or any directory below the source. Linked files get `404`, are not exported, and the export logs each skipped link once. The source folder itself may be a link. This rule is specific to asset folders, not a blanket ban across the project; see the [symlink policy and export trust boundary](xref:deploy/exporting#symlinks-are-scoped-not-globally-banned).
+Bevel never follows symbolic links (or Windows reparse points) below the configured source folder, so a linked file cannot publish content from outside it. The source folder itself may be a link. See <xref:reference/security#symlink-policy>.
 
 ## Rewrite relative image URLs
 
@@ -80,9 +80,6 @@ static string RewriteImages(
 The `Bevel.Markdown` package does this for you. Pass `AssetBase` to `<MarkdownContent>`; the sample blog calls `Md.RenderAsync(post.RawMarkdown, new BevelMarkdownRenderOptions { AssetBase = assetBase })` in its post page:
 
 <<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor
-
-> [!NOTE]
-> **Why it works this way.** Requiring patterns means a folder full of content can never leak. You list what to publish, and Bevel publishes only that.
 
 ## Related
 

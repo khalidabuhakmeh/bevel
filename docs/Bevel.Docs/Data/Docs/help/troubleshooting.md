@@ -127,7 +127,7 @@ The errors are [[BEVEL043]], [[BEVEL044]] and [[BEVEL086]].
 
 ## The export
 
-These problems show up when you run the export, or when the exported files are not what you expected.
+These problems show up when you run the export or when the exported files aren't what you expected.
 
 ### The export refuses to run
 
@@ -139,7 +139,7 @@ app.MapGet("/admin", () => "members only")
     .ExcludeFromStaticExport(); // or .AllowStaticExport()
 ```
 
-It also refuses an unsafe output folder: a filesystem root, your home folder, your project folder, a symbolic link, or any folder with a `.csproj`, `.sln` or `.git` entry. Use a folder such as `dist` or the default `wwwroot`.
+It also refuses an unsafe output folder: a filesystem root, your home folder, your project folder, a symbolic link, or any folder with a `.csproj`, `.sln`, or `.git` entry. Use a folder such as `dist` or the default `wwwroot`.
 
 ### I get "No page '/posts/nope' exists"
 
@@ -186,7 +186,7 @@ Use these when links, paths or images work in development but break in the expor
 
 ### My links break under a sub-path
 
-You host at `https://you.github.io/repo/` but links point at `/`. Set the path base and build links with `Links.To(...)` and `Links.Asset(...)`. For HTML you cannot change, such as Markdown rendered to a `MarkupString`, also turn on link rewriting.
+You host at `https://you.github.io/repo/`, but links point at `/`. Set the path base and build links with `Links.To(...)` and `Links.Asset(...)`. For HTML you cannot change, such as Markdown rendered to a `MarkupString`, also turn on link rewriting.
 
 ```csharp title="Program.cs" nocompile
 builder.AddBevel(options =>
@@ -197,7 +197,7 @@ builder.AddBevel(options =>
 ```
 
 ```razor title="Components/Pages/PostPage.razor" nocompile
-<a href="@Links.To("/about")">About</a>
+<a href="@Links.Route("/about")">About</a>
 <img src="@Links.Asset("/img/logo.svg")" alt="Logo" />
 ```
 
@@ -224,7 +224,7 @@ Setting <xref:BevelOptions.TrailingSlash> :since[0.11] to `Always` makes the pag
 
 ### My page renders live, with a warning, in production
 
-Bevel serves an exported file only when `.bevel-output.json` lists it and its SHA-256 still matches. If you changed a file by hand, copied files over the export, or the manifest is missing, the page renders live and Bevel logs a warning once for that route. Re-export instead of editing files.
+Bevel serves an exported file only when `.bevel-output.json` lists it, and its SHA-256 still matches. If you changed a file by hand, copied files over the export, or the manifest is missing, the page renders live, and Bevel logs a warning once for that route. Re-export instead of editing files.
 
 ## Structured data
 

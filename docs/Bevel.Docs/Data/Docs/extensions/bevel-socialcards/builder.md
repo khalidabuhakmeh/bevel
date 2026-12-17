@@ -8,22 +8,30 @@ label: Tool
 labelTone: neutral
 ---
 
-Use the builder to design a social card without writing the template by hand. You get the files to paste into your project.
-
+Use the builder to design a social card without writing the template by hand. You get the files to paste into your
+project.
 
 <SocialCardBuilder />
 
 ## About the builder
 
-Pick a style, change colors, fonts and layout, and watch the card update. The builder writes the template, the stylesheet, the font registration and the `Program.cs` lines for you. It runs in your browser, makes no network calls beyond loading its own preview and font files from this site, and never uploads a background image you choose. Setup and options are in [Bevel.SocialCards](/extensions/bevel-socialcards/) and [Use it](/extensions/bevel-socialcards/usage/).
+Pick a style, change colors, fonts, and layout, and watch the card update. The builder writes the template, the
+stylesheet, the font registration and the `Program.cs` lines for you. It runs in your browser, makes no network calls
+beyond loading its own preview and font files from this site, and never uploads a background image you choose. Setup and
+options are in [Bevel.SocialCards](/extensions/bevel-socialcards/) and [Use it](/extensions/bevel-socialcards/usage/).
 
 ## How to use the result
 
 The builder gives you a zip, not a hosted service. Three steps put its output into your site.
 
 ::: steps
+
 ### Download everything
-Choose **Download all (.zip)** above the settings. The zip holds a `social-card/` folder laid out like a Bevel project: the Razor template, the stylesheet, your uploaded background and the font files and licenses of the font you picked, plus a `README.md` with the steps, every code snippet and a link that reopens your design. It is built in your browser, and nothing is uploaded. Copy the folder's contents into your project.
+
+Choose **Download all (.zip)** above the settings. The zip holds a `social-card/` folder laid out like a Bevel project:
+the Razor template, the stylesheet, your uploaded background and the font files and licenses of the font you picked,
+plus a `README.md` with the steps, every code snippet and a link that reopens your design. It is built in your browser,
+and nothing is uploaded. Copy the folder's contents into your project.
 
 ```text
 social-card/
@@ -37,10 +45,14 @@ social-card/
     └── fonts/                (font files, if you picked a font)
 ```
 
-Prefer pieces? Each tab under **Your code** has its own Copy and Download buttons. Copy a font file to the exact path the Fonts tab shows, because the `@font-face` `url()` points there. A custom font is the exception: the builder only knows its name, so the zip cannot hold the file and you copy it yourself.
+Prefer pieces? Each tab under **Your code** has its own Copy and Download buttons. Copy a font file to the exact path
+the Fonts tab shows, because the `@font-face` `url()` points there. A custom font is the exception: the builder only
+knows its name, so the zip cannot hold the file and you copy it yourself.
 
 ### Register the card
-Paste the `Program.cs` lines into your app. Use the single-page mapping for one card, or the collection mapping for one card per item.
+
+Paste the `Program.cs` lines into your app. Use the single-page mapping for one card, or the collection mapping for one
+card per item.
 
 ```csharp title="Program.cs" nocompile
 using Bevel.SocialCards;
@@ -65,22 +77,27 @@ app.MapSocialCards<Post>(
 ```
 
 ### Share the design
+
 The address bar holds your settings, so you can bookmark or send the link. An uploaded background is not part of it.
 :::
 
 <<< @/docs/Bevel.Docs/Snippets/social-cards.md#plain-css render
 
 > [!NOTE]
-> **The preview is your browser, not Bevel.** Bevel draws cards with a managed engine, not a browser. The builder only changes CSS variables and layout switches the engine supports, but always check the real PNG from your own site. Sizes: 1200 by 630.
+> **The preview is your browser, not Bevel.** Bevel draws cards with a managed engine, not a browser. The builder only
+> changes CSS variables and layout switches the engine supports, but always check the real PNG from your own site. Sizes:
+> 1200 by 630.
 
-The `card:` front matter output is for the per-page overrides recipe in [Use it](/extensions/bevel-socialcards/usage/#per-page-overrides-from-front-matter). It only works if your page model has a `Card` property filled from front matter:
+The `card:` front matter output is for the per-page overrides recipe
+in [Use it](/extensions/bevel-socialcards/usage/#per-page-overrides-from-front-matter). It only works if your page model
+has a `Card` property filled from front matter:
 
 ```yaml title="Data/Posts/launch.md (front matter)"
 ---
 title: Bevel 1.0
 card:
-  title: Bevel 1.0 is here
-  layout:
-    showTags: false
+    title: Bevel 1.0 is here
+    layout:
+        showTags: false
 ---
 ```

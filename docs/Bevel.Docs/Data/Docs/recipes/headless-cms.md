@@ -5,15 +5,19 @@ order: 9
 since: "0.10"
 ---
 
-Bevel can build a site from a headless CMS with one data loader. The loader calls the CMS API during the build and returns typed records. Pages read them from `ISiteData` like any other dataset. This recipe uses Contentful. A short Sanity variant follows.
+Bevel can build a site from a headless CMS with one data loader. The loader calls the CMS API during the build and
+returns typed records. Pages read them from `ISiteData` like any other dataset. This recipe uses Contentful. A short
+Sanity variant follows.
 
 ## When to use it
 
-Use a CMS when people who do not use Git need to edit content. If you are the only editor, Markdown files in `Data/` are simpler: no token, no quota, no network in the build. See <xref:content/loaders> for how loaders work.
+Use a CMS when people who do not use Git need to edit content. If you are the only editor, Markdown files in `Data/` are
+simpler: no token, no quota, no network in the build. See <xref:content/loaders> for how loaders work.
 
 ## Model
 
-Write the record by hand. It is the shape your pages want, not a copy of the CMS schema. Put it under `Data/`, because the prebuild compiles that folder on its own.
+Write the record by hand. It is the shape your pages want, not a copy of the CMS schema. Put it under `Data/`, because
+the prebuild compiles that folder on its own.
 
 ```csharp title="Data/Post.cs"
 public sealed record Post(
@@ -28,7 +32,8 @@ public sealed record Post(
 
 ## Loader
 
-The loader walks every page with Contentful's cursor pagination. `include=2` makes Contentful return linked entries and assets in the same responses, so it never needs a request per image or author.
+The loader walks every page with Contentful's cursor pagination. `include=2` makes Contentful return linked entries and
+assets in the same responses, so it never needs a request per image or author.
 
 ```csharp title="Data/ContentfulPostLoader.cs"
 using System.Net;
@@ -183,14 +188,24 @@ public sealed class ContentfulPostLoader
 
 Some details:
 
-- **No `skip`.** Contentful says not to use `skip` to walk a whole collection and to use cursor pagination instead. You send `cursor=true` on the first request, then follow `pages.next` until it is missing. Cursor responses have no `total`.
-- **`pages.next` is checked.** The token is sent on every request, so a link from a response is only followed if it is a relative path (one leading `/`, no `\`, no control characters) that resolves to `https://cdn.contentful.com` and this space's entries. Otherwise the build fails. Without this check, a bad link could send your token to another host. The error never includes the token or the URL.
-- **No `order`.** All parameters except `limit` are locked into the cursor. Contentful does not document `order` with `cursor=true`, so the loader sorts in C#.
-- **Page size.** The loader uses the default `limit`. If you have many entries, add `limit` to the first request, within Contentful's response size limit.
-- **Links.** The loader collects `includes` from every page and resolves links after the last one. Linked entries that are already in `items` are not repeated in `includes`.
+- **No `skip`.** Contentful says not to use `skip` to walk a whole collection and to use cursor pagination instead. You
+  send `cursor=true` on the first request, then follow `pages.next` until it is missing. Cursor responses have no
+  `total`.
+- **`pages.next` is checked.** The token is sent on every request, so a link from a response is only followed if it is a
+  relative path (one leading `/`, no `\`, no control characters) that resolves to `https://cdn.contentful.com` and this
+  space's entries. Otherwise, the build fails. Without this check, a bad link could send your token to another host. The
+  error never includes the token or the URL.
+- **No `order`.** All parameters except `limit` are locked into the cursor. Contentful does not document `order` with
+  `cursor=true`, so the loader sorts in C#.
+- **Page size.** The loader uses the default `limit`. If you have many entries, add `limit` to the first request, within
+  Contentful's response size limit.
+- **Links.** The loader collects `includes` from every page and resolves links after the last one. Linked entries that
+  are already in `items` are not repeated in `includes`.
 - **Drafts.** It reads published content only, so drafts never reach the site.
-- **`HttpClient`.** It is static because the loader runs once per build and needs no startup registration. If you already register services in an `IBevelDataStartup`, take an `IHttpClientFactory` instead (<xref:content/loaders>).
-- **Field names.** The code assumes a `blogPost` content type with `slug`, `title`, `summary`, `body`, `publishedAt`, `author` and `heroImage` fields. Rename them to match yours.
+- **`HttpClient`.** It is static because the loader runs once per build and needs no startup registration. If you
+  already register services in an `IBevelDataStartup`, take an `IHttpClientFactory` instead (<xref:content/loaders>).
+- **Field names.** The code assumes a `blogPost` content type with `slug`, `title`, `summary`, `body`, `publishedAt`,
+  `author` and `heroImage` fields. Rename them to match yours.
 
 ## Configuration and secrets
 
@@ -198,41 +213,46 @@ Put the values that are not secret in `appsettings.json`:
 
 ```json title="appsettings.json"
 {
-  "Bevel": {
-    "Contentful": {
-      "SpaceId": "your-space-id",
-      "Environment": "master"
+    "Bevel": {
+        "Contentful": {
+            "SpaceId": "your-space-id",
+            "Environment": "master"
+        }
     }
-  }
 }
 ```
 
 Keep the delivery token out of the repository.
 
-- **On your machine:** `dotnet user-secrets set "Bevel:Contentful:DeliveryToken" "<token>"`. A Debug build, including `dotnet watch`, runs in the Development environment and reads user secrets.
-- **Release exports and CI:** set the environment variable `Bevel__Contentful__DeliveryToken`. A Release build runs in Production, which does not read user secrets. Environment variables need no prefix and win over secrets.
+- **On your machine:** `dotnet user-secrets set "Bevel:Contentful:DeliveryToken" "<token>"`. A Debug build, including
+  `dotnet watch`, runs in the Development environment and reads user secrets.
+- **Release exports and CI:** set the environment variable `Bevel__Contentful__DeliveryToken`. A Release build runs in
+  Production, which does not read user secrets. Environment variables need no prefix and win over secrets.
 
 > [!WARNING]
 > Loader output is embedded in generated code. Never return the token, or anything derived from it, in a dataset.
 
 ## Always refetch
 
-Bevel skips the data step when no file changed, and it cannot see a CMS change. Tell it to run every build:
+Bevel skips the data step when no file has changed, and it cannot see a CMS change. Tell it to run every build:
 
 ```xml title="MySite.csproj"
 <PropertyGroup>
-  <BevelPrebuildAlwaysRun>true</BevelPrebuildAlwaysRun>
+    <BevelPrebuildAlwaysRun>true</BevelPrebuildAlwaysRun>
 </PropertyGroup>
 ```
 
-As of 0.10, IDE design-time builds stay offline and do not call the CMS. If the fetched content is unchanged, the project does not recompile. See <xref:MSBuild.BevelPrebuildAlwaysRun>.
+As of 0.10, IDE design-time builds stay offline and do not call the CMS. If the fetched content is unchanged, the
+project does not recompile. See <xref:MSBuild.BevelPrebuildAlwaysRun>.
 
 ## When the CMS fails
 
-A non-success response throws, and a thrown loader fails the build. That is on purpose: you never publish a site with missing content.
+A non-success response throws, and a thrown loader fails the build. That is on purpose: you never publish a site with
+missing content.
 
 - `402` and `429` mean quota or rate limit. The loader says so in the message.
-- Contentful Free allows 100,000 API calls a month, pooled across its APIs, and it is a hard cap. Cursor pagination with `include` keeps a content type to a few requests per build.
+- Contentful Free allows 100,000 API calls a month, pooled across its APIs, and it is a hard cap. Cursor pagination with
+  `include` keeps a content type to a few requests per build.
 - Do not add per-entry or per-asset requests. Use `include` instead.
 
 ## Render CMS content safely
@@ -240,8 +260,13 @@ A non-success response throws, and a thrown loader fails the build. That is on p
 Treat everything from the CMS as untrusted input.
 
 - **Plain fields** (title, summary): print them with Razor `@`. Razor encodes them.
-- **Markdown fields:** render with `Bevel.Markdown` and `AllowRawHtml = false`. See <xref:extensions/bevel-markdown/usage#raw-html-and-untrusted-content>. That is not a full sanitizer, so run content from untrusted authors through one too.
-- **Rich Text (Contentful) and Portable Text (Sanity):** these are JSON trees, not HTML. Render them with your own Razor components, one per node type, rather than converting to a raw HTML string. This recipe does not cover that. Follow the vendor docs: [Contentful Rich Text](https://www.contentful.com/developers/docs/concepts/rich-text/) and [Portable Text](https://www.portabletext.org/).
+- **Markdown fields:** render with `Bevel.Markdown` and `AllowRawHtml = false`.
+  See <xref:extensions/bevel-markdown/usage#raw-html-and-untrusted-content>. That is not a full sanitizer, so run
+  content from untrusted authors through one too.
+- **Rich Text (Contentful) and Portable Text (Sanity):** these are JSON trees, not HTML. Render them with your own Razor
+  components, one per node type, rather than converting to a raw HTML string. This recipe does not cover that. Follow
+  the vendor docs: [Contentful Rich Text](https://www.contentful.com/developers/docs/concepts/rich-text/)
+  and [Portable Text](https://www.portabletext.org/).
 - **URLs:** check the scheme before you put a CMS value in `href` or `src`. A `javascript:` link is a script.
 
 ```csharp title="Data/SafeUrl.cs"
@@ -275,13 +300,19 @@ public static class SafeUrl
 }
 ```
 
-`Allow` returns the URL when it is safe and `#` when it is not. It rejects backslashes and control characters, because browsers read `\\evil.example` as `//evil.example`, and it rejects a leading `//` for the same reason. Absolute URLs need an allowed scheme. A relative URL cannot contain a `:` before its first `/`, `?` or `#`, so `javascript:...` never passes as "relative". Razor still encodes the value when you use it in an attribute, so use both.
+`Allow` returns the URL when it is safe and `#` when it is not. It rejects backslashes and control characters, because
+browsers read `\\evil.example` as `//evil.example`, and it rejects a leading `//` for the same reason. Absolute URLs
+need an allowed scheme. A relative URL cannot contain a `:` before its first `/`, `?` or `#`, so `javascript:...` never
+passes as "relative". Razor still encodes the value when you use it in an attribute, so use both.
 
-For images, use the Contentful image URL with transform parameters, for example `{post.HeroImageUrl}?w=800&fm=webp&q=80`. `w` sets the width, `fm=webp` the format and `q` the quality. Contentful resizes on its CDN, so you ship small files.
+For images, use the Contentful image URL with transform parameters, for example
+`{post.HeroImageUrl}?w=800&fm=webp&q=80`. `w` sets the width, `fm=webp` the format and `q` the quality. Contentful
+resizes on its CDN, so you ship small files.
 
 ## Sanity variant
 
-Sanity returns whatever shape you ask for, so one GROQ query can fetch posts and their authors together. The `->` operator follows a reference.
+Sanity returns whatever shape you ask for, so one GROQ query can fetch posts and their authors together. The `->`
+operator follows a reference.
 
 ```text
 *[_type == $type && defined(slug.current)]
@@ -295,7 +326,8 @@ Sanity returns whatever shape you ask for, so one GROQ query can fetch posts and
 }
 ```
 
-Send it with a GET to the live API, not the `apicdn` host. The CDN can serve cached results, which defeats a build that should fail when the CMS is down.
+Send it with a GET to the live API, not the `apicdn` host. The CDN can serve cached results, which defeats a build that
+should fail when the CMS is down.
 
 ```csharp nocompile
 var url = $"https://{projectId}.api.sanity.io" +
@@ -305,10 +337,17 @@ var url = $"https://{projectId}.api.sanity.io" +
 // The response is { "result": [ ... ] }.
 ```
 
-Pass values as GROQ parameters, not by joining them into the query text. Each parameter is a URL parameter named `$name` with a JSON-encoded value, so a string needs its quotes (`$type="post"`). An unquoted string returns 400. Use `JsonSerializer.Serialize(value)` for values that come from config or content.
+Pass values as GROQ parameters, not by joining them into the query text. Each parameter is a URL parameter named `$name`
+with a JSON-encoded value, so a string needs its quotes (`$type="post"`). An unquoted string returns 400. Use
+`JsonSerializer.Serialize(value)` for values that come from config or content.
 
-Add an `Authorization: Bearer <token>` header only if the dataset is private. Keep that token in user secrets and an environment variable, like the Contentful one. Sanity Free returns `402` when it is over quota. Portable Text needs a renderer of your own, which is out of scope here.
+Add an `Authorization: Bearer <token>` header only if the dataset is private. Keep that token in user secrets and an
+environment variable, like the Contentful one. Sanity Free returns `402` when it is over quota. Portable Text needs a
+renderer of your own, which is out of scope here.
 
 ## Rebuild when content is published
 
-The site only changes when you build. In Contentful (or Sanity), add a webhook for the publish and unpublish events and point it at your host's build hook, or at the CI workflow that runs your export. Each publish then starts a build, which refetches the content. Treat the build-hook URL as a secret: anyone who has it can start builds. Store it in the CMS webhook settings or your CI secrets, and never commit it or print it in a log.
+The site only changes when you build. In Contentful (or Sanity), add a webhook for the publish and unpublish events and
+point it at your host's build hook, or at the CI workflow that runs your export. Each publish then starts a build, which
+refetches the content. Treat the build-hook URL as a secret: anyone who has it can start builds. Store it in the CMS
+webhook settings or your CI secrets, and never commit it or print it in a log.

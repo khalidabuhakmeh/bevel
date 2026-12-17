@@ -6,7 +6,8 @@ order: 1
 since: "0.1"
 ---
 
-By the end of this step you have a home page that shows your conference name, date, city and tagline. All of it comes from a settings file.
+By the end of this step, you have a home page that shows your conference name, date, city, and tagline. All of it comes
+from a settings file.
 
 ```bash title="Terminal"
 mkdir Bevel.Conference && cd Bevel.Conference
@@ -15,22 +16,29 @@ dotnet add package Bevel
 ```
 
 > [!NOTE]
-> The tutorial names the project `Bevel.Conference`, so every namespace matches the code blocks. Use another name if you like, and change the namespaces to match.
+> The tutorial names the project `Bevel.Conference`, so every namespace matches the code blocks. Use another name if you
+> like, and change the namespaces to match.
 
 ::: steps
+
 ### Write the settings file
+
 Bevel loads files under `Data/` at build time. Create `Data/Site/site.yaml`:
 
 <<< @/samples/Bevel.Conference/Data/Site/site.yaml title="Data/Site/site.yaml"
 
 ### Describe the settings with a record
-Create `Data/Site/SiteConfig.cs`. The attribute names the dataset (`Site`) and points at the file. The path is relative to this `.cs` file:
+
+Create `Data/Site/SiteConfig.cs`. The attribute names the dataset (`Site`) and points at the file. The path is relative
+to this `.cs` file:
 
 <<< @/samples/Bevel.Conference/Data/Site/SiteConfig.cs title="Data/Site/SiteConfig.cs"
 
-When you build, Bevel generates `ISiteData` with a `Site` property of type `SiteConfig`. The compiler now knows every setting you have.
+When you build, Bevel generates `ISiteData` with a `Site` property of type `SiteConfig`. The compiler now knows every
+setting you have.
 
 ### Add a layout
+
 Create `Components/MainLayout.razor`. It holds the `<html>` shell that every page shares:
 
 ```razor title="Components/MainLayout.razor"
@@ -74,12 +82,15 @@ Create `Components/MainLayout.razor`. It holds the `<html>` shell that every pag
 </html>
 ```
 
-`Links` builds URLs. `Links.Asset` adds your path base to a file such as the stylesheet. `Links.To<HomePage>()` finds the URL of a page from its route.
+`Links` builds URLs. `Links.Asset` adds your path base to a file such as the stylesheet. `Links.To<HomePage>()` finds
+the URL of a page from its route.
 
 > [!WARNING]
-> Put parentheses around `Links.To<HomePage>()` inside an attribute: `href="@(Links.To<HomePage>())"`. Without them, Razor reads the `<HomePage>` as a tag and you get error CS8974.
+> Put parentheses around `Links.To<HomePage>()` inside an attribute: `href="@(Links.To<HomePage>())"`. Without them,
+> Razor reads the `<HomePage>` as a tag and you get error CS8974.
 
 ### Add the imports
+
 Create `_Imports.razor` in the project root so every component sees the same namespaces:
 
 ```razor title="_Imports.razor"
@@ -94,12 +105,21 @@ Create `_Imports.razor` in the project root so every component sees the same nam
 ```
 
 ### Add the styles
-Copy [`wwwroot/css/site.css`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Conference/wwwroot/css/site.css) from the sample into your `wwwroot/css/` folder. It is about 600 lines of plain CSS: design tokens, a type scale and a light and dark theme. You do not need to read it. The tutorial uses only its class names, such as `hero`, `speakers` and `session`.
 
-Also copy the [`wwwroot/img`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference/wwwroot/img) folder. It holds two stock photos from Unsplash. The home page uses `atmosphere.jpg` as a banner under the hero. Use your own photos if you like, and keep the credit line in the footer for any photo that needs one.
+Copy [
+`wwwroot/css/site.css`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Conference/wwwroot/css/site.css)
+from the sample into your `wwwroot/css/` folder. It is about 600 lines of plain CSS: design tokens, a type scale and a
+light and dark theme. You do not need to read it. The tutorial uses only its class names, such as `hero`, `speakers` and
+`session`.
+
+Also copy the [`wwwroot/img`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference/wwwroot/img)
+folder. It holds two stock photos from Unsplash. The home page uses `atmosphere.jpg` as a banner under the hero. Use
+your own photos if you like, and keep the credit line in the footer for any photo that needs one.
 
 ### Write the home page
-Create `Pages/HomePage.razor`. It injects `ISiteLinks` because `Links.Asset` adds your path base to the photo, the same way it does for the stylesheet:
+
+Create `Pages/HomePage.razor`. It injects `ISiteLinks` because `Links.Asset` adds your path base to the photo, the same
+way it does for the stylesheet:
 
 ```razor title="Pages/HomePage.razor"
 @layout MainLayout
@@ -126,6 +146,7 @@ Create `Pages/HomePage.razor`. It injects `ISiteLinks` because `Links.Asset` add
 ```
 
 ### Map the home page
+
 Replace `Program.cs`. `AddBevel` turns Bevel on. `MapStatic` says "this page lives at this URL":
 
 ```csharp title="Program.cs"
@@ -146,6 +167,7 @@ app.Run();
 `UseStaticFiles` serves your stylesheet while you run the site live.
 
 ### Check your files
+
 Every file sits where Bevel and Razor look for it. Yours should match this:
 
 ```text
@@ -165,6 +187,7 @@ Bevel.Conference/
 ├── Program.cs
 └── _Imports.razor
 ```
+
 :::
 
 ## Run the site
@@ -173,7 +196,8 @@ Bevel.Conference/
 dotnet watch --no-hot-reload
 ```
 
-Without the flag, `dotnet watch` hot-reloads code but skips the rebuild when you edit files under `Data/`. See <xref:deploy/dev-vs-production#live-reload>.
+Without the flag, `dotnet watch` hot-reloads code but skips the rebuild when you edit files under `Data/`.
+See <xref:get-started/local-development>.
 
 The output ends with the address to open:
 
@@ -186,9 +210,7 @@ Open that URL. You should see the page below: the conference name, a tagline and
 
 <Screenshot Src="/img/tutorial/create-site-light.png" Dark="/img/tutorial/create-site-dark.png" Alt="The home page in the Bevel Conf 2027 design: the logo in the header, a date and city line, the title Bevel Conf 2027, the tagline Two days of static sites, written in C#, and a wide photo of a darkened audience facing a lit screen. The footer carries the photo credit." Caption="Step 1: a home page driven by site.yaml." />
 
-Change `tagline` in `site.yaml` and save. The page updates. That is the whole loop: edit a file, see a page.
-
-> [!NOTE]
-> **Why it works this way.** Bevel turns `site.yaml` into C# during the build. If you misspell `Data.Site.Tagline`, the compiler tells you. If you delete `tagline` from the YAML, the build fails with a message that names the file.
+Change `tagline` in `site.yaml` and save. The page updates. If you delete `tagline` from the YAML or misspell
+`Data.Site.Tagline`, the build fails and names the file.
 
 Next: <xref:get-started/tutorial/speakers>.

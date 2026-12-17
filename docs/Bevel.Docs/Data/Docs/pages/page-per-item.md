@@ -65,9 +65,6 @@ Link errors fail the export:
 
 Route segments are URL-decoded and checked. `..`, empty segments, separators, `:`, `*`, `?` and Windows device names (`con`, `nul`, `com1`) are rejected. Two routes that differ only by case (`/Foo` and `/foo`) break on case-insensitive hosts. Put `[Unique(IgnoreCase = true)]` on slugs to catch this at build time.
 
-> [!NOTE]
-> **Why it works this way.** The item type flows from your items delegate into the page's typed parameter. The compiler checks the page, and Bevel checks the route tokens when the app starts.
-
 ## Related
 
 - <xref:pages/paging>

@@ -89,7 +89,4 @@ Save and refresh. You should see a list of sessions in time order. Each line sho
 > [!TRY]
 > Change `speakerId: priya` to `speakerId: nobody` and save. The build fails and names the file and the missing key. A broken link in your data cannot reach your readers.
 
-> [!NOTE]
-> **Why it works this way.** Bevel reads the Markdown front matter and the raw body. It does not turn Markdown into HTML, because how you render it is your call. You do that in step 5.
-
 Next: <xref:get-started/tutorial/schedule>.

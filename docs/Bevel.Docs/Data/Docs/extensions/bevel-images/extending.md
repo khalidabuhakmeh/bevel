@@ -36,7 +36,7 @@ since: "0.9"
 }
 ```
 
-`<BevelImage>` and Markdown images cover most pages. When your markup comes from somewhere else, such as a custom component, a Markdig extension or an HTML string, you reach the same optimizer in one of four ways. They all produce the same variants and the same markup as `<BevelImage>`.
+`<BevelImage>` and Markdown images cover most pages. When your markup comes from somewhere else, such as a custom component, a Markdig extension, or an HTML string, you reach the same optimizer in one of four ways. They all produce the same variants and the same markup as `<BevelImage>`.
 
 | You have | Use |
 | --- | --- |
@@ -70,7 +70,7 @@ Markdown you render yourself, for an RSS feed or JSON, goes through [`IBevelMark
 | `IsOptimized` | `true` when there is a `SrcSet`. |
 | `Dark` | The prepared `DarkSrc`, or `null`. |
 
-Emit `SrcSet`, `AvifSrcSet` and the variants exactly as returned. Every URL in them is already recorded for the export, and nothing else is.
+Emit `SrcSet`, `AvifSrcSet`, and the variants exactly as returned. Every URL in them is already recorded for the export, and nothing else is.
 
 An image that cannot be optimized still comes back: `SrcSet` is `null`, and `Width` and `Height` are filled in when the file header (or an SVG's `width`, `height` or `viewBox`) tells Bevel the size. Always write `Src`, and write `SrcSet` only when it is not `null`. Razor omits an attribute whose value is `null`, so the component above needs no check.
 
@@ -130,7 +130,7 @@ builder.Services.AddBevelMarkdown(o =>
 
 `<MarkdownContent>` rewrites the markers for you, so the page now gets an optimized light and dark pair. The extension needs no reference to `Bevel.Images` services, only to the `BevelImageMarkers` helper. Without `Bevel.Images` registered, the tag stays as written, marker attributes included.
 
-`Img(src, alt, darkSrc, sizes, attributes)` writes `data-bevel-image`, `src`, `alt` and, when you set them, `data-bevel-dark` and `data-bevel-sizes`, then each entry of `attributes` in order, such as `class`, `loading` or `data-bevel-theme`. Entries named `src`, `alt`, `srcset`, `sizes` or one of the marker attributes are ignored, Any valid HTML attribute name is accepted; an invalid one (empty, or containing whitespace, quotes, `<`, `>`, `/` or `=`) throws `ArgumentException`. The same rule applies to attributes splatted onto `<BevelImage>`.
+`Img(src, alt, darkSrc, sizes, attributes)` writes `data-bevel-image`, `src`, `alt` and, when you set them, `data-bevel-dark` and `data-bevel-sizes`, then each entry of `attributes` in order, such as `class`, `loading` or `data-bevel-theme`. Entries named `src`, `alt`, `srcset`, `sizes` or one of the marker attributes are ignored. Any valid HTML attribute name is accepted; an invalid one (empty, or containing whitespace, quotes, `<`, `>`, `/` or `=`) throws `ArgumentException`. The same rule applies to attributes splatted onto `<BevelImage>`.
 
 ### Marker attributes
 
@@ -162,7 +162,7 @@ What the pass leaves alone:
 
 ## Render marked HTML in a component
 
-`<BevelHtml>` rewrites the markers in a string and writes the result, unencoded. Use it for HTML from a custom extension, a CMS field or a string you built.
+`<BevelHtml>` rewrites the markers in a string and writes the result, unencoded. Use it for HTML from a custom extension, a CMS field, or a string you built.
 
 ```razor title="Pages/Gallery.razor" nocompile
 @using Bevel.Images

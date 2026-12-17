@@ -36,17 +36,24 @@ public sealed class DataStartup : IBevelDataStartup
 <<< @/samples/Bevel.SampleBlog/Program.cs#markdown-register title="Program.cs"
 
 > [!WARNING]
-> Add `using Bevel.Markdown;` to every `Data/*.cs` file that uses the package. The build-time step compiles `Data/**/*.cs` on its own and does not see the `using` lines in `_Imports.razor`. Without it the build fails with [[BEVEL074]].
+> Add `using Bevel.Markdown;` to every `Data/*.cs` file that uses the package. The build-time step compiles
+> `Data/**/*.cs` on its own and does not see the `using` lines in `_Imports.razor`. Without it the build fails
+> with [[BEVEL074]].
 
 ### Why both places
 
-Bevel runs your processors during `dotnet build`, in a service container built from `IBevelDataStartup`. Your pages run in the app, in the container built in `Program.cs`. They are separate. The processors need `AddBevelMarkdown` at build time. The components need it at render time.
+Bevel runs your processors during `dotnet build`, in a service container built from `IBevelDataStartup`. Your pages run
+in the app, in the container built in `Program.cs`. They are separate. The processors need `AddBevelMarkdown` at build
+time. The components need it at render time.
 
-Bevel does not run `DataStartup` for the running app, and you may register different things in each. A shared method is a convention that keeps the pipeline the same in both. You can change it. If a registration is missing, you get [[BEVELMD001]] at build time or [[BEVELMD002]] at render time.
+Bevel does not run `DataStartup` for the running app, and you may register different things in each. A shared method is
+a convention that keeps the pipeline the same in both. You can change it. If a registration is missing, you
+get [[BEVELMD001]] at build time or [[BEVELMD002]] at render time.
 
 ### Options from configuration
 
-The callback can bind values from configuration. Pass `IConfiguration` into the shared method and hand it in from both callers.
+The callback can bind values from configuration. Pass `IConfiguration` into the shared method and hand it in from both
+callers.
 
 ```csharp title="Data/SiteMarkdown.cs" nocompile
 using Bevel.Markdown;
@@ -98,12 +105,13 @@ public static class SiteMarkdown
 }
 ```
 
-Calling `AddBevelMarkdown` twice is safe. Every callback is applied. Each option is documented, with its checks, on <xref:extensions/bevel-markdown/service#bevelmarkdownoptions>.
+Calling `AddBevelMarkdown` twice is safe. Every callback is applied. Each option is documented, with its checks,
+on <xref:extensions/bevel-markdown/service#bevelmarkdownoptions>.
 
 ## Responsive images
 
-If you also register `Bevel.Images`, `![]()` images that `<MarkdownContent>` renders become responsive WebP. No option here changes; see <xref:extensions/bevel-images/setup#markdown-images>.
-
+If you also register `Bevel.Images`, `![]()` images that `<MarkdownContent>` renders become responsive WebP. No option
+here changes; see <xref:extensions/bevel-images/setup#markdown-images>.
 
 ## Related
 

@@ -1,6 +1,6 @@
 ---
 title: JSON Lines, .env and INI
-description: Load JSON Lines, .env and INI files into typed records. All three are built into Bevel, so you add no package.
+description: Load JSON Lines, .env and INI files into typed records. All three are built into Bevel, so you don't need any extra packages.
 order: 4
 since: "0.5"
 ---
@@ -60,7 +60,7 @@ public sealed record AppEnv(
 - A repeated key reports the warning `ENV001`, and the last value wins.
 
 > [!WARNING]
-> A `.env` file often holds secrets, and Bevel writes everything it reads into your site. Never load a file with passwords, tokens or API keys: they would end up in the generated data and in the exported HTML. Use `.env` for public settings only. For secrets, use user secrets or environment variables at run time (see <xref:content/build-environment>).
+> A `.env` file often holds secrets, and Bevel writes everything it reads into your site. Never load a file with passwords, tokens, or API keys: they would end up in the generated data and in the exported HTML. Use `.env` for public settings only. For secrets, use user secrets or environment variables at run time (see <xref:content/build-environment>).
 
 ### INI
 An `.ini` file becomes one object. Every value is a string.

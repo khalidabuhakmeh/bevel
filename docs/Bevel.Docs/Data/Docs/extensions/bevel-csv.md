@@ -7,7 +7,6 @@ since: "0.5"
 
 Use Bevel.Csv when your data lives in a spreadsheet. Each row becomes one typed record.
 
-
 ```bash title="Terminal"
 dotnet add package Bevel.Csv
 ```
@@ -33,7 +32,10 @@ public sealed record Sponsor(
     int? Booth = null);
 ```
 
-Core Bevel does not read CSV. `Bevel.Csv` adds a reader for `.csv` and `.tsv`, built on [CsvHelper](https://github.com/JoshClose/CsvHelper). Each row is one object keyed by the header, and the file is a list, like a JSON array. Register it from your `IBevelDataStartup` (see <xref:content/loaders>). Calling it more than once is safe and keeps one reader. Prefer one call for every format? See <xref:extensions/bevel-formats>.
+Core Bevel does not read CSV. `Bevel.Csv` adds a reader for `.csv` and `.tsv`, built
+on [CsvHelper](https://github.com/JoshClose/CsvHelper). Each row is one object keyed by the header, and the file is a
+list, like a JSON array. Register it from your `IBevelDataStartup` (see <xref:content/loaders>). Calling it more than
+once is safe and keeps one reader. Prefer one call for every format? See <xref:extensions/bevel-formats>.
 
 ```text title="Data/Sponsors/sponsors.csv"
 name,tier,url,booth
@@ -43,13 +45,13 @@ Tailspin Tools,community,https://example.com/tailspin,
 
 ## Options
 
-| Option | Default | What it does |
-| --- | --- | --- |
-| `Delimiter` | `null` | A single ASCII character, other than a quote or a line break. `null` picks `,` for `.csv` and a tab for `.tsv`. Anything else fails the build with [[BEVEL099]] when a file is read. |
-| `HasHeaderRecord` | `true` | The first row holds column names. Without a header, columns are `Column1`, `Column2` and so on. |
-| `InferTypes` | `true` | Turns numbers, booleans and empty fields into typed values (see below). When `false`, every value is a string. |
-| `TrimFields` | `false` | Trims whitespace around fields. |
-| `Extensions` | `.csv`, `.tsv` | The extensions the reader handles, each with a leading dot. |
+| Option            | Default        | What it does                                                                                                                                                                         |
+|-------------------|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Delimiter`       | `null`         | A single ASCII character, other than a quote or a line break. `null` picks `,` for `.csv` and a tab for `.tsv`. Anything else fails the build with [[BEVEL099]] when a file is read. |
+| `HasHeaderRecord` | `true`         | The first row holds column names. Without a header, columns are `Column1`, `Column2` and so on.                                                                                      |
+| `InferTypes`      | `true`         | Turns numbers, booleans and empty fields into typed values (see below). When `false`, every value is a string.                                                                       |
+| `TrimFields`      | `false`        | Trims whitespace around fields.                                                                                                                                                      |
+| `Extensions`      | `.csv`, `.tsv` | The extensions the reader handles, each with a leading dot.                                                                                                                          |
 
 ## Type inference
 
@@ -59,11 +61,16 @@ With `InferTypes` on, a field becomes:
 - a boolean for `true` or `false`;
 - `null` when the field is empty.
 
-Everything else stays a string. Values that look like numbers but could lose meaning are kept as text on purpose: `007` (leading zero), `+1`, `1e3` and dates such as `2027-05-12`. Bevel's binder converts those strings to `DateOnly`, `DateTime` and similar types when your record asks for them. Turn `InferTypes` off if a column mixes forms, then convert in the record.
+Everything else stays a string. Values that look like numbers but could lose meaning are kept as text on purpose: `007`
+(leading zero), `+1`, `1e3` and dates such as `2027-05-12`. Bevel's binder converts those strings to `DateOnly`,
+`DateTime` and similar types when your record asks for them. Turn `InferTypes` off if a column mixes forms, then convert
+in the record.
 
 ## Errors
 
-A row with a different number of fields than the header, an empty or duplicate header (compared ignoring case, so `Name,name` fails), or an unterminated quote fails the build with [[BEVEL099]], the file and the line. The column is always reported as 1, because the parser does not give a field position.
+A row with a different number of fields than the header, an empty or duplicate header (compared ignoring case, so
+`Name,name` fails), or an unterminated quote fails the build with [[BEVEL099]], the file and the line. The column is
+always reported as 1, because the parser does not give a field position.
 
 ## Related
 
