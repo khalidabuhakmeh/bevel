@@ -973,16 +973,152 @@ a[aria-current="page"] > .nav-label--accent {
     height: auto;
 }
 
-/* Tables. .table-scroll is emitted by TableScrollExtension: a wide table scrolls inside its own box. */
-.table-scroll {
-    overflow-x: auto;
+/* Tables. .table-frame > .table-frame__viewport > .table-scroll is emitted by TableScrollExtension.
+ * Code tokens inside cells never wrap mid-token; wide tables scroll inside a crisp quiet frame with a top scroll bar
+ * and flat citrine edge indicators when overflow is detected by site.js. */
+.table-frame {
     margin: 0 0 var(--s-6);
     max-width: 100%;
-    background: linear-gradient(to right, var(--bg) 30%, transparent), linear-gradient(to left, var(--bg) 30%, transparent) 100% 0,
-    linear-gradient(to right, color-mix(in srgb, var(--text) 22%, transparent), transparent), linear-gradient(to left, color-mix(in srgb, var(--text) 22%, transparent), transparent) 100% 0;
-    background-repeat: no-repeat;
-    background-size: 40px 100%, 40px 100%, 14px 100%, 14px 100%;
-    background-attachment: local, local, scroll, scroll;
+}
+
+.table-frame[data-overflow="true"] {
+    border: 1px solid var(--line);
+    background: var(--bg);
+}
+
+.table-frame__bar {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    padding: 6px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+}
+
+.table-frame__bar[hidden] {
+    display: none;
+}
+
+.table-frame__label {
+    font: 700 11px/1.4 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.table-frame__track {
+    position: relative;
+    flex: 1 1 80px;
+    max-width: 140px;
+    min-width: 48px;
+    height: 8px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    cursor: pointer;
+}
+
+.table-frame__thumb {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    left: 0;
+    min-width: 18px;
+    background: var(--accent);
+    border: 1px solid var(--edge);
+}
+
+.table-frame__controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+
+.table-frame__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid var(--muted);
+    background: var(--bg);
+    color: var(--text);
+    font: 700 13px/1 var(--mono);
+    cursor: pointer;
+}
+
+.table-frame__btn:hover:not(:disabled) {
+    border-color: var(--edge);
+    background: var(--accent-tint);
+}
+
+.table-frame__btn:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+}
+
+.table-frame__btn:disabled {
+    border-color: var(--line);
+    color: var(--muted);
+    opacity: 0.45;
+    cursor: default;
+}
+
+.table-frame__viewport {
+    position: relative;
+}
+
+/* Flat citrine edge bars mark clipped columns along the full height of an overflowing table (no gradients/blur). */
+.table-frame[data-scroll-left="true"] .table-frame__viewport::before,
+.table-frame[data-scroll-right="true"] .table-frame__viewport::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--accent);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.table-frame[data-scroll-left="true"] .table-frame__viewport::before {
+    left: 0;
+    border-right: 1px solid var(--edge);
+}
+
+.table-frame[data-scroll-right="true"] .table-frame__viewport::after {
+    right: 0;
+    border-left: 1px solid var(--edge);
+}
+
+.table-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) var(--surface);
+}
+
+.table-scroll::-webkit-scrollbar {
+    height: 10px;
+}
+
+.table-scroll::-webkit-scrollbar-track {
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+}
+
+.table-scroll::-webkit-scrollbar-thumb {
+    background: var(--muted);
+    border: 2px solid var(--surface);
+}
+
+.table-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--text);
 }
 
 .table-scroll:focus-visible {
@@ -993,8 +1129,8 @@ a[aria-current="page"] > .nav-label--accent {
 .prose table {
     border-collapse: collapse;
     width: 100%;
-    font-size: 16px;
-    line-height: 24px;
+    font-size: 15px;
+    line-height: 22px;
     margin: 0;
 }
 
@@ -1006,27 +1142,52 @@ a[aria-current="page"] > .nav-label--accent {
 
 .prose th, .prose td {
     text-align: left;
-    padding: 8px 12px;
+    padding: 10px 12px;
     border-bottom: 1px solid var(--line);
     vertical-align: top;
 }
 
 .prose th {
     font-weight: 700;
+    font-size: 14px;
+    line-height: 20px;
     border-bottom: 2px solid var(--edge);
+    white-space: nowrap;
 }
 
-/* Long code wraps inside its cell; first-column identifiers only break when they cannot fit at all. */
-.prose :is(th, td) code {
-    overflow-wrap: anywhere;
+.prose th.col-wrap {
     white-space: normal;
 }
 
-.prose :is(th, td):first-child code {
-    overflow-wrap: break-word;
+/* Keep prose columns comfortably readable so wide tables scroll instead of crushing descriptions into skinny strips. */
+.prose th.col-prose {
+    min-width: 15rem;
 }
 
-/* a wide table scrolls instead */
+/* Keep code tokens intact on one line inside table cells; wide tables scroll horizontally instead of splitting flags/URLs. */
+.prose :is(th, td) code {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    font-size: 0.875em;
+    padding: 1px 5px;
+    line-height: 1.35;
+}
+
+.table-frame[data-overflow="true"] tbody tr:last-child :is(th, td) {
+    border-bottom: 0;
+}
+
+@media (max-width: 767px) {
+    .table-frame__bar {
+        padding: 6px 10px;
+        gap: var(--s-2);
+    }
+
+    .table-frame__btn {
+        width: 34px;
+        height: 28px;
+    }
+}
 .prose blockquote {
     margin: 0 0 var(--s-6);
     padding: 0 0 0 var(--s-5);

@@ -17,12 +17,16 @@ namespace Bevel.Docs.UiTests;
 public sealed class DocsSiteFixture : IAsyncLifetime
 {
     public const string PathBase = "/bevel";
-    private static readonly string[] BuilderSources =
+    private static readonly (string Source, string Output)[] WatchedSources =
     [
-        "docs/Bevel.Docs/Components/Docs/SocialCardBuilder.razor",
-        "docs/Bevel.Docs/wwwroot/js/social-card-builder.js",
-        "docs/Bevel.Docs/wwwroot/js/social-card-builder-core.js",
-        "docs/Bevel.Docs/wwwroot/css/docs-components.css",
+        ("docs/Bevel.Docs/Components/Docs/SocialCardBuilder.razor", "extensions/bevel-socialcards/builder/index.html"),
+        ("docs/Bevel.Docs/Components/Docs/DiagnosticTable.razor", "reference/diagnostics/index.html"),
+        ("docs/Bevel.Docs/Data/Markdown/Extensions/TableScrollExtension.cs", "get-started/quickstart/index.html"),
+        ("docs/Bevel.Docs/wwwroot/js/social-card-builder.js", "js/social-card-builder.js"),
+        ("docs/Bevel.Docs/wwwroot/js/social-card-builder-core.js", "js/social-card-builder-core.js"),
+        ("docs/Bevel.Docs/wwwroot/js/site.js", "js/site.js"),
+        ("docs/Bevel.Docs/wwwroot/css/site.css", "css/site.css"),
+        ("docs/Bevel.Docs/wwwroot/css/docs-components.css", "css/docs-components.css"),
     ];
 
     private WebApplication? _app;
@@ -40,7 +44,7 @@ public sealed class DocsSiteFixture : IAsyncLifetime
         SiteDirectory = Path.GetFullPath(Environment.GetEnvironmentVariable("BEVEL_DOCS_SITE")
                                          ?? Path.Combine(RepoRoot, "artifacts", "ui-docs-site"));
         var marker = Path.Combine(SiteDirectory, "extensions", "bevel-socialcards", "builder", "index.html");
-        if (NeedsBuild(marker))
+        if (NeedsBuild(SiteDirectory, marker))
         {
             if (Environment.GetEnvironmentVariable("BEVEL_DOCS_NO_BUILD") == "1")
                 throw new InvalidOperationException($"Docs export missing or stale ({marker}); build it first (eng/docs-build.sh).");
@@ -66,11 +70,18 @@ public sealed class DocsSiteFixture : IAsyncLifetime
         if (_app is not null) await _app.DisposeAsync();
     }
 
-    private static bool NeedsBuild(string marker)
+    private static bool NeedsBuild(string siteDirectory, string marker)
     {
         if (!File.Exists(marker)) return true;
-        var built = File.GetLastWriteTimeUtc(marker);
-        return BuilderSources.Any(s => File.GetLastWriteTimeUtc(Path.Combine(RepoRoot, s)) > built);
+        foreach (var (source, output) in WatchedSources)
+        {
+            var outPath = Path.Combine(siteDirectory, output);
+            if (!File.Exists(outPath)) return true;
+            if (File.GetLastWriteTimeUtc(Path.Combine(RepoRoot, source)) > File.GetLastWriteTimeUtc(outPath))
+                return true;
+        }
+
+        return false;
     }
 
     private static async Task BuildExportAsync(string output)

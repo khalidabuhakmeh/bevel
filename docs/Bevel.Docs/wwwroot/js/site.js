@@ -157,4 +157,143 @@
             openSearch();
         }
     });
+
+    // ---- Table horizontal scroll affordance (only active when a table actually overflows) ----
+    var frames = document.querySelectorAll(".table-frame");
+    if (frames.length) {
+        var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        var controllers = [];
+
+        function enhanceFrame(frame) {
+            var viewport = frame.querySelector(".table-frame__viewport");
+            var scroller = frame.querySelector(".table-scroll");
+            if (!viewport || !scroller) return;
+
+            var bar = null, track = null, thumb = null, prevBtn = null, nextBtn = null;
+
+            function ensureBar() {
+                if (bar) return;
+                bar = document.createElement("div");
+                bar.className = "table-frame__bar";
+
+                var label = document.createElement("span");
+                label.className = "table-frame__label";
+                label.textContent = "Scroll table";
+
+                track = document.createElement("div");
+                track.className = "table-frame__track";
+                track.setAttribute("aria-hidden", "true");
+                thumb = document.createElement("span");
+                thumb.className = "table-frame__thumb";
+                track.appendChild(thumb);
+                track.addEventListener("click", function (e) {
+                    var rect = track.getBoundingClientRect();
+                    if (rect.width <= 0) return;
+                    var ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                    var max = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+                    scroller.scrollTo({
+                        left: Math.round(ratio * max),
+                        behavior: reducedMotion.matches ? "auto" : "smooth"
+                    });
+                });
+
+                var controls = document.createElement("span");
+                controls.className = "table-frame__controls";
+
+                prevBtn = document.createElement("button");
+                prevBtn.type = "button";
+                prevBtn.className = "table-frame__btn";
+                prevBtn.setAttribute("aria-label", "Scroll table left");
+                prevBtn.textContent = "\u2190";
+
+                nextBtn = document.createElement("button");
+                nextBtn.type = "button";
+                nextBtn.className = "table-frame__btn";
+                nextBtn.setAttribute("aria-label", "Scroll table right");
+                nextBtn.textContent = "\u2192";
+
+                function step(dir) {
+                    var delta = Math.max(120, Math.round(scroller.clientWidth * 0.6));
+                    scroller.scrollBy({
+                        left: dir * delta,
+                        behavior: reducedMotion.matches ? "auto" : "smooth"
+                    });
+                }
+
+                prevBtn.addEventListener("click", function () { step(-1); });
+                nextBtn.addEventListener("click", function () { step(1); });
+
+                controls.appendChild(prevBtn);
+                controls.appendChild(nextBtn);
+                bar.appendChild(label);
+                bar.appendChild(track);
+                bar.appendChild(controls);
+                frame.insertBefore(bar, viewport);
+            }
+
+            function sync() {
+                var sw = scroller.scrollWidth;
+                var cw = scroller.clientWidth;
+                var overflow = sw - cw > 4;
+                if (!overflow) {
+                    frame.removeAttribute("data-overflow");
+                    frame.removeAttribute("data-scroll-left");
+                    frame.removeAttribute("data-scroll-right");
+                    scroller.removeAttribute("tabindex");
+                    if (bar) bar.hidden = true;
+                    return;
+                }
+
+                ensureBar();
+                bar.hidden = false;
+                frame.setAttribute("data-overflow", "true");
+                scroller.tabIndex = 0;
+
+                var max = sw - cw;
+                var left = scroller.scrollLeft;
+                var canLeft = left > 2;
+                var canRight = left < max - 2;
+
+                frame.setAttribute("data-scroll-left", canLeft ? "true" : "false");
+                frame.setAttribute("data-scroll-right", canRight ? "true" : "false");
+                prevBtn.disabled = !canLeft;
+                nextBtn.disabled = !canRight;
+
+                var visiblePct = Math.min(100, Math.max(15, (cw / sw) * 100));
+                var progress = max > 0 ? Math.min(1, Math.max(0, left / max)) : 0;
+                thumb.style.width = visiblePct.toFixed(1) + "%";
+                thumb.style.left = (progress * (100 - visiblePct)).toFixed(1) + "%";
+            }
+
+            var pending = false;
+            scroller.addEventListener("scroll", function () {
+                if (!pending) {
+                    pending = true;
+                    requestAnimationFrame(function () {
+                        pending = false;
+                        sync();
+                    });
+                }
+            }, {passive: true});
+
+            controllers.push(sync);
+            if ("ResizeObserver" in window) {
+                var ro = new ResizeObserver(sync);
+                ro.observe(scroller);
+                var tbl = scroller.querySelector("table");
+                if (tbl) ro.observe(tbl);
+            }
+            sync();
+        }
+
+        frames.forEach(enhanceFrame);
+        window.addEventListener("resize", function () {
+            controllers.forEach(function (fn) { fn(); });
+        }, {passive: true});
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function () {
+                controllers.forEach(function (fn) { fn(); });
+            });
+        }
+    }
 })();
