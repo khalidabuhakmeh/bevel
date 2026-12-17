@@ -1,0 +1,192 @@
+@layout MainLayout
+
+<SectionContent SectionName="head">
+  <title>Prism — The developer platform for fast teams</title>
+  <meta name="description" content="Deploy edge functions, managed Postgres and preview environments on one platform. Ship globally in seconds without running infrastructure."/>
+  <meta property="og:title" content="Prism — The developer platform for fast teams"/>
+  <meta property="og:type" content="website"/>
+</SectionContent>
+
+<!-- Hero -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container hero__inner">
+    <div class="hero__copy">
+      <span class="badge"><span class="badge__dot"></span> Now with database branching</span>
+      <h1 id="hero-title">Ship to the edge <em>in seconds</em>, not sprints.</h1>
+      <p class="lede">
+        Prism is the developer platform for edge functions, managed Postgres and preview environments.
+        Push your code and it is live in more than 300 locations, with the guardrails your team needs already built in.
+      </p>
+      <div class="hero__actions">
+        <a class="btn btn--primary btn--lg" href="/pricing/">Start for free</a>
+        <a class="btn btn--secondary btn--lg" href="/guides/#getting-started">Read the quickstart <Icon Name="arrow"/></a>
+      </div>
+      <ul class="hero__stats" role="list">
+        @foreach (var stat in SiteContent.Stats)
+        {
+          <li><strong>@stat.Value</strong><span>@stat.Label</span></li>
+        }
+      </ul>
+    </div>
+
+    <div class="hero__visual">
+      <div class="terminal" role="img" aria-label="Terminal showing a Prism deployment finishing in six seconds">
+        <div class="terminal__bar">
+          <span class="terminal__dot"></span><span class="terminal__dot"></span><span class="terminal__dot"></span>
+          <span class="terminal__title">~/storefront</span>
+        </div>
+        <div class="terminal__body">
+          <div><span class="terminal__prompt">$</span> prism deploy --prod</div>
+          <div class="terminal__line--muted">Detected Next.js 15, 214 routes</div>
+          <div class="terminal__line--muted">Building with remote cache (hit rate 94%)</div>
+          <div class="terminal__line--ok">✓ Built in 11.2s</div>
+          <div class="terminal__line--ok">✓ Uploaded 38 changed files</div>
+          <div class="terminal__line--ok">✓ Propagated to 312 locations in 6s</div>
+          <div class="terminal__line--muted">Production: https://storefront.prism.app</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Customer logos -->
+<section class="logo-cloud" aria-label="Customers">
+  <div class="container">
+    <p class="logo-cloud__title">Trusted by engineering teams at fast-moving companies</p>
+    <ul class="logo-cloud__list" role="list">
+      @foreach (var logo in SiteContent.Logos)
+      {
+        <li class="logo-cloud__item">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2"/><path d="M6 10h8" stroke="currentColor" stroke-width="2"/></svg>
+          @logo
+        </li>
+      }
+    </ul>
+  </div>
+</section>
+
+<!-- Feature grid -->
+<section class="section" id="features" aria-labelledby="features-title">
+  <div class="container">
+    <div class="section__head">
+      <span class="eyebrow">Platform</span>
+      <h2 id="features-title">Everything between git push and global scale</h2>
+      <p class="lede">One platform replaces the stack of hosting, database, CI and monitoring tools you would otherwise stitch together.</p>
+    </div>
+    <div class="feature-grid">
+      @foreach (var feature in SiteContent.Features)
+      {
+        <article class="card feature-card" data-reveal>
+          <span class="feature-card__icon"><Icon Name="@feature.Icon"/></span>
+          <h3>@feature.Title</h3>
+          <p>@feature.Text</p>
+          <a class="feature-card__link" href="/guides/">@feature.Link <Icon Name="arrow"/></a>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Tabbed code showcase -->
+<section class="section section--subtle" id="showcase" aria-labelledby="showcase-title">
+  <div class="container">
+    <div class="split">
+      <div class="section__head section__head--left" data-reveal>
+        <span class="eyebrow">Developer experience</span>
+        <h2 id="showcase-title">Standard tools, not a proprietary framework</h2>
+        <p class="lede">
+          Write functions with the Fetch API, manage data with plain SQL and describe your project in one small file.
+          Whatever you build here runs anywhere that supports the same web standards.
+        </p>
+        <p><a href="/guides/#getting-started">Follow the five minute quickstart</a></p>
+      </div>
+      <div data-reveal>
+        <CodeShowcase/>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Metrics -->
+<section class="section section--tight" aria-label="Platform numbers">
+  <div class="container">
+    <div class="metrics">
+      @foreach (var metric in SiteContent.Metrics)
+      {
+        <div class="metric" data-reveal>
+          <span class="metric__value">@metric.Value</span>
+          <span class="metric__label">@metric.Label</span>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Benchmarks -->
+<section class="section section--subtle" id="benchmarks" aria-labelledby="benchmarks-title">
+  <div class="container">
+    <div class="section__head">
+      <span class="eyebrow">Benchmarks</span>
+      <h2 id="benchmarks-title">Measured against the alternatives</h2>
+      <p class="lede">We publish the test application and scripts, so you can reproduce every number yourself.</p>
+    </div>
+    <ComparisonTable/>
+  </div>
+</section>
+
+<!-- Testimonials -->
+<section class="section" id="testimonials" aria-labelledby="testimonials-title">
+  <div class="container">
+    <div class="section__head">
+      <span class="eyebrow">Customers</span>
+      <h2 id="testimonials-title">Teams ship more when the platform gets out of the way</h2>
+    </div>
+    <div class="quote-grid">
+      @foreach (var quote in SiteContent.Quotes)
+      {
+        <figure class="card quote" data-reveal>
+          <blockquote><p>“@quote.Text”</p></blockquote>
+          <figcaption class="quote__author">
+            <span class="quote__avatar" aria-hidden="true">@quote.Initials</span>
+            <span><strong>@quote.Name</strong><span class="quote__role">@quote.Role</span></span>
+          </figcaption>
+        </figure>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Pricing -->
+<section class="section section--subtle" id="pricing" aria-labelledby="pricing-title">
+  <div class="container">
+    <div class="section__head">
+      <span class="eyebrow">Pricing</span>
+      <h2 id="pricing-title">Start free, pay when your team grows</h2>
+      <p class="lede">Every plan includes automatic TLS, DDoS protection and unlimited preview deployments.</p>
+    </div>
+    <PricingGrid/>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section" id="faq" aria-labelledby="faq-title">
+  <div class="container container--narrow">
+    <div class="section__head">
+      <span class="eyebrow">FAQ</span>
+      <h2 id="faq-title">Questions teams ask before switching</h2>
+    </div>
+    <FaqList Items="SiteContent.Faqs.Take(6).ToArray()"/>
+  </div>
+</section>
+
+<!-- Closing call to action -->
+<section class="cta" aria-labelledby="cta-title">
+  <div class="container container--narrow">
+    <h2 id="cta-title">Deploy your first project today</h2>
+    <p class="lede">Create an account, connect a repository and see it live worldwide before your coffee cools.</p>
+    <div class="hero__actions">
+      <a class="btn btn--primary btn--lg" href="/pricing/">Start for free</a>
+      <a class="btn btn--secondary btn--lg" href="/guides/">Browse the guides</a>
+    </div>
+  </div>
+</section>

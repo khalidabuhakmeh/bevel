@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Sample "Prism" product site used by eng/MinifyBenchmark to measure what Bevel.Minify saves.
+       Exported three ways (before / assets / bundled) by the Runner project. Not packable, not part of Bevel.slnx. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>MinifyBenchmark.Site</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Bevel\Bevel.csproj" />
+    <ProjectReference Include="..\..\..\src\Bevel.Minify\Bevel.Minify.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Source assets are read from disk by Bevel; they are not web-root static files. -->
+    <Content Remove="Styles\**;Scripts\**" />
+    <None Include="Styles\**;Scripts\**" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+
+</Project>

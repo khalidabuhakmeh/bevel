@@ -1,0 +1,29 @@
+@* Benchmark comparison. Semantic table with a caption, column scopes and a highlighted Prism column. *@
+<div class="table-wrap">
+  <table class="compare-table">
+    <caption>Median of 30 runs per platform, March 2026, same sample application and region.</caption>
+    <thead>
+      <tr>
+        @foreach (var header in SiteContent.CompareHeaders)
+        {
+          <th scope="col" class="@(header == "Prism" ? "is-prism" : null)">@header</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var row in SiteContent.Compare)
+      {
+        <tr>
+          <th scope="row">@row.Metric</th>
+          <td class="is-prism num">
+            @row.Prism
+            <span class="bar" aria-hidden="true"><span style="width: @(row.Percent)%"></span></span>
+          </td>
+          <td class="num">@row.Vendor1</td>
+          <td class="num">@row.Vendor2</td>
+          <td class="num">@row.Vendor3</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

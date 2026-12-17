@@ -1,0 +1,30 @@
+@* Tabbed code showcase. Markup follows the WAI-ARIA tabs pattern; components.js adds keyboard support and panel switching. *@
+<div class="tabs" data-tabs>
+  <div class="tabs__list" role="tablist" aria-label="Code examples">
+    @for (var i = 0; i < SiteContent.Tabs.Length; i++)
+    {
+      var tab = SiteContent.Tabs[i];
+      <button type="button" role="tab" class="tabs__tab" id="@tab.Id"
+              aria-controls="@(tab.Id)-panel" aria-selected="@(i == 0 ? "true" : "false")"
+              tabindex="@(i == 0 ? 0 : -1)">@tab.Label</button>
+    }
+  </div>
+
+  @for (var i = 0; i < SiteContent.Tabs.Length; i++)
+  {
+    var tab = SiteContent.Tabs[i];
+    <div class="tabs__panel" role="tabpanel" id="@(tab.Id)-panel" aria-labelledby="@tab.Id" hidden="@(i != 0)">
+      <p>@tab.Intro</p>
+      <div class="code-block">
+        <div class="code-block__header">
+          <span>@tab.File</span>
+          <button type="button" class="copy-btn" data-copy="@(tab.Id)-code" aria-label="Copy @tab.File to the clipboard">
+            <Icon Name="copy"/>
+            <span class="copy-btn__label">Copy</span>
+          </button>
+        </div>
+        <pre><code id="@(tab.Id)-code">@((MarkupString)tab.Html)</code></pre>
+      </div>
+    </div>
+  }
+</div>

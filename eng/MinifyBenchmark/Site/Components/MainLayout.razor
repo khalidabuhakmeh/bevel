@@ -1,0 +1,62 @@
+@inherits LayoutComponentBase
+@inject BenchMode Mode
+
+@*
+  Shared page shell. The <head> content of each page is supplied through the "head" section; everything else
+  (skip link, header, footer, script tags) is identical on every page.
+  In "bundled" mode the four stylesheets and four scripts collapse into a single file each; the markup is otherwise unchanged.
+*@
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="theme-color" content="#4f46e5"/>
+  <!-- Apply the saved theme before first paint so dark mode never flashes light. -->
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem("theme");
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      } catch (error) {
+        /* Storage blocked: fall back to the OS preference in CSS. */
+      }
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 29 27H3z' fill='%234f46e5'/%3E%3C/svg%3E"/>
+  <SectionOutlet SectionName="head"/>
+  @if (Mode.IsBundled)
+  {
+    <link rel="stylesheet" href="/css/all.css"/>
+  }
+  else
+  {
+    @foreach (var name in BenchMode.Styles)
+    {
+      <link rel="stylesheet" href="/css/@(name).css"/>
+    }
+  }
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <SiteHeader/>
+  <main id="content" tabindex="-1">
+    @Body
+  </main>
+  <SiteFooter/>
+
+  @if (Mode.IsBundled)
+  {
+    <script src="/js/app.js" defer></script>
+  }
+  else
+  {
+    @foreach (var name in BenchMode.Scripts)
+    {
+      <script src="/js/@(name).js" defer></script>
+    }
+  }
+</body>
+</html>

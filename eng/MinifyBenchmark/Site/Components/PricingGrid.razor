@@ -1,0 +1,40 @@
+@* Three pricing tiers with a monthly / yearly switch. Prices are data-attributes so components.js can swap them without a request. *@
+<div class="text-center">
+  <div class="billing-toggle" data-billing role="group" aria-label="Billing period">
+    <button type="button" class="billing-toggle__option" data-billing-option="monthly" aria-pressed="true">Monthly</button>
+    <button type="button" class="billing-toggle__option" data-billing-option="yearly" aria-pressed="false">Yearly <small>(save 20%)</small></button>
+  </div>
+</div>
+
+<div class="pricing-grid">
+  @foreach (var tier in SiteContent.Tiers)
+  {
+    var custom = tier.Name == "Enterprise";
+    <article class="price-card @(tier.Featured ? "price-card--featured" : null)">
+      @if (tier.Featured)
+      {
+        <span class="price-card__flag">Most popular</span>
+      }
+      <h3 class="price-card__name">@tier.Name</h3>
+      <p class="price-card__blurb">@tier.Blurb</p>
+      <div class="price-card__price">
+        @if (custom)
+        {
+          <span class="price-card__amount">Custom</span>
+        }
+        else
+        {
+          <span class="price-card__amount" data-price-monthly="@tier.Monthly" data-price-yearly="@tier.Yearly">$@tier.Monthly</span>
+          <span class="price-card__period">@(tier.Monthly == 0 ? "forever" : "per seat / month")</span>
+        }
+      </div>
+      <ul class="price-card__features" role="list">
+        @foreach (var feature in tier.Features)
+        {
+          <li><Icon Name="check"/><span>@feature</span></li>
+        }
+      </ul>
+      <a class="btn @(tier.Featured ? "btn--primary" : "btn--secondary") btn--block" href="/pricing/#@tier.Name.ToLowerInvariant()">@tier.Cta</a>
+    </article>
+  }
+</div>

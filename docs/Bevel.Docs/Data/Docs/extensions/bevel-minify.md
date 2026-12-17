@@ -19,6 +19,20 @@ builder.Services.AddBevelMinify();
 
 That is enough to minify the HTML your Bevel pages render. For CSS and JavaScript, map the files you want minified (see [Minify a folder](#minify-a-folder) and [Map single files and bundles](#map-single-files-and-bundles)).
 
+## What you save
+
+To measure real-world impact, a sample landing page with rendered Razor HTML, four stylesheets and four scripts was exported unminified and with Bevel.Minify, then loaded cold in Playwright Chromium behind a gzip server.
+
+<Screenshot Src="/img/bevel-minify/payload-light.png" Dark="/img/bevel-minify/payload-dark.png" Alt="Chart showing payload and transfer savings on the sample site landing page. Wire transfer drops 33 percent from 36 KB to 24 KB, JavaScript raw size drops 57 percent from 45 KB to 19 KB, and HTTP requests drop from 9 to 3. A breakdown compares JavaScript, CSS and HTML before and after Bevel.Minify." Caption="Payload and gzip transfer savings on the sample site landing page." />
+
+Minifying each file in place with `MapMinifiedAssets` cuts wire transfer by about 22%. Bundling CSS and JavaScript with `MapMinifiedCss` and `MapMinifiedJs` drops requests from 9 to 3, removing the connection queue stall on slower mobile networks and cutting Fast 3G page load time by 26%.
+
+<Screenshot Src="/img/bevel-minify/waterfall-light.png" Dark="/img/bevel-minify/waterfall-dark.png" Alt="Playwright Chromium Fast 3G network waterfall comparing 9 unminified requests finishing in 558 milliseconds against 3 minified and bundled requests finishing in 415 milliseconds. The last two unminified scripts stall about 150 milliseconds waiting for an HTTP slot, while the bundled build finishes 143 milliseconds faster." Caption="Median cold-cache Playwright loads on Fast 3G (1.6 Mbps, 150 ms RTT) with gzip enabled." />
+
+Your source files stay formatted and commented while you work in Development. On export and in Production, NUglify strips comments, whitespace, redundant syntax and local JavaScript identifiers automatically.
+
+<Screenshot Src="/img/bevel-minify/anatomy-light.png" Dark="/img/bevel-minify/anatomy-dark.png" Alt="Before and after code excerpts exported from the sample site for HTML, CSS and JavaScript. An inline theme script shrinks from 347 bytes to 164 bytes, a CSS reset block shrinks from 101 bytes to 54 bytes, and a JavaScript storage helper shrinks from 612 bytes to 239 bytes." Caption="Real HTML, CSS and JavaScript excerpts exported from the sample site." />
+
 ## When minification runs
 
 Minification runs when you export, and when the app runs in Production. In Development, Bevel serves your content as written so that you can read it. Set `MinifyInDevelopment` to turn it on there too.

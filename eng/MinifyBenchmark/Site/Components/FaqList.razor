@@ -1,0 +1,23 @@
+@* FAQ accordion. Panels start hidden; components.js toggles aria-expanded and the hidden attribute. *@
+<div class="accordion" data-accordion="single">
+  @for (var i = 0; i < Items.Length; i++)
+  {
+    var faq = Items[i];
+    <div class="accordion__item">
+      <h3>
+        <button type="button" class="accordion__trigger" id="@(faq.Id)-trigger"
+                aria-expanded="false" aria-controls="@(faq.Id)-panel">
+          <span>@faq.Question</span>
+          <Icon Name="chevron"/>
+        </button>
+      </h3>
+      <div class="accordion__panel" id="@(faq.Id)-panel" role="region" aria-labelledby="@(faq.Id)-trigger" hidden>
+        <p>@faq.Answer</p>
+      </div>
+    </div>
+  }
+</div>
+
+@code {
+  [Parameter] public Faq[] Items { get; set; } = SiteContent.Faqs;
+}

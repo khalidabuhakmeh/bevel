@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Exports the Prism sample site three ways (before / assets / bundled), measures the files on disk (raw, gzip, brotli)
+       and measures page load in Playwright Chromium on throttled Fast 3G and Regular 4G profiles.
+         dotnet run (project) eng/MinifyBenchmark/Runner -c Release
+       Writes artifacts/minify-benchmark/{before,assets,bundled}/ and artifacts/minify-benchmark/results.json.
+       Not packable, not part of Bevel.slnx. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>MinifyBenchmark.Runner</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Microsoft.Playwright is not in Directory.Packages.props (only the xunit wrapper is); pin the same version it uses. -->
+    <PackageReference Include="Microsoft.Playwright" VersionOverride="1.65.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Build-order only: the runner starts the site's built dll as a child process. -->
+    <ProjectReference Include="..\Site\MinifyBenchmark.Site.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+</Project>

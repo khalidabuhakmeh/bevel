@@ -1,0 +1,43 @@
+@* Four link columns plus the brand blurb and the newsletter form (enhanced by components.js). *@
+<footer class="site-footer">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div class="site-footer__about">
+        <a class="brand" href="/" aria-label="Prism home">
+          <svg class="brand__mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path d="M16 3 29 27H3L16 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M16 3v24" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>Prism</span>
+        </a>
+        <p>The developer platform for teams that want to ship fast without running infrastructure.</p>
+        <div>
+          <form class="signup" data-signup novalidate>
+            <label class="visually-hidden" for="footer-email">Email address</label>
+            <input type="email" id="footer-email" name="email" placeholder="you@company.com" autocomplete="email"/>
+            <button type="submit" class="btn btn--secondary">Subscribe</button>
+          </form>
+          <p data-signup-message role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      @foreach (var column in SiteContent.FooterColumns)
+      {
+        <nav class="site-footer__col" aria-label="@column.Title">
+          <h2>@column.Title</h2>
+          <ul>
+            @foreach (var link in column.Links)
+            {
+              <li><a href="@link.Href">@link.Label</a></li>
+            }
+          </ul>
+        </nav>
+      }
+    </div>
+
+    <div class="site-footer__legal">
+      <span>&copy; 2026 Prism Cloud, Inc. All rights reserved.</span>
+      <span>Made for developers. Press <kbd>/</kbd> to search, <kbd>t</kbd> to switch theme.</span>
+    </div>
+  </div>
+</footer>

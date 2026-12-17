@@ -1,0 +1,36 @@
+@* Sticky site header: brand, primary navigation, search, theme toggle and the call to action. *@
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="/" aria-label="Prism home">
+      <svg class="brand__mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M16 3 29 27H3L16 3Z" fill="currentColor" opacity="0.18"/>
+        <path d="M16 3 29 27H3L16 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M16 3v24" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <span>Prism</span>
+    </a>
+
+    <nav class="site-nav" id="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        @foreach (var link in SiteContent.Nav)
+        {
+          <li><a class="site-nav__link" href="@link.Href">@link.Label</a></li>
+        }
+      </ul>
+    </nav>
+
+    <div class="site-header__actions">
+      <button type="button" class="icon-btn" data-search-open aria-label="Search (Ctrl+K)" title="Search (Ctrl+K)">
+        <Icon Name="search"/>
+      </button>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch theme" aria-pressed="false">
+        <span class="icon-sun"><Icon Name="sun"/></span>
+        <span class="icon-moon"><Icon Name="moon"/></span>
+      </button>
+      <a class="btn btn--primary" href="/pricing/">Get started</a>
+      <button type="button" class="icon-btn nav-toggle" data-nav-toggle aria-controls="site-nav" aria-expanded="false" aria-label="Open menu">
+        <Icon Name="menu"/>
+      </button>
+    </div>
+  </div>
+</header>

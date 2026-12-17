@@ -1,0 +1,32 @@
+@layout MainLayout
+
+<SectionContent SectionName="head">
+  <title>Guides — Prism</title>
+  <meta name="description" content="Step-by-step guides for deploying, observing and securing applications on Prism."/>
+</SectionContent>
+
+<section class="page-header">
+  <div class="container">
+    <span class="eyebrow">Documentation</span>
+    <h1>Guides</h1>
+    <p class="lede">Practical walkthroughs for every stage, from your first deployment to running a large organization.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="guide-grid">
+      @foreach (var guide in SiteContent.Guides)
+      {
+        <article class="card guide-card" id="@guide.Id">
+          <div class="guide-card__meta">
+            <span class="badge badge--neutral">@guide.Level</span>
+            <span>@guide.Minutes read</span>
+          </div>
+          <h3><a href="#@guide.Id">@guide.Title</a></h3>
+          <p>@guide.Text</p>
+        </article>
+      }
+    </div>
+  </div>
+</section>
