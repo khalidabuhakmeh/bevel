@@ -57,7 +57,16 @@ public sealed class DevToolsEditorTests(DevServerFixture dev) : Microsoft.Playwr
         await secondCard.HoverAsync();
         await Page.WaitForTimeoutAsync(250);
         if (!string.IsNullOrEmpty(shotsDir))
+        {
             await Page.ScreenshotAsync(new() { Path = Path.Combine(shotsDir, "01-pick-mode-testimonials.png") });
+            await Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
+            await Page.EvaluateAsync("() => { document.documentElement.dataset.theme = 'dark'; }");
+            await Page.WaitForTimeoutAsync(200);
+            await Page.ScreenshotAsync(new() { Path = Path.Combine(shotsDir, "01-pick-mode-testimonials-dark.png") });
+            await Page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
+            await Page.EvaluateAsync("() => { document.documentElement.dataset.theme = 'light'; }");
+            await Page.WaitForTimeoutAsync(150);
+        }
 
         // Click a testimonial card on the page -> opens the docked drawer and loads testimonials.yml
         await secondCard.ClickAsync();

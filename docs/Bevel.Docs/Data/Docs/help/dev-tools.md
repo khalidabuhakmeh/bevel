@@ -44,11 +44,14 @@ You can add your own panels. See <xref:recipes/write-a-dev-tools-panel>.
 
 The toolbar appears on every HTML page your app serves in Development. It starts collapsed.
 
-- **Badges.** Each panel is a button with a colored dot for its status and a number when it has one, for example the
-  warnings count.
-- **Expand.** Select a badge to open a card above the bar with that panel's data. Select it again, or press `Esc`, to
-  close it.
-- **Open the full page.** *Open dev tools* goes to `/_bevel/routes?path=...` for the page you are on.
+- **Compact icon buttons.** Each panel is an icon button with a colored status dot, a count badge when the count is
+  greater than zero, and a tooltip showing its title and summary.
+- **Tabbed inspector.** Select any icon (or the short commit hash) to open a shared card above the bar with tabs for
+  every panel's full name. Select the active icon again, or press `Esc`, to close it.
+- **Actions.** Extensions can add interactive buttons to the bar through `IBevelDevToolsAction`, such as the **Edit**
+  toggle from <xref:extensions/bevel-editor>.
+- **Open the full page.** The open-in-page icon (`↗`) and the *Open /_bevel* link in the card go to
+  `/_bevel/routes?path=...` for the page you are on.
 - **Move.** The arrows button cycles the toolbar between left, center and right.
 - **Hide and restore.** The minus button hides the toolbar to a small *Bevel* tab. Press `Alt+Shift+B` to hide or show
   it from the keyboard.

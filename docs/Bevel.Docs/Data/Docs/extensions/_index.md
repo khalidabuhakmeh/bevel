@@ -29,4 +29,6 @@ can also add panels to the Development-only dev tools (<xref:help/dev-tools>).
 - [Bevel.Toml](/extensions/bevel-toml/){icon=data_object} — Read TOML files as typed records.
 - [Bevel.Minify](/extensions/bevel-minify/){icon=code} — Minify HTML, CSS and JavaScript at export time and in
   Production.
+- [Bevel.Editor](/extensions/bevel-editor/){icon=edit_note} — Highlight data-backed Razor regions from the dev toolbar
+  and edit their source files locally in a docked drawer.
   :::
