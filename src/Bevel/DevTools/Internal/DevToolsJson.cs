@@ -43,6 +43,15 @@ internal sealed record DevToolsPanelEntry(
     int? Count,
     IReadOnlyList<DevToolsBlock> Blocks);
 
+internal sealed record DevToolsActionEntry(
+    string Id,
+    string Title,
+    int Order,
+    string Icon,
+    DevToolsActionKind Kind,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Hint);
+
 internal sealed record DevToolsEnvelope(
     int SchemaVersion,
     DateTimeOffset GeneratedAt,
@@ -53,6 +62,8 @@ internal sealed record DevToolsEnvelope(
     DevToolsRouteSummary? Route,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? RouteNote,
-    IReadOnlyList<DevToolsPanelEntry> Panels);
+    IReadOnlyList<DevToolsPanelEntry> Panels,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<DevToolsActionEntry>? Actions = null);
 
 internal sealed record DevToolsErrorEnvelope(int SchemaVersion, string Error);
