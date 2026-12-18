@@ -1,0 +1,19 @@
+@using Bevel.Editor
+@using Bevel.Editor.Tests
+@inject TestSiteData SiteData
+
+<!doctype html>
+<html>
+<body>
+    <Editable Model="@SiteData.Quotes" Context="list" Label="All quotes">
+        <section class="quotes">
+            @foreach (var q in list)
+            {
+                <Editable Model="@q" Context="item">
+                    <blockquote class="quote">@item.Text</blockquote>
+                </Editable>
+            }
+        </section>
+    </Editable>
+</body>
+</html>
