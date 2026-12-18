@@ -29,6 +29,84 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
     private bool _isFileGlob; // one object per file; items get a SourcePath relative to the dataset directory
     private string? _pattern; // wildcard last segment, if any
 
+    // Development-only provenance tracking (never populated in Production).
+    private bool _trackProvenance;
+    private string? _singleFileRel;
+    private BevelSourceSpan? _singleSpan;
+    private Dictionary<object, BevelSourceSpan>? _itemSpans;
+    private Dictionary<string, BevelSourceSpan>? _spansBySourcePath;
+    private IReadOnlyList<(int StartLine, int EndLine)>? _lastFileLineSpans;
+
+    /// <summary>Single-item provenance span captured during Development prebuild.</summary>
+    internal BevelSourceSpan? SingleProvenance => _singleSpan;
+
+    /// <summary>Resolves final index-aligned item provenance spans after processors and ordering.</summary>
+    internal IReadOnlyList<BevelSourceSpan?>? BuildItemProvenance(object? finalValue)
+    {
+        if (!_trackProvenance || finalValue is null || _dataType is not { IsGenericType: true } dt ||
+            dt.GetGenericTypeDefinition() != typeof(IReadOnlyList<>))
+            return null;
+
+        var sourcePathProp = _targetType.GetProperty("SourcePath",
+            BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+        if (sourcePathProp?.PropertyType != typeof(string)) sourcePathProp = null;
+
+        var result = new List<BevelSourceSpan?>();
+        foreach (var item in (IEnumerable)finalValue)
+        {
+            BevelSourceSpan? span = null;
+            if (item is not null)
+            {
+                if (_itemSpans is not null && _itemSpans.TryGetValue(item, out var exact))
+                {
+                    span = exact;
+                }
+                else if (sourcePathProp is not null && _spansBySourcePath is not null &&
+                         sourcePathProp.GetValue(item) is string { Length: > 0 } sp)
+                {
+                    var norm = sp.Replace('\\', '/');
+                    if (_spansBySourcePath.TryGetValue(norm, out var bySp))
+                        span = bySp;
+                }
+                else if (_singleFileRel is not null)
+                {
+                    span = new BevelSourceSpan(_singleFileRel);
+                }
+            }
+
+            result.Add(span);
+        }
+
+        return result;
+    }
+
+    private void RecordItemSpan(object? item, string? fullPath, int? startLine = null, int? endLine = null,
+        string? sourcePathKey = null)
+    {
+        if (!_trackProvenance || _ctx is null || fullPath is null) return;
+        var rel = _ctx.ToRelativeContentPath(fullPath);
+        if (rel is null) return;
+        var span = new BevelSourceSpan(rel, startLine, endLine);
+        if (item is not null)
+        {
+            _itemSpans ??= new Dictionary<object, BevelSourceSpan>(ReferenceEqualityComparer.Instance);
+            _itemSpans[item] = span;
+        }
+
+        if (!string.IsNullOrEmpty(sourcePathKey))
+        {
+            _spansBySourcePath ??= new Dictionary<string, BevelSourceSpan>(StringComparer.OrdinalIgnoreCase);
+            _spansBySourcePath[sourcePathKey.Replace('\\', '/')] = span;
+        }
+    }
+
+    private void RecordSingleSpan(string? fullPath, int? startLine = null, int? endLine = null)
+    {
+        if (!_trackProvenance || _ctx is null || fullPath is null) return;
+        var rel = _ctx.ToRelativeContentPath(fullPath);
+        if (rel is not null) _singleSpan = new BevelSourceSpan(rel, startLine, endLine);
+    }
+
     public BevelDataSourceLoader(Type targetType, DataSourceAttribute source)
     {
         _targetType = targetType ?? throw new ArgumentNullException(nameof(targetType));
@@ -177,6 +255,12 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         _full = full;
         _pattern = pattern;
         _ctx = context;
+        _trackProvenance = context.IsDevelopment;
+        _singleFileRel = null;
+        _singleSpan = null;
+        _itemSpans = null;
+        _spansBySourcePath = null;
+        _lastFileLineSpans = null;
 
         // Item SourcePaths are relative to the dataset directory for directory/pattern datasets, else the content root.
         var perFileBase = pattern is not null || Directory.Exists(full);
@@ -348,6 +432,7 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
     private async Task<object?> FileOne<T>(BevelLoadContext c, CancellationToken ct)
     {
         // A list at the root (JSON array, YAML sequence, reader-returned array) makes a list dataset.
+        _singleFileRel = _trackProvenance ? c.ToRelativeContentPath(_full) : null;
         var root = await ReadNodeAsync(c, _full, _reader!, ct);
         if (root is JsonArray) return Items<T>(root, Resolver<T>(c));
         return await Done<T>(One<T>(root, Resolver<T>(c)));
@@ -366,13 +451,17 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
             var where = $"'{Path.GetFileName(file)}'";
             var obj = node as JsonObject ?? throw new BevelDataSourceException(
                 $"Dataset '{Name}': {where} must contain an object (pattern datasets bind one {typeof(T).Name} per file).");
+            var spKey = Path.GetRelativePath(_full, c.ResolvePath(file)).Replace('\\', '/')
+                .Normalize(System.Text.NormalizationForm.FormC);
             if (declaresSourcePath && BevelBinding.Find(obj, "SourcePath") is null)
-                BevelBinding.Set(obj, "SourcePath",
-                    Path.GetRelativePath(_full, c.ResolvePath(file)).Replace('\\', '/')
-                        .Normalize(System.Text.NormalizationForm.FormC));
+                BevelBinding.Set(obj, "SourcePath", spKey);
             resolver?.Resolve(obj, where);
             Process(obj, where);
-            if (BindItem<T>(obj, where, out var kept)) list.Add(kept);
+            if (BindItem<T>(obj, where, out var kept))
+            {
+                list.Add(kept);
+                RecordItemSpan(kept, file, 1, null, spKey);
+            }
         }
 
         _dataType = typeof(IReadOnlyList<T>);
@@ -385,6 +474,17 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         var full = c.ResolvePath(path);
         c.RegisterInputFile(full);
         var text = await File.ReadAllTextAsync(full, ct);
+        if (_trackProvenance)
+        {
+            var ext = Path.GetExtension(full).ToLowerInvariant();
+            _lastFileLineSpans = ext switch
+            {
+                ".yml" or ".yaml" => BevelSourceLineScanner.ScanYamlItems(text),
+                ".json" => BevelSourceLineScanner.ScanJsonItems(text),
+                _ => null
+            };
+        }
+
         if (reader is IBuiltInFormatReader)
             return reader.Read(new BevelFormatSource(full, text, c)); // built-in: errors surface unchanged
         try
@@ -406,6 +506,7 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
     {
         var list = new List<T>();
         var arr = root as JsonArray ?? throw new InvalidOperationException("Expected a list at the document root.");
+        var spans = _lastFileLineSpans;
         for (var i = 0; i < arr.Count; i++)
         {
             var where = $"'{_source.Path}' item #{i + 1}";
@@ -413,7 +514,14 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
                       throw new BevelDataSourceException($"Dataset '{Name}': {where} must be an object.");
             resolver?.Resolve(obj, where);
             Process(obj, where);
-            if (BindItem<T>(obj, where, out var kept)) list.Add(kept);
+            if (BindItem<T>(obj, where, out var kept))
+            {
+                list.Add(kept);
+                if (spans is not null && i < spans.Count)
+                    RecordItemSpan(kept, _full, spans[i].StartLine, spans[i].EndLine);
+                else
+                    RecordItemSpan(kept, _full);
+            }
         }
 
         _dataType = typeof(IReadOnlyList<T>);
@@ -428,6 +536,10 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         resolver?.Resolve(obj, where);
         Process(obj, where);
         BindItem<T>(obj, where, out var one, single: true);
+        if (_lastFileLineSpans is { Count: > 0 } spans)
+            RecordSingleSpan(_full, spans[0].StartLine, spans[0].EndLine);
+        else
+            RecordSingleSpan(_full, 1);
         return one;
     }
 
@@ -437,6 +549,7 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         // so documents with a default xmlns still bind.
         var element = _source.Element!;
         RejectXmlReferences<T>();
+        _singleFileRel = _trackProvenance ? c.ToRelativeContentPath(_full) : null;
         var doc = await c.ReadXmlDocumentAsync(_full, ct);
         var matches = element.StartsWith('{')
             ? doc.Descendants(XName.Get(element))
@@ -444,7 +557,11 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         var list = new List<T>();
         foreach (var e in matches)
             if (ProcessBound(XmlBind<T>(e), $"'{_source.Path}'", out var kept))
+            {
                 list.Add(kept);
+                RecordItemSpan(kept, _full, BevelSourceLineScanner.ScanXmlLine(e));
+            }
+
         _dataType = typeof(IReadOnlyList<T>);
         return list;
     }
@@ -455,6 +572,7 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         var doc = await c.ReadXmlDocumentAsync(_full, ct);
         var root = doc.Root ?? throw new InvalidOperationException("XML document has no root element.");
         ProcessBound(XmlBind<T>(root), $"'{_source.Path}'", out var one, single: true);
+        RecordSingleSpan(_full, BevelSourceLineScanner.ScanXmlLine(root) ?? 1);
         return await Done<T>(one);
     }
 
@@ -532,21 +650,22 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
         Resolver<T>(c)?.Resolve(obj, $"'{_source.Path}'");
         Process(obj, $"'{_source.Path}'");
         BindItem<T>(obj, $"'{_source.Path}'", out var one, single: true);
+        RecordSingleSpan(file, 1);
         return await Done<T>(one);
     }
 
     private async Task<object?> MarkdownDir<T>(BevelLoadContext c, CancellationToken ct)
     {
         _isMarkdown = true;
-        var files = _pattern is null
+        var files = (_pattern is null
             ? c.ListMarkdownFiles(_full, "*.md", SearchOption.AllDirectories)
             : !IsRecursive
                 ? c.ListMarkdownFiles(_full, _pattern, SearchOption.TopDirectoryOnly)
-                : GlobFiles(c);
+                : GlobFiles(c)).ToList();
 
         // Every file is read and parsed once, before any item is processed, so a bad file is reported before a
         // processing error in an earlier one (as before). Entries are released as they are consumed.
-        var docs = new List<BevelLoaders.MarkdownDataLoader.ParsedDocument>();
+        var docs = new List<BevelLoaders.MarkdownDataLoader.ParsedDocument>(files.Count);
         foreach (var file in files)
             docs.Add(await BevelLoaders.MarkdownDataLoader.ReadParsedAsync(file, _full, ct));
 
@@ -562,7 +681,11 @@ internal sealed class BevelDataSourceLoader : IBevelDataLoader
 
             resolver?.Resolve(obj, where);
             Process(obj, where);
-            if (BindItem<T>(obj, where, out var kept)) list.Add(kept);
+            if (BindItem<T>(obj, where, out var kept))
+            {
+                list.Add(kept);
+                RecordItemSpan(kept, files[i], 1, null, sourcePath);
+            }
         }
 
         _dataType = typeof(IReadOnlyList<T>);

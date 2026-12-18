@@ -352,7 +352,7 @@ public static class BevelLoaders
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
             await using var stream = File.OpenRead(filePath);
-            return await XDocument.LoadAsync(stream, LoadOptions.None, cancellationToken);
+            return await XDocument.LoadAsync(stream, LoadOptions.SetLineInfo, cancellationToken);
         }
 
         /// <summary>Loads elements from an XML file and projects each to <typeparamref name="T" />.</summary>

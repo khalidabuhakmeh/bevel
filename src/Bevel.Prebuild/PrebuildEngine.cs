@@ -36,6 +36,7 @@ public static class PrebuildEngine
         var generatedFile = Path.Combine(outputDir, "BevelData.g.cs");
         var statsFile = Path.Combine(outputDir, "BevelStats.g.cs");
         var timingsFile = Path.Combine(outputDir, "bevel-timings.json");
+        var provenanceFile = Path.Combine(outputDir, "bevel-provenance.json");
         var manifestPath = Path.Combine(projectDir, "bevel.json");
         var hasManifest = File.Exists(manifestPath);
         var sourceFiles = options.SourceFiles
@@ -205,6 +206,22 @@ public static class PrebuildEngine
         await File.WriteAllTextAsync(timingsFile, JsonSerializer.Serialize(timings, BevelStatsSnapshot.Options),
             new UTF8Encoding(false), cancellationToken);
 
+        // Development-only provenance sidecar (dataset/item -> source file & line range). Never emitted outside Development.
+        if (loadContext.IsDevelopment)
+        {
+            var provenance = new BevelProvenanceSnapshot(
+                BevelProvenanceSnapshot.CurrentSchemaVersion,
+                loadContext.DatasetProvenance);
+            var provenanceJson = JsonSerializer.Serialize(provenance, BevelProvenanceSnapshot.JsonOptions);
+            var tempProv = provenanceFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            await File.WriteAllTextAsync(tempProv, provenanceJson, new UTF8Encoding(false), cancellationToken);
+            File.Move(tempProv, provenanceFile, true);
+        }
+        else if (File.Exists(provenanceFile))
+        {
+            File.Delete(provenanceFile);
+        }
+
         if (regenerated)
         {
             var temp = generatedFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -238,6 +255,8 @@ public static class PrebuildEngine
         if (File.Exists(stats)) File.Delete(stats);
         var timings = Path.Combine(outputDir, "bevel-timings.json");
         if (File.Exists(timings)) File.Delete(timings);
+        var provenance = Path.Combine(outputDir, "bevel-provenance.json");
+        if (File.Exists(provenance)) File.Delete(provenance);
         var data = Path.Combine(outputDir, "data");
         if (Directory.Exists(data)) Directory.Delete(data, true);
     }
@@ -520,9 +539,18 @@ public static class PrebuildEngine
 
             SetDataset(context, datasets, name, loadedType, loadedValue);
             var (manifestLoad, manifestProcessing) = context.SplitTime(manifestClock.Elapsed);
+            var manifestFiles = context.EndDatasetWithFiles();
+            var manifestKind = format is "md" ? "markdown" : format is "yml" ? "yaml" : format!;
             context.DatasetStats.Add(new BevelDatasetStats(name,
-                format is "md" ? "markdown" : format is "yml" ? "yaml" : format!, CountItems(loadedValue),
-                context.EndDataset(), new Dictionary<string, int>(), manifestLoad, manifestProcessing));
+                manifestKind, CountItems(loadedValue),
+                manifestFiles.Count, new Dictionary<string, int>(), manifestLoad, manifestProcessing));
+            if (context.IsDevelopment)
+            {
+                BevelSourceSpan? single = manifestFiles.Count == 1 && loadedValue is not System.Collections.IEnumerable or string
+                    ? new BevelSourceSpan(manifestFiles[0], 1)
+                    : null;
+                context.DatasetProvenance.Add(new BevelDatasetProvenance(name, manifestKind, path, manifestFiles, single));
+            }
         }
     }
 
@@ -711,9 +739,33 @@ public static class PrebuildEngine
 
                     SetDataset(context, datasets, descriptor.Name, instance.DataType, value, descriptor, compilation);
                     var (load, processing) = context.SplitTime(datasetClock.Elapsed);
-                    context.DatasetStats.Add(new BevelDatasetStats(descriptor.Name, KindOf(instance, descriptor),
-                        CountItems(value), context.EndDataset(), context.RemovedCounts(descriptor.Name), load,
+                    var datasetFiles = context.EndDatasetWithFiles();
+                    var kind = KindOf(instance, descriptor);
+                    context.DatasetStats.Add(new BevelDatasetStats(descriptor.Name, kind,
+                        CountItems(value), datasetFiles.Count, context.RemovedCounts(descriptor.Name), load,
                         processing));
+                    if (context.IsDevelopment)
+                    {
+                        var sourceLoader = instance as BevelDataSourceLoader;
+                        var refs = descriptor.References.Count > 0
+                            ? descriptor.References
+                                .Select(static r => new BevelReferenceLink(r.Member, r.Attr.Dataset))
+                                .ToList()
+                            : null;
+                        var itemSpans = sourceLoader?.BuildItemProvenance(value);
+                        var singleSpan = sourceLoader?.SingleProvenance
+                                         ?? (itemSpans is null && datasetFiles.Count == 1
+                                             ? new BevelSourceSpan(datasetFiles[0], 1)
+                                             : null);
+                        context.DatasetProvenance.Add(new BevelDatasetProvenance(
+                            descriptor.Name,
+                            kind,
+                            sourceLoader?.SourcePath,
+                            datasetFiles,
+                            singleSpan,
+                            itemSpans,
+                            refs));
+                    }
                     if (instance is BevelDataSourceLoader { UniqueWarnings.Count: > 0 } unique)
                         foreach (var (member, text) in unique.UniqueWarnings)
                         {

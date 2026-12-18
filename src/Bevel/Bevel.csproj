@@ -28,6 +28,8 @@
     <InternalsVisibleTo Include="Bevel.Toml.Tests" />
     <InternalsVisibleTo Include="Bevel.Git.Tests" />
     <InternalsVisibleTo Include="Bevel.Formats.Tests" />
+    <InternalsVisibleTo Include="Bevel.Editor" />
+    <InternalsVisibleTo Include="Bevel.Editor.Tests" />
   </ItemGroup>
 
   <!-- Build-order only (never a NuGet dependency): the MSBuild task assembly must exist for every project that imports Bevel.targets from source. -->
