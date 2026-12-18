@@ -18,4 +18,16 @@ public static class DevToolsServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IBevelDevToolsPanel, TPanel>());
         return services;
     }
+
+    /// <summary>
+    ///     Registers a dev tools toolbar action button. Actions are only ever resolved in Development (never in
+    ///     production or during an export). Registering the same action type twice has no effect.
+    /// </summary>
+    public static IServiceCollection AddBevelDevToolsAction<TAction>(this IServiceCollection services)
+        where TAction : class, IBevelDevToolsAction
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IBevelDevToolsAction, TAction>());
+        return services;
+    }
 }

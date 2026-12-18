@@ -133,9 +133,15 @@ internal sealed class DevToolsApi(DevToolsRunner runner, IOptions<BevelOptions> 
             return new DevToolsPanelEntry(d.Id, d.Title, d.Order, d.Scope, r.Result.Status, r.Result.Freshness,
                 r.Result.AsOf, r.Result.Summary, r.Result.Count, r.Result.Blocks);
         }).ToList();
+        IReadOnlyList<DevToolsActionEntry>? actions = null;
+        if (pathRequested)
+        {
+            var list = runner.ListActions();
+            if (list.Count > 0) actions = list;
+        }
         return new DevToolsEnvelope(DevToolsJson.SchemaVersion, DateTimeOffset.UtcNow, Env(),
             pathRequested ? run.Path : null, run.Route,
-            pathRequested && !run.RouteMatched ? "not a Bevel route" : null, entries);
+            pathRequested && !run.RouteMatched ? "not a Bevel route" : null, entries, actions);
     }
 
     private static Task NotFound(HttpContext context)

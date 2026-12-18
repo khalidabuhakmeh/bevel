@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <PackageId>Bevel.Editor</PackageId>
+    <Description>Local-only data editor add-on for Bevel: wrap Razor components in &lt;Editable&gt; to highlight editable regions from the dev bar and edit backing data files in a docked drawer.</Description>
+    <PackageTags>bevel;static-site;devtools;editor;razor</PackageTags>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Bevel\Bevel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bevel.Editor.Tests" />
+  </ItemGroup>
+
+  <!-- Embedded assets (never static web assets) so editor scripts can never reach an export or published site. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\editor.js" LogicalName="Bevel.Editor.editor.js" />
+    <EmbeddedResource Include="Assets\editor.css" LogicalName="Bevel.Editor.editor.css" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="licenses\THIRD-PARTY-NOTICES.md" Visible="false" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="$(MSBuildThisFileDirectory)..\..\assets\brand\bevel-icon-128.png" Pack="true" PackagePath="icon.png" Visible="false" />
+  </ItemGroup>
+
+</Project>

@@ -308,6 +308,26 @@ public sealed class BevelLoadContext
         return (total - processor, processor);
     }
 
+    /// <summary>True when prebuild is running for the <c>Development</c> environment.</summary>
+    internal bool IsDevelopment => string.Equals(EnvironmentName, "Development", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    ///     Returns a forward-slash path relative to <see cref="ContentRootPath" />, or <see langword="null" /> if
+    ///     <paramref name="fullPath" /> lies outside <see cref="ContentRootPath" />.
+    /// </summary>
+    internal string? ToRelativeContentPath(string fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath)) return null;
+        var resolved = Path.GetFullPath(fullPath);
+        var root = Path.TrimEndingDirectorySeparator(ContentRootPath);
+        var rootPrefix = root + Path.DirectorySeparatorChar;
+        if (!resolved.StartsWith(rootPrefix, OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal))
+            return null;
+        return resolved[rootPrefix.Length..].Replace('\\', '/');
+    }
+
     /// <summary>Starts counting the files registered for the dataset being loaded (for build stats).</summary>
     internal void BeginDataset()
     {
@@ -318,9 +338,23 @@ public sealed class BevelLoadContext
     /// <summary>Number of files registered since <see cref="BeginDataset" />.</summary>
     internal int EndDataset()
     {
-        var n = _datasetFiles?.Count ?? 0;
+        return EndDatasetWithFiles().Count;
+    }
+
+    /// <summary>Project-relative files registered since <see cref="BeginDataset" />.</summary>
+    internal IReadOnlyList<string> EndDatasetWithFiles()
+    {
+        var files = _datasetFiles is null
+            ? Array.Empty<string>()
+            : _datasetFiles
+                .Select(ToRelativeContentPath)
+                .Where(static p => p is { Length: > 0 })
+                .Select(static p => p!)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
         _datasetFiles = null;
-        return n;
+        return files;
     }
 
     /// <summary>Items removed by processors, per processor name.</summary>
@@ -335,6 +369,7 @@ public sealed class BevelLoadContext
 
     internal List<BevelDatasetStats> DatasetStats { get; } = [];
     internal List<BevelWarningStats> WarningStats { get; } = [];
+    internal List<BevelDatasetProvenance> DatasetProvenance { get; } = [];
 
     /// <summary>Writes a diagnostic message to the data build log.</summary>
     public void Log(string message)

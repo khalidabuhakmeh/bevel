@@ -20,7 +20,7 @@ printed by your app) for the full page. Nothing to install or register.
 Dev tools only run in the Development environment, only answer requests from your own machine, and never touch the
 exported site. They are read-only.
 
-<Screenshot Src="/img/dev-tools/toolbar-collapsed-light.png" Dark="/img/dev-tools/toolbar-collapsed-dark.png" Alt="A blog post page with the Bevel toolbar along the bottom. It shows the commit, branch and a dirty marker, then buttons for Routes, Diagnostics, Structured data with a count of 2, Search index and Social cards, each with a colored status dot." Caption="The toolbar on a blog post. Each badge is one panel." />
+<Screenshot Src="/img/dev-tools/toolbar-collapsed-light.png" Dark="/img/dev-tools/toolbar-collapsed-dark.png" Alt="A blog post page with the compact Bevel dev toolbar centered along the bottom. It shows the Bevel gem and short commit hash, five panel icon buttons with colored status dots and a count of 2 on Structured data, and utility icons for opening /_bevel, moving, and hiding the bar." Caption="The compact dev toolbar on a blog post. Each icon opens a tab in the shared inspector card." />
 
 ## What each panel shows
 
@@ -44,11 +44,14 @@ You can add your own panels. See <xref:recipes/write-a-dev-tools-panel>.
 
 The toolbar appears on every HTML page your app serves in Development. It starts collapsed.
 
-- **Badges.** Each panel is a button with a colored dot for its status and a number when it has one, for example the
-  warnings count.
-- **Expand.** Select a badge to open a card above the bar with that panel's data. Select it again, or press `Esc`, to
-  close it.
-- **Open the full page.** *Open dev tools* goes to `/_bevel/routes?path=...` for the page you are on.
+- **Compact icon buttons.** Each panel is an icon button with a colored status dot, a count badge when the count is
+  greater than zero, and a tooltip showing its title and summary.
+- **Tabbed inspector.** Select any icon (or the short commit hash) to open a shared card above the bar with tabs for
+  every panel's full name. Select the active icon again, or press `Esc`, to close it.
+- **Actions.** Extensions can add interactive buttons to the bar through `IBevelDevToolsAction`, such as the **Edit**
+  toggle from <xref:extensions/bevel-editor>.
+- **Open the full page.** The open-in-page icon (`↗`) and the *Open /_bevel* link in the card go to
+  `/_bevel/routes?path=...` for the page you are on.
 - **Move.** The arrows button cycles the toolbar between left, center and right.
 - **Hide and restore.** The minus button hides the toolbar to a small *Bevel* tab. Press `Alt+Shift+B` to hide or show
   it from the keyboard.

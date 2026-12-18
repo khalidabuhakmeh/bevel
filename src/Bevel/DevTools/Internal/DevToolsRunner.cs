@@ -92,6 +92,38 @@ internal sealed class DevToolsRunner(
         return Resolve(scope.ServiceProvider).ToList();
     }
 
+    /// <summary>The valid, de-duplicated, ordered toolbar actions (metadata only).</summary>
+    public IReadOnlyList<DevToolsActionEntry> ListActions()
+    {
+        using var scope = scopes.CreateScope();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var entries = new List<DevToolsActionEntry>();
+        foreach (var action in scope.ServiceProvider.GetServices<IBevelDevToolsAction>())
+        {
+            string? id;
+            try { id = action.Id; } catch { id = null; }
+            if (!DevToolsPanelId.IsValid(id) || !seen.Add(id!)) continue;
+            string title;
+            int order;
+            string icon;
+            DevToolsActionKind kind;
+            string? hint;
+            try { title = DevToolsText.Safe(action.Title, 60); } catch { title = id!; }
+            order = Safe(() => action.Order);
+            try { icon = DevToolsText.Safe(action.Icon, 24); } catch { icon = "edit"; }
+            try { kind = action.Kind; } catch { kind = DevToolsActionKind.Toggle; }
+            try { hint = action.Hint is { Length: > 0 } h ? DevToolsText.Safe(h, 80) : null; } catch { hint = null; }
+            entries.Add(new DevToolsActionEntry(id!, title, order, icon, kind, hint));
+        }
+
+        entries.Sort(static (a, b) =>
+        {
+            var cmp = a.Order.CompareTo(b.Order);
+            return cmp != 0 ? cmp : string.CompareOrdinal(a.Id, b.Id);
+        });
+        return entries;
+    }
+
     /// <param name="select">Which panels to run.</param>
     /// <param name="rawPath">The requested page path (already length-checked), or null for a site request.</param>
     /// <param name="requestPathBase">The request's PathBase, stripped from <paramref name="rawPath" /> too.</param>

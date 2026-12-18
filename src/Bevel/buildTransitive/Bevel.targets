@@ -36,6 +36,7 @@
       <_BevelGeneratedFile>$(_BevelIntermediateDir)BevelData.g.cs</_BevelGeneratedFile>
       <_BevelStatsFile>$(_BevelIntermediateDir)BevelStats.g.cs</_BevelStatsFile>
       <_BevelTimingsFile>$(_BevelIntermediateDir)bevel-timings.json</_BevelTimingsFile>
+      <_BevelProvenanceFile>$(_BevelIntermediateDir)bevel-provenance.json</_BevelProvenanceFile>
       <_BevelStampFile>$(_BevelIntermediateDir)bevel-prebuild.stamp</_BevelStampFile>
       <_BevelSourcesRsp>$(_BevelIntermediateDir)bevel-sources.rsp</_BevelSourcesRsp>
       <_BevelRefsRsp>$(_BevelIntermediateDir)bevel-refs.rsp</_BevelRefsRsp>
@@ -244,7 +245,7 @@
       <Compile Include="$(_BevelStatsFile)" />
     </ItemGroup>
     <ItemGroup>
-      <FileWrites Include="$(_BevelGeneratedFile);$(_BevelStatsFile);$(_BevelTimingsFile);$(_BevelStampFile)" />
+      <FileWrites Include="$(_BevelGeneratedFile);$(_BevelStatsFile);$(_BevelTimingsFile);$(_BevelProvenanceFile);$(_BevelStampFile)" />
     </ItemGroup>
   </Target>
 
@@ -261,6 +262,16 @@
           Condition="Exists('$(_BevelTimingsFile)')" />
     <ItemGroup Condition="Exists('$(_BevelTimingsFile)')">
       <FileWrites Include="$(OutDir)$(AssemblyName).bevel-timings.json" />
+    </ItemGroup>
+    <!-- Development-only provenance sidecar: copied next to the app when built for Development, removed otherwise, never published. -->
+    <Copy SourceFiles="$(_BevelProvenanceFile)"
+          DestinationFiles="$(OutDir)$(AssemblyName).bevel-provenance.json"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_BevelProvenanceFile)')" />
+    <Delete Files="$(OutDir)$(AssemblyName).bevel-provenance.json"
+            Condition="!Exists('$(_BevelProvenanceFile)') and Exists('$(OutDir)$(AssemblyName).bevel-provenance.json')" />
+    <ItemGroup Condition="Exists('$(_BevelProvenanceFile)')">
+      <FileWrites Include="$(OutDir)$(AssemblyName).bevel-provenance.json" />
     </ItemGroup>
   </Target>
 

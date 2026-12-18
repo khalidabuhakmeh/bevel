@@ -33,17 +33,21 @@ function gem(cls) {
   s.append(g);
   return s;
 }
-const ICONS = { // 24x24 line icons
+const ICONS = { // 24x24 crisp geometric icons
   routes: "M4 6h16M4 12h16M4 18h10",
+  diagnostics: "M4 4h16v16H4zM8 9h8M8 14h5",
+  schema: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   data: "M5 5h14v14H5zM9 9h6M9 13h6",
   warning: "M12 3l10 18H2zM12 10v5M12 18v.5",
   search: "M10 4a6 6 0 100 12 6 6 0 000-12zM15 15l6 6",
   card: "M3 5h18v14H3zM3 14l5-4 4 3 3-2 6 5",
   build: "M7 3v18M7 7a3 3 0 100 .1M17 7a3 3 0 100 .1M17 10c0 5-10 3-10 8",
+  open: "M14 4h6v6M20 4L10 14M18 13v6H5V6h6",
   close: "M5 5l14 14M19 5L5 19",
   minimize: "M5 19h14",
   move: "M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4",
-  gem: "M6 3h12l4 6-10 12L2 9z"
+  gem: "M6 3h12l4 6-10 12L2 9z",
+  edit: "M4 20h4l10.5-10.5-4-4L4 16v4zM13.5 6.5l4 4"
 };
 function icon(name) {
   const s = sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", class: "tb-icon" });
@@ -51,12 +55,21 @@ function icon(name) {
   return s;
 }
 function iconFor(id) {
-  if (/structureddata|schema|json/.test(id)) return "data";
+  if (/structureddata|schema|json/.test(id)) return "schema";
+  if (/diagnostic/.test(id)) return "diagnostics";
   if (/pagefind|search/.test(id)) return "search";
   if (/social|card/.test(id)) return "card";
   if (/route/.test(id)) return "routes";
   if (/build/.test(id)) return "build";
   return "data";
+}
+function shortBuild(summary) {
+  if (!summary) return "build";
+  const first = summary.split("\u00b7")[0].trim();
+  return first.length > 10 ? first.slice(0, 10) : (first || "build");
+}
+function hasPositiveCount(c) {
+  return c != null && Number.isFinite(Number(c)) && Number(c) > 0;
 }
 function safeHref(h) {
   if (typeof h !== "string" || h.length > 2048) return null;
@@ -538,6 +551,16 @@ class BevelDevTools extends HTMLElement {
     this._api = (SCRIPT && SCRIPT.dataset.api) || "";
     this._base = this._api.replace(/\/api\/v1\/?$/, "");
     this._open = null;
+    this._actionState = Object.create(null);
+    window.addEventListener("bevel:devtools:action-state", e => {
+      const d = e && e.detail;
+      if (!d || typeof d.id !== "string") return;
+      const cur = this._actionState[d.id] || {};
+      if (typeof d.active === "boolean") cur.active = d.active;
+      if (d.count === null || (Number.isInteger(d.count) && d.count >= 0)) cur.count = d.count;
+      this._actionState[d.id] = cur;
+      if (this._tb) this._render();
+    });
     adoptStyles(this._root).then(() => { this._render(); this._load(); });
     document.addEventListener("keydown", e => this._key(e), true);
     // Not modal: a press anywhere outside the toolbar closes the open card (popover behaviour).
@@ -624,39 +647,116 @@ class BevelDevTools extends HTMLElement {
       return;
     }
     const panels = ((this._data && this._data.panels) || []).filter(p => p.id !== "bevel.build");
+    const tabPanels = this._build ? [...panels, this._build] : panels;
+    const actions = (this._data && Array.isArray(this._data.actions) ? this._data.actions : []);
     const tb = el("div", { class: "tb", "data-pos": this._state.pos });
     this._tb = tb;
 
-    const open = panels.find(p => p.id === this._open);
-    if (open) tb.append(this._popover(open));
+    const open = tabPanels.find(p => p.id === this._open);
+    if (open) tb.append(this._popover(open, tabPanels));
 
     const bar = el("div", { class: "tb-bar bevel", role: "toolbar", "aria-label": "Bevel dev tools" });
+    const tipEl = el("div", { class: "tb-tip bevel", role: "tooltip", hidden: true });
+    const showTip = target => {
+      if (this._open) { tipEl.hidden = true; return; }
+      const text = target && target.getAttribute && target.getAttribute("data-tip");
+      if (!text) { tipEl.hidden = true; return; }
+      tipEl.textContent = text;
+      tipEl.hidden = false;
+      const barRect = bar.getBoundingClientRect();
+      const btnRect = target.getBoundingClientRect();
+      const center = btnRect.left - barRect.left + btnRect.width / 2;
+      tipEl.style.left = Math.max(12, Math.min(barRect.width - 12, center)) + "px";
+    };
+    const hideTip = () => { tipEl.hidden = true; };
+    bar.addEventListener("pointerover", e => { const t = e.target && e.target.closest ? e.target.closest("[data-tip]") : null; if (t) showTip(t); else hideTip(); });
+    bar.addEventListener("pointerleave", hideTip);
+    bar.addEventListener("focusin", e => { const t = e.target && e.target.closest ? e.target.closest("[data-tip]") : null; if (t) showTip(t); });
+    bar.addEventListener("focusout", hideTip);
     bar.append(gem("tb-gem"));
     const b = this._build;
     if (b) {
-      const line = el("span", { class: "tb-build", title: "Build" }, b.summary || "build");
-      if (/dirty|\*|\+/i.test(b.summary || "")) line.append(el("span", { class: "tb-dirty", title: "Uncommitted changes" }));
-      bar.append(line);
+      const fullBuild = b.summary || "build";
+      const buildBtn = el("button", {
+        type: "button",
+        class: "tb-build-btn",
+        "data-panel": b.id,
+        "aria-expanded": this._open === b.id ? "true" : "false",
+        "aria-label": "Build: " + fullBuild,
+        "data-tip": fullBuild
+      }, el("span", { class: "tb-build-hash" }, shortBuild(fullBuild)));
+      if (/dirty|\*|\+/i.test(fullBuild)) buildBtn.append(el("span", { class: "tb-dirty", "aria-hidden": "true" }));
+      buildBtn.addEventListener("click", () => {
+        this._open = this._open === b.id ? null : b.id;
+        this._render();
+        if (this._open) { const body = this._root.querySelector(".tb-pop-body"); if (body) body.focus(); }
+        else { const cur = this._root.querySelector('[data-panel="' + CSS.escape(b.id) + '"]'); if (cur) cur.focus(); }
+      });
+      bar.append(buildBtn);
     }
-    if (this._failed) bar.append(el("span", { class: "tb-note" }, "dev tools unavailable"));
+    if (this._failed) bar.append(el("span", { class: "tb-note" }, "offline"));
     else if (this._data && this._data.routeNote) bar.append(el("span", { class: "tb-note" }, this._data.routeNote));
     if (panels.length) bar.append(el("span", { class: "tb-sep", "aria-hidden": "true" }));
     for (const p of panels) {
-      const btn = el("button", { type: "button", "data-panel": p.id, "aria-expanded": this._open === p.id ? "true" : "false", "aria-label": p.title + (p.summary ? ": " + p.summary : "") },
-        icon(iconFor(p.id)), el("span", null, p.title));
+      const showCount = hasPositiveCount(p.count);
+      const tip = p.summary ? p.title + " \u00b7 " + p.summary : p.title;
+      const btn = el("button", {
+        type: "button",
+        class: "tb-iconbtn" + (showCount ? " tb-iconbtn--count" : ""),
+        "data-panel": p.id,
+        "aria-expanded": this._open === p.id ? "true" : "false",
+        "aria-label": p.title + (p.summary ? ": " + p.summary : ""),
+        "data-tip": tip
+      }, icon(iconFor(p.id)));
       btn.append(el("span", { class: "bv-dot bv-dot--" + (STATUS_TONE[p.status] ? p.status : "info"), "aria-hidden": "true" }));
-      if (p.count != null) btn.append(el("span", { class: "tb-count" + (Number(p.count) === 0 ? " tb-count--zero" : "") }, p.count));
-      btn.addEventListener("click", () => { this._open = this._open === p.id ? null : p.id; this._render(); if (this._open) { const body = this._root.querySelector(".tb-pop-body"); if (body) body.focus(); } else btn.focus(); });
+      if (showCount) btn.append(el("span", { class: "tb-badge-num" }, p.count));
+      btn.addEventListener("click", () => {
+        this._open = this._open === p.id ? null : p.id;
+        this._render();
+        if (this._open) { const body = this._root.querySelector(".tb-pop-body"); if (body) body.focus(); }
+        else { const cur = this._root.querySelector('[data-panel="' + CSS.escape(p.id) + '"]'); if (cur) cur.focus(); }
+      });
       bar.append(btn);
     }
-    const link = el("a", { class: "tb-link", href: this._base + "/routes?path=" + encodeURIComponent(location.pathname) }, "Open dev tools");
+    if (actions.length) {
+      bar.append(el("span", { class: "tb-sep", "aria-hidden": "true" }));
+      for (const a of actions) {
+        const st = this._actionState[a.id] || {};
+        const isToggle = a.kind !== "trigger";
+        const active = !!st.active;
+        const tip = a.hint ? a.title + " (" + a.hint + ")" : a.title;
+        const attrs = {
+          type: "button",
+          class: "tb-action",
+          "data-action": a.id,
+          "data-tip": tip,
+          "aria-label": tip
+        };
+        if (isToggle) attrs["aria-pressed"] = active ? "true" : "false";
+        const btn = el("button", attrs, icon(a.icon || "edit"), el("span", null, a.title));
+        if (Number.isInteger(st.count)) btn.append(el("span", { class: "tb-count" + (st.count === 0 ? " tb-count--zero" : "") }, st.count));
+        btn.addEventListener("click", () => {
+          const next = isToggle ? !active : true;
+          if (isToggle) {
+            this._actionState[a.id] = { ...st, active: next };
+            if (next) this._open = null;
+            this._render();
+          }
+          window.dispatchEvent(new CustomEvent("bevel:devtools:action", { detail: { id: a.id, active: next } }));
+        });
+        bar.append(btn);
+      }
+    }
+    const devHref = this._base + "/routes?path=" + encodeURIComponent(location.pathname);
+    const link = el("a", { class: "tb-util", href: devHref, "aria-label": "Open dev tools", "data-tip": "Open /_bevel" }, icon("open"));
     bar.append(el("span", { class: "tb-sep", "aria-hidden": "true" }), link);
-    const move = el("button", { type: "button", "aria-label": "Move toolbar (" + this._state.pos + ")", title: "Move toolbar" }, icon("move"));
-    move.addEventListener("click", () => { const o = ["left", "center", "right"]; this._state.pos = o[(o.indexOf(this._state.pos) + 1) % 3]; saveState(this._state); this._render(); const m = this._root.querySelector('[title="Move toolbar"]'); if (m) m.focus(); });
-    const hide = el("button", { type: "button", "aria-label": "Hide dev tools (Alt+Shift+B to show)", title: "Hide" }, icon("minimize"));
+    const move = el("button", { type: "button", class: "tb-util tb-move", "aria-label": "Move toolbar (" + this._state.pos + ")", "data-tip": "Move (" + this._state.pos + ")" }, icon("move"));
+    move.addEventListener("click", () => { const o = ["left", "center", "right"]; this._state.pos = o[(o.indexOf(this._state.pos) + 1) % 3]; saveState(this._state); this._render(); const m = this._root.querySelector('[aria-label^="Move toolbar"]'); if (m) m.focus(); });
+    const hide = el("button", { type: "button", class: "tb-util", "aria-label": "Hide dev tools (Alt+Shift+B to show)", "data-tip": "Hide (Alt+Shift+B)" }, icon("minimize"));
     hide.addEventListener("click", () => this._setHidden(true));
     bar.append(move, hide);
-    tb.append(bar);
+    const dockWrap = el("div", { class: "tb-dock" }, tipEl, bar);
+    tb.append(dockWrap);
     root.append(tb);
     this.setAttribute("data-overflow", "none");
     this._syncFocus();
@@ -668,12 +768,37 @@ class BevelDevTools extends HTMLElement {
     });
   }
 
-  _popover(p) {
+  _popover(p, tabPanels) {
     const pop = el("section", { class: "tb-pop bevel", role: "dialog", "aria-label": p.title });
+    if (tabPanels && tabPanels.length > 1) {
+      const strip = el("div", { class: "tb-tabs", role: "tablist", "aria-label": "Dev tools panels" });
+      for (const tp of tabPanels) {
+        const active = tp.id === p.id;
+        const tab = el("button", {
+          type: "button",
+          class: "tb-tab-btn",
+          role: "tab",
+          "aria-selected": active ? "true" : "false",
+          "data-tab": tp.id
+        }, el("span", null, tp.title));
+        if (hasPositiveCount(tp.count)) tab.append(el("span", { class: "tb-tab-num" }, tp.count));
+        tab.addEventListener("click", () => {
+          if (tp.id === this._open) return;
+          this._open = tp.id;
+          this._render();
+          const cur = this._root.querySelector('[data-tab="' + CSS.escape(tp.id) + '"]');
+          if (cur) cur.focus();
+        });
+        strip.append(tab);
+      }
+      pop.append(strip);
+    }
+    const devHref = this._base + "/routes?path=" + encodeURIComponent(location.pathname);
     const head = el("div", { class: "tb-pop-head" }, el("h2", null, p.title),
       badge(p.freshness === "lastExport" ? "last export" : p.freshness || "unknown", p.freshness === "live" ? "success" : p.freshness === "lastExport" ? "info" : "neutral"));
     if (p.summary) head.append(el("span", { class: "bv-mono tb-sumtxt" }, p.summary));
     head.append(el("span", { class: "tb-sp" }));
+    head.append(el("a", { class: "tb-pop-link", href: devHref }, "Open /_bevel \u2197"));
     const close = el("button", { type: "button", "aria-label": "Close panel" }, icon("close"));
     close.addEventListener("click", () => this._close(true));
     head.append(close);

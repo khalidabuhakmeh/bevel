@@ -83,9 +83,11 @@
     }
 
     @* Body integration point: the rendered Markdown. Keep it in exactly one place. *@
-    <div class="prose">
-      <Bevel.Docs.Components.Docs.PageBody Page="Doc"/>
-    </div>
+    <Editable Model="@Doc" Context="page">
+      <div class="prose">
+        <Bevel.Docs.Components.Docs.PageBody Page="page"/>
+      </div>
+    </Editable>
 
     @ChildContent
 

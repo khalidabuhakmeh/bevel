@@ -249,72 +249,185 @@ body.bv-page { margin: 0; background: var(--bg); color: var(--text); font: 400 1
   .bv-build { margin-left: 0; }
 }
 
-/* ---------- Toolbar (inside the closed Shadow DOM) ---------- */
-.tb { position: fixed; bottom: 18px; z-index: 2147483000; font: 400 14px/1.4 var(--sans); color: var(--text); display: flex; flex-direction: column; gap: 14px; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
+/* ---------- Toolbar (inside the closed Shadow DOM): compact single-line icon dock + tabbed inspector card ---------- */
+.tb { position: fixed; bottom: 18px; z-index: 2147483000; font: 400 14px/1.4 var(--sans); color: var(--text); display: flex; flex-direction: column; gap: 14px; width: max-content; max-width: calc(100vw - 24px); pointer-events: none; }
 .tb > * { pointer-events: auto; }
 .tb[data-pos="center"] { left: 50%; transform: translateX(-50%); align-items: center; }
 .tb[data-pos="left"] { left: 16px; align-items: flex-start; }
 .tb[data-pos="right"] { right: 16px; align-items: flex-end; }
 .tb-bar {
-  --cut: 14px;
+  --cut: 11px;
   --sh: 5px;
+  --bw: 2px;
   --fill: var(--ink);
   --edge: var(--ink);
   --shade: var(--shadow);
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-  padding: 6px 12px;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 5px 16px 5px 10px;
   background-color: var(--ink);
   color: var(--ink-text);
   max-width: 100%;
 }
-.tb-gem { width: 24px; height: 24px; flex: none; }
-.tb-build { font: 400 12px/16px var(--mono); color: var(--ink-muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding-right: 6px; /* matches the button padding on the other side of the divider */ }
-.tb-dirty { width: 8px; height: 8px; background: var(--accent); display: inline-block; }
-.tb-sep { width: 2px; align-self: stretch; background: rgba(251, 246, 238, .18); }
-.tb button, .tb a.tb-link {
-  font: 700 12px/16px var(--mono);
+@media (prefers-color-scheme: dark) {
+  .tb-bar { --edge: var(--line); }
+}
+.tb-gem { width: 20px; height: 20px; flex: none; margin-right: 2px; }
+.tb-build-btn {
+  font: 500 11px/16px var(--mono) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  color: var(--ink-muted) !important;
+  padding: 4px 6px !important;
+  gap: 6px !important;
+  white-space: nowrap;
+}
+.tb-build-btn[aria-expanded="true"] { color: var(--ink) !important; }
+.tb-dirty { width: 7px; height: 7px; background: var(--accent); display: inline-block; flex: none; }
+.tb-sep { width: 1px; height: 22px; background: rgba(251, 246, 238, .22); margin: 0 3px; flex: none; }
+.tb button, .tb a.tb-util {
+  position: relative;
+  font: 700 11px/16px var(--mono);
   text-transform: uppercase;
   letter-spacing: .06em;
   color: var(--ink-text);
   background: transparent;
-  border: 2px solid transparent;
-  padding: 3px 6px;
+  border: 1.5px solid transparent;
+  padding: 4px 6px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   cursor: pointer;
   text-decoration: none;
   border-radius: 0;
+  flex: none;
 }
-.tb button:hover, .tb a.tb-link:hover { border-color: var(--ink-muted); }
-/* The open panel is "selected", not a status: a neutral inverse fill, so yellow on the bar only ever means attention. */
-.tb button[aria-expanded="true"] { background: var(--ink-text); color: var(--ink); }
-.tb .tb-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: bevel; stroke-linecap: square; }
-.tb .bv-dot { width: 9px; height: 9px; }
-/* Counts are neutral: the status dot beside them carries the tone (1 social card is not a warning). */
-.tb-count { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; padding: 0 5px; font-size: 11px; }
+.tb button:hover, .tb a.tb-util:hover { border-color: var(--ink-muted); }
+/* Compact icon buttons for panels: fixed square hit target + corner status dot + optional non-zero count. */
+.tb-iconbtn {
+  min-width: 30px;
+  height: 28px;
+  padding: 4px 6px !important;
+  gap: 4px !important;
+}
+.tb-iconbtn--count { padding: 4px 7px !important; }
+.tb-iconbtn .bv-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  clip-path: none;
+}
+.tb-iconbtn--count .bv-dot { right: auto; left: 20px; }
+.tb-badge-num {
+  font: 700 10px/12px var(--mono);
+  color: var(--accent);
+  margin-left: 2px;
+}
+.tb-iconbtn[aria-expanded="true"] .tb-badge-num { color: var(--ink); }
+.tb-util { width: 28px; height: 28px; padding: 4px !important; color: var(--ink-muted) !important; }
+.tb-util:hover { color: var(--ink-text) !important; }
+.tb-action { height: 28px; padding: 4px 8px !important; border-color: rgba(251, 246, 238, .28) !important; }
+/* The open panel is "selected", not a status: a neutral inverse fill, so yellow on the bar only ever means attention/active mode. */
+.tb button[aria-expanded="true"] { background: var(--ink-text); color: var(--ink); border-color: var(--ink-text); }
+.tb button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent) !important; }
+.tb .tb-icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: bevel; stroke-linecap: square; }
+.tb-count { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; padding: 0 4px; font-size: 10px; line-height: 14px; }
 .tb-count--zero { opacity: .6; }
+/* Floating chamfered tooltip sibling above .tb-bar (never clipped by .tb-bar's clip-path). */
+.tb-dock { position: relative; max-width: 100%; }
+.tb-tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  --cut: 6px;
+  --sh: 3px;
+  --bw: 1px;
+  --fill: var(--ink);
+  --edge: var(--ink);
+  --shade: var(--shadow);
+  padding: 4px 10px;
+  background-color: var(--ink);
+  color: var(--ink-text);
+  font: 700 10px/14px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+@media (prefers-color-scheme: dark) {
+  .tb-tip { --edge: var(--line); }
+}
+/* On very narrow phones, drop commit hash + move button so every panel icon and Edit fit cleanly on one row. */
+@media (max-width: 520px) {
+  .tb-build-hash, .tb-move { display: none; }
+  .tb-bar { padding: 5px 12px 5px 8px; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .tb-sep { margin: 0 2px; }
+}
 .tb-pop {
   min-width: 0;
-  --cut: 24px;
+  --cut: 20px;
   --fill: var(--bg);
-  width: min(760px, calc(100vw - 40px));
-  max-height: min(60vh, 520px);
+  width: min(720px, calc(100vw - 24px));
+  max-height: min(62vh, 540px);
   display: flex;
   flex-direction: column;
   background-color: var(--bg);
 }
-.tb-pop-head { display: flex; align-items: center; gap: 8px; padding: 12px 18px 10px 18px; border-bottom: 2px solid var(--line); flex-wrap: wrap; }
-.tb-pop-head h2 { margin: 0; font: 700 13px/18px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.tb-tabs {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px 26px 0 10px;
+  background: var(--surface);
+  border-bottom: 2px solid var(--line);
+}
+.tb-tab-btn {
+  padding: 7px 10px !important;
+  font: 700 10px/14px var(--mono) !important;
+  color: var(--muted) !important;
+  border: 0 !important;
+  border-bottom: 3px solid transparent !important;
+  margin-bottom: -2px;
+  background: transparent !important;
+  gap: 5px !important;
+}
+.tb-tab-btn:hover { color: var(--text) !important; }
+.tb-tab-btn[aria-selected="true"] {
+  color: var(--text) !important;
+  background: var(--bg) !important;
+  border-bottom-color: var(--accent) !important;
+}
+.tb-tab-num {
+  padding: 0 4px;
+  background: var(--accent-tint);
+  color: var(--text);
+  font-size: 10px;
+}
+.tb-pop-head { display: flex; align-items: center; gap: 8px; padding: 10px 18px 10px 18px; border-bottom: 2px solid var(--line); flex-wrap: wrap; }
+.tb-pop-head h2 { margin: 0; font: 700 14px/18px var(--sans); }
 .tb-pop-head .tb-sp { flex: 1; }
+.tb-pop-link {
+  font: 700 10px/14px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 1px;
+}
+.tb-pop-link:hover { border-bottom-width: 3px; }
 .tb-pop-head button { color: var(--text); }
 .tb-pop-head button:hover { border-color: var(--edge); }
 .tb-pop-body { overflow-y: auto; overflow-x: hidden; min-width: 0; padding: 14px 18px 16px; }
 .tb-pop-body:focus-visible { outline-offset: -3px; }
-.tb-note { color: var(--ink-muted); font: 400 12px/16px var(--mono); }
+.tb-note { color: var(--ink-muted); font: 400 11px/16px var(--mono); padding: 0 4px; }
 .tb-tab { position: fixed; bottom: 0; right: 16px; z-index: 2147483000; --cut: 10px; --sh: 3px; --bw: 2px; --fill: var(--ink); --edge: var(--ink); padding: 4px 12px 2px; background-color: var(--ink); color: var(--ink-text); font: 700 11px/16px var(--mono); text-transform: uppercase; letter-spacing: .08em; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .tb-tab .tb-gem { width: 14px; height: 14px; }
 
