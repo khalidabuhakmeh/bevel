@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.15.0 (2026-12-18)
+
+### Added
+
+- `Bevel.Editor`: optional, local-only Development add-on for jumping from rendered Razor components straight to their backing data files. Wrap components in `<Editable Model="@item" Context="t">` to highlight editable regions from the Bevel dev bar (`Edit` / `Alt+Shift+E`), jump between regions via keyboard (`j`/`k`/`]`/`[` + `Enter`, or `Alt+J`/`Alt+K` while editing), and edit Markdown, YAML, JSON, XML, or other source files in a docked drawer with line-range highlighting, nested-region breadcrumbs, `[Reference]` file chips, Markdown Frontmatter+Body split view, JSON formatting, optional IDE deep links (`EditorIde`), SHA-256 ETag conflict protection (`409`), pre-save syntax validation (`422`), and `dotnet watch --no-hot-reload` auto-reload detection. Strictly loopback-only and emits zero markup or scripts in Production or `--bevel-build` static exports.
+- Development-only provenance sidecar (`<AssemblyName>.bevel-provenance.json`): emitted by `Bevel.Prebuild` only when building for `Development`, mapping datasets, YAML/JSON/XML item line ranges, Markdown files, custom `IBevelDataLoader` inputs, and `[Reference]` links. Deleted outside `Development` and never embedded or published.
+- `IBevelDevToolsAction` / `AddBevelDevToolsAction<TAction>()`: minimal extension seam allowing opt-in packages to register interactive buttons on the closed-Shadow-DOM Bevel dev toolbar while keeping core DevTools read-only.
+
+### Changed
+
+- Redesigned the Bevel DevTools toolbar into a compact single-line icon dock (~492 px) with a short build hash + dirty dot, geometric panel icons with corner status dots and non-zero count badges, floating chamfered tooltips, and a shared tabbed inspector card displaying full panel names.
+
+### Docs
+
+- Added `Bevel.Editor` documentation and screenshots under **Extensions** (`extensions/bevel-editor`), updated `extensions/_index.md` and `help/dev-tools.md`, and dogfooded `<Editable>` in `docs/Bevel.Docs`.
+
 ## 0.14.0 (2026-12-16)
 
 ### Added
