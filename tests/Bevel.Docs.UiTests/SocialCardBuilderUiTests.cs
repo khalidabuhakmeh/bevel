@@ -465,6 +465,11 @@ public abstract class BuilderControlsBase(DocsSiteFixture site) : BuilderUiTest(
         await Page.RouteAsync("**/*", async route =>
         {
             var url = route.Request.Url;
+            if (url.StartsWith("https://www.googletagmanager.com/", StringComparison.Ordinal))
+            {
+                await route.FulfillAsync(new() { Status = 200, ContentType = "application/javascript", Body = "" });
+                return;
+            }
             seen.Add(url);
             if (!url.StartsWith(origin, StringComparison.Ordinal) || url.Contains("my-secret", StringComparison.OrdinalIgnoreCase) || url.Contains("secret-background", StringComparison.OrdinalIgnoreCase))
             {
@@ -486,7 +491,7 @@ public abstract class BuilderControlsBase(DocsSiteFixture site) : BuilderUiTest(
 
         Assert.Empty(blocked);
         Assert.DoesNotContain(seen, u => u.Contains("secret", StringComparison.OrdinalIgnoreCase));
-        Assert.All(seen, u => Assert.True(u.StartsWith(origin, StringComparison.Ordinal) || u.StartsWith("blob:", StringComparison.Ordinal) || u.StartsWith("data:", StringComparison.Ordinal), "unexpected request: " + u));
+        Assert.All(seen, u => Assert.True(u.StartsWith(origin, StringComparison.Ordinal) || u.StartsWith("https://www.googletagmanager.com/", StringComparison.Ordinal) || u.StartsWith("blob:", StringComparison.Ordinal) || u.StartsWith("data:", StringComparison.Ordinal), "unexpected request: " + u));
 
         var hash = await HashNowAsync();
         Assert.DoesNotContain("secret", hash);

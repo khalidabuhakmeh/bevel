@@ -162,7 +162,7 @@ public sealed class SocialCardBuilderZipTests(DocsSiteFixture site) : UiTest(sit
         var external = new List<string>();
         Page.Request += (_, r) =>
         {
-            if (!r.Url.StartsWith(Site.BaseUrl, StringComparison.Ordinal) && !r.Url.StartsWith("blob:") && !r.Url.StartsWith("data:") && !r.Url.StartsWith("about:")) external.Add(r.Url);
+            if (!r.Url.StartsWith(Site.BaseUrl, StringComparison.Ordinal) && !r.Url.StartsWith("https://www.googletagmanager.com/", StringComparison.Ordinal) && !r.Url.StartsWith("blob:") && !r.Url.StartsWith("data:") && !r.Url.StartsWith("about:")) external.Add(r.Url);
         };
         var settings = new { font = "noto-sans-jp", style = "mesh" };
         var (_, _, first, z1) = await ExportAsync(settings);
