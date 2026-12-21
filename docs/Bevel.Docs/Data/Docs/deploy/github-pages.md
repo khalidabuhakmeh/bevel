@@ -122,15 +122,15 @@ GitHub Pages serves a root `404.html` for unknown URLs. Map one:
 
 ## See a real workflow
 
-This documentation site deploys with GitHub Pages under the `/bevel` path base. Its workflow is [`.github/workflows/docs.yml`](https://github.com/khalidabuhakmeh/bevel/blob/main/.github/workflows/docs.yml). The deploy job is the part that matches yours:
+This documentation site deploys with GitHub Pages to a custom domain (`https://getbevel.dev/`). Its workflow is [`.github/workflows/docs.yml`](https://github.com/khalidabuhakmeh/bevel/blob/main/.github/workflows/docs.yml). The deploy job is the part that matches yours:
 
 <<< @/.github/workflows/docs.yml#deploy-job title=".github/workflows/docs.yml"
 
-Its options set the path base and the site origin:
+Its options set the site origin and trailing-slash style:
 
-<<< @/docs/Bevel.Docs/DocsSiteOptions.cs#deploy-pathbase title="DocsSiteOptions.cs"
+<<< @/docs/Bevel.Docs/DocsSiteOptions.cs#deploy-site title="DocsSiteOptions.cs"
 
-See <xref:deploy/sub-paths> for the details.
+If you host on a default project URL (`https://<user>.github.io/<repo>/`) instead of a custom domain, also set `options.PathBase = "/<repo>"` and `options.RewriteHtmlLinks = true`. See <xref:deploy/sub-paths> for the details.
 
 ## Related
 

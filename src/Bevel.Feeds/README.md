@@ -2,7 +2,7 @@
 
 > **Preview (pre-1.0):** the public API may change.
 
-RSS 2.0, Atom and JSON Feed 1.1 for [Bevel](https://khalidabuhakmeh.github.io/bevel/) sites. Describe the feed once and map it to any of the three formats. Output is deterministic (UTF-8 without BOM, fixed element order, culture-invariant, no "now" timestamps), so exports hash the same on every build.
+RSS 2.0, Atom and JSON Feed 1.1 for [Bevel](https://getbevel.dev/) sites. Describe the feed once and map it to any of the three formats. Output is deterministic (UTF-8 without BOM, fixed element order, culture-invariant, no "now" timestamps), so exports hash the same on every build.
 
 ```bash
 dotnet add package Bevel.Feeds

@@ -75,7 +75,7 @@ public sealed class BevelRunTool : Microsoft.Build.Utilities.Task, ICancelableTa
             if (host is null)
             {
                 Log.LogError(null, "BEVEL126", null, null, 0, 0, 0, 0,
-                    "Could not find the dotnet host to run '{0}'. Set DOTNET_HOST_PATH or DOTNET_ROOT to an absolute path, or install the .NET SDK in a standard location. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel126/",
+                    "Could not find the dotnet host to run '{0}'. Set DOTNET_HOST_PATH or DOTNET_ROOT to an absolute path, or install the .NET SDK in a standard location. Help: https://getbevel.dev/reference/diagnostics/bevel126/",
                     Path.GetFileName(ToolAssembly));
                 return false;
             }

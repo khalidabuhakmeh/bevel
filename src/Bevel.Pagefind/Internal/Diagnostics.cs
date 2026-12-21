@@ -36,7 +36,7 @@ internal static class Diagnostics
     public static EventId EventFor(string code) => new(int.Parse(code.AsSpan(5), System.Globalization.CultureInfo.InvariantCulture), code);
 
     public static string HelpUrl(string code) =>
-        $"https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/{code.ToLowerInvariant()}/";
+        $"https://getbevel.dev/reference/diagnostics/{code.ToLowerInvariant()}/";
 
     public static string Format(string code, string message) => FormatAs("error", code, message);
 

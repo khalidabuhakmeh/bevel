@@ -6,7 +6,7 @@ It targets the current repository source (the upcoming 0.8.0 release) through pr
 
 ## Docs
 
-The walkthrough for this sample is the [Ecommerce recipe](https://khalidabuhakmeh.github.io/bevel/recipes/ecommerce/). `TUTORIAL.md` lists the code regions it quotes.
+The walkthrough for this sample is the [Ecommerce recipe](https://getbevel.dev/recipes/ecommerce/). `TUTORIAL.md` lists the code regions it quotes.
 
 ## Run it
 

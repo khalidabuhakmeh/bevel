@@ -211,7 +211,7 @@ public sealed class SocialCardDevServingTests : IDisposable
     [InlineData("BEVEL107", 107)]
     public void Codes_link_to_their_catalogue_page_and_have_event_ids(string code, int id)
     {
-        Assert.Equal($"https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/{code.ToLowerInvariant()}/", Diagnostics.HelpUrl(code));
+        Assert.Equal($"https://getbevel.dev/reference/diagnostics/{code.ToLowerInvariant()}/", Diagnostics.HelpUrl(code));
         Assert.EndsWith(Diagnostics.HelpUrl(code), Diagnostics.Format(code, "x"));
         Assert.Equal(id, Diagnostics.EventFor(code).Id);
     }

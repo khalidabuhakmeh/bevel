@@ -1,6 +1,6 @@
 # Bevel.SocialCards
 
-> **Preview (pre-1.0):** work in progress. Optional Open Graph social card (1200×630 PNG) generation for [Bevel](https://khalidabuhakmeh.github.io/bevel/), rendered by the managed Meziantou WebPlatform engine (no browser required).
+> **Preview (pre-1.0):** work in progress. Optional Open Graph social card (1200×630 PNG) generation for [Bevel](https://getbevel.dev/), rendered by the managed Meziantou WebPlatform engine (no browser required).
 
 The package depends on `Meziantou.Framework.WebPlatform.Imaging` (pinned `[1.0.21]`) and its transitive packages (about 31 MB of managed assemblies). Core `Bevel` stays YamlDotNet-only.
 

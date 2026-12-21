@@ -105,7 +105,7 @@ public sealed class ResolverTests : IDisposable
     {
         var ex = Assert.Throws<ImageDiagnosticException>(() => Create().Resolve(src));
         Assert.Equal("BEVEL131", ex.Code);
-        Assert.Contains("Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel131/", ex.Message);
+        Assert.Contains("Help: https://getbevel.dev/reference/diagnostics/bevel131/", ex.Message);
     }
 
     [Fact]

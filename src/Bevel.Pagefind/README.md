@@ -1,6 +1,6 @@
 # Bevel.Pagefind
 
-> **Preview (pre-1.0):** optional [Pagefind](https://pagefind.app) search index for [Bevel](https://khalidabuhakmeh.github.io/bevel/). After a successful `--bevel-build` export it runs a pinned, SHA-256-verified Pagefind binary over the output. The binary is downloaded, not shipped in this package.
+> **Preview (pre-1.0):** optional [Pagefind](https://pagefind.app) search index for [Bevel](https://getbevel.dev/). After a successful `--bevel-build` export it runs a pinned, SHA-256-verified Pagefind binary over the output. The binary is downloaded, not shipped in this package.
 
 ## Quick start
 
@@ -18,7 +18,7 @@ builder.Services.AddBevelPagefind(o => o.ForceLanguage = "en");
 
 Export as usual (`dotnet run -- --bevel-build`); the index lands in `pagefind/` under the output folder.
 
-Docs: [Bevel.Pagefind](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-pagefind/), [options](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-pagefind/options/), [development](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-pagefind/development/), [binary](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-pagefind/binary/) and [troubleshooting](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-pagefind/troubleshooting/).
+Docs: [Bevel.Pagefind](https://getbevel.dev/extensions/bevel-pagefind/), [options](https://getbevel.dev/extensions/bevel-pagefind/options/), [development](https://getbevel.dev/extensions/bevel-pagefind/development/), [binary](https://getbevel.dev/extensions/bevel-pagefind/binary/) and [troubleshooting](https://getbevel.dev/extensions/bevel-pagefind/troubleshooting/).
 
 ## Search during development
 
@@ -37,4 +37,4 @@ The export step indexes the preview output and refreshes the dev copy. The first
 export BEVEL_PAGEFIND_VERSION=1.7.0 BEVEL_PAGEFIND_SHA256=<64 hex characters>
 ```
 
-> **Warning:** `<PagefindSearch />` and its UI are written against Pagefind 1.6.0. Another version may change the index or UI and break search without an export error (`BEVEL115`). Test it. See [Binary](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-pagefind/binary/).
+> **Warning:** `<PagefindSearch />` and its UI are written against Pagefind 1.6.0. Another version may change the index or UI and break search without an export error (`BEVEL115`). Test it. See [Binary](https://getbevel.dev/extensions/bevel-pagefind/binary/).

@@ -2,7 +2,7 @@
 
 > **Preview (pre-1.0):** the public API may change.
 
-Optional git history for [Bevel](https://khalidabuhakmeh.github.io/bevel/): the created and last-modified date, last commit SHA and contributors of a source file, read from the `git` CLI at build time.
+Optional git history for [Bevel](https://getbevel.dev/): the created and last-modified date, last commit SHA and contributors of a source file, read from the `git` CLI at build time.
 
 ```bash
 dotnet add package Bevel.Git

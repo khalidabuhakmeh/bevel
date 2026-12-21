@@ -7,7 +7,7 @@ order: 5
 Build problems show up in your `dotnet build` output. Each line starts with the file, then the code:
 
 ```text
-Data/Posts/BlogPost.cs(6,15): error BEVEL012: Duplicate dataset name 'Posts' declared by: BlogPost, NewsPost. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel012/
+Data/Posts/BlogPost.cs(6,15): error BEVEL012: Duplicate dataset name 'Posts' declared by: BlogPost, NewsPost. Help: https://getbevel.dev/reference/diagnostics/bevel012/
 ```
 
 Bevel checks your whole data graph first and reports every problem together, before any loader runs. You fix them in one

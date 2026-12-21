@@ -30,7 +30,7 @@
   meaning: |-
     A `[DependsOn]` (or a `DependsOn` list on a loader) names a dataset that does not exist. Group datasets are named `Posts.Tags`. Bevel suggests the closest name it knows.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL010: Dataset 'Authors' (declared by AuthorLoader) depends on unknown dataset 'Post'. Did you mean 'Posts'? Declare a dataset with that name, fix the name, or remove the dependency. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel010/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL010: Dataset 'Authors' (declared by AuthorLoader) depends on unknown dataset 'Post'. Did you mean 'Posts'? Declare a dataset with that name, fix the name, or remove the dependency. Help: https://getbevel.dev/reference/diagnostics/bevel010/
   fix: |-
     Fix the name, declare the dataset, or remove the dependency.
 
@@ -54,7 +54,7 @@
   meaning: |-
     Dataset A depends on B and B depends on A, directly or through others. Bevel loads datasets in dependency order, so a loop has no first step. The error lists each cycle, like `Posts -> Tags -> Posts`.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL011: Circular dataset dependency among: Posts, Tags. Cycles: Posts -> Tags -> Posts. Break the cycle by: extracting the shared data into a new dataset both can depend on; inverting the dependency so only one side reads the other; merging the loaders into one; or computing the derived value in the Razor component instead. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel011/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL011: Circular dataset dependency among: Posts, Tags. Cycles: Posts -> Tags -> Posts. Break the cycle by: extracting the shared data into a new dataset both can depend on; inverting the dependency so only one side reads the other; merging the loaders into one; or computing the derived value in the Razor component instead. Help: https://getbevel.dev/reference/diagnostics/bevel011/
   fix: |-
     Break the loop with one of these:
 
@@ -75,7 +75,7 @@
   meaning: |-
     Dataset names are unique across your project. The message lists every declaration that uses the name.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL012: Duplicate dataset name 'Posts' declared by: BlogPost, NewsPost. Rename one dataset (the [DataSource] name, or [DataSet("Name")] on a loader). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel012/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL012: Duplicate dataset name 'Posts' declared by: BlogPost, NewsPost. Rename one dataset (the [DataSource] name, or [DataSet("Name")] on a loader). Help: https://getbevel.dev/reference/diagnostics/bevel012/
   fix: |-
     Rename one of them. You pick a name in `[DataSource]` or with `[DataSet]` on a loader.
 
@@ -97,7 +97,7 @@
   meaning: |-
     `[Reference]` links an item to items in another dataset by key. Bevel needs the target dataset to be a list, and the `Key` member to exist on the item type.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL013: Dataset 'Posts' (declared by BlogPost): [Reference] on 'Author' uses Key 'Handle', which does not exist on 'Author' (items of dataset 'Authors'). Fix the Key, or add that member to the referenced type. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel013/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL013: Dataset 'Posts' (declared by BlogPost): [Reference] on 'Author' uses Key 'Handle', which does not exist on 'Author' (items of dataset 'Authors'). Fix the Key, or add that member to the referenced type. Help: https://getbevel.dev/reference/diagnostics/bevel013/
   fix: |-
     1. Point `[Reference]` at a dataset that loads a list.
     2. Make `Key` name a public member of the target item type, or add that member.
@@ -121,7 +121,7 @@
   meaning: |-
     `Order` is only a hint. Dependencies always win. This warning tells you the hint had no effect, so the build still succeeds.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): warning BEVEL020: Dataset 'Posts' (Order 1) depends on 'Authors' (Order 5); the Order hint was overridden by the dependency graph, so 'Authors' runs first. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel020/
+    Data/Posts/BlogPost.cs(6,15): warning BEVEL020: Dataset 'Posts' (Order 1) depends on 'Authors' (Order 5); the Order hint was overridden by the dependency graph, so 'Authors' runs first. Help: https://getbevel.dev/reference/diagnostics/bevel020/
   fix: |-
     Remove the `Order` hint, or raise it above the dependency's. Dependencies decide the load order either way.
   related:
@@ -136,7 +136,7 @@
   meaning: |-
     Routes now live only at `MapStatic` in `Program.cs`. A dataset entry in `bevel.json` cannot carry them.
   example: |-
-    BevelPrebuild: error BEVEL030: BEVEL030: Dataset 'Posts' in bevel.json declares 'routePattern'/'routeKey', which are no longer supported. Routes now live only at the mapping site: app.MapStatic<TPage>("/pattern/{Token}", (ISiteData d) => d.Items) in Program.cs. Remove these properties from bevel.json and use ISiteLinks (Links.To<TPage>(...)) to build links. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel030/
+    BevelPrebuild: error BEVEL030: BEVEL030: Dataset 'Posts' in bevel.json declares 'routePattern'/'routeKey', which are no longer supported. Routes now live only at the mapping site: app.MapStatic<TPage>("/pattern/{Token}", (ISiteData d) => d.Items) in Program.cs. Remove these properties from bevel.json and use ISiteLinks (Links.To<TPage>(...)) to build links. Help: https://getbevel.dev/reference/diagnostics/bevel030/
   fix: |-
     Delete `routePattern` and `routeKey` from `bevel.json`. Declare the route in `Program.cs` instead.
 
@@ -155,7 +155,7 @@
   meaning: |-
     `IBevelDataStartup` registers services that your loaders and processors need at build time. Bevel runs one startup, so it refuses to guess between several.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL040: Multiple IBevelDataStartup implementations found: MySite.Data.BlogStartup, MySite.Data.SearchStartup. A project may declare only one; compose registrations in a single startup. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel040/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL040: Multiple IBevelDataStartup implementations found: MySite.Data.BlogStartup, MySite.Data.SearchStartup. A project may declare only one; compose registrations in a single startup. Help: https://getbevel.dev/reference/diagnostics/bevel040/
   fix: |-
     Keep one `IBevelDataStartup` class and move the registrations of the others into it. Delete the extra classes.
   related:
@@ -172,7 +172,7 @@
   meaning: |-
     The prebuild creates the `IBevelDataStartup` class before any services exist. It cannot pass constructor arguments.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL041: IBevelDataStartup 'MySite.Data.BlogStartup' must have a public parameterless constructor. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel041/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL041: IBevelDataStartup 'MySite.Data.BlogStartup' must have a public parameterless constructor. Help: https://getbevel.dev/reference/diagnostics/bevel041/
   fix: |-
     Give the class a public constructor with no parameters, or remove the constructor you added.
 
@@ -195,7 +195,7 @@
   meaning: |-
     Bevel calls `ConfigureServices` on your startup during the build. Whatever it threw is shown after the code.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL042: IBevelDataStartup 'MySite.Data.BlogStartup' threw InvalidOperationException in ConfigureServices: Missing setting 'Blog:ApiKey'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel042/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL042: IBevelDataStartup 'MySite.Data.BlogStartup' threw InvalidOperationException in ConfigureServices: Missing setting 'Blog:ApiKey'. Help: https://getbevel.dev/reference/diagnostics/bevel042/
   fix: |-
     Fix the exception in `ConfigureServices`. The startup runs at build time, so settings it reads must exist in the build environment, not only on the server.
   related:
@@ -211,7 +211,7 @@
   meaning: |-
     Services registered only in `Program.cs` are not available during the build. Loaders run during the build, so they cannot see them.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL043: Loader 'MySite.Data.PostLoader' requires a service of type 'MySite.Data.IClock' (constructor parameter 'clock') that is not registered at build time. Register it in your IBevelDataStartup.ConfigureServices (e.g. from the shared AddXxx method your Program.cs also calls); services configured only in Program.cs are not available at build time. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel043/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL043: Loader 'MySite.Data.PostLoader' requires a service of type 'MySite.Data.IClock' (constructor parameter 'clock') that is not registered at build time. Register it in your IBevelDataStartup.ConfigureServices (e.g. from the shared AddXxx method your Program.cs also calls); services configured only in Program.cs are not available at build time. Help: https://getbevel.dev/reference/diagnostics/bevel043/
   fix: |-
     Register the service in your startup. Share one `AddXxx` method between `Program.cs` and the startup so they never drift apart.
 
@@ -238,7 +238,7 @@
   meaning: |-
     The loader's constructor threw, or its dependencies could not be built. The inner message is shown after the type name.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL044: Failed to create loader 'MySite.Data.PostLoader': Value cannot be null. (Parameter 'path') Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel044/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL044: Failed to create loader 'MySite.Data.PostLoader': Value cannot be null. (Parameter 'path') Help: https://getbevel.dev/reference/diagnostics/bevel044/
   fix: |-
     Read the inner message. Check the loader's constructor and the services it receives.
   related:
@@ -253,7 +253,7 @@
   meaning: |-
     Bevel freezes your data into a snapshot at build time. It checks that the snapshot reads back to the same values. Private setters, interface-typed members and values missing from a constructor are the usual causes.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL050: Dataset 'Posts' (CLR type 'IReadOnlyList<BlogPost>') does not survive a JSON round-trip: at $[0].Tags the snapshot holds ["a","b"] but after deserialization it becomes []. Make the member a public property with get and set/init, add a matching constructor parameter, avoid interface-typed or polymorphic members (or add [JsonDerivedType]), use concrete collection types, and break reference cycles. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel050/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL050: Dataset 'Posts' (CLR type 'IReadOnlyList<BlogPost>') does not survive a JSON round-trip: at $[0].Tags the snapshot holds ["a","b"] but after deserialization it becomes []. Make the member a public property with get and set/init, add a matching constructor parameter, avoid interface-typed or polymorphic members (or add [JsonDerivedType]), use concrete collection types, and break reference cycles. Help: https://getbevel.dev/reference/diagnostics/bevel050/
   fix: |-
     Make the type easy for JSON to rebuild:
 
@@ -278,7 +278,7 @@
   meaning: |-
     JSON cannot store a loop, such as a post that holds an author who holds the same post.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL051: Dataset 'Posts' (CLR type 'IReadOnlyList<BlogPost>') cannot be frozen: its object graph has a cycle or is nested deeper than the serializer allows (A possible object cycle was detected). Break the cycle (e.g. keep only a key on the back-reference and mark it [JsonIgnore], or use [Reference] to link items by key), or flatten the data. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel051/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL051: Dataset 'Posts' (CLR type 'IReadOnlyList<BlogPost>') cannot be frozen: its object graph has a cycle or is nested deeper than the serializer allows (A possible object cycle was detected). Break the cycle (e.g. keep only a key on the back-reference and mark it [JsonIgnore], or use [Reference] to link items by key), or flatten the data. Help: https://getbevel.dev/reference/diagnostics/bevel051/
   fix: |-
     Break the loop. Keep only a key on the back-reference, or link items with `[Reference]`.
 
@@ -303,7 +303,7 @@
   meaning: |-
     A reference must point at a class or record, or at an array or list of them. Value types, strings and dictionaries do not work.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL052: Dataset 'Posts': [Reference] on 'BlogPost.Author' must reference a class or record type (the referenced item is shared by instance), not 'String'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel052/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL052: Dataset 'Posts': [Reference] on 'BlogPost.Author' must reference a class or record type (the referenced item is shared by instance), not 'String'. Help: https://getbevel.dev/reference/diagnostics/bevel052/
   fix: |-
     Change the member to the item type of the target dataset, or to a list of it.
 
@@ -325,7 +325,7 @@
   meaning: |-
     Each dataset becomes a property on the generated data class. Names are cleaned up into C# identifiers, and two different datasets can end up with the same one. Names like `ToString` also clash with `object`.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL053: Dataset 'blog-posts' and dataset 'BlogPosts' both map to the C# property 'BlogPosts'. Rename one dataset, e.g. [DataSource("MyData2", ...)] or Name => "MyData2" on a loader. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel053/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL053: Dataset 'blog-posts' and dataset 'BlogPosts' both map to the C# property 'BlogPosts'. Rename one dataset, e.g. [DataSource("MyData2", ...)] or Name => "MyData2" on a loader. Help: https://getbevel.dev/reference/diagnostics/bevel053/
   fix: |-
     Rename one dataset so its C# name is different. Avoid names that match members of `object`, like `Equals` or `GetType`.
   related:
@@ -341,7 +341,7 @@
   meaning: |-
     Bevel generates an interface, a data class, and `<Item>Groups` and `<Dataset>Collection` types for datasets with groups. They share a namespace with your code.
   example: |-
-    BevelPrebuild: error BEVEL054: The collection type 'PostCollection' generated for dataset 'Post' (it has [Group] members) clashes with the type 'PostCollection' that already exists in namespace 'MySite'. Rename the dataset or the other type. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel054/
+    BevelPrebuild: error BEVEL054: The collection type 'PostCollection' generated for dataset 'Post' (it has [Group] members) clashes with the type 'PostCollection' that already exists in namespace 'MySite'. Rename the dataset or the other type. Help: https://getbevel.dev/reference/diagnostics/bevel054/
   fix: |-
     Rename the dataset, the item type, or the other type. You can also change `<BevelDataInterfaceName>` or `<BevelDataClassName>` in your project file.
   related:
@@ -358,7 +358,7 @@
   meaning: |-
     Each grouping attribute works on certain types. The error names the one to use.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL060: [GroupBy("Tags")] on 'BlogPost.Tags': [GroupBy] requires text, but 'PublishedOn' is 'DateTime'. Use [GroupByDate]. Supported: text, bool, dates, or any type through [GroupBy<TGrouper>]. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel060/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL060: [GroupBy("Tags")] on 'BlogPost.Tags': [GroupBy] requires text, but 'PublishedOn' is 'DateTime'. Use [GroupByDate]. Supported: text, bool, dates, or any type through [GroupBy<TGrouper>]. Help: https://getbevel.dev/reference/diagnostics/bevel060/
   fix: |-
     Pick the attribute for the member's type.
 
@@ -381,7 +381,7 @@
   meaning: |-
     Group names become members on the generated collection, so each one must be unique and not empty.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL061: [GroupBy("Tags")] on 'BlogPost.Tags': a group named 'Tags' already exists on dataset 'Posts'. Choose another group name. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel061/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL061: [GroupBy("Tags")] on 'BlogPost.Tags': a group named 'Tags' already exists on dataset 'Posts'. Choose another group name. Help: https://getbevel.dev/reference/diagnostics/bevel061/
   fix: |-
     Give every group its own non-empty name in the attribute, like `[GroupBy("Tags")]`.
   related:
@@ -396,7 +396,7 @@
   meaning: |-
     A group needs one parent list dataset. This fails when the item type is used by several datasets, when `Source` names a dataset that does not hold that item type, or when the parent holds a single object.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL062: [GroupBy("Tags")] on 'BlogPost.Tags': BlogPost is the item type of several datasets ('Posts', 'Drafts'). Set Source = "..." to choose the parent. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel062/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL062: [GroupBy("Tags")] on 'BlogPost.Tags': BlogPost is the item type of several datasets ('Posts', 'Drafts'). Set Source = "..." to choose the parent. Help: https://getbevel.dev/reference/diagnostics/bevel062/
   fix: |-
     Name the parent with `Source`, or make the parent a list.
 
@@ -417,7 +417,7 @@
   meaning: |-
     A group stores the keys of the items in it. Without a `Slug` or `Id` member, or a `Key` on the attribute, it cannot.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL063: [GroupBy("Tags")] on 'BlogPost.Tags': BlogPost has no 'Slug' or 'Id' property to identify items. Add one, or set Key = "Member". Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel063/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL063: [GroupBy("Tags")] on 'BlogPost.Tags': BlogPost has no 'Slug' or 'Id' property to identify items. Add one, or set Key = "Member". Help: https://getbevel.dev/reference/diagnostics/bevel063/
   fix: |-
     Add a `Slug` or `Id` member to the item type, or set `Key = "Member"` on the attribute. The member must be a public property.
   related:
@@ -432,7 +432,7 @@
   meaning: |-
     A group uses each item's key to find it again. Keys must be unique (ignoring case) and not empty across the parent dataset.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL064: Group dataset 'Posts.Tags': dataset 'Posts' has duplicate values for key member 'Slug': 'intro'. Keys must be unique (case-insensitive). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel064/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL064: Group dataset 'Posts.Tags': dataset 'Posts' has duplicate values for key member 'Slug': 'intro'. Keys must be unique (case-insensitive). Help: https://getbevel.dev/reference/diagnostics/bevel064/
   fix: |-
     Give every item in the parent dataset a unique, non-empty key. For Markdown files, set `slug:` in the front matter.
   related:
@@ -448,7 +448,7 @@
   meaning: |-
     Each group generates a small type. Its name must be a valid identifier, differ from its container, and be unique inside it.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL065: [GroupBy("Tags")] on 'BlogPost.Tags': 'PostGroups' is the name of the containing class PostGroups; a nested type cannot have the name of its container. Set TypeName = "..." to something else. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel065/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL065: [GroupBy("Tags")] on 'BlogPost.Tags': 'PostGroups' is the name of the containing class PostGroups; a nested type cannot have the name of its container. Set TypeName = "..." to something else. Help: https://getbevel.dev/reference/diagnostics/bevel065/
   fix: |-
     Set a different name with `TypeName = "..."` on the attribute.
   related:
@@ -463,7 +463,7 @@
   meaning: |-
     Groups sort by one of their own members, not by a member of your item type.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL066: [GroupBy("Tags")] on 'BlogPost.Tags': invalid OrderBy 'Name': Member 'Name' not found. Group members are Text, Slug, Value and Count. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel066/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL066: [GroupBy("Tags")] on 'BlogPost.Tags': invalid OrderBy 'Name': Member 'Name' not found. Group members are Text, Slug, Value and Count. Help: https://getbevel.dev/reference/diagnostics/bevel066/
   fix: |-
     Use `Text`, `Slug`, `Value` or `Count` in `OrderBy`.
   related:
@@ -477,7 +477,7 @@
   meaning: |-
     This covers two small mistakes. `[GroupByDate]` needs a real .NET date format. `[GroupByFlag]` needs different texts for true and false.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL067: [GroupBy("Tags")] on 'BlogPost.Tags': trueText 'Draft' and falseText 'draft' produce the same slug. Use different texts. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel067/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL067: [GroupBy("Tags")] on 'BlogPost.Tags': trueText 'Draft' and falseText 'draft' produce the same slug. Use different texts. Help: https://getbevel.dev/reference/diagnostics/bevel067/
   fix: |-
     Change `Format` to a valid .NET date format, or give `trueText` and `falseText` different texts.
   related:
@@ -492,7 +492,7 @@
   meaning: |-
     A grouper is a class Bevel creates itself and calls for each value. It must be a plain class that implements `IGrouper<TValue, TGroupValue>`.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL068: [GroupBy("Tags")] on 'BlogPost.Tags': grouper 'MySite.Data.YearGrouper' does not implement IGrouper<TValue, TGroupValue>. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel068/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL068: [GroupBy("Tags")] on 'BlogPost.Tags': grouper 'MySite.Data.YearGrouper' does not implement IGrouper<TValue, TGroupValue>. Help: https://getbevel.dev/reference/diagnostics/bevel068/
   fix: |-
     Use a concrete, non-generic class that implements `IGrouper<TValue, TGroupValue>`.
   related:
@@ -508,7 +508,7 @@
   meaning: |-
     A grouper reads values from your member. Its input type must match what the member holds.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL069: [GroupBy("Tags")] on 'BlogPost.Tags': grouper 'YearGrouper' categorizes 'DateTime', which does not fit the member type 'String' (or its element type). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel069/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL069: [GroupBy("Tags")] on 'BlogPost.Tags': grouper 'YearGrouper' categorizes 'DateTime', which does not fit the member type 'String' (or its element type). Help: https://getbevel.dev/reference/diagnostics/bevel069/
   fix: |-
     Change the grouper's `TValue` to the member's type. For a list or array member, use the element type.
   related:
@@ -523,7 +523,7 @@
   meaning: |-
     Every group needs a name to show. An empty `Text` gives it nothing.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL070: Group dataset 'Posts.Years': grouper 'YearGrouper' returned an empty Text for value '0001-01-01' (item 'intro'). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel070/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL070: Group dataset 'Posts.Years': grouper 'YearGrouper' returned an empty Text for value '0001-01-01' (item 'intro'). Help: https://getbevel.dev/reference/diagnostics/bevel070/
   fix: |-
     Return non-empty text from your grouper for every value, or skip the value.
   related:
@@ -539,7 +539,7 @@
   meaning: |-
     Slugs are compared ignoring case, like routes. `Foo` and `foo` are the same slug.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL071: Group dataset 'Posts.Years': grouper 'YearGrouper' returned the values 'C#' and 'C++' with the same slug 'c' (slugs are compared case-insensitively, like routes). Different values need different slugs. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel071/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL071: Group dataset 'Posts.Years': grouper 'YearGrouper' returned the values 'C#' and 'C++' with the same slug 'c' (slugs are compared case-insensitively, like routes). Different values need different slugs. Help: https://getbevel.dev/reference/diagnostics/bevel071/
   fix: |-
     Return different slugs for the two values.
   related:
@@ -555,7 +555,7 @@
   meaning: |-
     Either a service the grouper needs was not registered, or the grouper threw for a value. The inner message is shown.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL072: Group dataset 'Posts.Years': grouper 'YearGrouper' threw for value 'n/a': The input string 'n/a' was not in a correct format. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel072/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL072: Group dataset 'Posts.Years': grouper 'YearGrouper' threw for value 'n/a': The input string 'n/a' was not in a correct format. Help: https://getbevel.dev/reference/diagnostics/bevel072/
   fix: |-
     Register missing services in your `IBevelDataStartup`, or fix the exception in the grouper.
   related:
@@ -571,11 +571,11 @@
   meaning: |-
     The prebuild compiles only `Data/**/*.cs` and your package references. A type it cannot see fails to resolve.
   example: |-
-    BevelPrebuild: error BEVEL074: A type used in your Data/ code could not be resolved. Prebuild compiles only Data/**/*.cs and the project's package references, so types such as a grouper used in [GroupBy<TGrouper>("...")] or a processor used in [Process<TProcessor>("...")] must be declared under Data/ or in a package your project references (not in other project folders). Move the type under Data/ or into a package. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel074/
+    BevelPrebuild: error BEVEL074: A type used in your Data/ code could not be resolved. Prebuild compiles only Data/**/*.cs and the project's package references, so types such as a grouper used in [GroupBy<TGrouper>("...")] or a processor used in [Process<TProcessor>("...")] must be declared under Data/ or in a package your project references (not in other project folders). Move the type under Data/ or into a package. Help: https://getbevel.dev/reference/diagnostics/bevel074/
 
     When the missing type exists in a referenced assembly, the build also prints a specific line:
 
-    BevelPrebuild: error BEVEL074: 'ExcerptProcessor' exists in namespace 'Bevel.Markdown' (package Bevel.Markdown). Add `using Bevel.Markdown;` to the Data/ file; prebuild does not read _Imports.razor. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel074/
+    BevelPrebuild: error BEVEL074: 'ExcerptProcessor' exists in namespace 'Bevel.Markdown' (package Bevel.Markdown). Add `using Bevel.Markdown;` to the Data/ file; prebuild does not read _Imports.razor. Help: https://getbevel.dev/reference/diagnostics/bevel074/
   fix: |-
     Move the type into the `Data/` folder, or into a package the project references.
 
@@ -593,7 +593,7 @@
   meaning: |-
     Group names become members on the collection. `Count`, `Item`, `GetEnumerator` and the members of `object` are taken.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL075: [GroupBy("Tags")] on 'BlogPost.Tags': 'Count' would be a member of 'PostCollection' and collides with a member of IReadOnlyList<T> or object (Count, Item, GetEnumerator, Equals, GetHashCode, GetType, ToString...). Choose another group name. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel075/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL075: [GroupBy("Tags")] on 'BlogPost.Tags': 'Count' would be a member of 'PostCollection' and collides with a member of IReadOnlyList<T> or object (Count, Item, GetEnumerator, Equals, GetHashCode, GetType, ToString...). Choose another group name. Help: https://getbevel.dev/reference/diagnostics/bevel075/
   fix: |-
     Pick a different group name.
   related:
@@ -608,7 +608,7 @@
   meaning: |-
     You can declare an attribute on a property or on a constructor parameter, but not both with different meanings. The message names the declarations that conflict. `[Process]` follows the same rule.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL076: [GroupBy("Tags")] on 'BlogPost.Tags': member 'Tags' declares [GroupBy("Tags")] on the property and [GroupBy("Labels")] on a constructor parameter. Declare it once, or make the declarations identical. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel076/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL076: [GroupBy("Tags")] on 'BlogPost.Tags': member 'Tags' declares [GroupBy("Tags")] on the property and [GroupBy("Labels")] on a constructor parameter. Declare it once, or make the declarations identical. Help: https://getbevel.dev/reference/diagnostics/bevel076/
   fix: |-
     Declare the attribute once, or make the repeated declarations identical.
   related:
@@ -623,7 +623,7 @@
   meaning: |-
     `Node.js` and `Node js` both become `node-js`. Bevel keeps one group named after the first spelling. The build still succeeds.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): warning BEVEL077: Group 'Tags': the values 'Node.js', 'Node js' have the same slug 'node-js' and were merged into one group named 'Node.js'. Use one spelling, or [GroupBy<TGrouper>] with your own slugs. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel077/
+    Data/Posts/BlogPost.cs(6,15): warning BEVEL077: Group 'Tags': the values 'Node.js', 'Node js' have the same slug 'node-js' and were merged into one group named 'Node.js'. Use one spelling, or [GroupBy<TGrouper>] with your own slugs. Help: https://getbevel.dev/reference/diagnostics/bevel077/
   fix: |-
     Use one spelling in your content, or write a grouper that gives each spelling its own slug.
   related:
@@ -638,7 +638,7 @@
   meaning: |-
     This is the `[Reference]` version of BEVEL076. You declared it on a property and a constructor parameter, or differently on several constructors.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL078: Dataset 'Posts': [Unique] on 'BlogPost.Slug': declared on both the property and a constructor parameter with different options. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel078/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL078: Dataset 'Posts': [Unique] on 'BlogPost.Slug': declared on both the property and a constructor parameter with different options. Help: https://getbevel.dev/reference/diagnostics/bevel078/
   fix: |-
     Declare it once, or make the repeated declarations identical.
   related:
@@ -653,7 +653,7 @@
   meaning: |-
     `[Unique]` checks the final values, after processors run. The message names both items. With `IgnoreCase = true`, values that differ only by case also count as duplicates.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL079: Dataset 'Posts': 'Slug' value 'intro' is used by 'a.md' and 'guides/intro/index.md'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel079/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL079: Dataset 'Posts': 'Slug' value 'intro' is used by 'a.md' and 'guides/intro/index.md'. Help: https://getbevel.dev/reference/diagnostics/bevel079/
   fix: |-
     Rename one, or set `slug:` in the front matter of one file.
 
@@ -675,7 +675,7 @@
   meaning: |-
     Bevel no longer renders Markdown for you. `Html`, `Excerpt`, `WordCount`, `ReadingMinutes` and `Headings` are not filled in, so if the front matter does not supply them, they stay empty.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL080: Dataset 'Posts': 'hello.md': 'Html' is not provided for Markdown datasets. Bevel no longer renders Markdown at build time. Remove it from the record and render 'RawMarkdown' (the body without front matter) in a Razor component, or compute the value at build time with [Process<TProcessor>(nameof(RawMarkdown))] and an IProcessor<TSource, TResult>. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel080/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL080: Dataset 'Posts': 'hello.md': 'Html' is not provided for Markdown datasets. Bevel no longer renders Markdown at build time. Remove it from the record and render 'RawMarkdown' (the body without front matter) in a Razor component, or compute the value at build time with [Process<TProcessor>(nameof(RawMarkdown))] and an IProcessor<TSource, TResult>. Help: https://getbevel.dev/reference/diagnostics/bevel080/
   fix: |-
     Remove the member, then either render `RawMarkdown` in a component, or compute the value with a processor.
 
@@ -700,7 +700,7 @@
   meaning: |-
     A member processor reads a source member and writes its result to the member it sits on. Both must be public properties.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL081: [Process<MarkdownToHtml>("RawMarkdown")] on 'BlogPost.Html': source member 'Body' does not exist on 'BlogPost' (it must be a public readable property). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel081/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL081: [Process<MarkdownToHtml>("RawMarkdown")] on 'BlogPost.Html': source member 'Body' does not exist on 'BlogPost' (it must be a public readable property). Help: https://getbevel.dev/reference/diagnostics/bevel081/
   fix: |-
     Correct the name inside `nameof(...)`. The member must be a public property.
   related:
@@ -716,7 +716,7 @@
   meaning: |-
     Bevel runs member processors independently, so one cannot read the result of another.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL082: [Process<ExcerptProcessor>("Html")] on 'BlogPost.Excerpt': source member 'Html' is itself processed. Processors cannot be chained; process 'Excerpt' from a member that is not processed. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel082/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL082: [Process<ExcerptProcessor>("Html")] on 'BlogPost.Excerpt': source member 'Html' is itself processed. Processors cannot be chained; process 'Excerpt' from a member that is not processed. Help: https://getbevel.dev/reference/diagnostics/bevel082/
   fix: |-
     Read the source from a member that no processor writes to, such as `RawMarkdown`. Or use one record-level processor that sets both members.
   related:
@@ -731,7 +731,7 @@
   meaning: |-
     Bevel creates the processor itself, so it must be a plain class. Member processors use `IProcessor<TSource, TResult>`. Record processors use `IProcessor<TItem>`.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL083: [Process<MarkdownToHtml>("RawMarkdown")] on 'BlogPost.Html': processor 'MySite.Data.MarkdownToHtml' does not implement IProcessor<TSource, TResult>. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel083/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL083: [Process<MarkdownToHtml>("RawMarkdown")] on 'BlogPost.Html': processor 'MySite.Data.MarkdownToHtml' does not implement IProcessor<TSource, TResult>. Help: https://getbevel.dev/reference/diagnostics/bevel083/
   fix: |-
     Use a concrete, non-generic class that implements the processor interface once.
   related:
@@ -746,7 +746,7 @@
   meaning: |-
     The source member must be assignable to `TSource`, and the result must be assignable to the member. A record processor's `TItem` must be the item type.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL084: [Process<MarkdownToHtml>("RawMarkdown")] on 'BlogPost.Html': processor 'MarkdownToHtml' takes 'String', but source member 'WordCount' is 'Int32'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel084/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL084: [Process<MarkdownToHtml>("RawMarkdown")] on 'BlogPost.Html': processor 'MarkdownToHtml' takes 'String', but source member 'WordCount' is 'Int32'. Help: https://getbevel.dev/reference/diagnostics/bevel084/
   fix: |-
     Change a type so the source, result and member types line up.
   related:
@@ -761,7 +761,7 @@
   meaning: |-
     The message names the dataset, the item (by `Slug` or `Id`), the processor and the inner message.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL085: Dataset 'Posts': hello.md (item 'hello'): processor 'DropDrafts' failed: it returned null. Return the item. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel085/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL085: Dataset 'Posts': hello.md (item 'hello'): processor 'DropDrafts' failed: it returned null. Return the item. Help: https://getbevel.dev/reference/diagnostics/bevel085/
   fix: |-
     Fix the exception in your processor. A record processor returns the item, or `ProcessResult.Remove` to drop it. It never returns `null`.
   related:
@@ -777,7 +777,7 @@
   meaning: |-
     Processors run during the build. Services registered only in `Program.cs` are not available.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL086: Processor 'MySite.Data.MarkdownToHtml' requires a service of type 'MySite.Data.IMarkdownPipeline' (constructor parameter 'pipeline') that is not registered at build time. Register it in your IBevelDataStartup.ConfigureServices. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel086/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL086: Processor 'MySite.Data.MarkdownToHtml' requires a service of type 'MySite.Data.IMarkdownPipeline' (constructor parameter 'pipeline') that is not registered at build time. Register it in your IBevelDataStartup.ConfigureServices. Help: https://getbevel.dev/reference/diagnostics/bevel086/
   fix: |-
     Register the service in your `IBevelDataStartup` class.
   related:
@@ -793,7 +793,7 @@
   meaning: |-
     A member processor needs a source member. A record processor works on the whole item, so a source makes no sense.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL087: [Process<MarkdownToHtml>] on 'BlogPost': a type-level processor takes no source member (got 'RawMarkdown'). Use [Process<T>] without arguments on the item type. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel087/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL087: [Process<MarkdownToHtml>] on 'BlogPost': a type-level processor takes no source member (got 'RawMarkdown'). Use [Process<T>] without arguments on the item type. Help: https://getbevel.dev/reference/diagnostics/bevel087/
   fix: |-
     Match the attribute to where you put it.
 
@@ -821,7 +821,7 @@
   meaning: |-
     Bevel resolves the reference first. A processor on the same member would overwrite the item it resolved.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL088: [Process<MarkdownToHtml>("RawMarkdown")] on 'BlogPost.Html': a member cannot have both [Reference] and [Process]: the reference is resolved to the target item before processors run, so the processor would overwrite it. Use [Reference] on one member and [Process] on another. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel088/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL088: [Process<MarkdownToHtml>("RawMarkdown")] on 'BlogPost.Html': a member cannot have both [Reference] and [Process]: the reference is resolved to the target item before processors run, so the processor would overwrite it. Use [Reference] on one member and [Process] on another. Help: https://getbevel.dev/reference/diagnostics/bevel088/
   fix: |-
     Put `[Reference]` on one member and `[Process]` on another.
   related:
@@ -836,7 +836,7 @@
   meaning: |-
     They are unique, so the build passes. But Windows and macOS treat file names case-insensitively by default, so `Intro` and `intro` can overwrite each other when used in a file name or URL.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): warning BEVEL089: Dataset 'Posts': 'Slug' values 'Intro' ('a.md') and 'intro' ('b.md') differ only by case. They are unique, but if they are used in file names or URLs they can overwrite each other on case-insensitive file systems (Windows, macOS by default). Use [Unique(IgnoreCase = true)] to make this an error. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel089/
+    Data/Posts/BlogPost.cs(6,15): warning BEVEL089: Dataset 'Posts': 'Slug' values 'Intro' ('a.md') and 'intro' ('b.md') differ only by case. They are unique, but if they are used in file names or URLs they can overwrite each other on case-insensitive file systems (Windows, macOS by default). Use [Unique(IgnoreCase = true)] to make this an error. Help: https://getbevel.dev/reference/diagnostics/bevel089/
   fix: |-
     Make the values differ by more than case, or use `[Unique(IgnoreCase = true)]` to make it an error.
   related:
@@ -851,7 +851,7 @@
   meaning: |-
     `[Unique]` compares items against each other, so it needs a list dataset.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL090: Dataset 'Home': [Unique] on 'Page.Slug' applies only to list datasets. 'home.md' loads a single Page. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel090/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL090: Dataset 'Home': [Unique] on 'Page.Slug' applies only to list datasets. 'home.md' loads a single Page. Help: https://getbevel.dev/reference/diagnostics/bevel090/
   fix: |-
     Put `[Unique]` on a public property of a dataset that loads a list.
   related:
@@ -866,7 +866,7 @@
   meaning: |-
     Ignoring case only makes sense for strings.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL091: Dataset 'Posts': [Unique(IgnoreCase = true)] on 'BlogPost.Order' needs a string member, but it is Int32. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel091/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL091: Dataset 'Posts': [Unique(IgnoreCase = true)] on 'BlogPost.Order' needs a string member, but it is Int32. Help: https://getbevel.dev/reference/diagnostics/bevel091/
   fix: |-
     Remove `IgnoreCase = true`, or move `[Unique]` to a string member.
   related:
@@ -881,7 +881,7 @@
   meaning: |-
     Bevel checks every item. A member is required when it is not nullable and has no default. The message lists every missing member of the item. When the type has a record processor, Bevel checks after processors run, for non-nullable reference members.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL092: Dataset 'Posts': 'hello.md': 'Title' is required but missing. Add 'title:' to the data, give the parameter a default value, or make it nullable (string?). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel092/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL092: Dataset 'Posts': 'hello.md': 'Title' is required but missing. Add 'title:' to the data, give the parameter a default value, or make it nullable (string?). Help: https://getbevel.dev/reference/diagnostics/bevel092/
   fix: |-
     Pick one:
 
@@ -910,7 +910,7 @@
   meaning: |-
     Only list datasets can lose items. A dataset like `Home` has one item, so there is nothing left to show.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL093: Dataset 'Home': 'home.md': processor 'DropDrafts' removed the item, but 'home.md' loads a single Page. A single-object dataset cannot lose its item; only list datasets can have items removed. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel093/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL093: Dataset 'Home': 'home.md': processor 'DropDrafts' removed the item, but 'home.md' loads a single Page. A single-object dataset cannot lose its item; only list datasets can have items removed. Help: https://getbevel.dev/reference/diagnostics/bevel093/
   fix: |-
     Do not remove the item. Change the processor so it keeps it, or make the dataset a list.
   related:
@@ -926,7 +926,7 @@
   meaning: |-
     References link items in one dataset to items in another. An item cannot point at items in its own dataset, because those items do not exist yet when it is built.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL094: Dataset 'Posts': [Reference("Posts")] on 'BlogPost.Related' points at its own dataset. Bevel does not resolve references within one dataset, because items would have to exist before they are built. Store the keys instead (for example 'string[] RelatedSlugs') and look the items up when the page renders, for example: Data.Posts.Where(p => blogPost.RelatedSlugs.Contains(p.Slug)). Mark the key with [Unique] so each lookup finds one item. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel094/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL094: Dataset 'Posts': [Reference("Posts")] on 'BlogPost.Related' points at its own dataset. Bevel does not resolve references within one dataset, because items would have to exist before they are built. Store the keys instead (for example 'string[] RelatedSlugs') and look the items up when the page renders, for example: Data.Posts.Where(p => blogPost.RelatedSlugs.Contains(p.Slug)). Mark the key with [Unique] so each lookup finds one item. Help: https://getbevel.dev/reference/diagnostics/bevel094/
   fix: |-
     Store the keys, then look the items up in your Razor component.
 
@@ -965,7 +965,7 @@
   meaning: |-
     Datasets are embedded as `Bevel.Data.<Namespace>.<Dataset>.<hash>.json`. A clash needs a hash collision, so this is very rare.
   example: |-
-    BevelPrebuild: error BEVEL095: Datasets 'Posts' and 'Posts2' would both be stored as the resource 'Bevel.Data.MySite.Posts.a1b2c3d4.json'. Rename one of them. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel095/
+    BevelPrebuild: error BEVEL095: Datasets 'Posts' and 'Posts2' would both be stored as the resource 'Bevel.Data.MySite.Posts.a1b2c3d4.json'. Rename one of them. Help: https://getbevel.dev/reference/diagnostics/bevel095/
   fix: |-
     Rename one of the two datasets.
   related:
@@ -980,7 +980,7 @@
   meaning: |-
     A post-processor sees the whole list after loading. It must be a plain class that implements `IDatasetProcessor<TItem>` once, for the item type that carries the attribute.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL096: [PostProcess<SortPosts>] on 'BlogPost': post-processor 'MySite.Data.SortPosts' does not implement IDatasetProcessor<BlogPost>. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel096/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL096: [PostProcess<SortPosts>] on 'BlogPost': post-processor 'MySite.Data.SortPosts' does not implement IDatasetProcessor<BlogPost>. Help: https://getbevel.dev/reference/diagnostics/bevel096/
   fix: |-
     Use a concrete class that implements `IDatasetProcessor<TItem>` once, for the item type that carries the attribute.
   related:
@@ -995,7 +995,7 @@
   meaning: |-
     Post-processors take a list and return a list. A `null` list, or a list that holds `null`, is not allowed.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL097: Dataset 'Posts': post-processor 'SortPosts' returned null. Return the items. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel097/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL097: Dataset 'Posts': post-processor 'SortPosts' returned null. Return the items. Help: https://getbevel.dev/reference/diagnostics/bevel097/
   fix: |-
     Fix the exception, return a list with no `null` items, and use `[PostProcess]` on list datasets only. To drop an item, leave it out of the list you return.
   related:
@@ -1011,7 +1011,7 @@
   meaning: |-
     Bevel reads JSON, YAML, XML, Markdown, JSON Lines, `.env` and INI. The `Bevel.Csv` and `Bevel.Toml` packages add CSV, TSV and TOML. For anything else you teach it a format. The message lists every extension Bevel can load.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL098: Dataset 'Plans': unsupported file extension '.toml' for path 'plans.toml'. Bevel can load: .env, .ini, .json, .jsonl, .markdown, .md, .ndjson, .xml, .yaml, .yml, or a directory of Markdown files. To load another format, register an IBevelFormatReader (see AddBevelFormat). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel098/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL098: Dataset 'Plans': unsupported file extension '.toml' for path 'plans.toml'. Bevel can load: .env, .ini, .json, .jsonl, .markdown, .md, .ndjson, .xml, .yaml, .yml, or a directory of Markdown files. To load another format, register an IBevelFormatReader (see AddBevelFormat). Help: https://getbevel.dev/reference/diagnostics/bevel098/
   fix: |-
     Fix the extension, or teach Bevel the format. For CSV, TSV or TOML, add `Bevel.Csv`, `Bevel.Toml` or `Bevel.Formats` and call `AddBevelCsv`, `AddBevelToml` or `AddBevelFormats`. Otherwise write an `IBevelFormatReader` and register it with `AddBevelFormat`.
 
@@ -1030,7 +1030,7 @@
   meaning: |-
     The message names the reader, the file and, when the reader supplied it, the line and column.
   example: |-
-    Data/Posts/BlogPost.cs(6,15): error BEVEL099: Dataset 'Plans': format reader 'TomlFormatReader' could not read 'plans.toml' (line 4, column 9): Expected '=' after the key. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel099/
+    Data/Posts/BlogPost.cs(6,15): error BEVEL099: Dataset 'Plans': format reader 'TomlFormatReader' could not read 'plans.toml' (line 4, column 9): Expected '=' after the key. Help: https://getbevel.dev/reference/diagnostics/bevel099/
   fix: |-
     Fix the file at the reported line. If the file is valid, fix the reader. A reader signals a bad file by throwing `BevelFormatException`.
   related:
@@ -1046,7 +1046,7 @@
   meaning: |-
     Common causes: two readers claim the same extension, a reader claims `.json`, `.yaml` or `.yml` without `replaceBuiltIn: true` (`.jsonl`, `.ndjson`, `.env` and `.ini` are soft built-ins and can be replaced without it), a reader claims `.md`, `.markdown` or `.xml` (Bevel reads those itself), a reader lists no extensions, or an extension is not written like `.toml`.
   example: |-
-    BevelPrebuild: error BEVEL100: Format reader 'MySite.Data.TomlFormatReader' handles '.yaml', which Bevel already reads. To replace the built-in reader, register it with AddBevelFormat<TomlFormatReader>(replaceBuiltIn: true). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel100/
+    BevelPrebuild: error BEVEL100: Format reader 'MySite.Data.TomlFormatReader' handles '.yaml', which Bevel already reads. To replace the built-in reader, register it with AddBevelFormat<TomlFormatReader>(replaceBuiltIn: true). Help: https://getbevel.dev/reference/diagnostics/bevel100/
   fix: |-
     Register one reader per extension and write each with a leading dot. To replace a built-in JSON or YAML reader, pass `replaceBuiltIn: true`.
 
@@ -1067,7 +1067,7 @@
   meaning: |-
     A processor from the `Bevel.Markdown` package (such as `ExcerptProcessor`) needs `IBevelMarkdown`. Build-time services come from your `IBevelDataStartup`, not from `Program.cs`, so registering it only in `Program.cs` is not enough. The message is shown inside [[BEVEL086]].
   example: |-
-    Data/Posts/BlogPost.cs(14,6): error BEVEL086: Failed to create processor 'Bevel.Markdown.ExcerptProcessor': error BEVELMD001: Bevel.Markdown processors need services.AddBevelMarkdown() in your IBevelDataStartup.ConfigureServices. Put it in one shared extension method under Data/ and call that method from both your DataStartup and Program.cs, so build and render use the same pipeline. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd001/
+    Data/Posts/BlogPost.cs(14,6): error BEVEL086: Failed to create processor 'Bevel.Markdown.ExcerptProcessor': error BEVELMD001: Bevel.Markdown processors need services.AddBevelMarkdown() in your IBevelDataStartup.ConfigureServices. Put it in one shared extension method under Data/ and call that method from both your DataStartup and Program.cs, so build and render use the same pipeline. Help: https://getbevel.dev/reference/diagnostics/bevelmd001/
   fix: |-
     Call `AddBevelMarkdown` from your `IBevelDataStartup`. A shared method keeps build and render the same.
 
@@ -1098,7 +1098,7 @@
   meaning: |-
     `<MarkdownContent>` or `<TableOfContents>` needs `IBevelMarkdown` when the page renders. The app's services come from `Program.cs`. Registering it only in `DataStartup` is not enough, because Bevel does not run `DataStartup` for the running app.
   example: |-
-    Bevel.Markdown.BevelMarkdownException: error BEVELMD002: Bevel.Markdown components need IBevelMarkdown. Put builder.Services.AddBevelMarkdown(...) in one shared extension method under Data/ (for example AddSiteMarkdown()) and call it from both your IBevelDataStartup and Program.cs, or pass a pre-rendered Rendered value. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd002/
+    Bevel.Markdown.BevelMarkdownException: error BEVELMD002: Bevel.Markdown components need IBevelMarkdown. Put builder.Services.AddBevelMarkdown(...) in one shared extension method under Data/ (for example AddSiteMarkdown()) and call it from both your IBevelDataStartup and Program.cs, or pass a pre-rendered Rendered value. Help: https://getbevel.dev/reference/diagnostics/bevelmd002/
   fix: |-
     Call the same method in `Program.cs`.
 
@@ -1120,7 +1120,7 @@
   meaning: |-
     A self-closing PascalCase tag alone on its line names a component that is not registered. This is an error, so a typo never ships as raw text. The component is looked up in the entry assembly and in `BevelMarkdownOptions.ComponentAssemblies`. An unregistered open and close pair such as `<Foo>…</Foo>` is ordinary HTML and does not raise this.
   example: |-
-    Data/Docs/guide.md(12,1): error BEVELMD003: Unknown component <Sinse>. Registered components: Since, Screenshot. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd003/
+    Data/Docs/guide.md(12,1): error BEVELMD003: Unknown component <Sinse>. Registered components: Since, Screenshot. Help: https://getbevel.dev/reference/diagnostics/bevelmd003/
   fix: |-
     Fix the spelling, or mark the component and make sure its assembly is scanned.
 
@@ -1150,7 +1150,7 @@
   meaning: |-
     Components are written as one self-closing tag alone on its line, with double-quoted values: `Name="value"`. A tag that opens but does not close on the line, or has unquoted values, single quotes or bare attributes, is malformed. Only registered names raise this; with `ComponentTags = Always` every PascalCase tag is checked.
   example: |-
-    Data/Docs/guide.md(12,1): error BEVELMD004: Malformed <Callout> tag at line 12. v1 supports only a self-closing tag alone on its own line: <Callout Param="value" />. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd004/
+    Data/Docs/guide.md(12,1): error BEVELMD004: Malformed <Callout> tag at line 12. v1 supports only a self-closing tag alone on its own line: <Callout Param="value" />. Help: https://getbevel.dev/reference/diagnostics/bevelmd004/
   fix: |-
     Write the tag on one line and end it with `/>`:
 
@@ -1173,7 +1173,7 @@
   meaning: |-
     Only public `[Parameter]` properties of type string, int, long, bool, double, decimal, an enum or a nullable of these can be set from Markdown. A required (`[EditorRequired]`) parameter must be present, a parameter can appear once, and a value must convert with the invariant culture. Enum names are case-sensitive and numbers are rejected.
   example: |-
-    Data/Docs/guide.md(12,1): error BEVELMD005: <Callout> has no parameter 'Titel' settable from Markdown. Settable: Title, Count, Tone. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd005/
+    Data/Docs/guide.md(12,1): error BEVELMD005: <Callout> has no parameter 'Titel' settable from Markdown. Settable: Title, Count, Tone. Help: https://getbevel.dev/reference/diagnostics/bevelmd005/
   fix: |-
     Use a parameter the message lists, and a valid value:
 
@@ -1196,7 +1196,7 @@
   meaning: |-
     The registry is built the first time `IBevelMarkdown` is used. It fails when the class is not a concrete component, two components share a name, the name is not PascalCase, or an `[EditorRequired]` parameter has a type that Markdown cannot set. The message names the type.
   example: |-
-    error BEVELMD006: Both Site.Since and Site.Docs.Since are registered as <Since>. Give one a different name: [MarkdownComponent("Other")]. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd006/
+    error BEVELMD006: Both Site.Since and Site.Docs.Since are registered as <Since>. Give one a different name: [MarkdownComponent("Other")]. Help: https://getbevel.dev/reference/diagnostics/bevelmd006/
   fix: |-
     Rename one of the components, or fix the one the message names:
 
@@ -1219,7 +1219,7 @@
   meaning: |-
     A font in `Fonts`, the site `Background` or a stylesheet in `Stylesheets` points at a file that does not exist. Relative paths resolve against the content root. The app fails at startup so a typo never reaches a published card.
   example: |-
-    error BEVEL101: font file for 'Brand' not found: /app/fonts/brand.woff2 Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel101/
+    error BEVEL101: font file for 'Brand' not found: /app/fonts/brand.woff2 Help: https://getbevel.dev/reference/diagnostics/bevel101/
   fix: |-
     Fix the path or add the file. Fonts are looked up relative to the content root; backgrounds and stylesheets are looked up in `wwwroot` first, then relative to the content root.
 
@@ -1244,7 +1244,7 @@
   meaning: |-
     While rendering a card, the engine requested an asset (a background image, a logo, a font file referenced from CSS) that the card renderer could not serve: it does not exist under `wwwroot` or the content root, or it is on another host. Cards never fetch from the network. The card still renders, without the asset.
   example: |-
-    warning BEVEL102: Social card /cards/launch.png asked for '/_card/assets/cards/logo.svg', which was not found; it renders without it. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel102/
+    warning BEVEL102: Social card /cards/launch.png asked for '/_card/assets/cards/logo.svg', which was not found; it renders without it. Help: https://getbevel.dev/reference/diagnostics/bevel102/
   fix: |-
     Put the file where the template expects it (`Asset("cards/logo.svg")` reads `wwwroot/cards/logo.svg`), or copy remote images into the project. The warning appears when the card is rendered, not when it is served from the cache.
   related:
@@ -1259,7 +1259,7 @@
   meaning: |-
     The card title is blank, the selector of `MapSocialCard` returned `null`, the data passed to a `SocialCardComponent<TData>` template is not a `TData`, or the HTML engine failed. A static export fails with this code, naming the route. In development the request returns a 500 whose message (and the developer exception page) shows the code and the reason; the error is also logged.
   example: |-
-    error BEVEL103: Template LaunchCard expects card data of type LaunchData, but received SocialCardData. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel103/
+    error BEVEL103: Template LaunchCard expects card data of type LaunchData, but received SocialCardData. Help: https://getbevel.dev/reference/diagnostics/bevel103/
   fix: |-
     Return the data type the template expects from the selector, give the card a title, and read the inner exception for engine errors.
   related:
@@ -1274,7 +1274,7 @@
   meaning: |-
     Bevel.SocialCards ships Inter (Latin and Latin Extended) and an emoji font. Text in another script, for example Japanese, has no glyphs and renders as empty boxes. The warning names the code points. Set `FailOnMissingGlyphs` to make this an error that fails the export.
   example: |-
-    warning BEVEL104: Social card /cards/hello.png contains characters no font covers: U+65E5 (日), U+672C (本). They render as empty boxes; add a font that covers them to Fonts. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel104/
+    warning BEVEL104: Social card /cards/hello.png contains characters no font covers: U+65E5 (日), U+672C (本). They render as empty boxes; add a font that covers them to Fonts. Help: https://getbevel.dev/reference/diagnostics/bevel104/
   fix: |-
     Add a font that covers the script with `Fonts`; the font is registered with an `@font-face` rule for you.
 
@@ -1298,7 +1298,7 @@
   meaning: |-
     Sizes must be greater than zero, `MaxParallelism` at least 1, and template names non-empty, unique (case-insensitive) and not the reserved name `default`. Options are validated at startup.
   example: |-
-    error BEVEL105: A template named 'launch' is already registered (LaunchCard); names are case-insensitive. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel105/
+    error BEVEL105: A template named 'launch' is already registered (LaunchCard); names are case-insensitive. Help: https://getbevel.dev/reference/diagnostics/bevel105/
   fix: |-
     Correct the option or rename the template.
   related:
@@ -1313,7 +1313,7 @@
   meaning: |-
     The cache folder (`obj/bevel/social-card-cache` by default) has an unreadable index, an unreadable image or cannot be written, for example because of permissions or a full disk. This is logged at Debug level and never fails the build; cards render every time until the cache works again.
   example: |-
-    info BEVEL106: Social card cache: index unreadable, rebuilding (Unexpected end of JSON); rendering without it. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel106/
+    info BEVEL106: Social card cache: index unreadable, rebuilding (Unexpected end of JSON); rendering without it. Help: https://getbevel.dev/reference/diagnostics/bevel106/
   fix: |-
     Delete the cache folder, check that the process can write to it, or set `CachePath` to a writable location. Set `CacheEnabled = false` to turn the cache off.
   related:
@@ -1327,7 +1327,7 @@
   meaning: |-
     The `template` value on a card must match a name passed to `AddTemplate` (case-insensitive) or be `default`. A typo fails the export instead of silently using the default design.
   example: |-
-    error BEVEL107: Route /og/a.png asks for template 'lunch'. Registered: launch. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel107/
+    error BEVEL107: Route /og/a.png asks for template 'lunch'. Registered: launch. Help: https://getbevel.dev/reference/diagnostics/bevel107/
   fix: |-
     Fix the name or register the template with `o.AddTemplate<T>("name")`.
   related:
@@ -1342,7 +1342,7 @@
   meaning: |-
     Cards render with a managed HTML engine, not a full browser. As in any browser, a declaration it cannot parse is dropped silently, which looks like a design that "does nothing". Bevel compares the number of top-level rules in each `<style data-card>` with the rules the engine kept after a fresh render, and names the stylesheet when rules are missing or none were parsed. Single dropped declarations (including vendor-prefixed ones) are not reported. Cached cards are not re-checked.
   example: |-
-    warning BEVEL108: Social card /cards/hello.png: stylesheet 'cards/social-card.css': the engine dropped 2 of 9 rule(s) (unsupported or invalid CSS). The card renders without it; see the known unsupported CSS list in the Bevel.SocialCards README. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel108/
+    warning BEVEL108: Social card /cards/hello.png: stylesheet 'cards/social-card.css': the engine dropped 2 of 9 rule(s) (unsupported or invalid CSS). The card renders without it; see the known unsupported CSS list in the Bevel.SocialCards README. Help: https://getbevel.dev/reference/diagnostics/bevel108/
   fix: |-
     Check the named stylesheet for an unterminated block or a construct the engine cannot parse, and keep the card design to plain layout, gradients, images and custom properties.
   related:
@@ -1357,7 +1357,7 @@
   meaning: |-
     `SocialCardMeta` and `SocialCardUrls.ForItem` look for the mappings whose items include the item and whose selector returns data for it. When exactly one does, its URL is used. When several do, Bevel cannot know which card the page should share, so it fails instead of guessing.
   example: |-
-    error BEVEL109: Post is generated by 2 MapSocialCards mappings ('hero' /cards/hero/{Slug}.png, 'plain' /cards/plain/{Slug}.png). Name the mappings with WithName("...") and pass the name (<SocialCardMeta Mapping="..." /> or ForItem(item, name)). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel109/
+    error BEVEL109: Post is generated by 2 MapSocialCards mappings ('hero' /cards/hero/{Slug}.png, 'plain' /cards/plain/{Slug}.png). Name the mappings with WithName("...") and pass the name (<SocialCardMeta Mapping="..." /> or ForItem(item, name)). Help: https://getbevel.dev/reference/diagnostics/bevel109/
   fix: |-
     Name each mapping and choose one on the page.
 
@@ -1380,7 +1380,7 @@
   meaning: |-
     Values that come from card data (front matter, or what a mapping selector returns) are untrusted, so Bevel only accepts a plain relative path under `wwwroot` made of letters, digits, `-`, `_`, `.`, `/`, `@` and spaces. Parent segments (`..`, also percent-encoded), a leading `/`, drive letters, schemes (`https:`, `file:`), backslashes, quotes, parentheses, angle brackets, semicolons, braces and control characters are refused, and the message shows only a sanitized, shortened copy of the value. The same code is raised when an inlined stylesheet contains `</style`, which could close the style element. Paths you set in code (`o.Background`, `o.Stylesheets`) are not limited to this character set and may also live under the content root.
   example: |-
-    error BEVEL110: Social card route '/cards/hello.png': the card's Background path '../appsettings.json' is not allowed. Card data may only name a relative path under the web root using letters, digits and - _ . / @ (no '..', no leading '/', no scheme, quotes, parentheses or markup). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel110/
+    error BEVEL110: Social card route '/cards/hello.png': the card's Background path '../appsettings.json' is not allowed. Card data may only name a relative path under the web root using letters, digits and - _ . / @ (no '..', no leading '/', no scheme, quotes, parentheses or markup). Help: https://getbevel.dev/reference/diagnostics/bevel110/
   fix: |-
     Put the file under `wwwroot` and use a relative path such as `cards/bg.png`.
 
@@ -1406,7 +1406,7 @@
   meaning: |-
     Bevel.Pagefind needs a Pagefind executable. It looks for an explicit path, then a verified cached copy, then downloads the pinned release. This code is raised when the platform has no pinned release, when `Offline` is set and nothing is cached, or when the download fails.
   example: |-
-    error BEVEL111: No Pagefind binary is available for linux-arm64 and offline mode is on. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel111/
+    error BEVEL111: No Pagefind binary is available for linux-arm64 and offline mode is on. Help: https://getbevel.dev/reference/diagnostics/bevel111/
   fix: |-
     Point Bevel at an executable you trust, or allow a download once so it can be cached.
 
@@ -1427,7 +1427,7 @@
   meaning: |-
     Bevel never runs a Pagefind binary it could not verify. The archive or the cached binary hashed to a different value than the expected SHA-256, so it was discarded.
   example: |-
-    error BEVEL112: Pagefind archive checksum mismatch. Expected 1f3a, got 9c2b. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel112/
+    error BEVEL112: Pagefind archive checksum mismatch. Expected 1f3a, got 9c2b. Help: https://getbevel.dev/reference/diagnostics/bevel112/
   fix: |-
     Delete the Pagefind cache folder and build again. If it keeps failing, check your network or proxy, or use `BinaryPath` with a binary you trust.
   related:
@@ -1443,7 +1443,7 @@
   meaning: |-
     Only the pinned Pagefind version has a built-in checksum. Another `Version` needs a `Sha256` for the release archive of your platform, otherwise Bevel refuses to run it.
   example: |-
-    error BEVEL113: Pagefind version 1.7.0 differs from the pinned version and has no Sha256 to verify it. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel113/
+    error BEVEL113: Pagefind version 1.7.0 differs from the pinned version and has no Sha256 to verify it. Help: https://getbevel.dev/reference/diagnostics/bevel113/
   fix: |-
     Supply the SHA-256 of the release archive.
 
@@ -1467,7 +1467,7 @@
   meaning: |-
     Pagefind ran over the exported site and exited with a non-zero code, or it was stopped after exceeding `Timeout`. The message includes the exit code and the last lines of its error output.
   example: |-
-    error BEVEL114: Pagefind exited with code 1. Error: no files found to index. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel114/
+    error BEVEL114: Pagefind exited with code 1. Error: no files found to index. Help: https://getbevel.dev/reference/diagnostics/bevel114/
   fix: |-
     Read the error output in the message. Common causes are a `Glob` or `RootSelector` that matches nothing, or an invalid value in `AdditionalArguments`. Raise `Timeout` for very large sites.
   related:
@@ -1483,7 +1483,7 @@
   meaning: |-
     You overrode the Pagefind version. The index format or UI assets of that version may not match what this release of Bevel.Pagefind was tested with.
   example: |-
-    warning BEVEL115: Pagefind 1.7.0 differs from the version Bevel.Pagefind is tested with (1.6.0); the index or the search UI may be incompatible. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel115/
+    warning BEVEL115: Pagefind 1.7.0 differs from the version Bevel.Pagefind is tested with (1.6.0); the index or the search UI may be incompatible. Help: https://getbevel.dev/reference/diagnostics/bevel115/
   fix: |-
     Remove the `Version` override to use the pinned version, or test your search after upgrading.
   related:
@@ -1499,7 +1499,7 @@
   meaning: |-
     In Development, Bevel serves the index from the last export so search works under `dotnet watch`. The index does not follow your edits until you export again.
   example: |-
-    info BEVEL116: Serving stale Pagefind index built 2026-12-03T10:00:00Z from obj/bevel/pagefind-dev. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel116/
+    info BEVEL116: Serving stale Pagefind index built 2026-12-03T10:00:00Z from obj/bevel/pagefind-dev. Help: https://getbevel.dev/reference/diagnostics/bevel116/
   fix: |-
     Run an export to refresh it, or set `ServeDevIndex` to `false` to turn this off.
 
@@ -1520,7 +1520,7 @@
   meaning: |-
     Options are checked at startup. Rejected values are a rooted or empty `OutputSubdirectory`, one containing `..`, blank `ExcludeSelectors`, managed flags in `AdditionalArguments`, a non-positive `Timeout`, a malformed `Version` and a `Sha256` that is not 64 hex characters.
   example: |-
-    error BEVEL117: Timeout must be greater than zero. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel117/
+    error BEVEL117: Timeout must be greater than zero. Help: https://getbevel.dev/reference/diagnostics/bevel117/
   fix: |-
     Fix the option named in the message.
 
@@ -1541,7 +1541,7 @@
   meaning: |-
     JSON-LD `@id` and `url` values must be absolute. `BevelOptions.SiteUrl` is not set, so Bevel.StructuredData cannot build them. During an export (`--bevel-build`) this fails the build. In Development and live requests it is logged once as a warning, no JSON-LD is emitted and the app still starts.
   example: |-
-    error BEVEL118: Structured data needs BevelOptions.SiteUrl to build absolute @id and url values; set it (for example "https://example.com"). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel118/
+    error BEVEL118: Structured data needs BevelOptions.SiteUrl to build absolute @id and url values; set it (for example "https://example.com"). Help: https://getbevel.dev/reference/diagnostics/bevel118/
   fix: |-
     Set `SiteUrl` to your public site root.
 
@@ -1561,7 +1561,7 @@
   meaning: |-
     Configured URLs must be absolute `http` or `https` URLs, or site-relative paths starting with a single `/`. Rejected values include `javascript:` and `data:` URLs, protocol-relative `//host` URLs, backslashes, whitespace and control characters. `Language` must be a BCP 47 tag such as `en` or `en-US`. `ReportDirectory` must be a relative path that stays inside the content root.
   example: |-
-    error BEVEL119: OrganizationLogo 'javascript:alert(1)' must be an absolute http(s) URL or a site-relative path starting with a single '/'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel119/
+    error BEVEL119: OrganizationLogo 'javascript:alert(1)' must be an absolute http(s) URL or a site-relative path starting with a single '/'. Help: https://getbevel.dev/reference/diagnostics/bevel119/
   fix: |-
     Use an absolute `https://` URL or a path such as `/logo.png`.
 
@@ -1581,7 +1581,7 @@
   meaning: |-
     A node cannot produce valid structured data. Typical causes are a breadcrumb list with fewer than two items, an Event without `startDate` or `location`, a `priceCurrency` that is not a three-letter uppercase code, a `Gtin` that is not 8, 12, 13 or 14 digits, or a Product or merchant listing that breaks Google's required properties. An invalid currency or GTIN is left out of the output. Bevel never fills in missing values for you. In an export this fails the build. Some misplacements, such as a node outside a `<StructuredDataScope>` or an `@id` key in `Extra`, are logged as warnings instead.
   example: |-
-    error BEVEL120: Event 'https://example.com/talks/a#event' is missing required property 'startDate'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel120/
+    error BEVEL120: Event 'https://example.com/talks/a#event' is missing required property 'startDate'. Help: https://getbevel.dev/reference/diagnostics/bevel120/
   fix: |-
     Provide the property named in the message, or correct the value it names.
   related:
@@ -1597,7 +1597,7 @@
   meaning: |-
     The node is valid but lacks a property Google recommends for rich results, such as an Article `author` or `image`. This is advisory and based on a pinned snapshot of Google's guidance. An export logs one summary line, such as `12 recommended properties missing across 4 pages`, and writes every item to the report in `obj/bevel`. Set `Diagnostics` to `Detailed` to log each one.
   example: |-
-    warning BEVEL121: Article 'https://example.com/post#article' is missing recommended property 'image'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel121/
+    warning BEVEL121: Article 'https://example.com/post#article' is missing recommended property 'image'. Help: https://getbevel.dev/reference/diagnostics/bevel121/
   fix: |-
     Add the property if you have a real value for it. Ignore the warning if you do not.
   related:
@@ -1612,7 +1612,7 @@
   meaning: |-
     A page graph contains the same `@id` twice with different content. Identical duplicates and bare references are merged. Conflicting ones are an error, and Bevel keeps the first.
   example: |-
-    error BEVEL122: Duplicate @id 'https://example.com/#organization' with conflicting content. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel122/
+    error BEVEL122: Duplicate @id 'https://example.com/#organization' with conflicting content. Help: https://getbevel.dev/reference/diagnostics/bevel122/
   fix: |-
     Give the nodes distinct `@id` values, or make them identical.
   related:
@@ -1627,7 +1627,7 @@
   meaning: |-
     After export, Bevel scans every exported `.html` file and parses each `application/ld+json` block. The export fails when a block is not valid JSON, contains a raw `<`, repeats an `@id` with different content, or exceeds the validator's size and depth limits. The validator fails closed. Set `ValidateExport` to `false` only as a last resort.
   example: |-
-    error BEVEL123: about/index.html contains an invalid application/ld+json block. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel123/
+    error BEVEL123: about/index.html contains an invalid application/ld+json block. Help: https://getbevel.dev/reference/diagnostics/bevel123/
   fix: |-
     Emit JSON-LD through `<JsonLd />` or `<StructuredData />` instead of hand-written script tags.
   related:
@@ -1642,7 +1642,7 @@
   meaning: |-
     This is Bevel's advisory heuristic, not a Google rule. Google recommends event pages that focus on one event rather than schedules or listing pages. For distinct performances with individual tickets, Google says to mark up each performance as a separate Event.
   example: |-
-    warning BEVEL124: Page '/schedule/' declares 3 Event nodes. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel124/
+    warning BEVEL124: Page '/schedule/' declares 3 Event nodes. Help: https://getbevel.dev/reference/diagnostics/bevel124/
   fix: |-
     Give each event its own page.
   related:
@@ -1657,7 +1657,7 @@
   meaning: |-
     While `BevelBuildInfo` is on, the generated data has a `Build` member with the version, git state and CI run. A dataset whose name becomes the property `Build` would declare the same member twice, so the data step fails and points at the type that declares the dataset.
   example: |-
-    error BEVEL125: Dataset 'Build' maps to the generated property 'Build', which is reserved for build information (Data.Build). Rename the dataset, e.g. [DataSource("Builds", ...)], or set <BevelBuildInfo>false</BevelBuildInfo>. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel125/
+    error BEVEL125: Dataset 'Build' maps to the generated property 'Build', which is reserved for build information (Data.Build). Rename the dataset, e.g. [DataSource("Builds", ...)], or set <BevelBuildInfo>false</BevelBuildInfo>. Help: https://getbevel.dev/reference/diagnostics/bevel125/
   fix: |-
     Rename the dataset, or turn build information off.
 
@@ -1681,7 +1681,7 @@
   meaning: |-
     Bevel starts its prebuild, build-info and export tools directly, without a shell, so it needs the absolute path of the dotnet host. It looks at DOTNET_HOST_PATH, DOTNET_ROOT, the absolute entries of PATH, and the standard install locations. It never runs a bare `dotnet` found through the working directory. For build information alone this is not fatal: the build compiles the disabled fallback.
   example: |-
-    error BEVEL126: Could not find the dotnet host to run 'Bevel.Prebuild.dll'. Set DOTNET_HOST_PATH or DOTNET_ROOT to an absolute path, or install the .NET SDK in a standard location. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel126/
+    error BEVEL126: Could not find the dotnet host to run 'Bevel.Prebuild.dll'. Set DOTNET_HOST_PATH or DOTNET_ROOT to an absolute path, or install the .NET SDK in a standard location. Help: https://getbevel.dev/reference/diagnostics/bevel126/
   fix: |-
     Set `DOTNET_ROOT` to the folder that contains `dotnet`, or build with the .NET CLI, which sets `DOTNET_HOST_PATH` itself.
   related:
@@ -1696,7 +1696,7 @@
     In the Development environment Bevel serves a toolbar, a dev tools page and a JSON API under `/_bevel`. This message is logged once when the server has started and shows the address. Dev tools are never available in other environments or during an export, and only answer requests from your own machine. See <xref:help/dev-tools> for what each panel does and how to read the JSON API.
   example: |-
     info: Bevel.BevelDevToolsLogger[0]
-          BEVEL127: Bevel dev tools are available at http://localhost:5000/_bevel Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel127/
+          BEVEL127: Bevel dev tools are available at http://localhost:5000/_bevel Help: https://getbevel.dev/reference/diagnostics/bevel127/
   fix: |-
     Nothing to fix. To turn dev tools off, set `Enabled` to `false`.
 
@@ -1717,7 +1717,7 @@
     By default dev tools only answer connections from the machine the app runs on. `AllowRemote` removes that check, so anyone who can reach the server and sends an allowed `Host` header can read build, route and configuration data. The `Host` allowlist still applies. Use it only inside a trusted network, for example a container on your own machine. See the security model in <xref:help/dev-tools#security-model>.
   example: |-
     warn: Bevel.BevelDevToolsLogger[0]
-          BEVEL128: BevelOptions.DevTools.AllowRemote is enabled. Anyone who can reach this server and sends an allowed Host header can read dev tools data. Use it only on a trusted network. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel128/
+          BEVEL128: BevelOptions.DevTools.AllowRemote is enabled. Anyone who can reach this server and sends an allowed Host header can read dev tools data. Use it only on a trusted network. Help: https://getbevel.dev/reference/diagnostics/bevel128/
   fix: |-
     Remove `AllowRemote`, or keep it and list the host names you use in `AllowedHosts`.
 
@@ -1742,7 +1742,7 @@
     A panel is isolated from the rest of the dev tools: when it throws or exceeds `PanelTimeout` (2 seconds by default), it is shown as failed with a generic message and the other panels still render. Bevel logs this once for each panel, with the exception type and a sanitized message. See <xref:recipes/write-a-dev-tools-panel> for the rules a panel follows.
   example: |-
     warn: Bevel.DevToolsRunner[0]
-          BEVEL129: Dev tools panel 'mypackage.panel' failed (timed out). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel129/
+          BEVEL129: Dev tools panel 'mypackage.panel' failed (timed out). Help: https://getbevel.dev/reference/diagnostics/bevel129/
   fix: |-
     Fix the exception named in the message, make the panel faster, or raise the timeout.
 
@@ -1763,7 +1763,7 @@
   meaning: |-
     Bevel.Images checks its options when the app starts and stops with this error if one is out of range: `Widths` (and any rule's `Widths`) must be a non-empty list of positive numbers, `Quality` must be between 1 and 100, `Sizes` cannot be empty, and `MaxSourcePixels` must be greater than zero. A rule glob must be a site-relative URL path pattern such as `/posts/**/hero.png`; an empty glob, an absolute URL or a glob containing `..` is rejected. The same range checks apply to the `Widths` and `Quality` parameters of a `<BevelImage>`, which fail the page that uses them.
   example: |-
-    error BEVEL130: Rules[0] ('../hero.png'): glob must be a site-relative URL path pattern such as /posts/**/x.png and must not contain '..'. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel130/
+    error BEVEL130: Rules[0] ('../hero.png'): glob must be a site-relative URL path pattern such as /posts/**/x.png and must not contain '..'. Help: https://getbevel.dev/reference/diagnostics/bevel130/
   fix: |-
     Change the value named in the message to one that is allowed.
 
@@ -1789,7 +1789,7 @@
   meaning: |-
     `Src` must be a site-relative path that starts with `/`, such as `/images/hero.jpg`, and must point to a real file that Bevel serves from `wwwroot` or from a folder in `AssetFolders` whose patterns include it. External URLs, protocol-relative URLs, `data:` URLs, files that do not exist, and files reached through a symbolic link below the served folder are not processed. An export stops with this error so a broken image cannot ship. In the Development environment the same problem is logged as a warning with the same code, and the page renders a plain `<img>` with the `Src` you gave. A `![]()` image in Markdown that `<MarkdownContent>` renders is different: a local image that cannot be found always logs this code as a warning, in an export too. The export succeeds and the image stays a plain `<img>`.
   example: |-
-    error BEVEL131: Cannot use image source '/images/missing.jpg': no file with that URL is served from an asset folder (matching its patterns) or wwwroot. Use a site-relative path such as '/images/photo.jpg' that Bevel serves. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel131/
+    error BEVEL131: Cannot use image source '/images/missing.jpg': no file with that URL is served from an asset folder (matching its patterns) or wwwroot. Use a site-relative path such as '/images/photo.jpg' that Bevel serves. Help: https://getbevel.dev/reference/diagnostics/bevel131/
   fix: |-
     Use a site-relative path to a file under `wwwroot` or a matching asset folder. For a Markdown image, fix the URL or set `AssetBase` on `<MarkdownContent>` so a relative URL points to a served file.
 
@@ -1809,7 +1809,7 @@
   meaning: |-
     Bevel.Images refuses to decode very large images so one file cannot use all the memory of the build. A source with more pixels than `MaxSourcePixels` (40,000,000 by default), or one that goes over the decoder resource limits, for example an animated image with many frames, is not resized. The page renders a plain `<img>` that points to the original and no variants are written. The build still succeeds. An image written in Markdown behaves the same way.
   example: |-
-    warning BEVEL132: '/images/panorama.png' is served as-is. Source is 12000x8000 (96000000 pixels), over MaxSourcePixels 40000000. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel132/
+    warning BEVEL132: '/images/panorama.png' is served as-is. Source is 12000x8000 (96000000 pixels), over MaxSourcePixels 40000000. Help: https://getbevel.dev/reference/diagnostics/bevel132/
   fix: |-
     Resize the source to a smaller image, or raise the limit if you have the memory for it. To stop the warning for one image, skip it with a rule.
 
@@ -1835,7 +1835,7 @@
 
     There is one case where this code is an error and the export stops: a variant that was encoded while the pages rendered is deleted from `obj/bevel-images` before the export writes it. The message says so. Run the export again, and do not clear the cache while an export is running.
   example: |-
-    warning BEVEL133: '/images/broken.jpg' is served as-is. ImageFormatException: The image data could not be decoded. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel133/
+    warning BEVEL133: '/images/broken.jpg' is served as-is. ImageFormatException: The image data could not be decoded. Help: https://getbevel.dev/reference/diagnostics/bevel133/
   fix: |-
     Open the file in an image editor and save it again, or replace it. If you want to keep the file as it is, skip it with a rule.
 
@@ -1856,7 +1856,7 @@
   meaning: |-
     A variant is written next to its source as `{name}.{width}w.{hash8}.webp`. If the same path is requested with two different cache keys, Bevel cannot know which file to write, so the export stops. This happens when two sources differ only in a way that the file name does not show, for example two files whose names differ only by letter case, such as `Hero.jpg` and `hero.jpg`, on a case-sensitive file system. Fixing it means making the output names different. For `<BevelImage>` the export fails. A `![]()` image in Markdown never fails an export: Bevel logs this code as a warning, keeps a plain `<img>`, and records none of that image's variants.
   example: |-
-    error BEVEL134: Variant path 'images/Hero.960w.1a2b3c4d.webp' (cache key 'aaaa') collides with 'images/hero.960w.1a2b3c4d.webp' (cache key 'aaaa') from a different image or settings; the image is not optimized. Rename one of the sources. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel134/
+    error BEVEL134: Variant path 'images/Hero.960w.1a2b3c4d.webp' (cache key 'aaaa') collides with 'images/hero.960w.1a2b3c4d.webp' (cache key 'aaaa') from a different image or settings; the image is not optimized. Rename one of the sources. Help: https://getbevel.dev/reference/diagnostics/bevel134/
   fix: |-
     Rename one of the source files so that each image has its own name, then export again. The names must differ by more than letter case.
   related:
@@ -1872,7 +1872,7 @@
   meaning: |-
     Variants are written next to their source as `{name}.{width}w.{hash8}.webp`. Before it writes anything, the export checks every variant path against the page routes, the assets and the other files that extensions contribute. If one matches, the export stops with this error and writes nothing, so no existing file is replaced. This is rare because of the hash in the name. It usually means a file that was already named like a variant, or a route that was given such a path on purpose.
   example: |-
-    error BEVEL135: Image variant path 'images/hero.960w.1a2b3c4d.webp' collides with the route '/images/hero.960w.1a2b3c4d.webp'. Rename the source image or the colliding file. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel135/
+    error BEVEL135: Image variant path 'images/hero.960w.1a2b3c4d.webp' collides with the route '/images/hero.960w.1a2b3c4d.webp'. Rename the source image or the colliding file. Help: https://getbevel.dev/reference/diagnostics/bevel135/
   fix: |-
     Rename the file, asset or route that uses the variant path. If the name belongs to a source image, rename that image.
   related:
@@ -1888,7 +1888,7 @@
   meaning: |-
     Bevel.Images rewrites `<img data-bevel-image>` tags into optimized markup. It cannot rewrite a tag when the tag has no `src`, when `data-bevel-widths` is not a comma-separated list of positive whole numbers, when `data-bevel-theme` is neither `media` nor `attribute`, or when `data-bevel-dark` is set on an image whose `src` is not a site-local path. Bevel keeps the tag exactly as you wrote it, marker attributes included, and logs this warning. The page still works, the image is just not optimized, and the build still succeeds. A marker never fails an export.
   example: |-
-    warning BEVEL136: Malformed image marker (it has no src); the tag is kept as authored: <img data-bevel-image alt="x"> Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel136/
+    warning BEVEL136: Malformed image marker (it has no src); the tag is kept as authored: <img data-bevel-image alt="x"> Help: https://getbevel.dev/reference/diagnostics/bevel136/
   fix: |-
     Correct the attribute the message names, or remove `data-bevel-image` from the tag.
 
@@ -1909,7 +1909,7 @@
   meaning: |-
     `TrailingSlash = Always` makes page links end in `/` (`/about/`). That only matches files written as `about/index.html`, which is the `DirectoryIndex` output style. With `FlatHtml`, pages are written as `about.html` and their links end in `.html`, so a trailing slash would point at a URL that does not exist. Bevel stops at start (and when it builds a link or an export) instead of generating those links.
   example: |-
-    error BEVEL137: BevelOptions.TrailingSlash = Always requires OutputStyle = DirectoryIndex; FlatHtml links end in .html. Use Never or Default with FlatHtml. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel137/
+    error BEVEL137: BevelOptions.TrailingSlash = Always requires OutputStyle = DirectoryIndex; FlatHtml links end in .html. Use Never or Default with FlatHtml. Help: https://getbevel.dev/reference/diagnostics/bevel137/
   fix: |-
     Use the default `DirectoryIndex` output style with `Always`, or keep `FlatHtml` and set `TrailingSlash` to `Never` or `Default`.
 
@@ -1932,7 +1932,7 @@
   meaning: |-
     Bevel.Git reads dates and contributors from `git log`. A shallow clone has only part of the history, so the "created" date of a file is the date of the oldest commit that was fetched, not the real first commit, and contributors who committed earlier are missing. The build still succeeds and uses what git returns. CI systems often clone shallow by default (`actions/checkout` fetches one commit).
   example: |-
-    warning BEVEL138: Bevel.Git: this repository is a shallow clone; Created dates and contributors may be wrong or incomplete. Fetch the full history (for example actions/checkout with fetch-depth: 0) or set WarnOnShallowClone = false. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel138/
+    warning BEVEL138: Bevel.Git: this repository is a shallow clone; Created dates and contributors may be wrong or incomplete. Fetch the full history (for example actions/checkout with fetch-depth: 0) or set WarnOnShallowClone = false. Help: https://getbevel.dev/reference/diagnostics/bevel138/
   fix: |-
     Fetch the full history in CI. With GitHub Actions:
 
@@ -1961,7 +1961,7 @@
 
     When git is not installed or the project is not in a git repository, Bevel does not report this warning: it writes a line to the build log and skips git data.
   example: |-
-    warning BEVEL139: Bevel.Git: 'git log' timed out after 30s; git dates and contributors are skipped for the affected files. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel139/
+    warning BEVEL139: Bevel.Git: 'git log' timed out after 30s; git dates and contributors are skipped for the affected files. Help: https://getbevel.dev/reference/diagnostics/bevel139/
   fix: |-
     Read the message for the cause. Raise `Timeout` or `MaxOutputBytes` for a very large repository, or keep `PathScope` at `DatasetFolders` (the default) so git reads less.
 
@@ -1980,7 +1980,7 @@
   meaning: |-
     `[Process<GitMetadata<T>>]` only fills members marked with `[GitCreated]`, `[GitLastModified]`, `[GitCommit]` or `[GitContributors]`. There is no fallback by member name. The build stops when the type has no marker, when a marker is on a member whose type does not fit (for example a `string` marked `[GitCreated]`), or when the member cannot be set.
   example: |-
-    error BEVEL140: Post: no members are marked. Mark members with [GitCreated], [GitLastModified], [GitCommit] or [GitContributors]; git data is only applied to marked members. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel140/
+    error BEVEL140: Post: no members are marked. Mark members with [GitCreated], [GitLastModified], [GitCommit] or [GitContributors]; git data is only applied to marked members. Help: https://getbevel.dev/reference/diagnostics/bevel140/
   fix: |-
     Mark at least one member with a settable, supported type. Dates are `DateTimeOffset?`, `DateTimeOffset` or `DateTime?`, the commit is `string?`, and contributors are a list or array of `GitContributor` or of names.
 
@@ -2004,7 +2004,7 @@
   meaning: |-
     `GitMetadata<T>` looks up each item by its `SourcePath`. The item type has no readable `string SourcePath` member, so it cannot tell which file an item came from. Bevel fills `SourcePath` for Markdown files and for per-file JSON, YAML and registered-format datasets (`./*.json`, `./**/*.yaml`).
   example: |-
-    error BEVEL141: Posts: 'Post' has no readable string property 'SourcePath'. Git data is looked up by the item's source file; add 'string SourcePath' (Markdown datasets and file-per-item datasets fill it). Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel141/
+    error BEVEL141: Posts: 'Post' has no readable string property 'SourcePath'. Git data is looked up by the item's source file; add 'string SourcePath' (Markdown datasets and file-per-item datasets fill it). Help: https://getbevel.dev/reference/diagnostics/bevel141/
   fix: |-
     Add a `string SourcePath` member to the type, and use a data source that fills it (a wildcard path).
 
@@ -2023,7 +2023,7 @@
   meaning: |-
     `GitMetadata<T>` needs the `IGitHistory` service from `AddBevelGit()`. Bevel.Git is opt-in, so nothing registers it for you.
   example: |-
-    error BEVEL142: GitMetadata<Post> needs the git history service, which is not registered. Call services.AddBevelGit() in your IBevelDataStartup.ConfigureServices. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel142/
+    error BEVEL142: GitMetadata<Post> needs the git history service, which is not registered. Call services.AddBevelGit() in your IBevelDataStartup.ConfigureServices. Help: https://getbevel.dev/reference/diagnostics/bevel142/
   fix: |-
     Call `AddBevelGit()` from your `IBevelDataStartup`.
 
@@ -2048,7 +2048,7 @@
   meaning: |-
     NUglify reported an error for the CSS content, or produced empty output for non-empty input. With the default `OnError = Warn`, Bevel.Minify logs this warning and keeps the original, unminified content. With `OnError = Fail` it is an error and the request or export stops. Bevel.Minify never tries to repair invalid input.
   example: |-
-    warning BEVEL143: CSS minification failed for '/site.css': (1,1): syntax error. The original content is kept. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel143/
+    warning BEVEL143: CSS minification failed for '/site.css': (1,1): syntax error. The original content is kept. Help: https://getbevel.dev/reference/diagnostics/bevel143/
   fix: |-
     Fix the syntax error that the message points to. If the content uses syntax NUglify does not support, exclude the file or skip minification for it.
 
@@ -2068,7 +2068,7 @@
   meaning: |-
     NUglify reported an error for the JavaScript content, or produced empty output for non-empty input. With the default `OnError = Warn`, Bevel.Minify logs this warning and keeps the original, unminified content. With `OnError = Fail` it is an error and the request or export stops. Bevel.Minify never tries to repair invalid input.
   example: |-
-    warning BEVEL144: JavaScript minification failed for '/site.js': (1,1): syntax error. The original content is kept. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel144/
+    warning BEVEL144: JavaScript minification failed for '/site.js': (1,1): syntax error. The original content is kept. Help: https://getbevel.dev/reference/diagnostics/bevel144/
   fix: |-
     Fix the syntax error that the message points to. If the content uses syntax NUglify does not support, exclude the file or skip minification for it.
 
@@ -2088,7 +2088,7 @@
   meaning: |-
     NUglify reported an error for the HTML content, or produced empty output for non-empty input. With the default `OnError = Warn`, Bevel.Minify logs this warning and keeps the original, unminified content. With `OnError = Fail` it is an error and the request or export stops. Bevel.Minify never tries to repair invalid input.
   example: |-
-    warning BEVEL145: HTML minification failed for '/site.html': (1,1): syntax error. The original content is kept. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel145/
+    warning BEVEL145: HTML minification failed for '/site.html': (1,1): syntax error. The original content is kept. Help: https://getbevel.dev/reference/diagnostics/bevel145/
   fix: |-
     Fix the syntax error that the message points to. If the content uses syntax NUglify does not support, exclude the file or skip minification for it.
 
@@ -2108,7 +2108,7 @@
   meaning: |-
     A minified mapping serves a file at a route, but the source file lives in `wwwroot` at the same path. Exporting into `wwwroot` (`OutputPath = null`) would replace the source with its minified copy, which Bevel refuses to do.
   example: |-
-    error BEVEL146: 'wwwroot/css/site.css' is the source of the minified route '/css/site.css' and would be overwritten by the export. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel146/
+    error BEVEL146: 'wwwroot/css/site.css' is the source of the minified route '/css/site.css' and would be overwritten by the export. Help: https://getbevel.dev/reference/diagnostics/bevel146/
   fix: |-
     Move the source out of `wwwroot`, use a different route such as `/css/site.min.css`, or export to a separate folder.
 
@@ -2127,7 +2127,7 @@
   meaning: |-
     Bevel.Minify detects the format from the file extension: `.css`, `.js`, `.mjs`, `.html` and `.htm`. Any other file matched by a glob, or passed to `MapMinifiedFile`, stops startup, so nothing is published by accident.
   example: |-
-    error BEVEL147: 'Styles/readme.txt' matched pattern '**/*' has an unsupported extension '.txt'. Supported: .css, .js, .mjs, .html, .htm. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel147/
+    error BEVEL147: 'Styles/readme.txt' matched pattern '**/*' has an unsupported extension '.txt'. Supported: .css, .js, .mjs, .html, .htm. Help: https://getbevel.dev/reference/diagnostics/bevel147/
   fix: |-
     Narrow the pattern to supported extensions.
 

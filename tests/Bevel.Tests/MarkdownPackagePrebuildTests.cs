@@ -107,7 +107,7 @@ public sealed class MarkdownPackagePrebuildTests : IDisposable
     {
         var ex = await Assert.ThrowsAsync<BevelDataGraphException>(() => RunAsync(Unregistered));
         Assert.All(ex.Diagnostics, d => Assert.Equal("BEVEL086", d.Id));
-        var url = "https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd001/";
+        var url = "https://getbevel.dev/reference/diagnostics/bevelmd001/";
         var md = ex.Diagnostics.Where(d => d.Message.Contains("BEVELMD001")).ToList();
         Assert.Equal(3, md.Count); // WordCount, Excerpt, Headings
         foreach (var d in md)

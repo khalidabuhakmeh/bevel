@@ -42,9 +42,18 @@ BEVEL_PATH_BASE=/bevel-conf \
     dotnet run -c Release -- --bevel-build dist
 ```
 
-This documentation site picks by environment: `""` under `dotnet watch` and `/bevel` in the export that GitHub Pages hosts. You are reading the live example.
+You can also pick by environment so `dotnet watch` stays at `"/"` while Release exports use your repository sub-path:
 
-<<< @/docs/Bevel.Docs/DocsSiteOptions.cs#deploy-pathbase title="DocsSiteOptions.cs"
+```csharp title="Program.cs" nocompile
+builder.AddBevel(o =>
+{
+    o.PathBase = builder.Environment.IsDevelopment()
+        ? ""
+        : "/repo";
+    o.SiteUrl = "https://<user>.github.io";
+    o.RewriteHtmlLinks = true;
+});
+```
 
 ## Serve live under a sub-path
 

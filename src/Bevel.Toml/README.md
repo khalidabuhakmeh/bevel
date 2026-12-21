@@ -2,7 +2,7 @@
 
 > **Preview (pre-1.0):** the public API may change.
 
-Optional TOML support for [Bevel](https://khalidabuhakmeh.github.io/bevel/). A `.toml` file becomes one object.
+Optional TOML support for [Bevel](https://getbevel.dev/). A `.toml` file becomes one object.
 
 ```bash
 dotnet add package Bevel.Toml

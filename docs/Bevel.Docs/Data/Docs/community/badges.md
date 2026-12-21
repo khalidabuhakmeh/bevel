@@ -10,7 +10,7 @@ Show where your site came from with a "Built with Bevel" badge. Copy the markup,
 
 
 ```html
-<a href="https://khalidabuhakmeh.github.io/bevel/">
+<a href="https://getbevel.dev/">
   <img src="/img/badges/built-with.gif"
        width="88" height="31" alt="Built with Bevel">
 </a>
@@ -88,14 +88,14 @@ Everything above sits in `img/badges/` on this site.
 
 ## Copy a badge
 
-Download the file you want. Static sites should own their files, so save it into your own `wwwroot` and link to it from there. If you would rather hotlink, the base URL is `https://khalidabuhakmeh.github.io/bevel/img/badges/`.
+Download the file you want. Static sites should own their files, so save it into your own `wwwroot` and link to it from there. If you would rather hotlink, the base URL is `https://getbevel.dev/img/badges/`.
 
 ### HTML
 
 A static badge has 1x and 2x PNGs. Use `srcset` so sharp screens get the sharp one.
 
 ```html
-<a href="https://khalidabuhakmeh.github.io/bevel/">
+<a href="https://getbevel.dev/">
   <img src="/img/badges/build-ok.png"
        srcset="/img/badges/build-ok.png 1x,
                /img/badges/build-ok@2x.png 2x"
@@ -106,7 +106,7 @@ A static badge has 1x and 2x PNGs. Use `srcset` so sharp screens get the sharp o
 An animated badge uses the GIF. The GIF is drawn at 2x pixel size, so always set `width` and `height` to the 1x size.
 
 ```html
-<a href="https://khalidabuhakmeh.github.io/bevel/">
+<a href="https://getbevel.dev/">
   <img src="/img/badges/footer-light.gif"
        width="232" height="64" alt="Built with Bevel">
 </a>
@@ -120,7 +120,7 @@ Markdown images cannot set a size. Use the HTML above when the size matters, or 
 [![Built with Bevel][badge]][bevel]
 
 [badge]: /img/badges/built-with.png
-[bevel]: https://khalidabuhakmeh.github.io/bevel/
+[bevel]: https://getbevel.dev/
 ```
 
 ### Razor
@@ -128,7 +128,7 @@ Markdown images cannot set a size. Use the HTML above when the size matters, or 
 In a Bevel site, save the file as `wwwroot/img/badges/built-with.gif` and use `Links.Asset` so the path follows your path base:
 
 ```razor
-<a href="https://khalidabuhakmeh.github.io/bevel/">
+<a href="https://getbevel.dev/">
   <img src="@Links.Asset("/img/badges/built-with.gif")"
        width="88" height="31" alt="Built with Bevel">
 </a>

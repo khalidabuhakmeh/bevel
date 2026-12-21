@@ -207,13 +207,12 @@ dotnet run --project "$PROJ" -c Release --no-build -- --bevel-build
 1. **Build.** The prebuild reads the Markdown and fails on any `DOCS` or `BEVEL` error.
 2. **Export and index.** `--bevel-build` renders every page into `artifacts/docs-site`, then the Pagefind step writes
    `artifacts/docs-site/pagefind/`.
-3. **Check.** An offline link checker, [lychee](https://lychee.cli.rs), follows every internal link and fragment with
-   the `/bevel/` path base in place.
+3. **Check.** An offline link checker, [lychee](https://lychee.cli.rs), follows every internal link and fragment.
 
 ## Host it on GitHub Pages
 
-A project site is served at `https://<user>.github.io/<repo>/`. That is why `PathBase` is `/bevel` and why
-`Docs:SiteUrl` is `https://khalidabuhakmeh.github.io/bevel/`. The `artifacts/docs-site` folder is the root of the site.
+The site is hosted on GitHub Pages at `https://getbevel.dev/` (with a `wwwroot/CNAME` file and `Docs:SiteUrl` set to
+`https://getbevel.dev/`). The `artifacts/docs-site` folder is the root of the site.
 
 > [!NOTE]
 > This is a trimmed copy of the real workflow,

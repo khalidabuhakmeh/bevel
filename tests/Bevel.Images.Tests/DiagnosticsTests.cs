@@ -34,7 +34,7 @@ public sealed class DiagnosticsTests : IDisposable
 
     private static string ImagesGoldenTests_Root() => Path.Combine(GoldenImage.RepoRoot, "tests", "Fixtures", "Images");
 
-    private static string HelpFor(string code) => $"Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/{code.ToLowerInvariant()}/";
+    private static string HelpFor(string code) => $"Help: https://getbevel.dev/reference/diagnostics/{code.ToLowerInvariant()}/";
 
     private sealed class Links : ISiteLinks
     {

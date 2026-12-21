@@ -299,7 +299,7 @@ public sealed class MarkdownHardeningTests : IDisposable
         Assert.Null(result);
         var m = Assert.Single(rig.Log, x => x.Contains("BEVEL134"));
         Assert.StartsWith("warning BEVEL134:", m);
-        Assert.Contains("/bevel/reference/diagnostics/bevel134/", m);
+        Assert.Contains("/reference/diagnostics/bevel134/", m);
         Assert.Contains(cased, m);
         Assert.Contains("baseline.480w.", m); // both paths are named
         var after = rig.Collector.Snapshot(s.Run).Select(e => e.Key).ToArray();

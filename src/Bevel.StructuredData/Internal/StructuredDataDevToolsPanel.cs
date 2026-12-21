@@ -11,7 +11,7 @@ internal sealed class StructuredDataDevToolsPanel(
     LiveReportService? live = null) : IBevelDevToolsPanel
 {
     private const int MaxRows = 50;
-    private const string DocsUrl = "https://khalidabuhakmeh.github.io/bevel/";
+    private const string DocsUrl = "https://getbevel.dev/";
 
     public string Id => "structureddata.report";
     public string Title => "Structured data";

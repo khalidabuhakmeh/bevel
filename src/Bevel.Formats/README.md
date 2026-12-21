@@ -2,7 +2,7 @@
 
 > **Preview (pre-1.0):** the public API may change.
 
-All optional data formats for [Bevel](https://khalidabuhakmeh.github.io/bevel/) in one package. It depends on [`Bevel.Csv`](https://www.nuget.org/packages/Bevel.Csv) (`.csv`, `.tsv`) and [`Bevel.Toml`](https://www.nuget.org/packages/Bevel.Toml) (`.toml`).
+All optional data formats for [Bevel](https://getbevel.dev/) in one package. It depends on [`Bevel.Csv`](https://www.nuget.org/packages/Bevel.Csv) (`.csv`, `.tsv`) and [`Bevel.Toml`](https://www.nuget.org/packages/Bevel.Toml) (`.toml`).
 
 ```bash
 dotnet add package Bevel.Formats

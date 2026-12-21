@@ -241,7 +241,7 @@ public sealed class MalformedPathTests : IDisposable
         Assert.False(File.Exists(Path.Combine(_web, "pics", "baseline.jpg"))); // the double really deleted it at that point
         var m = Assert.Single(_log);
         Assert.StartsWith("warning BEVEL133:", m);
-        Assert.Contains("/bevel/reference/diagnostics/bevel133/", m);
+        Assert.Contains("/reference/diagnostics/bevel133/", m);
         Assert.Equal(0, sp.GetRequiredService<ImageRequirementCollector>().TotalCount);
         Assert.Equal(0, sp.GetRequiredService<DevVariantRegistry>().Count);
         Assert.Empty(sp.GetRequiredService<ImageRequirementCollector>().Snapshot(run));
@@ -294,7 +294,7 @@ public sealed class MalformedPathTests : IDisposable
         var r = sp.GetRequiredService<ImageSourceResolver>().TryResolve("/pics/baseline.jpg");
         Assert.False(r.Success);
         Assert.StartsWith("error BEVEL131:", r.Error);
-        Assert.Contains("/bevel/reference/diagnostics/bevel131/", r.Error);
+        Assert.Contains("/reference/diagnostics/bevel131/", r.Error);
 
         // Markdown path: warning and null. Component path: a proper BEVEL131 diagnostic in export.
         Assert.Null(await scope.ServiceProvider.GetRequiredService<IBevelResponsiveImages>()

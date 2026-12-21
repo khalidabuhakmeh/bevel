@@ -122,11 +122,19 @@ changes how *relative* URLs resolve, and a root-relative `href="/about"` ignores
 :since[0.3] Markdown rendered to a `MarkupString` has no `Links` calls. Turn on `RewriteHtmlLinks` and Bevel prefixes
 root-relative links for you:
 
-This docs site turns it on, because its Markdown pages have no `Links` calls:
+Turn it on alongside `PathBase`:
 
-<<< @/docs/Bevel.Docs/DocsSiteOptions.cs#deploy-pathbase title="DocsSiteOptions.cs"
+```csharp title="Program.cs" nocompile
+builder.AddBevel(o =>
+{
+    o.PathBase = builder.Environment.IsDevelopment()
+        ? ""
+        : "/repo";
+    o.RewriteHtmlLinks = true;
+});
+```
 
-`<a href="/content/x/">` becomes `<a href="/bevel/content/x/">` in every HTML response (pages and `BevelResults.Html`).
+`<a href="/content/x/">` becomes `<a href="/repo/content/x/">` in every HTML response (pages and `BevelResults.Html`).
 
 - It changes `href`, `src`, `srcset`, `action` and `poster` values that start with one `/`.
 - It leaves absolute URLs, `//cdn` URLs, `#fragments`, `mailto:`, relative links and values already under the path base.

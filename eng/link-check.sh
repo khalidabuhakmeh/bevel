@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Offline internal link check over the export, honoring the /bevel/ base path:
-# the export is exposed as <tmp>/bevel via symlink and lychee uses <tmp> as root-dir, so /bevel/x resolves to the export.
+# Offline internal link check over the exported docs site.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/tools.sh"
 
@@ -14,9 +13,6 @@ esac
 ASSET="lychee-${TARGET}.tar.gz"
 BIN="$(fetch_tool lychee "$ASSET" "https://github.com/lycheeverse/lychee/releases/download/lychee-v${LYCHEE_VERSION}/${ASSET}" "$LYCHEE_VERSION")"
 
-TMP="$(cd "$(mktemp -d)" && pwd -P)"
-trap 'rm -rf "$TMP"' EXIT
-ln -s "$SITE" "$TMP/bevel"
-cd "$TMP"
+cd "$SITE"
 # Builder links carry app state in the fragment ("#v=1&s=..."), not an element id; SocialCardBuilderLinksTests checks them.
-"$BIN" --offline --exclude '#v=1&s=' --no-progress --root-dir "$TMP" --include-fragments --index-files index.html --exclude-path 'bevel/pagefind' 'bevel/**/*.html' 'bevel/*.html'
+"$BIN" --offline --exclude '#v=1&s=' --no-progress --root-dir "$SITE" --include-fragments --index-files index.html --exclude-path 'pagefind' '**/*.html' '*.html'

@@ -158,7 +158,7 @@ internal static class ReportFiles
     {
         if (url is null) return "";
         var trusted = url.StartsWith("https://developers.google.com/", StringComparison.Ordinal)
-                      || url.StartsWith("https://khalidabuhakmeh.github.io/bevel/", StringComparison.Ordinal)
+                      || url.StartsWith("https://getbevel.dev/", StringComparison.Ordinal)
                      ;
         if (trusted && url.All(static c => char.IsAsciiLetterOrDigit(c) || c is '/' or '.' or '-' or '_' or ':' or '#' or '?' or '=' or '%' or '~'))
             return "[docs](" + url + ")";

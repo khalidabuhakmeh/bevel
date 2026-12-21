@@ -1,10 +1,10 @@
 # Bevel Conf 2027
 
-A fictional two-day conference site in Lisbon, built as the finished project of the docs tutorial [Your first site](https://khalidabuhakmeh.github.io/bevel/get-started/tutorial/). Speakers come from YAML, sessions from Markdown, sponsors from CSV, the venue from TOML, announcements from JSON Lines, and `/calendar.ics` is generated from the sessions. Nothing is for sale; every sponsor is invented.
+A fictional two-day conference site in Lisbon, built as the finished project of the docs tutorial [Your first site](https://getbevel.dev/get-started/tutorial/). Speakers come from YAML, sessions from Markdown, sponsors from CSV, the venue from TOML, announcements from JSON Lines, and `/calendar.ics` is generated from the sessions. Nothing is for sale; every sponsor is invented.
 
 ## Docs
 
-The walkthrough for this sample is the tutorial [Your first site](https://khalidabuhakmeh.github.io/bevel/get-started/tutorial/). `TUTORIAL.md` lists the code regions it quotes.
+The walkthrough for this sample is the tutorial [Your first site](https://getbevel.dev/get-started/tutorial/). `TUTORIAL.md` lists the code regions it quotes.
 
 ## Run it
 
@@ -58,7 +58,7 @@ In your IDE, choose **Conference (run)** or **Conference (watch)**. Both enable 
 
 ## Components in Markdown (extra)
 
-Not a tutorial step. `Components/SpeakerCard.razor` is marked `[MarkdownComponent]`, so a session body can place it with `<SpeakerCard Speaker="ada" />` on a line of its own. `Data/Sessions/closing-panel.md` does this for each panelist. See [Markdown components](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/markdown-components/).
+Not a tutorial step. `Components/SpeakerCard.razor` is marked `[MarkdownComponent]`, so a session body can place it with `<SpeakerCard Speaker="ada" />` on a line of its own. `Data/Sessions/closing-panel.md` does this for each panelist. See [Markdown components](https://getbevel.dev/extensions/bevel-markdown/markdown-components/).
 
 ## Speaker photos
 

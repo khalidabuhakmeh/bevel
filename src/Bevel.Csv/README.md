@@ -2,7 +2,7 @@
 
 > **Preview (pre-1.0):** the public API may change.
 
-Optional CSV and TSV support for [Bevel](https://khalidabuhakmeh.github.io/bevel/). Each row becomes an object keyed by the header, and the file is a list, like a JSON array.
+Optional CSV and TSV support for [Bevel](https://getbevel.dev/). Each row becomes an object keyed by the header, and the file is a list, like a JSON array.
 
 ```bash
 dotnet add package Bevel.Csv

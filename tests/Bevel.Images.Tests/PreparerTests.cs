@@ -89,7 +89,7 @@ public sealed class PreparerTests : IDisposable
         var r = await p.PrepareAsync(new PrepareRequest("/pics/missing.jpg", Markdown: true, Unresolved: UnresolvedPolicy.Warn), TestContext.Current.CancellationToken);
         Assert.Empty(r.Variants);
         Assert.Equal("/pics/missing.jpg", r.FallbackSrc);
-        Assert.Single(_log, m => m.StartsWith("warning BEVEL131:", StringComparison.Ordinal) && m.Contains("/bevel/reference/diagnostics/bevel131/"));
+        Assert.Single(_log, m => m.StartsWith("warning BEVEL131:", StringComparison.Ordinal) && m.Contains("/reference/diagnostics/bevel131/"));
         Assert.Empty(root.GetRequiredService<ImageRequirementCollector>().Snapshot(run));
     }
 

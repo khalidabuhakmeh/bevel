@@ -10,7 +10,7 @@ internal static class Diagnostics
     public const string BadComponentRegistration = "BEVELMD006";
 
     public static string HelpUrl(string id) =>
-        $"https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/{id.ToLowerInvariant()}/";
+        $"https://getbevel.dev/reference/diagnostics/{id.ToLowerInvariant()}/";
 
     public static string Format(string id, string message) => $"error {id}: {message} Help: {HelpUrl(id)}";
 

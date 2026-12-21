@@ -1,8 +1,8 @@
 # Bevel.StructuredData
 
-> **Preview (pre-1.0):** optional schema.org JSON-LD structured data for [Bevel](https://khalidabuhakmeh.github.io/bevel/) sites. It writes XSS-safe `<script type="application/ld+json">` output, one merged `@graph` per page with stable absolute `@id` values, typed nodes, Google guidance checks and an export validator.
+> **Preview (pre-1.0):** optional schema.org JSON-LD structured data for [Bevel](https://getbevel.dev/) sites. It writes XSS-safe `<script type="application/ld+json">` output, one merged `@graph` per page with stable absolute `@id` values, typed nodes, Google guidance checks and an export validator.
 
-Structured data by itself is not a generic ranking factor. It can make a page eligible for rich results, and Google decides whether one appears. See [Why use it](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/why/).
+Structured data by itself is not a generic ranking factor. It can make a page eligible for rich results, and Google decides whether one appears. See [Why use it](https://getbevel.dev/extensions/bevel-structureddata/why/).
 
 ## Quick start
 
@@ -36,7 +36,7 @@ On a page, add a node:
 
 Export as usual (`dotnet run -c Release -- --bevel-build`). The export validator scans every page, and a summary of Google-recommended properties you have not set is written under `obj/bevel`.
 
-Docs: [Bevel.StructuredData](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/), [why](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/why/), [set it up](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/setup/), [use it](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/usage/), [commerce](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/commerce/), [check it](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/validation/) and [troubleshooting](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/troubleshooting/).
+Docs: [Bevel.StructuredData](https://getbevel.dev/extensions/bevel-structureddata/), [why](https://getbevel.dev/extensions/bevel-structureddata/why/), [set it up](https://getbevel.dev/extensions/bevel-structureddata/setup/), [use it](https://getbevel.dev/extensions/bevel-structureddata/usage/), [commerce](https://getbevel.dev/extensions/bevel-structureddata/commerce/), [check it](https://getbevel.dev/extensions/bevel-structureddata/validation/) and [troubleshooting](https://getbevel.dev/extensions/bevel-structureddata/troubleshooting/).
 
 ## Preview notes
 

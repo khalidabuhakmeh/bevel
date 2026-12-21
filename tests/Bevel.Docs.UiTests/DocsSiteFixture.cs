@@ -10,15 +10,16 @@ using Microsoft.Extensions.Logging;
 namespace Bevel.Docs.UiTests;
 
 /// <summary>
-/// Serves the exported docs site (its own export in artifacts/ui-docs-site, or $BEVEL_DOCS_SITE) with Kestrel under /bevel on a random
+/// Serves the exported docs site (its own export in artifacts/ui-docs-site, or $BEVEL_DOCS_SITE) with Kestrel at the root on a random
 /// port. Builds the export once per run when it is missing or older than the builder sources (set
 /// BEVEL_DOCS_NO_BUILD=1 to require a prebuilt export, e.g. in CI where the docs job produces it).
 /// </summary>
 public sealed class DocsSiteFixture : IAsyncLifetime
 {
-    public const string PathBase = "/bevel";
+    public const string PathBase = "";
     private static readonly (string Source, string Output)[] WatchedSources =
     [
+        ("docs/Bevel.Docs/DocsSiteOptions.cs", "index.html"),
         ("docs/Bevel.Docs/Components/Docs/SocialCardBuilder.razor", "extensions/bevel-socialcards/builder/index.html"),
         ("docs/Bevel.Docs/Components/Docs/DiagnosticTable.razor", "reference/diagnostics/index.html"),
         ("docs/Bevel.Docs/Data/Markdown/Extensions/TableScrollExtension.cs", "get-started/quickstart/index.html"),

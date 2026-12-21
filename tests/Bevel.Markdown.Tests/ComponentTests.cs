@@ -110,7 +110,7 @@ public class ComponentTests
         Assert.Contains("shared extension method", ex.Message);
         Assert.Equal("BEVELMD002", ex.Id);
         Assert.Contains("AddBevelMarkdown", ex.Message);
-        Assert.Contains("Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd002/", ex.Message);
+        Assert.Contains("Help: https://getbevel.dev/reference/diagnostics/bevelmd002/", ex.Message);
     }
 
     [Fact]

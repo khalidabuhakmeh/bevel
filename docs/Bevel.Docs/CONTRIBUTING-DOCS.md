@@ -385,7 +385,7 @@ Preview while you write. In Rider or Visual Studio, pick the **Docs (live previe
 dotnet watch --project docs/Bevel.Docs
 ```
 
-The site opens at `http://localhost:5280/`. It runs in Development, so pages render live at the root (no `/bevel` prefix) and saved edits show up when you reload. Search says it is only available on the published site. That is expected: the search index is built from the exported files.
+The site opens at `http://localhost:5280/`. It runs in Development, so pages render live and saved edits show up when you reload. Search says it is only available on the published site. That is expected: the search index is built from the exported files.
 
 Build the full static site, the same way CI does:
 
@@ -393,14 +393,13 @@ Build the full static site, the same way CI does:
 ./eng/docs-build.sh
 ```
 
-It builds in Release, exports to `artifacts/docs-site` with the `/bevel` path base, indexes the pages with Pagefind (the `Bevel.Pagefind` export step), and checks every internal link. To browse the result with working search, serve the export under `/bevel/`:
+It builds in Release, exports to `artifacts/docs-site`, indexes the pages with Pagefind (the `Bevel.Pagefind` export step), and checks every internal link. To browse the result with working search, serve the export directly:
 
 ```bash
-mkdir -p /tmp/docs-preview && ln -sfn "$PWD/artifacts/docs-site" /tmp/docs-preview/bevel
-python3 -m http.server 8000 --directory /tmp/docs-preview
+python3 -m http.server 8000 --directory artifacts/docs-site
 ```
 
-Then open `http://localhost:8000/bevel/`.
+Then open `http://localhost:8000/`.
 
 Fix every build error and warning before you open a pull request. Bad cross-references, missing snippet regions, unknown components, and long descriptions all show up here.
 

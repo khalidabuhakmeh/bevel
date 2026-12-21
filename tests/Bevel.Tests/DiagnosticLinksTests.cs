@@ -6,8 +6,8 @@ namespace Bevel.Tests;
 public sealed class DiagnosticLinksTests
 {
     [Theory]
-    [InlineData("BEVEL012", "https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel012/")]
-    [InlineData("BEVEL097", "https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel097/")]
+    [InlineData("BEVEL012", "https://getbevel.dev/reference/diagnostics/bevel012/")]
+    [InlineData("BEVEL097", "https://getbevel.dev/reference/diagnostics/bevel097/")]
     public void For_BevelCode_IsLowercaseUrlWithTrailingSlash(string id, string url)
     {
         Assert.Equal(url, DiagnosticLinks.For(id));
@@ -28,7 +28,7 @@ public sealed class DiagnosticLinksTests
     {
         var once = DiagnosticLinks.Append("Something is wrong.", "BEVEL012");
         Assert.Equal(
-            "Something is wrong. Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel012/", once);
+            "Something is wrong. Help: https://getbevel.dev/reference/diagnostics/bevel012/", once);
         Assert.Equal(once, DiagnosticLinks.Append(once, "BEVEL012"));
         Assert.Equal("x", DiagnosticLinks.Append("x", "DOCS001"));
     }
@@ -57,7 +57,7 @@ public sealed class DiagnosticLinksTests
     {
         var ex = new GroupException("BEVEL062", "Group 'X' failed.");
         Assert.Equal("BEVEL062", ex.Id);
-        Assert.EndsWith("Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel062/", ex.Message);
+        Assert.EndsWith("Help: https://getbevel.dev/reference/diagnostics/bevel062/", ex.Message);
     }
 
     [Theory]
@@ -67,7 +67,7 @@ public sealed class DiagnosticLinksTests
     public void PrebuildDiagnostic_KeepsMsBuildPrefix_AndPutsUrlLast(string? file, int line, string prefix)
     {
         var text = new BevelDiagnostic("BEVEL012", true, "Duplicate.", file, line).ToString();
-        Assert.Equal(prefix + "https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel012/", text);
+        Assert.Equal(prefix + "https://getbevel.dev/reference/diagnostics/bevel012/", text);
         // Still canonical (parseable).
         Assert.True(BevelDiagnostic.IsCanonical(text));
     }

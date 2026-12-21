@@ -137,7 +137,7 @@ public sealed class MarkdownSeamTests : IDisposable
         Assert.Null(await Prepare(s, "/missing.jpg"));
         var m = Assert.Single(_log);
         Assert.StartsWith("warning BEVEL131:", m);
-        Assert.Contains("/bevel/reference/diagnostics/bevel131/", m);
+        Assert.Contains("/reference/diagnostics/bevel131/", m);
     }
 
     [Theory]
@@ -165,7 +165,7 @@ public sealed class MarkdownSeamTests : IDisposable
         Assert.Null(await Prepare(s, "/pics/baseline.jpg"));
         var m = Assert.Single(_log);
         Assert.StartsWith("warning BEVEL132:", m);
-        Assert.Contains("/bevel/reference/diagnostics/bevel132/", m);
+        Assert.Contains("/reference/diagnostics/bevel132/", m);
         Assert.Equal(0, s.Root.GetRequiredService<ImageRequirementCollector>().TotalCount);
     }
 

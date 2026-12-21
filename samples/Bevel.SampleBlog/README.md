@@ -4,7 +4,7 @@ A sample blog built with Bevel: Markdown posts, a CSV-backed releases table, tag
 
 ## Docs
 
-The walkthrough for this sample is the [Blog recipe](https://khalidabuhakmeh.github.io/bevel/recipes/blog/).
+The walkthrough for this sample is the [Blog recipe](https://getbevel.dev/recipes/blog/).
 
 ## Run it
 

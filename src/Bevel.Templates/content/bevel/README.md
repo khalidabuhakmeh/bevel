@@ -13,4 +13,4 @@ The export goes into `wwwroot/` (git-ignored; `wwwroot/css/` is kept). Deploy th
 - Pages: `Pages/*.razor`, mapped in `Program.cs` with `MapStatic`.
 - Hosting under a sub-path (e.g. GitHub project pages)? Create the project with `--base-path /repo`.
 
-More in the [Bevel docs](https://khalidabuhakmeh.github.io/bevel/).
+More in the [Bevel docs](https://getbevel.dev/).

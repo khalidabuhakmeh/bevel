@@ -1,6 +1,6 @@
 # Bevel.Docs.UiTests
 
-Playwright (Chromium) + axe tests against the **exported** docs site (what users get), served by a tiny Kestrel static server under `/bevel`.
+Playwright (Chromium) + axe tests against the **exported** docs site (what users get), served by a tiny Kestrel static server at the root.
 
 - Included in `Bevel.slnx`, but tests **skip** with a clear message when Chromium is not installed, so `dotnet test Bevel.slnx` stays fast/offline-friendly. `BEVEL_UI_TESTS_REQUIRED=1` turns the skip into a failure (CI).
 - Install browsers once: `dotnet build tests/Bevel.Docs.UiTests && pwsh tests/Bevel.Docs.UiTests/bin/Debug/net10.0/playwright.ps1 install chromium`

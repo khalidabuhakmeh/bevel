@@ -14,27 +14,27 @@ You need the .NET 10 SDK or later and an ASP.NET Core project that uses `Microso
 dotnet add package Bevel
 ```
 
-Bevel does not render Markdown. The optional [`Bevel.Markdown`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/) package does (`dotnet add package Bevel.Markdown`), or you can bring your own renderer. See the [Bevel.Markdown guide](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/) and the [service reference](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/service/).
+Bevel does not render Markdown. The optional [`Bevel.Markdown`](https://getbevel.dev/extensions/bevel-markdown/) package does (`dotnet add package Bevel.Markdown`), or you can bring your own renderer. See the [Bevel.Markdown guide](https://getbevel.dev/extensions/bevel-markdown/) and the [service reference](https://getbevel.dev/extensions/bevel-markdown/service/).
 
 ### Packages
 
 | Package | What it adds |
 | --- | --- |
 | [`Bevel`](https://www.nuget.org/packages/Bevel) | The core: datasets, `MapStatic`, export. Reads JSON, YAML, XML, Markdown, JSON Lines, `.env` and INI. |
-| [`Bevel.Markdown`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/) | Markdown rendering, excerpts, table of contents. |
-| [`Bevel.Csv`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-csv/) | CSV and TSV data files. |
-| [`Bevel.Toml`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-toml/) | TOML data files. |
-| [`Bevel.Formats`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-formats/) | Bevel.Csv and Bevel.Toml together, with one `AddBevelFormats()` call. |
-| [`Bevel.SocialCards`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-socialcards/) | Open Graph card images rendered from Razor components, without a browser. |
-| [`Bevel.Pagefind`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-pagefind/) | Full-text search for exported sites, with a search component. |
-| [`Bevel.StructuredData`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-structureddata/) | Safe schema.org JSON-LD: one merged `@graph` per page, typed nodes and an export check. |
-| [`Bevel.Images`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/) | Responsive WebP images for `<BevelImage>` and Markdown, with cached variants and the original as a fallback. |
-| [`Bevel.Git`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-git/) | Git dates, last commit and contributors on your records, opt-in per member. |
-| [`Bevel.Feeds`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-feeds/) | RSS 2.0, Atom and JSON Feed 1.1 from your site data. |
-| [`Bevel.Minify`](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-minify/) | Minified HTML, CSS and JavaScript at export time and in Production, powered by NUglify. |
+| [`Bevel.Markdown`](https://getbevel.dev/extensions/bevel-markdown/) | Markdown rendering, excerpts, table of contents. |
+| [`Bevel.Csv`](https://getbevel.dev/extensions/bevel-csv/) | CSV and TSV data files. |
+| [`Bevel.Toml`](https://getbevel.dev/extensions/bevel-toml/) | TOML data files. |
+| [`Bevel.Formats`](https://getbevel.dev/extensions/bevel-formats/) | Bevel.Csv and Bevel.Toml together, with one `AddBevelFormats()` call. |
+| [`Bevel.SocialCards`](https://getbevel.dev/extensions/bevel-socialcards/) | Open Graph card images rendered from Razor components, without a browser. |
+| [`Bevel.Pagefind`](https://getbevel.dev/extensions/bevel-pagefind/) | Full-text search for exported sites, with a search component. |
+| [`Bevel.StructuredData`](https://getbevel.dev/extensions/bevel-structureddata/) | Safe schema.org JSON-LD: one merged `@graph` per page, typed nodes and an export check. |
+| [`Bevel.Images`](https://getbevel.dev/extensions/bevel-images/) | Responsive WebP images for `<BevelImage>` and Markdown, with cached variants and the original as a fallback. |
+| [`Bevel.Git`](https://getbevel.dev/extensions/bevel-git/) | Git dates, last commit and contributors on your records, opt-in per member. |
+| [`Bevel.Feeds`](https://getbevel.dev/extensions/bevel-feeds/) | RSS 2.0, Atom and JSON Feed 1.1 from your site data. |
+| [`Bevel.Minify`](https://getbevel.dev/extensions/bevel-minify/) | Minified HTML, CSS and JavaScript at export time and in Production, powered by NUglify. |
 | [`Bevel.Templates`](https://www.nuget.org/packages/Bevel.Templates) | `dotnet new` starter templates: `bevel`, `bevel-blog` and `bevel-socialcard`. |
 
-Bevel is pre-1.0, so APIs can change between minor versions. Read the [changelog](https://khalidabuhakmeh.github.io/bevel/help/changelog/) before you upgrade.
+Bevel is pre-1.0, so APIs can change between minor versions. Read the [changelog](https://getbevel.dev/help/changelog/) before you upgrade.
 
 ## Quickstart
 
@@ -50,15 +50,15 @@ Export with `-c Release`. A Debug build keeps drafts.
 
 ## Read the docs
 
-The docs live at https://khalidabuhakmeh.github.io/bevel/.
+The docs live at https://getbevel.dev/.
 
-- [Get started](https://khalidabuhakmeh.github.io/bevel/get-started/quickstart/): install, quickstart and a step-by-step tutorial.
-- [Content](https://khalidabuhakmeh.github.io/bevel/content/): datasets, Markdown, custom formats, groups, references and processors.
-- [Pages](https://khalidabuhakmeh.github.io/bevel/pages/): routing, paging, links, images, RSS and sitemaps.
-- [Deploy](https://khalidabuhakmeh.github.io/bevel/deploy/): export, sub-paths, GitHub Pages and other hosts.
-- [Recipes](https://khalidabuhakmeh.github.io/bevel/recipes/): a blog, a product catalog, tags and archives, a docs site, a search index.
-- [Reference](https://khalidabuhakmeh.github.io/bevel/reference/): options, attributes, MSBuild properties, the Bevel.Markdown API and every `BEVELnnn` diagnostic.
-- [Help](https://khalidabuhakmeh.github.io/bevel/help/): FAQ, troubleshooting, performance, badges and the changelog.
+- [Get started](https://getbevel.dev/get-started/quickstart/): install, quickstart and a step-by-step tutorial.
+- [Content](https://getbevel.dev/content/): datasets, Markdown, custom formats, groups, references and processors.
+- [Pages](https://getbevel.dev/pages/): routing, paging, links, images, RSS and sitemaps.
+- [Deploy](https://getbevel.dev/deploy/): export, sub-paths, GitHub Pages and other hosts.
+- [Recipes](https://getbevel.dev/recipes/): a blog, a product catalog, tags and archives, a docs site, a search index.
+- [Reference](https://getbevel.dev/reference/): options, attributes, MSBuild properties, the Bevel.Markdown API and every `BEVELnnn` diagnostic.
+- [Help](https://getbevel.dev/help/): FAQ, troubleshooting, performance, badges and the changelog.
 
 ## Samples
 
@@ -66,9 +66,9 @@ Three complete sites in `samples/` build against the current source. Run one wit
 
 | Sample | What it shows | Docs |
 | --- | --- | --- |
-| [`Bevel.SampleBlog`](samples/Bevel.SampleBlog) | A blog: Markdown posts, authors, drafts, paging, tags, RSS, sitemap and search. | [Build a blog](https://khalidabuhakmeh.github.io/bevel/recipes/blog/) |
-| [`Bevel.Conference`](samples/Bevel.Conference) | A conference site: speakers, sessions, schedule and a calendar feed. | [Tutorial](https://khalidabuhakmeh.github.io/bevel/get-started/tutorial/) |
-| [`Bevel.Ecommerce`](samples/Bevel.Ecommerce) ([README](samples/Bevel.Ecommerce/README.md), [tutorial map](samples/Bevel.Ecommerce/TUTORIAL.md)) | Bevel & Bottle, a fictional shop: six Markdown-managed products in three categories, a static demo cart and checkout (no payment, no personal data), local Supliful photography, optimized images, social cards, structured data and Pagefind search. | [Build a product catalog](https://khalidabuhakmeh.github.io/bevel/recipes/ecommerce/) |
+| [`Bevel.SampleBlog`](samples/Bevel.SampleBlog) | A blog: Markdown posts, authors, drafts, paging, tags, RSS, sitemap and search. | [Build a blog](https://getbevel.dev/recipes/blog/) |
+| [`Bevel.Conference`](samples/Bevel.Conference) | A conference site: speakers, sessions, schedule and a calendar feed. | [Tutorial](https://getbevel.dev/get-started/tutorial/) |
+| [`Bevel.Ecommerce`](samples/Bevel.Ecommerce) ([README](samples/Bevel.Ecommerce/README.md), [tutorial map](samples/Bevel.Ecommerce/TUTORIAL.md)) | Bevel & Bottle, a fictional shop: six Markdown-managed products in three categories, a static demo cart and checkout (no payment, no personal data), local Supliful photography, optimized images, social cards, structured data and Pagefind search. | [Build a product catalog](https://getbevel.dev/recipes/ecommerce/) |
 
 ## Features
 
@@ -121,13 +121,13 @@ See [RELEASING.md](https://github.com/khalidabuhakmeh/bevel/blob/main/RELEASING.
 
 Built a site with Bevel? Say so.
 
-[![Built with Bevel](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/footer-light.png)](https://khalidabuhakmeh.github.io/bevel/)
+[![Built with Bevel](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/footer-light.png)](https://getbevel.dev/)
 
-[![Built with Bevel](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/built-with.png)](https://khalidabuhakmeh.github.io/bevel/) [![Hot off the build!](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/hot-off-the-build.png)](https://khalidabuhakmeh.github.io/bevel/)
+[![Built with Bevel](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/built-with.png)](https://getbevel.dev/) [![Hot off the build!](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/hot-off-the-build.png)](https://getbevel.dev/)
 
-[![Never under construction. It's static.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/never-under-construction.png)](https://khalidabuhakmeh.github.io/bevel/)
+[![Never under construction. It's static.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/docs/Bevel.Docs/wwwroot/img/badges/never-under-construction.png)](https://getbevel.dev/)
 
-See all the [badges and copy-paste snippets](https://khalidabuhakmeh.github.io/bevel/community/badges/).
+See all the [badges and copy-paste snippets](https://getbevel.dev/community/badges/).
 
 ## Sponsor
 

@@ -2,7 +2,7 @@
 
 > **Preview (pre-1.0):** the public API may change.
 
-Optional, opinionated Markdown support for [Bevel](https://khalidabuhakmeh.github.io/bevel/). Bevel core does not render Markdown. Use this package, or bring your own renderer.
+Optional, opinionated Markdown support for [Bevel](https://getbevel.dev/). Bevel core does not render Markdown. Use this package, or bring your own renderer.
 
 You get [Markdig](https://github.com/xoofx/markdig) with the advanced extensions and GitHub-style heading ids, build-time processors, and two unstyled Razor components.
 
@@ -49,7 +49,7 @@ Components, sharing one result so heading ids match:
 }
 ```
 
-With [Bevel.Images](https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/) registered, `![alt](url)` images in `<MarkdownContent Content=...>` become responsive WebP `<picture>` elements. Use `OptimizeImages="false"` to turn it off for one component, and `ImageSizes="..."` to set its `sizes` attribute. `Rendered` is emitted exactly as given, so produce it with `IBevelMarkdownRenderer.RenderAsync`. The synchronous `IBevelMarkdown.Render` never optimizes images; use it in prebuild processors and other code outside a render scope.
+With [Bevel.Images](https://getbevel.dev/extensions/bevel-images/) registered, `![alt](url)` images in `<MarkdownContent Content=...>` become responsive WebP `<picture>` elements. Use `OptimizeImages="false"` to turn it off for one component, and `ImageSizes="..."` to set its `sizes` attribute. `Rendered` is emitted exactly as given, so produce it with `IBevelMarkdownRenderer.RenderAsync`. The synchronous `IBevelMarkdown.Render` never optimizes images; use it in prebuild processors and other code outside a render scope.
 
 ### Components in Markdown (preview)
 
@@ -65,9 +65,9 @@ A missing registration fails with `BEVELMD001` (build) or `BEVELMD002` (render).
 
 Docs:
 
-- Guide: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/
-- Service and options: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/service/
-- Processors: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/processors/
-- Components: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/components/
-- Components in Markdown: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-markdown/markdown-components/
-- Responsive images: https://khalidabuhakmeh.github.io/bevel/extensions/bevel-images/setup/#markdown-images
+- Guide: https://getbevel.dev/extensions/bevel-markdown/
+- Service and options: https://getbevel.dev/extensions/bevel-markdown/service/
+- Processors: https://getbevel.dev/extensions/bevel-markdown/processors/
+- Components: https://getbevel.dev/extensions/bevel-markdown/components/
+- Components in Markdown: https://getbevel.dev/extensions/bevel-markdown/markdown-components/
+- Responsive images: https://getbevel.dev/extensions/bevel-images/setup/#markdown-images

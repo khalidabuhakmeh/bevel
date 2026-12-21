@@ -10,7 +10,7 @@ namespace Bevel;
 internal static partial class DiagnosticLinks
 {
     /// <summary>Base URL of the diagnostics reference pages.</summary>
-    public const string BaseUrl = "https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/";
+    public const string BaseUrl = "https://getbevel.dev/reference/diagnostics/";
 
     [GeneratedRegex(@"^BEVEL\d{3}$", RegexOptions.CultureInvariant)]
     private static partial Regex Code();

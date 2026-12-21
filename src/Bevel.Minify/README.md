@@ -2,7 +2,7 @@
 
 > **Preview (pre-1.0):** the public API may change.
 
-HTML, CSS and JavaScript minification for [Bevel](https://khalidabuhakmeh.github.io/bevel/) sites, powered by [NUglify](https://github.com/trullock/NUglify).
+HTML, CSS and JavaScript minification for [Bevel](https://getbevel.dev/) sites, powered by [NUglify](https://github.com/trullock/NUglify).
 
 ```bash
 dotnet add package Bevel.Minify

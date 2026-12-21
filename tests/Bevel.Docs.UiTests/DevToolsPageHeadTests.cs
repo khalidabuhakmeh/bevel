@@ -102,7 +102,7 @@ public sealed class DevToolsPageHeadTests(DevServerFixture dev) : Microsoft.Play
         await Page.GotoAsync(dev.BaseUrl + "/help/dev-tools/");
         await OpenPanelAsync("socialcards.card");
         Assert.All(api, a => Assert.DoesNotContain("og:", a));
-        Assert.All(api, a => Assert.DoesNotContain("khalidabuhakmeh.github.io", a));
+        Assert.All(api, a => Assert.DoesNotContain("getbevel.dev", a));
     }
 
     private async Task GotoWithHeadAsync(string headHtml)
@@ -123,15 +123,15 @@ public sealed class DevToolsPageHeadTests(DevServerFixture dev) : Microsoft.Play
     }
 
     [Theory]
-    [InlineData("https://khalidabuhakmeh.github.io.evil.com/cards/x.png")]
+    [InlineData("https://getbevel.dev.evil.com/cards/x.png")]
     [InlineData("https://evil.com/cards/home.png")]
     [InlineData("/cards/%2e%2e/x.png")]
     [InlineData("/cards/%2E%2e/x.png")]
     [InlineData("/cards/../x.png")]
-    [InlineData("https://user:pw@khalidabuhakmeh.github.io/cards/home.png?token=SECRET")]
+    [InlineData("https://user:pw@getbevel.dev/cards/home.png?token=SECRET")]
     [InlineData("//evil.com/x.png")]
     [InlineData("javascript:alert(1)")]
-    [InlineData("https://khalidabuhakmeh.github.io/cards\\x.png")]
+    [InlineData("https://getbevel.dev/cards\\x.png")]
     public async Task Hostile_og_image_values_cause_no_image_request(string og)
     {
         var (requests, errors) = Watch();
@@ -149,7 +149,7 @@ public sealed class DevToolsPageHeadTests(DevServerFixture dev) : Microsoft.Play
     public async Task Og_image_query_and_fragment_are_stripped_and_only_the_own_origin_is_loaded()
     {
         var (requests, errors) = Watch();
-        await GotoWithHeadAsync("<meta property=\"og:image\" content=\"https://khalidabuhakmeh.github.io/cards/home.png?token=SECRET#frag\">");
+        await GotoWithHeadAsync("<meta property=\"og:image\" content=\"https://getbevel.dev/cards/home.png?token=SECRET#frag\">");
         await OpenPanelAsync("socialcards.card");
         await WaitHeadTagsAsync();
         await Page.WaitForTimeoutAsync(500);
@@ -191,7 +191,7 @@ public sealed class DevToolsPageHeadTests(DevServerFixture dev) : Microsoft.Play
     public async Task A_production_url_with_no_known_site_path_is_loaded_only_when_it_is_a_generated_card_route()
     {
         var (requests, errors) = Watch();
-        await GotoWithHeadAsync("<meta property=\"og:image\" content=\"https://khalidabuhakmeh.github.io/anything/x.png\">");
+        await GotoWithHeadAsync("<meta property=\"og:image\" content=\"https://getbevel.dev/anything/x.png\">");
         await OpenPanelAsync("socialcards.card");
         await WaitHeadTagsAsync();
         await Page.WaitForTimeoutAsync(500);
@@ -277,16 +277,16 @@ public sealed class DevToolsPageHeadTests(DevServerFixture dev) : Microsoft.Play
     {
         var r = await HelpersAsync(@"
           const c = (u, a) => m.classifyImage(u, a).kind;
-          const so = 'https://khalidabuhakmeh.github.io';
+          const so = 'https://getbevel.dev';
           return {
             anything: c(so + '/anything/x.png', []),
             anythingNoList: c(so + '/anything/x.png'),
             listed: c(so + '/cards/home.png', ['/cards/home.png']),
             listedWithQuery: m.classifyImage(so + '/cards/home.png?t=SECRET#f', ['/cards/home.png']).display,
-            lookalike: c('https://khalidabuhakmeh.github.io.evil.com/cards/home.png', ['/cards/home.png']),
+            lookalike: c('https://getbevel.dev.evil.com/cards/home.png', ['/cards/home.png']),
             other: c('https://evil.example/cards/home.png', ['/cards/home.png']),
             traversal: c('/cards/%2e%2e/x.png', ['/cards/home.png']),
-            creds: c('https://u:p@khalidabuhakmeh.github.io/cards/home.png', ['/cards/home.png']),
+            creds: c('https://u:p@getbevel.dev/cards/home.png', ['/cards/home.png']),
             local: c('/cards/home.png', []),
             protoRel: c('//evil.example/x.png', []),
           };");

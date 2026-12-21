@@ -26,7 +26,7 @@ public class OptionsTests
     {
         var hit = Assert.Single(f, x => x.Contains(contains, StringComparison.Ordinal));
         Assert.StartsWith("error BEVEL130:", hit);
-        Assert.Contains("Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevel130/", hit);
+        Assert.Contains("Help: https://getbevel.dev/reference/diagnostics/bevel130/", hit);
     }
 
     [Fact]

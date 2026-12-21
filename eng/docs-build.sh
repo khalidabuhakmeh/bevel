@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Docs site pipeline: build -> static export + Pagefind index (Bevel.Pagefind export step; Release, PathBase /bevel) -> internal link check.
-# Output: artifacts/docs-site (deploy this folder as the root of https://khalidabuhakmeh.github.io/bevel/).
+# Docs site pipeline: build -> static export + Pagefind index (Bevel.Pagefind export step; Release) -> internal link check.
+# Output: artifacts/docs-site (deploy this folder as the root of https://getbevel.dev/).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROJ="${DOCS_PROJECT:-$ROOT/docs/Bevel.Docs}"

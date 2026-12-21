@@ -26,7 +26,7 @@ public class ProcessorTests
         var ex = Assert.Throws<TargetInvocationException>(() => Make(t, Without()));
         var inner = Assert.IsType<BevelMarkdownException>(ex.InnerException);
         Assert.StartsWith("error BEVELMD001:", inner.Message);
-        Assert.Contains("Help: https://khalidabuhakmeh.github.io/bevel/reference/diagnostics/bevelmd001/", inner.Message);
+        Assert.Contains("Help: https://getbevel.dev/reference/diagnostics/bevelmd001/", inner.Message);
         Assert.Contains("AddBevelMarkdown", inner.Message);
         Assert.Contains("IBevelDataStartup.ConfigureServices", inner.Message);
         Assert.Contains("Program.cs", inner.Message);
