@@ -19,6 +19,7 @@ public abstract class UiTest(DocsSiteFixture site) : PageTest
     {
         BrowserAvailability.EnsureOrSkip();
         await base.InitializeAsync();
+        await Context.RouteAsync("https://www.googletagmanager.com/**", r => r.FulfillAsync(new() { Status = 200, ContentType = "application/javascript", Body = "" }));
         await Context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true, Sources = false });
     }
 
