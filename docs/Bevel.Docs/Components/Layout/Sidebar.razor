@@ -63,7 +63,7 @@
           }
         </li>
       }
-      <li class="nav-section @(Section == "blog" ? "nav-section--open" : "")">
+      <li class="nav-section nav-section--mobile @(Section == "blog" ? "nav-section--open" : "")">
         <a href="@Links.Asset("/blog/")" aria-current="@(Section == "blog" && Url == "/blog/" ? "page" : null)">
           <span class="icon" aria-hidden="true">@SectionIcons.For("blog")</span>
           <span>Blog</span>
