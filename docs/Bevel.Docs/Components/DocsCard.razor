@@ -1,0 +1,79 @@
+@using Bevel.Docs.Data
+@using Bevel.SocialCards
+@inherits SocialCardComponent
+@code { protected override bool IncludeBaseStyles => false; }
+@* Reusable High-Vis Citrine social card template for Bevel.Docs (doc pages, folder landings, section indexes, and blog posts).
+   Uses the Sketch-exported chrome (wwwroot/cards/highvis-bg.png) and plain CSS (wwwroot/cards/docs-card.css). *@
+@{
+    var extra = Card as DocsCardData;
+    var kind = string.IsNullOrWhiteSpace(extra?.Kind) ? "DOCS" : extra.Kind.Trim();
+    var sectionText = extra?.Section?.Trim();
+    var statusBadge = extra?.StatusBadge?.Trim();
+    if (string.IsNullOrEmpty(statusBadge) && Layout.ShowDate && Card.Date is not null)
+    {
+        statusBadge = FormatDate(Card.Date);
+    }
+
+    var tags = Layout.ShowTags ? Card.Tags.Where(static t => !string.IsNullOrWhiteSpace(t)).Take(3).ToArray() : [];
+    var hasTags = tags.Length > 0;
+    var hasDesc = !string.IsNullOrWhiteSpace(Card.Description);
+    var footerSlab = extra?.FooterSlab?.Trim();
+    if (string.IsNullOrEmpty(footerSlab))
+    {
+        footerSlab = Layout.ShowDate && Card.Date is not null
+            ? FormatDate(Card.Date)
+            : "> razor in. plain html out.";
+    }
+
+    var footerLabel = !string.IsNullOrWhiteSpace(extra?.FooterLabel)
+        ? extra.FooterLabel.Trim()
+        : !string.IsNullOrWhiteSpace(Card.SiteName)
+            ? Card.SiteName.Trim()
+            : "Bevel docs";
+
+    var titleClass = hasTags ? "docs-card__title" : "docs-card__title docs-card__title--large";
+    var titleLines = hasDesc ? 2 : 3;
+}
+<div class="docs-card" dir="@Dir">
+    <div class="docs-card__header">
+        <span class="docs-card__kind">@kind</span>
+        @if (!string.IsNullOrEmpty(sectionText))
+        {
+            <span class="docs-card__section">// @sectionText</span>
+        }
+        @if (!string.IsNullOrEmpty(statusBadge))
+        {
+            <span class="docs-card__status">@statusBadge</span>
+        }
+    </div>
+
+    <div class="docs-card__body">
+        @if (hasTags)
+        {
+            <div class="docs-card__tags">
+                @for (var i = 0; i < tags.Length; i++)
+                {
+                    <span class="docs-card__tag @(i == 0 ? "docs-card__tag--primary" : "docs-card__tag--secondary")">@tags[i]</span>
+                }
+            </div>
+        }
+
+        <h1 class="@titleClass" style="-webkit-line-clamp:@titleLines;line-clamp:@titleLines" dir="@Dir">@Card.Title</h1>
+
+        @if (hasDesc)
+        {
+            <p class="docs-card__desc" dir="@Dir">@Card.Description</p>
+        }
+
+        @if (Layout.ShowFooter)
+        {
+            <div class="docs-card__footer">
+                <span class="docs-card__slab">@footerSlab</span>
+                <div class="docs-card__brand">
+                    <span class="docs-card__swatch"></span>
+                    <span class="docs-card__site">@footerLabel</span>
+                </div>
+            </div>
+        }
+    </div>
+</div>

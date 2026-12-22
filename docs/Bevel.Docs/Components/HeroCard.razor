@@ -1,17 +1,49 @@
+@using Bevel.Docs.Data
 @using Bevel.SocialCards
 @inherits SocialCardComponent
 @code { protected override bool IncludeBaseStyles => false; }
-@* Brand "hero" social card: the gem, a big title, and the tagline. Used for the home page and by pages that set `card: { template: hero }`.
-   Styled by wwwroot/cards/hero.css (registered in Program.cs). Standalone document: no scoped CSS. *@
+@* Brand "hero" social card: shares the reusable High-Vis Citrine poster chrome with a bold hero title,
+   accent bar, and the Bevel gem. Used for the home page and pages that set `card: { template: hero }`.
+   Styled by wwwroot/cards/hero.css. Standalone document: no scoped CSS. *@
+@{
+    var extra = Card as DocsCardData;
+    var sectionText = string.IsNullOrWhiteSpace(extra?.Section) ? "ASP.NET CORE STATIC SITES" : extra.Section.Trim();
+    var statusBadge = string.IsNullOrWhiteSpace(extra?.StatusBadge) ? "BUILD-TIME HTML" : extra.StatusBadge.Trim();
+    var footerSlab = string.IsNullOrWhiteSpace(extra?.FooterSlab) ? "> razor in. plain html out." : extra.FooterSlab.Trim();
+    var footerLabel = !string.IsNullOrWhiteSpace(extra?.FooterLabel)
+        ? extra.FooterLabel.Trim()
+        : !string.IsNullOrWhiteSpace(Card.SiteName)
+            ? Card.SiteName.Trim()
+            : "Bevel docs";
+}
 <div class="hero-card" dir="@Dir">
-  <img class="hero-card__gem" src="@Asset("img/bevel-gem.svg")" alt=""/>
-  <div class="hero-card__copy">
-    <p class="hero-card__eyebrow">Bevel docs</p>
-    <h1 class="hero-card__title">@Card.Title</h1>
-    @if (!string.IsNullOrWhiteSpace(Card.Description))
-    {
-      <p class="hero-card__desc">@Card.Description</p>
-    }
-  </div>
-  <div class="hero-card__stripe"></div>
+    <div class="hero-card__header">
+        <span class="hero-card__kind">DOCS</span>
+        <span class="hero-card__section">// @sectionText</span>
+        <span class="hero-card__status">@statusBadge</span>
+    </div>
+
+    <div class="hero-card__body">
+        <div class="hero-card__main">
+            <div class="hero-card__copy">
+                <h1 class="hero-card__title" dir="@Dir">@Card.Title</h1>
+                <div class="hero-card__bar"></div>
+                @if (!string.IsNullOrWhiteSpace(Card.Description))
+                {
+                    <p class="hero-card__desc" dir="@Dir">@Card.Description</p>
+                }
+            </div>
+            <div class="hero-card__art">
+                <img class="hero-card__gem" src="@Asset("img/bevel-gem.svg")" alt="" />
+            </div>
+        </div>
+
+        <div class="hero-card__footer">
+            <span class="hero-card__slab">@footerSlab</span>
+            <div class="hero-card__brand">
+                <span class="hero-card__swatch"></span>
+                <span class="hero-card__site">@footerLabel</span>
+            </div>
+        </div>
+    </div>
 </div>
