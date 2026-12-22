@@ -10,13 +10,15 @@ tags:
   - Showcase
 ---
 
-Bevel 0.15 is out, and the docs have a new home at `getbevel.dev`. The headline release is [Bevel.Editor](xref:extensions/bevel-editor), an optional Development-only package that lets you click any data-backed Razor component in your browser and edit its source Markdown, YAML, JSON, or XML file in place.
+Bevel 0.15 is out, and it ships the feature I have wanted in a static site generator for years: [Bevel.Editor](xref:extensions/bevel-editor). We also moved the docs and blog to a proper home at `getbevel.dev`.
 
-Static sites win on speed, security, and hosting cost, yet .NET teams often hesitate because editing content feels disconnected from the rendered page. `Bevel.Editor` closes that gap without adding a database or a runtime CMS to production.
+Every static site developer knows the small friction tax of fixing a typo. You spot a bad sentence in the browser, switch back to your IDE, hunt through `Data/` to remember whether that quote came from YAML, JSON, or Markdown, find the right line, save, and switch back. A lot of work went into 0.15 to kill that loop completely while keeping your production export 100% static HTML.
 
-## Click a component, edit its backing file
+## Click a component, edit the exact line behind it
 
-In Development, `Bevel.Prebuild` writes a local provenance sidecar that tracks which files and line ranges produced every dataset and list item. Wrap any Razor block in `<Editable>`, register `AddBevelEditor()`, and run `dotnet watch --no-hot-reload`.
+In `Development`, `Bevel.Prebuild` now writes a provenance sidecar (`<AssemblyName>.bevel-provenance.json`) that maps every dataset, YAML sequence item, JSON array entry, XML list, Markdown file, custom `IBevelDataLoader` input, and `[Reference]` link back to its exact project-relative file and line range. You never have to add a `SourcePath` property to your records just to make editing work.
+
+Install `Bevel.Editor`, register it, and wrap any Razor block in `<Editable>`:
 
 ```bash title="Terminal"
 dotnet add package Bevel.Editor
@@ -43,41 +45,44 @@ builder.Services.AddBevelEditor(o =>
 </Editable>
 ```
 
-Click **Edit** on the Bevel dev toolbar (or press `Alt+Shift+E`) to outline every editable region on the page. Hovering shows the exact source file and line number.
+Run `dotnet watch --no-hot-reload`, click **Edit** on the dev toolbar (or press `Alt+Shift+E`), and every wrapped region lights up with its file name and line number. We already dogfooded `<Editable>` right here on `getbevel.dev`.
 
-<Screenshot Src="/img/bevel-editor/pick-mode-light.png" Dark="/img/bevel-editor/pick-mode-dark.png" Alt="The Bevel docs home page in Edit mode with the Testimonials section and quote cards outlined and a file provenance badge." Caption="Edit mode highlights wrapped Razor regions and displays the exact file and line behind each component." />
+<Screenshot Src="/img/bevel-editor/pick-mode-light.png" Dark="/img/bevel-editor/pick-mode-dark.png" Alt="The Bevel docs home page in Edit mode with the Testimonials section and quote cards outlined and a file provenance badge." Caption="Edit mode highlights wrapped Razor regions and shows the exact file and line behind each component." />
 
-Click any highlighted region to open its source file in a docked drawer beside your live page.
+Click any outlined region and a docked drawer opens beside your page, scrolled directly to the item's line range.
 
 <Screenshot Src="/img/bevel-editor/drawer-light.png" Dark="/img/bevel-editor/drawer-dark.png" Alt="A Bevel documentation page with the Bevel.Editor docked drawer open on the right, showing Markdown front matter and body tabs, line numbers, and Save controls." Caption="Edit Markdown front matter, YAML, JSON, or XML in the docked drawer with live validation and watch-aware reload." />
 
-## Built for real day-to-day authoring
+## The engineering details that make it hold up
 
-`Bevel.Editor` ships with zero external frontend dependencies and stays out of your layout and production build.
+Most visual editors either wrap your DOM in extra `<div>` tags that wreck CSS Grid layouts, or ship a heavy JavaScript bundle. `Bevel.Editor` avoids both.
 
-- **Zero layout impact.** In Development, `<Editable>` emits HTML comment markers rather than wrapper `<div>` elements, so CSS Grid, Flexbox, and `<table>` layouts stay untouched. In Production and `--bevel-build` exports, it emits nothing at all.
-- **Markdown split view and JSON formatting.** Edit `.md` files in **Raw** or **Frontmatter + Body** mode, and format `.json` files in one click.
-- **Pre-save syntax checks and conflict protection.** Invalid YAML, JSON, XML, or front matter returns HTTP `422` with the exact line and column before touching disk. Every save checks a SHA-256 ETag (`409` on conflict) so you never silently overwrite an edit made in your IDE.
-- **Keyboard-first navigation.** Jump between regions with `j` / `k` (or `Alt+J` / `Alt+K` while editing), save with `Cmd+S` / `Ctrl+S`, and open the exact file and line in Rider, VS Code, Cursor, or Zed with **Open in IDE**.
-- **Strict local guardrails.** Editor endpoints run only in `Development`, require a loopback connection (`127.0.0.1` / `::1`), enforce same-origin headers, and restrict writes strictly to tracked content files.
+- **Comment boundaries, zero layout shift.** In `Development`, `<Editable>` emits HTML comments (`<!--bevel:edit:start:N-->`) instead of wrapper elements, so CSS Grid, Flexbox, `<table>` rows, and `:nth-child` selectors stay untouched. In `Production` and `--bevel-build` exports, `<Editable>` renders only its child content and the provenance file is deleted.
+- **No silent overwrites or broken builds.** Every save checks the file's SHA-256 ETag (`409` if you edited the file in your IDE while the drawer was open) and validates YAML, JSON, XML, and Markdown front matter before touching disk (`422` with the exact line and column).
+- **Keyboard-first flow with IDE deep links.** Jump between regions with `j` and `k` (or `Alt+J` / `Alt+K` while editing), switch `.md` files between **Raw** and **Frontmatter + Body**, save with `Cmd+S` / `Ctrl+S`, or click **Open in IDE** to jump straight to that line in Rider, VS Code, Cursor, or Zed.
+- **Loopback-only security.** Editor endpoints run only in `Development`, require `127.0.0.1` or `::1`, check same-origin headers, and refuse writes outside tracked content files (never `.cs`, `.razor`, `.csproj`, `.env*`, or `appsettings*.json`).
 
-## Pair local visual editing with a headless CMS
+## A cleaner DevTools dock and extension seam
 
-Not every contributor wants to clone a Git repository. Because Bevel compiles any data source at build time, teams can combine two workflows in one ASP.NET Core project:
+To give `Bevel.Editor` a proper home without cluttering the page, 0.15 also overhauled the Bevel DevTools toolbar. It now sits as a compact 492 px icon dock with a short build hash, a dirty dot, corner status indicators, non-zero count badges, chamfered tooltips, and a tabbed inspector card.
 
-- **Developers and technical writers** edit Markdown, YAML, and JSON in Git with `Bevel.Editor` and `dotnet watch --no-hot-reload`.
+Under the hood, a new `IBevelDevToolsAction` seam (`AddBevelDevToolsAction<TAction>()`) lets opt-in packages add interactive buttons to the closed-Shadow-DOM toolbar while keeping core DevTools strictly read-only.
+
+## Local editing plus headless CMS in one app
+
+Not everyone on a team wants to clone a Git repo to fix a paragraph. Because Bevel compiles any data source at build time, you can run both workflows side by side in the same ASP.NET Core project:
+
+- **Developers and technical writers** edit Markdown, YAML, and JSON locally with `Bevel.Editor` and `dotnet watch --no-hot-reload`.
 - **Marketing and editorial teams** publish entries in Contentful, Sanity, or another API-backed CMS, pulled at build time with a custom `IBevelDataLoader` as shown in [Load content from a headless CMS](xref:recipes/headless-cms).
 
-Both workflows compile into the same strongly typed `ISiteData` model and export to plain HTML with zero CMS runtime in production.
+Both feed the same strongly typed `ISiteData` model and export to plain HTML with no CMS runtime to patch in production.
 
-## Welcome to getbevel.dev
+## Welcome to `getbevel.dev`
 
-Alongside 0.15, the Bevel documentation, [Open Graph social card builder](xref:extensions/bevel-socialcards/builder), and this blog moved from GitHub Pages sub-paths to `https://getbevel.dev/`. Old `khalidabuhakmeh.github.io/bevel/` URLs redirect permanently to their new homes.
+Alongside 0.15, the docs, the [Open Graph social card builder](xref:extensions/bevel-socialcards/builder), and this blog moved from GitHub Pages sub-paths to `https://getbevel.dev/`. Old `khalidabuhakmeh.github.io/bevel/` links permanently redirect here.
 
-Read the full [0.15.0 Changelog](xref:help/changelog) for every improvement, including strict Markdown component checks and expanded responsive image helpers.
+Read the full [0.15.0 Changelog](xref:help/changelog) for every detail, then try it out:
 
-## Try Bevel 0.15 today
-
-- Walk through [Bevel.Editor](xref:extensions/bevel-editor) to add visual editing to an existing site.
+- Walk through [Bevel.Editor](xref:extensions/bevel-editor) to add visual editing to your site.
 - Start a new project in five minutes with the [Bevel quickstart](xref:get-started/quickstart).
-- Evaluating static-first architecture for a .NET documentation portal, marketing site, or headless CMS front end? Join [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions) or reach out to [Khalid Abuhakmeh](https://khalidabuhakmeh.com).
+- Evaluating static-first architecture for a .NET docs portal, marketing site, or headless CMS front end? Join [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions) or reach out to [Khalid Abuhakmeh](https://khalidabuhakmeh.com).

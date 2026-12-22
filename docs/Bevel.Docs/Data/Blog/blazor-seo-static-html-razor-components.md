@@ -10,23 +10,23 @@ tags:
   - ASP.NET Core
 ---
 
-If you build a public marketing site, docs portal, or product catalog with [Blazor](https://dotnet.microsoft.com/en-us/apps/aspnet/web-apps/blazor), search indexing is usually the first wall you hit. Search engines and social unfurlers expect finished HTML on the first byte, not a loading spinner waiting for a .NET runtime or a SignalR circuit.
+If you build a public marketing site, docs portal, or product catalog with [Blazor](https://dotnet.microsoft.com/en-us/apps/aspnet/web-apps/blazor), search indexing is the first wall you hit. Search engines and social link previews expect finished HTML on the first byte, not a loading spinner waiting on a .NET runtime or a SignalR circuit.
 
-You do not need to abandon Razor components to get clean HTML and fast Core Web Vitals. You just need to move rendering from request time to build time.
+I have watched fantastic sites and long-standing .NET community pillars disappear from search results after making this exact mistake. Don't let it happen to yours. You can keep writing Razor components and still ship fast, crawlable HTML by moving rendering from request time to build time.
 
-## Why Blazor SEO breaks down on public sites
+## Where each Blazor hosting model hurts public sites
 
-Blazor ships three main hosting models, and each carries a different trade-off for search crawlers and link previews.
+Blazor gives you three hosting models, and each behaves differently when Googlebot or a Slack link unfurler hits your URL.
 
-- **Blazor WebAssembly (WASM).** The browser downloads the .NET runtime and assemblies before rendering your page. Link unfurlers (Slack, X, LinkedIn, Discord) do not execute WebAssembly, and search crawlers burn crawl budget waiting on client rendering unless you bolt on prerendering scripts or a third-party proxy.
-- **Blazor Server.** Initial HTML arrives faster, but every visitor opens a stateful SignalR circuit on your server. Traffic spikes from a launch or a search-result surge scale your memory and compute bill directly.
-- **Blazor Static SSR.** Introduced in .NET 8, Static SSR renders Razor components to plain HTML on the server with no WebAssembly bundle and no SignalR circuit. You still have to host and patch a live ASP.NET Core process for pages that rarely change.
+- **Blazor WebAssembly (WASM).** The browser downloads the .NET runtime and assemblies before rendering anything meaningful. Slack, X, LinkedIn, and Discord unfurlers skip WebAssembly completely, and search crawlers burn crawl budget on empty shells unless you maintain prerendering scripts or a third-party rendering proxy.
+- **Blazor Server.** The first HTML response arrives quickly, then every visitor opens a stateful SignalR circuit on your server. A post hitting the front page of Hacker News or ranking on Google turns directly into memory and compute pressure.
+- **Blazor Static SSR.** Static SSR renders Razor components to plain HTML on the server with no WebAssembly bundle and no SignalR circuit. It solves crawlability, though you still run and patch a live ASP.NET Core server for pages that might change once a week.
 
-For internal dashboards and line-of-business apps, interactive Blazor makes sense. For public content pages that need search traffic, runtime rendering is unnecessary overhead.
+Interactive Blazor fits internal dashboards and authenticated apps. Public content sites have a different job: answer a search query fast and get out of the way.
 
 ## Razor Pages vs. Blazor vs. static Razor export
 
-When .NET teams compare Razor Pages, Blazor render modes, and Bevel for a public site, the decision comes down to where HTML is rendered and what runs in production.
+When a .NET team weighs Razor Pages, Blazor render modes, and Bevel for a public site, the trade-off comes down to where HTML is rendered and what you have to host.
 
 | Approach | First-byte HTML | Client JS / WASM | Live server required | Best fit |
 | --- | --- | --- | --- | --- |
@@ -36,11 +36,11 @@ When .NET teams compare Razor Pages, Blazor render modes, and Bevel for a public
 | **Razor Pages** | Clean HTML per request | None by default | Yes (ASP.NET Core host) | Traditional server-rendered web apps |
 | **[Bevel](xref:get-started/quickstart)** | Pre-built `.html` on a CDN | None unless you add it | No (static export) | Docs, blogs, marketing sites, catalogs |
 
-Notice what Bevel keeps: standard `.razor` components, C# records, dependency injection, and `dotnet watch`. Notice what it drops: the WebAssembly runtime, SignalR circuits, and a 24/7 application server for static content.
+Bevel keeps `.razor` components, C# records, dependency injection, and `dotnet watch`, while dropping the WebAssembly runtime, SignalR circuits, and a 24/7 app server for static content.
 
 ## Build-time Razor HTML with Bevel
 
-With Bevel, your content lives in Markdown, JSON, YAML, or XML files under `Data/`. During `dotnet build`, Bevel validates every file and generates a typed `ISiteData` interface.
+In Bevel, your content lives in Markdown, JSON, YAML, or XML files under `Data/`. During `dotnet build`, Bevel checks every file and generates a strongly typed `ISiteData` interface.
 
 ```csharp title="Data/Product.cs" nocompile
 [DataSource("Products", "Data/Products/*.md")]
@@ -52,7 +52,7 @@ public sealed record Product(
     string RawMarkdown);
 ```
 
-Your page is a standard Razor component. You write semantic HTML, `<title>`, meta tags, and [Bevel.StructuredData](xref:extensions/bevel-structureddata) JSON-LD nodes with full C# IntelliSense:
+Your page is a normal Razor component. You write semantic HTML, `<title>`, meta tags, and [Bevel.StructuredData](xref:extensions/bevel-structureddata) JSON-LD nodes with full C# IntelliSense:
 
 ```razor title="Pages/ProductPage.razor"
 @using Bevel.StructuredData
@@ -75,7 +75,7 @@ Your page is a standard Razor component. You write semantic HTML, `<title>`, met
 }
 ```
 
-In `Program.cs`, you map one static route per item and add a sitemap:
+In `Program.cs`, you map one static route per item and generate `sitemap.xml`:
 
 ```csharp title="Program.cs" nocompile
 using Bevel;
@@ -95,34 +95,32 @@ app.MapSitemap();
 app.Run();
 ```
 
-When you export, Bevel renders every route once and writes plain HTML to disk:
+Exporting renders every route once and writes plain HTML to disk:
 
 ```bash title="Terminal"
 dotnet run -c Release -- --bevel-build ./dist
 ```
 
-Every crawler, browser, and social preview bot receives complete HTML, canonical tags, Open Graph cards ([Bevel.SocialCards](xref:extensions/bevel-socialcards)), and validated schema.org JSON-LD directly from a CDN edge node.
+Every crawler, browser, and social preview bot gets finished HTML, canonical tags, generated Open Graph cards ([Bevel.SocialCards](xref:extensions/bevel-socialcards)), and validated schema.org JSON-LD straight from a CDN.
 
-## Keep interactivity where you actually need it
+## Keep interactivity where it belongs
 
-Going static-first does not lock you out of dynamic features.
+Public pages and interactive apps work best when you split them cleanly.
 
 ::: steps
 ### Export your public content pages
-Put your marketing pages, documentation, blog posts, and product catalog into Bevel so they load from a CDN with zero server latency.
+Put your marketing pages, documentation, blog posts, and product catalog into Bevel so a CDN serves them with zero server latency.
 
 ### Add client-side search without a backend
-Install [Bevel.Pagefind](xref:extensions/bevel-pagefind) to index your exported HTML at build time and serve low-bandwidth search directly from static files.
+Install [Bevel.Pagefind](xref:extensions/bevel-pagefind) to index your exported HTML at build time and serve low-bandwidth search from static files.
 
-### Keep dynamic APIs or Blazor apps separate
-Host your checkout, customer portal, or authenticated Blazor app under `/app` or a subdomain (`app.example.com`), or run live Minimal API endpoints beside static Bevel pages in the same ASP.NET Core project.
+### Run dynamic APIs or Blazor behind `/app`
+Host your checkout, customer portal, or authenticated Blazor app under `/app` or `app.example.com`, or serve live Minimal API endpoints beside static Bevel pages in the same ASP.NET Core project.
 :::
 
 ## Next steps
 
-If you already know Razor, you can ship a crawlable, zero-runtime static site in five minutes without adopting a JavaScript toolchain.
-
-- Create your first site with the [Bevel quickstart](xref:get-started/quickstart).
+- Create a site in five minutes with the [Bevel quickstart](xref:get-started/quickstart).
 - Add validated schema.org JSON-LD with [Bevel.StructuredData](xref:extensions/bevel-structureddata).
 - Comparing .NET static site tools? Read [DocFX alternatives and C# static site generators in 2027](/blog/docfx-alternatives-dotnet-static-sites/).
-- Migrating a slow Blazor marketing or documentation site to static-first ASP.NET Core? Start a thread in [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions) or reach out to [Khalid Abuhakmeh](https://khalidabuhakmeh.com).
+- Moving a Blazor marketing or docs site to static-first ASP.NET Core? Open a thread in [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions) or reach out to [Khalid Abuhakmeh](https://khalidabuhakmeh.com).
