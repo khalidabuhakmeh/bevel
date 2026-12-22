@@ -254,6 +254,7 @@ See <xref:deploy/github-pages> for the full hosting steps.
 
 ## Related
 
+- <xref:recipes/xml-api-docs>
 - <xref:recipes/markdown-extensions>
 - <xref:extensions/bevel-markdown/markdown-components>
 - <xref:recipes/syntax-highlighting>
