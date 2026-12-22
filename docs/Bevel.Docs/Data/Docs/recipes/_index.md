@@ -20,6 +20,8 @@ builds.
 - [Highlight code](/recipes/syntax-highlighting/){icon=code} — Use MicroLighter and add your own Razor grammar.
 - [Markdown extensions](/recipes/markdown-extensions/){icon=extension} — Run Markdig in a processor, with alerts and
   custom containers.
+- [Generate API reference pages from XML docs](/recipes/xml-api-docs/){icon=code} — Parse C# XML documentation comments
+  with a custom loader and render static API pages.
 - [Load content from a headless CMS](/recipes/headless-cms/){icon=cloud_download} — Fetch Contentful or Sanity content
   at build time with a data loader.
 - [Write a dev tools panel](/recipes/write-a-dev-tools-panel/){icon=build} — Add your own panel to the dev tools
