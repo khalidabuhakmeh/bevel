@@ -494,7 +494,7 @@ dotnet run -c Release --no-build -- --bevel-build dist
 
 Bevel writes `dist/api/index.html`, one `index.html` per documented type under `dist/api/{slug}/`, and `dist/sitemap.xml`. Add your own CSS stylesheet in `wwwroot/` to style the namespace sidebar, signatures, and parameter tables.
 
-<Screenshot Src="/img/recipes/xml-api-docs-light.png" Dark="/img/recipes/xml-api-docs-dark.png" Alt="A rendered static API reference page for SampleLib.Catalog.CatalogSearch showing the namespace sidebar on the left, full type name and assembly badges, summary, remarks box, constructor signature CatalogSearch(IReadOnlyList<Product>) with a parameter table, and Properties section." Caption="The exported CatalogSearch API reference page styled with a plain CSS stylesheet in light and dark mode." />
+<Screenshot Src="/img/recipes/xml-api-docs-light.png" Dark="/img/recipes/xml-api-docs-dark.png" Alt="A rendered static API reference page for SampleLib.Catalog.CatalogSearch showing the namespace sidebar on the left, full type name and assembly badges, summary, remarks box, constructor signature with a parameter table, and Properties section." Caption="The exported CatalogSearch API reference page styled with a plain CSS stylesheet in light and dark mode." />
 
 ## Related
 
