@@ -50,7 +50,7 @@ public static class DocsSocialCards
         });
 
         var includeUpcoming = app.Environment.IsDevelopment();
-        app.MapSocialCards<BlogPost>("/cards/{CardSlug}.png",
+        app.MapSocialCards<BlogPost>("/cards/blog/{Slug}.png",
             (ISiteData data) => BlogVisibility.Visible(data.Blog, includeUpcoming),
             CardForPost);
 
