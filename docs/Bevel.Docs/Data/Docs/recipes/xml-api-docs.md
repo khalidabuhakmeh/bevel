@@ -259,7 +259,19 @@ public sealed class ApiDocsLoader
         var member = head[(dot + 1)..];
         var shortType = typeFull[(typeFull.LastIndexOf('.') + 1)..];
         var name = member == "#ctor" ? shortType : member;
-        return (typeFull, member, name + args);
+        return (typeFull, member, name + FormatArgs(args));
+    }
+
+    private static string FormatArgs(string args)
+    {
+        if (string.IsNullOrEmpty(args))
+            return "";
+
+        var clean = Regex.Replace(
+            args.Replace('{', '<').Replace('}', '>'),
+            @"[A-Za-z0-9_]+\.",
+            "");
+        return clean.Replace(",", ", ");
     }
 
     private static string FormatText(XElement? element)
@@ -480,7 +492,9 @@ dotnet build -c Release
 dotnet run -c Release --no-build -- --bevel-build dist
 ```
 
-Bevel writes `dist/api/index.html`, one `index.html` per documented type under `dist/api/{slug}/`, and `dist/sitemap.xml`.
+Bevel writes `dist/api/index.html`, one `index.html` per documented type under `dist/api/{slug}/`, and `dist/sitemap.xml`. Add your own CSS stylesheet in `wwwroot/` to style the namespace sidebar, signatures, and parameter tables.
+
+<Screenshot Src="/img/recipes/xml-api-docs-light.png" Dark="/img/recipes/xml-api-docs-dark.png" Alt="A rendered static API reference page for SampleLib.Catalog.CatalogSearch showing the namespace sidebar on the left, full type name and assembly badges, summary, remarks box, constructor signature CatalogSearch(IReadOnlyList<Product>) with a parameter table, and Properties section." Caption="The exported CatalogSearch API reference page styled with a plain CSS stylesheet in light and dark mode." />
 
 ## Related
 
