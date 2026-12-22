@@ -22,7 +22,12 @@
 }
 
 @code {
-  [Parameter, EditorRequired] public DocPage Doc { get; set; } = default!;
+  [Parameter] public DocPage? Doc { get; set; }
+  [Parameter] public string? Sponsor { get; set; }
+  [Parameter] public string? Url { get; set; }
 
-  private SponsorMessage? Message => SponsorResolver.Resolve(Data.SponsorMessages, Doc.Sponsor, Doc.Url);
+  private SponsorMessage? Message => SponsorResolver.Resolve(
+    Data.SponsorMessages,
+    Sponsor ?? Doc?.Sponsor,
+    Url ?? Doc?.Url ?? "/");
 }

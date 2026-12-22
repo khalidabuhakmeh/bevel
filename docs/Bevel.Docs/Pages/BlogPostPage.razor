@@ -1,0 +1,161 @@
+@using System.Globalization
+@using Bevel.Docs.Data
+@using Bevel.Docs.Components.Docs
+@layout App
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IWebHostEnvironment Env
+
+<SectionContent SectionName="head">
+  <Bevel.Docs.Components.Seo.BlogSeoHead Post="Post"/>
+  <link rel="stylesheet" href="@Links.Asset("/css/blog.css")"/>
+</SectionContent>
+
+<a class="skip-link" href="#content">Skip to content</a>
+<Header Section="blog"/>
+
+<div class="blog-shell blog-shell--post">
+  <Sidebar Section="blog" Url="@Post.Url"/>
+  <main class="docs-main blog-main" id="content" tabindex="-1">
+    <article id="top" class="doc--article blog-article" data-pagefind-body>
+      <span hidden data-pagefind-filter="section[data-v]" data-v="Blog"></span>
+      <span hidden data-pagefind-meta="section[data-v]" data-v="Blog"></span>
+
+      <nav class="breadcrumb" aria-label="Breadcrumb" data-pagefind-ignore>
+        <a href="@Links.Asset("/")"><span class="icon" aria-hidden="true">home</span><span class="visually-hidden">Bevel home</span></a>
+        <span aria-hidden="true">/</span>
+        <a href="@Links.Asset("/blog/")">Blog</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">@Post.Title</span>
+      </nav>
+
+      <h1 class="doc-title">@Post.Title</h1>
+      @if (Post.Description.Length > 0)
+      {
+        <p class="lede">@Post.Description</p>
+      }
+
+      <div class="blog-post-meta" data-pagefind-ignore>
+        <span class="blog-post-meta__item">
+          <span class="icon" aria-hidden="true">calendar_month</span>
+          <time datetime="@Post.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+            @Post.Date.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture)
+          </time>
+        </span>
+        <span aria-hidden="true">·</span>
+        <span class="blog-post-meta__item">@Post.ReadMinutes min read</span>
+        <span aria-hidden="true">·</span>
+        <span class="blog-post-meta__item">
+          By <a href="@Post.AuthorHref" rel="noopener">@Post.AuthorName</a>
+        </span>
+        @if (Post.Draft)
+        {
+          <span class="badge badge--label badge--label-caution">Draft</span>
+        }
+        else if (BlogVisibility.IsScheduled(Post, Today))
+        {
+          <span class="badge badge--label badge--label-accent">Scheduled</span>
+        }
+      </div>
+
+      @if (Post.TagList.Count > 0)
+      {
+        <ul class="blog-tags blog-tags--post" aria-label="Topics" data-pagefind-ignore>
+          @foreach (var tag in Post.TagList)
+          {
+            <li class="blog-tag">@tag</li>
+          }
+        </ul>
+      }
+
+      <div data-pagefind-ignore>
+        <OnThisPage Toc="Post.Toc" Disclosure="true"/>
+      </div>
+
+      <Editable Model="@Post" Context="post">
+        <div class="prose">
+          <PageBody Post="post"/>
+        </div>
+      </Editable>
+
+      <div data-pagefind-ignore>
+        @if (Older is not null || Newer is not null)
+        {
+          <nav class="prev-next" aria-label="More blog posts">
+            @if (Older is not null)
+            {
+              <a class="prev-next__link" rel="prev" href="@Links.Asset(Older.Url)">
+                <span class="prev-next__label"><span class="icon" aria-hidden="true">arrow_back</span> Older post</span>
+                <span class="prev-next__title">@Older.Title</span>
+              </a>
+            }
+            else
+            {
+              <a class="prev-next__link" href="@Links.Asset("/blog/")">
+                <span class="prev-next__label"><span class="icon" aria-hidden="true">arrow_back</span> All posts</span>
+                <span class="prev-next__title">Back to the Bevel Blog</span>
+              </a>
+            }
+            @if (Newer is not null)
+            {
+              <a class="prev-next__link prev-next__link--next" rel="next" href="@Links.Asset(Newer.Url)">
+                <span class="prev-next__label">Newer post <span class="icon" aria-hidden="true">arrow_forward</span></span>
+                <span class="prev-next__title">@Newer.Title</span>
+              </a>
+            }
+            else
+            {
+              <a class="prev-next__link prev-next__link--next" href="@Links.Asset("/get-started/quickstart/")">
+                <span class="prev-next__label">Try Bevel <span class="icon" aria-hidden="true">arrow_forward</span></span>
+                <span class="prev-next__title">Quickstart guide</span>
+              </a>
+            }
+          </nav>
+        }
+        else
+        {
+          <nav class="prev-next" aria-label="Next steps">
+            <a class="prev-next__link" href="@Links.Asset("/blog/")">
+              <span class="prev-next__label"><span class="icon" aria-hidden="true">arrow_back</span> All posts</span>
+              <span class="prev-next__title">Back to the Bevel Blog</span>
+            </a>
+            <a class="prev-next__link prev-next__link--next" href="@Links.Asset("/get-started/quickstart/")">
+              <span class="prev-next__label">Try Bevel <span class="icon" aria-hidden="true">arrow_forward</span></span>
+              <span class="prev-next__title">Quickstart guide</span>
+            </a>
+          </nav>
+        }
+
+        <div class="doc-footer">
+          @if (Post.EditUrl.Length > 0)
+          {
+            <a href="@Post.EditUrl" rel="noopener"><span class="icon" aria-hidden="true">edit</span> Edit this post on GitHub</a>
+          }
+          <a href="@Links.Asset("/blog/rss.xml")"><span class="icon" aria-hidden="true">rss_feed</span> Subscribe via RSS</a>
+          <a href="https://github.com/khalidabuhakmeh/bevel/issues/new?title=@Uri.EscapeDataString("Blog: " + Post.Title)&body=@Uri.EscapeDataString("Post: " + Post.Url)"
+             rel="noopener"><span class="icon" aria-hidden="true">bug_report</span> Report a problem</a>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <div class="rail">
+    <OnThisPage Toc="Post.Toc" EditUrl="@Post.EditUrl"/>
+    <SponsorCard Sponsor="@Post.Sponsor" Url="@Post.Url"/>
+  </div>
+</div>
+
+<Footer/>
+
+@code {
+  [Parameter, EditorRequired]
+  public BlogPost Post { get; set; } = default!;
+
+  private DateOnly Today => BlogVisibility.TodayUtc();
+
+  private (DocLink? Older, DocLink? Newer) Adjacent =>
+    BlogVisibility.Neighbors(BlogVisibility.Visible(Data.Blog, includeUpcoming: Env.IsDevelopment(), Today), Post);
+
+  private DocLink? Older => Adjacent.Older;
+  private DocLink? Newer => Adjacent.Newer;
+}

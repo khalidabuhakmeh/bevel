@@ -52,3 +52,8 @@
   match: ["/help/"]
   title: "Got unstuck? Pay it forward"
   body: "Sponsors give maintainers time to answer questions and fix bugs."
+
+- id: blog
+  match: ["/blog/"]
+  title: "Enjoying the Bevel blog?"
+  body: "Bevel is free and MIT-licensed. Sponsoring funds new guides, extensions, and maintenance."

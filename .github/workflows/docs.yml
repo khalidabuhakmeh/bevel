@@ -21,6 +21,9 @@ on:
       - "Directory.Packages.props"
   pull_request:
     paths: *paths
+  schedule:
+    # Rebuild daily at 14:00 UTC (9:00 AM EST / 10:00 AM EDT) so future-dated blog posts publish automatically on their date.
+    - cron: '0 14 * * *'
   workflow_dispatch:
 
 permissions:
@@ -90,6 +93,8 @@ jobs:
 
   docs-ui:
     # Playwright browser tests against the exported docs site (Linux only; Chromium cached by Playwright version).
+    # Skip on daily scheduled blog rebuilds where no UI code changed.
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 30 # observed 242-262 s (docs UI tests): ample headroom
     env:
