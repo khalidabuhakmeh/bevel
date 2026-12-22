@@ -35,8 +35,11 @@ public sealed class DocsRenderContext
     /// <summary>Lines of front matter before the body, so body line numbers map to the file.</summary>
     public int LineOffset { get; init; }
 
+    /// <summary>Content root prefix for diagnostics (defaults to <see cref="DocsBuild.ContentRoot"/>).</summary>
+    public string ContentRoot { get; init; } = DocsBuild.ContentRoot;
+
     /// <summary>The page's path relative to the content root, for diagnostics.</summary>
-    public string File => DocsBuild.ContentRoot + Page.SourcePath;
+    public string File => ContentRoot + Page.SourcePath;
 
     /// <summary>Reads a repo file (<c>@/samples/...</c>) and registers it as a build input. Throws if no reader was supplied.</summary>
     public string ReadFile(string path)

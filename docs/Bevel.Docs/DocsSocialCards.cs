@@ -42,11 +42,34 @@ public static class DocsSocialCards
             Description = "Guides, reference and tutorials for building static sites with ASP.NET Core.",
         });
 
+        app.MapSocialCard("/cards/blog.png", static _ => new SocialCardData
+        {
+            Title = "Bevel Blog",
+            Description = "Articles, architecture notes, and release updates for static sites with ASP.NET Core.",
+            Tags = ["Blog"],
+        });
+
+        var includeUpcoming = app.Environment.IsDevelopment();
+        app.MapSocialCards<BlogPost>("/cards/blog/{Slug}.png",
+            (ISiteData data) => BlogVisibility.Visible(data.Blog, includeUpcoming),
+            CardForPost);
+
         return app;
     }
 
     private static IEnumerable<DocPage> PagesAndFolders(ISiteData data) =>
         data.Docs.Where(static p => p.Kind is DocKind.Page or DocKind.Folder);
+
+    private static SocialCardData? CardForPost(BlogPost post) =>
+        post.OgImage is not null
+            ? null
+            : post.Card ?? new SocialCardData
+            {
+                Title = post.Title,
+                Description = PlainText(post.Description),
+                Date = post.Date.ToDateTime(TimeOnly.MinValue),
+                Tags = post.TagList.Count > 0 ? [.. post.TagList] : ["Blog"],
+            };
 
     private static SocialCardData? CardForPage(DocPage doc) =>
         doc.OgImage is not null

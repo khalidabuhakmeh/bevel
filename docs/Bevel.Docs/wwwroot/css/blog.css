@@ -1,0 +1,251 @@
+/*
+ * Blog index and post styles for docs/Bevel.Docs.
+ * Reuses DESIGN.md tokens, .bevel recipe, and surface tiers:
+ * - Full-bevel cards on /blog/ landing
+ * - Quiet surfaces inside /blog/{slug}/ article prose
+ */
+
+.blog-shell {
+    flex: 1;
+    width: 100%;
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+}
+
+/* On desktop, hide the docs sidebar inside blog pages; on mobile (< 1024px) site.css turns it into the slide-over drawer. */
+@media (min-width: 1024px) {
+    .blog-shell > .sidebar {
+        display: none;
+    }
+}
+
+/* ---------- Blog index (/blog/) ---------- */
+
+.blog-index {
+    padding: var(--s-12) 0 var(--s-16);
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+.blog-hero {
+    padding-bottom: var(--s-8);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: var(--s-10);
+}
+
+.blog-hero__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s-6);
+}
+
+.blog-hero__row .lede {
+    margin-bottom: 0;
+    max-width: 60ch;
+}
+
+.blog-feeds {
+    display: flex;
+    gap: var(--s-3);
+    flex-shrink: 0;
+}
+
+.blog-feed-btn {
+    padding: var(--s-2) var(--s-4);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.blog-empty {
+    color: var(--muted);
+    font-size: 18px;
+}
+
+.blog-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-8);
+}
+
+.blog-grid > li {
+    display: flex;
+}
+
+.blog-card {
+    --cut: 24px;
+    --bw: 3px;
+    --sh: 6px;
+    --fill: var(--bg);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    width: 100%;
+    padding: var(--s-6);
+}
+
+.blog-grid > li:nth-child(even) .blog-card {
+    --fill: var(--surface);
+}
+
+.blog-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.blog-card__title {
+    margin: 0;
+    font-size: 24px;
+    line-height: 28px;
+    font-weight: 800;
+    letter-spacing: -0.017em;
+    font-variation-settings: "opsz" 24;
+}
+
+.blog-card__link {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.blog-card__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.blog-card__link:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.22em;
+}
+
+.blog-card__desc {
+    margin: 0;
+    font-size: 16px;
+    line-height: 25px;
+    color: var(--muted);
+    flex: 1;
+}
+
+/* ---------- Tags ---------- */
+
+.blog-tags {
+    list-style: none;
+    margin: var(--s-2) 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+}
+
+.blog-tags--post {
+    margin: var(--s-3) 0 var(--s-6);
+}
+
+.blog-tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 6px 10px;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--line);
+}
+
+.blog-grid > li:nth-child(even) .blog-tag {
+    background: var(--bg);
+}
+
+/* ---------- Blog post (/blog/{slug}/) ---------- */
+
+.blog-shell--post {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure)) var(--rail);
+    justify-content: center;
+    column-gap: var(--col-gap);
+    align-items: start;
+}
+
+.blog-shell--post > .blog-main {
+    grid-column: 1;
+    margin-left: 0;
+    min-width: 0;
+    padding: var(--s-10) 0 var(--s-16);
+}
+
+.blog-shell--post > .rail {
+    grid-column: 2;
+}
+
+.blog-post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    margin: var(--s-4) 0 0;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.blog-post-meta__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.blog-post-meta__item .icon {
+    font-size: 18px;
+}
+
+.blog-post-meta a {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
+}
+
+.blog-post-meta a:hover {
+    text-decoration-thickness: 3px;
+}
+
+/* Match site.css breakpoint where .rail hides and .otp-disclosure appears. */
+@media (max-width: 1279px) {
+    .blog-shell--post {
+        grid-template-columns: minmax(0, var(--measure));
+    }
+
+    .blog-shell--post > .rail {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .blog-index {
+        padding: var(--s-8) 0 var(--s-12);
+    }
+
+    .blog-grid {
+        grid-template-columns: 1fr;
+        gap: var(--s-6);
+    }
+
+    .blog-shell--post > .blog-main {
+        padding: var(--s-6) 0 var(--s-12);
+    }
+}

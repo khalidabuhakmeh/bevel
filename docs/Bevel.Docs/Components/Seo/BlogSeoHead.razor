@@ -1,0 +1,107 @@
+@using Bevel.StructuredData
+@using Bevel.StructuredData.Components
+@using Bevel.SocialCards
+@using Bevel.Docs.Data
+@inject ISiteLinks Links
+@inject SocialCardUrls CardUrls
+
+<title>@Title</title>
+<meta name="description" content="@Description"/>
+<link rel="canonical" href="@Canonical"/>
+<meta property="og:site_name" content="Bevel"/>
+<meta property="og:type" content="@(Post is null ? "website" : "article")"/>
+<meta property="og:title" content="@Title"/>
+<meta property="og:description" content="@Description"/>
+<meta property="og:url" content="@Canonical"/>
+@if (Post is null)
+{
+  <SocialCardMeta Route="/cards/blog.png" Alt="Bevel Blog"/>
+}
+else
+{
+  <SocialCardMeta Item="Post" Src="@Post.OgImage" Alt="@Post.Title"/>
+  <meta property="article:published_time" content="@Post.PublishedUtc.ToString("O")"/>
+  <meta property="article:modified_time" content="@Post.ModifiedUtc.ToString("O")"/>
+  @foreach (var tag in Post.TagList)
+  {
+    <meta property="article:tag" content="@tag"/>
+  }
+}
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="@Title"/>
+<meta name="twitter:description" content="@Description"/>
+@if (Post is not null)
+{
+  <StructuredDataNode Node="Article"/>
+}
+<StructuredDataNode Node="Breadcrumb"/>
+
+@code {
+  [Parameter] public BlogPost? Post { get; set; }
+
+  private const string IndexTitle = "Blog — Bevel";
+  private const string IndexDescription = "Articles, architecture guides, and release updates for building static sites with ASP.NET Core and Bevel.";
+
+  private string Title => Post?.HeadTitle ?? IndexTitle;
+
+  private string Description => Post is null
+    ? IndexDescription
+    : Post.Description.Replace("`", "").Replace("**", "");
+
+  private string PageUrl => Post?.Url ?? "/blog/";
+
+  private string Canonical => Links.AbsoluteUrl(Links.Asset(PageUrl));
+
+  private string Image
+  {
+    get
+    {
+      var path = Post is null
+        ? "/cards/blog.png"
+        : CardUrls.ForItem(Post) ?? (string.IsNullOrWhiteSpace(Post.OgImage) ? "/img/github-social-card.png" : Post.OgImage);
+      if (path.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return path;
+      return Links.AbsoluteUrl(Links.Asset(path.StartsWith('/') ? path : "/" + path));
+    }
+  }
+
+  private ArticleNode Article => new()
+  {
+    Id = StructuredDataIds.Article(Links, Post!.Url),
+    Type = ArticleType.BlogPosting,
+    Headline = Post.Title,
+    Description = Description,
+    Url = Canonical,
+    Images = [Image],
+    InLanguage = "en",
+    DatePublished = Post.PublishedUtc,
+    DateModified = Post.ModifiedUtc,
+    Authors =
+    [
+      new PersonNode
+      {
+        Name = Post.AuthorName,
+        Url = Post.AuthorHref,
+      }
+    ],
+    Publisher = new NodeRef(StructuredDataIds.Organization(Links)),
+    Keywords = Post.TagList.Count > 0 ? Post.TagList : null,
+    IsPartOf = new NodeRef(StructuredDataIds.WebSite(Links)),
+  };
+
+  private BreadcrumbNode Breadcrumb
+  {
+    get
+    {
+      var items = new List<BreadcrumbItem>
+      {
+        new("Bevel", Abs("/")),
+        new("Blog", Abs("/blog/")),
+      };
+      if (Post is not null)
+        items.Add(new BreadcrumbItem(Post.Title, Abs(Post.Url)));
+      return new BreadcrumbNode { Id = StructuredDataIds.Breadcrumb(Links, PageUrl), Items = items };
+    }
+  }
+
+  private string Abs(string url) => Links.AbsoluteUrl(Links.Asset(url));
+}

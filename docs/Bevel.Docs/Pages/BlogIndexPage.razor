@@ -1,0 +1,98 @@
+@using System.Globalization
+@using Bevel.Docs.Data
+@layout App
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IWebHostEnvironment Env
+
+<SectionContent SectionName="head">
+  <Bevel.Docs.Components.Seo.BlogSeoHead/>
+  <link rel="stylesheet" href="@Links.Asset("/css/blog.css")"/>
+</SectionContent>
+
+<a class="skip-link" href="#content">Skip to content</a>
+<Header Section="blog"/>
+
+<div class="blog-shell blog-shell--index">
+  <Sidebar Section="blog" Url="/blog/"/>
+  <main class="blog-index" id="content" tabindex="-1">
+    <header class="blog-hero">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="@Links.Asset("/")"><span class="icon" aria-hidden="true">home</span><span class="visually-hidden">Bevel home</span></a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Blog</span>
+      </nav>
+      <div class="blog-hero__row">
+        <div>
+          <h1 class="doc-title">Bevel Blog</h1>
+          <p class="lede">Static-first architecture, ASP.NET Core guides, and updates from the Bevel ecosystem.</p>
+        </div>
+        <div class="blog-feeds" aria-label="Subscribe">
+          <a class="btn btn--plain blog-feed-btn" href="@Links.Asset("/blog/rss.xml")">
+            <span class="icon" aria-hidden="true">rss_feed</span> RSS
+          </a>
+          <a class="btn btn--plain blog-feed-btn" href="@Links.Asset("/blog/atom.xml")">
+            <span class="icon" aria-hidden="true">rss_feed</span> Atom
+          </a>
+        </div>
+      </div>
+    </header>
+
+    @if (Posts.Count == 0)
+    {
+      <p class="blog-empty">No posts published yet. Check back soon.</p>
+    }
+    else
+    {
+      <ol class="blog-grid">
+        @foreach (var post in Posts)
+        {
+          var isScheduled = BlogVisibility.IsScheduled(post, Today);
+          <li>
+            <Editable Model="@post" Context="item">
+              <article class="blog-card bevel">
+                <div class="blog-card__meta">
+                  <time datetime="@item.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                    @item.Date.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)
+                  </time>
+                  <span aria-hidden="true">·</span>
+                  <span>@item.ReadMinutes min read</span>
+                  @if (item.Draft)
+                  {
+                    <span class="badge badge--label badge--label-caution">Draft</span>
+                  }
+                  else if (isScheduled)
+                  {
+                    <span class="badge badge--label badge--label-accent">Scheduled</span>
+                  }
+                </div>
+                <h2 class="blog-card__title">
+                  <a class="blog-card__link" href="@Links.Asset(item.Url)">@item.Title</a>
+                </h2>
+                <p class="blog-card__desc">@item.Description</p>
+                @if (item.TagList.Count > 0)
+                {
+                  <ul class="blog-tags" aria-label="Topics">
+                    @foreach (var tag in item.TagList)
+                    {
+                      <li class="blog-tag">@tag</li>
+                    }
+                  </ul>
+                }
+              </article>
+            </Editable>
+          </li>
+        }
+      </ol>
+    }
+  </main>
+</div>
+
+<Footer/>
+
+@code {
+  private DateOnly Today => BlogVisibility.TodayUtc();
+
+  private IReadOnlyList<BlogPost> Posts =>
+    BlogVisibility.Visible(Data.Blog, includeUpcoming: Env.IsDevelopment(), Today);
+}

@@ -4,13 +4,13 @@
 
 @* Single integration point for a page body: HTML segments through <BevelHtml> (rewrites only <img data-bevel-image> markers, other bytes as-is), allow-listed components via <MarkdownComponentSlot>. *@
 <link rel="stylesheet" href="@Links.Asset("/css/docs-components.css")"/>
-@if (Page.Segments is { Count: > 0 } segments)
+@if (ResolvedSegments is { Count: > 0 } segments)
 {
   @foreach (var segment in segments)
   {
     @if (segment.Component is not null)
     {
-      <MarkdownComponentSlot Segment="segment" SourceName="@SourceName" LineOffset="@Page.LineOffset"/>
+      <MarkdownComponentSlot Segment="segment" SourceName="@ResolvedSourceName" LineOffset="@ResolvedLineOffset"/>
     }
     else if (segment.Html is { } html)
     {
@@ -20,15 +20,26 @@
 }
 else
 {
-  <BevelHtml Html="@Page.BodyHtml" Theme="BevelImageTheme.Attribute"/>
+  <BevelHtml Html="@ResolvedBodyHtml" Theme="BevelImageTheme.Attribute"/>
 }
 
 @code {
 
-  /// <summary>The page whose body to render.</summary>
-  [Parameter, EditorRequired]
-  public DocPage Page { get; set; } = default!;
+  /// <summary>The doc page whose body to render (optional when rendering a <see cref="Post" />).</summary>
+  [Parameter]
+  public DocPage? Page { get; set; }
 
-  private string SourceName => DocsBuild.ContentRoot + Page.SourcePath;
+  /// <summary>The blog post whose body to render (optional when rendering a <see cref="Page" />).</summary>
+  [Parameter]
+  public BlogPost? Post { get; set; }
+
+  private IReadOnlyList<MarkdownSegment>? ResolvedSegments => Page?.Segments ?? Post?.Segments;
+  private string ResolvedBodyHtml => Page?.BodyHtml ?? Post?.BodyHtml ?? "";
+  private int ResolvedLineOffset => Page?.LineOffset ?? Post?.LineOffset ?? 0;
+  private string ResolvedSourceName => Page is not null
+    ? DocsBuild.ContentRoot + Page.SourcePath
+    : Post is not null
+      ? BlogBuild.ContentRoot + Post.SourcePath
+      : "";
 
 }

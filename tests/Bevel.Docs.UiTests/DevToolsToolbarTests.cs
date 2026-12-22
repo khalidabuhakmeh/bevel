@@ -179,8 +179,9 @@ public abstract class DevToolsToolbarBase(DevServerFixture dev) : Microsoft.Play
         await Assertions.Expect(link).ToHaveAttributeAsync("rel", "noopener noreferrer");
         Assert.Equal(0, await Page.Locator("dialog").CountAsync());
 
-        // Break the image: the figure swaps to a short message plus the URL as a link.
+        // Break the image: wait for the lazy-loaded original to settle first so replacing src does not abort an in-flight request.
         await link.ScrollIntoViewIfNeededAsync();
+        await link.Locator("img").EvaluateAsync("e => e.complete ? null : new Promise(r => { e.addEventListener('load', r, { once: true }); e.addEventListener('error', r, { once: true }); })");
         await link.EvaluateAsync("e => e.closest('figure').id = 'broken-fig'");
         var fig = Page.Locator("#broken-fig");
         await link.Locator("img").EvaluateAsync("e => { e.src = '/definitely-missing-image.png'; }");
