@@ -10,7 +10,7 @@ public sealed class TreeBlockExtensionTests
         var md = "```tree\nData/\n├── Posts/\n│   └── hello.md *  # your first post\n└── Authors.yml\n```\n";
         var (html, _, d) = ExtensionHost.Render(md, new TreeBlockExtension());
         Assert.Empty(d.Items);
-        Assert.Contains("<ul class=\"file-tree\" aria-label=\"File tree\">", html);
+        Assert.Contains("<ul class=\"file-tree\" aria-label=\"File tree\" tabindex=\"0\">", html);
         Assert.Contains(
             "file-tree__row--folder\" style=\"--depth:0\"><span class=\"file-tree__icon\"><span class=\"icon\" aria-hidden=\"true\">folder_open</span></span><span class=\"file-tree__name\">Data/</span>",
             html);

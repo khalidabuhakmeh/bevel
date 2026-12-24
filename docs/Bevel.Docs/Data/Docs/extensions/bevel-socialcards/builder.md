@@ -36,12 +36,12 @@ and nothing is uploaded. Copy the folder's contents into your project.
 social-card/
 ├── README.md
 ├── Components/SocialCard.razor
-├── licenses/                 (font licenses, if you picked a font)
+├── licenses/ # font licenses (if font picked)
 └── wwwroot/
     ├── cards/
     │   ├── social-card.css
-    │   └── background.png    (your own background, if you chose one)
-    └── fonts/                (font files, if you picked a font)
+    │   └── background.png # optional background
+    └── fonts/ # font files (if font picked)
 ```
 
 Prefer pieces? Each tab under **Your code** has its own Copy and Download buttons. Copy a font file to the exact path
