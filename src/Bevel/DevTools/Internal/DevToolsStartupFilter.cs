@@ -31,8 +31,11 @@ internal sealed class DevToolsStartupFilter : IStartupFilter
         {
             if (DevToolsActivation.IsActive(app.ApplicationServices))
             {
-                app.ApplicationServices.GetRequiredService<IOptions<BevelOptions>>().Value.DevTools.Validate();
+                var devTools = app.ApplicationServices.GetRequiredService<IOptions<BevelOptions>>().Value.DevTools;
+                devTools.Validate();
                 app.UseMiddleware<DevToolsMiddleware>();
+                if (devTools.DisableBrowserCache)
+                    app.UseMiddleware<DevNoCacheMiddleware>();
                 app.UseMiddleware<ToolbarInjectionMiddleware>();
             }
 

@@ -298,6 +298,8 @@
       <_BevelBuildInfoFile>$(_BevelIntermediateDir)BevelBuildInfo.g.cs</_BevelBuildInfoFile>
       <!-- Off means fully off: no file, no Build member, no git. Any stale file is deleted below. -->
       <_BevelBuildInfoHasData Condition="'$(BevelBuildInfo)' == 'true' and Exists('$(_BevelGeneratedFile)')">true</_BevelBuildInfoHasData>
+      <!-- Under dotnet watch, reuse an already-generated BevelBuildInfo.g.cs instead of spawning git on every save. -->
+      <_BevelBuildInfoSkipWatch Condition="('$(DOTNET_WATCH)' == '1' or '$(DotNetWatchBuild)' == 'true') and '$(BevelBuildInfoInWatch)' != 'true' and Exists('$(_BevelBuildInfoFile)')">true</_BevelBuildInfoSkipWatch>
       <_BevelBuildInfoArgsFile>$(_BevelIntermediateDir)bevel-buildinfo-args.txt</_BevelBuildInfoArgsFile>
       <!-- _BevelBuildInfoCommand is a test seam: the name of a program run directly (no shell) instead of the tool, e.g. a failing one to exercise the fallback. Users do not set it. -->
       <_BevelBuildInfoNs>$([System.Text.RegularExpressions.Regex]::Replace('$(RootNamespace)', '[^\w.]', '_'))</_BevelBuildInfoNs>
@@ -337,8 +339,8 @@
                       Overwrite="true"
                       WriteOnlyWhenDifferent="true" />
 
-    <!-- Design-time builds never spawn git. A non-zero exit is not an error: the fallback below is compiled instead. -->
-    <BevelRunTool Condition="'$(_BevelBuildInfoHasData)' == 'true' and '$(DesignTimeBuild)' != 'true'"
+    <!-- Design-time builds never spawn git; watch rebuilds reuse an existing file. A non-zero exit is not an error: the fallback below is compiled instead. -->
+    <BevelRunTool Condition="'$(_BevelBuildInfoHasData)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(_BevelBuildInfoSkipWatch)' != 'true'"
                   ToolAssembly="$(BevelPrebuildAssembly)"
                   Executable="$(_BevelBuildInfoCommand)"
                   Command="build-info"

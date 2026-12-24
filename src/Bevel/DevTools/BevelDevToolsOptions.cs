@@ -25,6 +25,14 @@ public sealed partial class BevelDevToolsOptions
     public bool Toolbar { get; set; } = true;
 
     /// <summary>
+    ///     Adds <c>Cache-Control: no-store</c> to successful <c>GET</c>/<c>HEAD</c> responses in Development when no
+    ///     <c>Cache-Control</c> header is already set, preventing browsers from serving stale HTML, CSS, images or
+    ///     fonts from heuristic disk cache during local editing. Default <c>true</c>. Never active outside
+    ///     Development or during a static export.
+    /// </summary>
+    public bool DisableBrowserCache { get; set; } = true;
+
+    /// <summary>
     ///     URL path of the dev tools, relative to <see cref="BevelOptions.PathBase" />. Default <c>/_bevel</c>. Must start
     ///     with <c>/</c> and consist of one or more segments of letters, digits, <c>-</c>, <c>_</c>, <c>.</c> and
     ///     <c>~</c>, with no <c>..</c>, query, fragment or trailing slash (a trailing slash is removed).
