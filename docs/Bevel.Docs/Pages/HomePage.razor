@@ -8,6 +8,7 @@
 <SectionContent SectionName="head">
   <Bevel.Docs.Components.Seo.SeoHead Doc="Home"/>
   <link rel="stylesheet" href="@Links.Asset("/css/home-hero.css")"/>
+  <script src="@Links.Asset("/js/home-hero.js")" defer></script>
 </SectionContent>
 
 <a class="skip-link" href="#content" data-pagefind-ignore>Skip to content</a>
@@ -30,66 +31,101 @@
           <div class="home-hero__copy">
             @((MarkupString)Links.RewriteHtmlLinks(Chunks[i]))
           </div>
-          <div class="hh" data-pagefind-ignore>
+          <div class="hh" data-pagefind-ignore data-hero-workbench>
             <p class="hh__sr">Razor components and Markdown data go in. Bevel runs at build time and writes plain HTML
-              pages, like this schedule page, that you can host anywhere.</p>
-            <div class="hh__art" aria-hidden="true">
-              <div class="hh__in">
-                <figure class="bevel hh__file hh__file--razor">
-                  <figcaption><span class="icon">code</span>Pages/SchedulePage.razor</figcaption>
-                  <pre><span class="k">@@page</span> <span class="s">"/schedule"</span>
-<span class="k">@@inject</span> <span class="t">ISiteData</span> <span class="v">Data</span>
+              pages with zero client JavaScript, ready to host anywhere.</p>
+            <div class="bevel hh__frame">
+              <div class="hh__tabs" role="tablist" aria-label="Source files">
+                <button type="button" class="hh__tab" role="tab" id="hh-tab-razor" aria-controls="hh-panel-razor"
+                        aria-selected="true" tabindex="0">
+                  <span class="icon" aria-hidden="true">code</span>SchedulePage.razor
+                </button>
+                <button type="button" class="hh__tab" role="tab" id="hh-tab-md" aria-controls="hh-panel-md"
+                        aria-selected="false" tabindex="-1">
+                  <span class="icon" aria-hidden="true">description</span>keynote.md
+                </button>
+                <button type="button" class="hh__tab" role="tab" id="hh-tab-cs" aria-controls="hh-panel-cs"
+                        aria-selected="false" tabindex="-1">
+                  <span class="icon" aria-hidden="true">data_object</span>Session.cs
+                </button>
+              </div>
 
-<span class="k">@@foreach</span> (<span class="k">var</span> <span class="v">s</span> <span class="k">in</span> <span
-                      class="v">Data</span>.<span class="v">Sessions</span>)
-{
-  <span class="t">&lt;SessionCard</span> <span class="v">Session</span>=<span class="s">"s"</span> <span
-                      class="t">/&gt;</span>
-}</pre>
-                </figure>
-                <figure class="bevel hh__file hh__file--md">
-                  <figcaption><span class="icon">description</span>Data/Sessions/keynote.md</figcaption>
-                  <pre><span class="c">---</span>
-<span class="v">title</span>: <span class="s">"Keynote: Static First"</span>
-<span class="v">speaker</span>: <span class="s">"Ada Okafor"</span>
-<span class="v">start</span>: <span class="n">2027-05-12T09:30</span>
-<span class="c">---</span></pre>
-                </figure>
-                <span class="hh__cap">razor in</span>
+              <div class="hh__code" role="tabpanel" id="hh-panel-razor" aria-labelledby="hh-tab-razor">
+                <div class="hh__row"><span class="hh__ln" aria-hidden="true">1</span><span class="hh__tx"><span class="k">@@page</span> <span class="s">"/schedule"</span></span></div>
+                <div class="hh__row"><span class="hh__ln" aria-hidden="true">2</span><span class="hh__tx"><span class="k">@@inject</span> <span class="t">ISiteData</span> <span class="v">Data</span></span></div>
+                <div class="hh__row is-hl"><span class="hh__ln" aria-hidden="true">3</span><span class="hh__tx"><span class="k">@@foreach</span> (<span class="k">var</span> <span class="v">s</span> <span class="k">in</span> <span class="v">Data</span>.Sessions)</span><span class="hh__code-tag">3 compiled</span></div>
+                <div class="hh__row"><span class="hh__ln" aria-hidden="true">4</span><span class="hh__tx">  <span class="t">&lt;SessionCard</span> <span class="v">Session</span>=<span class="s">"s"</span> <span class="t">/&gt;</span></span></div>
               </div>
-              <div class="hh__core">
-                <div class="hh__prism">
-                  <span class="hh__ray"></span>
-                  <span class="bevel hh__gem"><img src="@Links.Asset("/img/bevel-gem.svg")" alt="" width="52"
-                                                   height="52"/></span>
-                  <span class="hh__ray"></span>
-                </div>
-                <code class="hh__cmd">dotnet build</code>
+
+              <div class="hh__code" role="tabpanel" id="hh-panel-md" aria-labelledby="hh-tab-md" hidden>
+                <div class="hh__row"><span class="hh__ln" aria-hidden="true">1</span><span class="hh__tx"><span class="c">---</span></span></div>
+                <div class="hh__row is-hl"><span class="hh__ln" aria-hidden="true">2</span><span class="hh__tx"><span class="v">title</span>: <span class="s">"Keynote: Static First"</span></span><span class="hh__code-tag">Session.Title</span></div>
+                <div class="hh__row"><span class="hh__ln" aria-hidden="true">3</span><span class="hh__tx"><span class="v">speaker</span>: <span class="s">"Ada Okafor"</span></span></div>
+                <div class="hh__row"><span class="hh__ln" aria-hidden="true">4</span><span class="hh__tx"><span class="v">start</span>: <span class="n">2027-05-12T09:30</span></span></div>
               </div>
-              <div class="hh__out">
-                <div class="bevel hh__browser">
-                  <div class="hh__chrome">
-                    <span class="hh__dots"><i></i><i></i><i></i></span>
-                    <span class="hh__tab">index.html</span>
-                  </div>
-                  <div class="hh__url">khalidabuhakmeh.github.io/bevel-conf/schedule/</div>
-                  <div class="hh__page">
-                    <div class="hh__site"><b>Bevel Conf</b><span>Schedule</span><span>Speakers</span></div>
-                    <p class="hh__day">Tue, May 12</p>
-                    <ul>
-                      <li>
-                        <time>09:30</time>
-                        <span><b>Keynote: Static First</b><em>Ada Okafor</em></span></li>
-                      <li>
-                        <time>10:30</time>
-                        <span><b>Razor Without a Server</b><em>Mateo Ribeiro</em></span></li>
-                      <li>
-                        <time>13:00</time>
-                        <span><b>YAML Is a Database</b><em>Jonas Lindqvist</em></span></li>
-                    </ul>
-                  </div>
+
+              <div class="hh__code" role="tabpanel" id="hh-panel-cs" aria-labelledby="hh-tab-cs" hidden>
+                <div class="hh__row is-hl"><span class="hh__ln" aria-hidden="true">1</span><span class="hh__tx"><span class="k">public sealed record</span> <span class="t">Session</span>(</span><span class="hh__code-tag">Typed</span></div>
+                <div class="hh__row"><span class="hh__ln" aria-hidden="true">2</span><span class="hh__tx">  <span class="k">string</span> <span class="v">Title</span>,</span></div>
+                <div class="hh__row"><span class="hh__ln" aria-hidden="true">3</span><span class="hh__tx">  <span class="k">string</span> <span class="v">Speaker</span>,</span></div>
+                <div class="hh__row"><span class="hh__ln" aria-hidden="true">4</span><span class="hh__tx">  <span class="t">DateTime</span> <span class="v">Start</span>);</span></div>
+              </div>
+
+              <div class="hh__press">
+                <span class="hh__press-left">
+                  <span class="hh__gem-chip"><img src="@Links.Asset("/img/bevel-gem.svg")" alt="" width="20" height="20"/></span>
+                  <code>dotnet build</code>
+                  <span class="hh__arrow" aria-hidden="true">&#8595;</span>
+                </span>
+                <div class="hh__seg" role="tablist" aria-label="Output view">
+                  <button type="button" class="hh__seg-btn" role="tab" id="hh-out-preview"
+                          aria-controls="hh-panel-preview" aria-selected="true" tabindex="0">Preview</button>
+                  <button type="button" class="hh__seg-btn" role="tab" id="hh-out-html"
+                          aria-controls="hh-panel-html" aria-selected="false" tabindex="-1">index.html</button>
                 </div>
-                <span class="hh__cap">plain html out</span>
+              </div>
+
+              <div role="tabpanel" id="hh-panel-preview" aria-labelledby="hh-out-preview">
+                <div class="hh__out-url">
+                  <span class="hh__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span>_site/schedule/index.html</span>
+                </div>
+                <div class="hh__conf">
+                  <div class="hh__nav"><b>Bevel Conf</b><span class="is-on">Schedule</span><span>Speakers</span></div>
+                  <p class="hh__day">Tue, May 12</p>
+                  <ul class="hh__list">
+                    <li class="hh__item is-hl">
+                      <time>09:30</time>
+                      <span><b>Keynote: Static First</b><em>Ada Okafor</em></span>
+                    </li>
+                    <li class="hh__item">
+                      <time>10:30</time>
+                      <span><b>Razor Without a Server</b><em>Mateo Ribeiro</em></span>
+                    </li>
+                    <li class="hh__item">
+                      <time>13:00</time>
+                      <span><b>YAML Is a Database</b><em>Jonas Lindqvist</em></span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="hh__html-out" role="tabpanel" id="hh-panel-html" aria-labelledby="hh-out-html" hidden>
+                <pre><span class="c">&lt;!doctype html&gt;</span>
+<span class="t">&lt;section</span> <span class="v">class</span>=<span class="s">"schedule"</span><span class="t">&gt;</span>
+  <span class="t">&lt;h1&gt;</span>Tue, May 12<span class="t">&lt;/h1&gt;</span>
+  <span class="t">&lt;article</span> <span class="v">class</span>=<span class="s">"session"</span><span class="t">&gt;</span>
+    <span class="t">&lt;time&gt;</span>09:30<span class="t">&lt;/time&gt;</span>
+    <span class="t">&lt;h2&gt;</span>Keynote: Static First<span class="t">&lt;/h2&gt;</span>
+    <span class="t">&lt;p&gt;</span>Ada Okafor<span class="t">&lt;/p&gt;</span>
+  <span class="t">&lt;/article&gt;</span>
+  <span class="c">&lt;!-- 0 KB client JS --&gt;</span>
+<span class="t">&lt;/section&gt;</span></pre>
+              </div>
+
+              <div class="hh__proof">
+                <span class="hh__proof-path"><span class="hh__proof-ok" aria-hidden="true">&#10003;</span> _site/schedule/index.html</span>
+                <span class="hh__proof-meta"><span class="hh__pill hh__pill--mint">0 KB JS</span><span>3.1 KB HTML</span></span>
               </div>
             </div>
           </div>

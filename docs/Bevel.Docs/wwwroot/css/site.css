@@ -2348,10 +2348,10 @@ a[aria-current="page"] > .nav-label--accent {
 
 .home-hero__copy h1 {
     font-weight: 900;
-    font-size: 88px;
-    line-height: 88px;
+    font-size: clamp(2.5rem, 1.3rem + 3.3vw, 5.25rem);
+    line-height: 1.02;
     letter-spacing: -0.02em;
-    margin: var(--s-4) 0 0;
+    margin: 0;
     text-wrap: balance;
 }
 
@@ -2365,8 +2365,8 @@ a[aria-current="page"] > .nav-label--accent {
 }
 
 .home-hero__copy > p {
-    font-size: 22px;
-    line-height: 34px;
+    font-size: clamp(1.0625rem, 0.96rem + 0.32vw, 1.3125rem);
+    line-height: 1.5;
     font-weight: 500;
     color: var(--muted);
     margin: var(--s-6) 0 0;
@@ -2697,28 +2697,31 @@ a[aria-current="page"] > .nav-label--accent {
 
 @media (max-width: 767px) {
     .home-hero {
-        padding: var(--s-10) 0 var(--s-8);
-    }
-
-    .home-hero__copy h1 {
-        font-size: 44px;
-        line-height: 48px;
+        padding: var(--s-6) 0 var(--s-6);
     }
 
     .home-hero__copy > p {
-        font-size: 20px;
-        line-height: 30px;
+        margin-top: var(--s-4);
     }
 
-    /* Stacked CTAs share one width. */
+    /* Keep CTAs side-by-side when they fit so mobile users scroll straight to value. */
     .home-hero__copy > p:has(> a) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--s-4);
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-3);
+        margin-top: var(--s-5);
+        padding-right: 4px;
     }
 
     .home-hero__copy > p > a {
+        flex: 1 1 auto;
         justify-content: center;
+        padding: 9px 14px;
+        font-size: 15px;
+    }
+
+    .home-hero__copy .code-block {
+        margin-top: var(--s-5);
     }
 
     .home-section {

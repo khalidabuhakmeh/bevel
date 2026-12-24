@@ -21,12 +21,15 @@ public sealed class DocsSiteFixture : IAsyncLifetime
     private static readonly (string Source, string Output)[] WatchedSources =
     [
         ("docs/Bevel.Docs/DocsSiteOptions.cs", "index.html"),
+        ("docs/Bevel.Docs/Pages/HomePage.razor", "index.html"),
         ("docs/Bevel.Docs/Components/Docs/SocialCardBuilder.razor", "extensions/bevel-socialcards/builder/index.html"),
         ("docs/Bevel.Docs/Components/Docs/DiagnosticTable.razor", "reference/diagnostics/index.html"),
         ("docs/Bevel.Docs/Data/Markdown/Extensions/TableScrollExtension.cs", "get-started/quickstart/index.html"),
         ("docs/Bevel.Docs/wwwroot/js/social-card-builder.js", "js/social-card-builder.js"),
         ("docs/Bevel.Docs/wwwroot/js/social-card-builder-core.js", "js/social-card-builder-core.js"),
+        ("docs/Bevel.Docs/wwwroot/js/home-hero.js", "js/home-hero.js"),
         ("docs/Bevel.Docs/wwwroot/js/site.js", "js/site.js"),
+        ("docs/Bevel.Docs/wwwroot/css/home-hero.css", "css/home-hero.css"),
         ("docs/Bevel.Docs/wwwroot/css/site.css", "css/site.css"),
         ("docs/Bevel.Docs/wwwroot/css/docs-components.css", "css/docs-components.css"),
     ];
