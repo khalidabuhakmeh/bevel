@@ -47,6 +47,7 @@ Dev tools read build and route metadata, so Bevel applies layered defenses:
 - **Required header and no CORS.** `/_bevel/api/v1` requires `X-Bevel-DevTools: 1` and rejects CORS preflights (`OPTIONS`).
 - **Read-only and allowlisted.** Only `GET` and `HEAD` are accepted. Panels return sanitized fields without env vars, config values, connection strings, absolute paths, emails, or site content.
 - **Local DOM reads and strict headers.** Head/OG previews stay in your browser DOM inside a closed shadow root. Responses send `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, frame protection, and a strict CSP on `/_bevel`. Failing panels are isolated and log [[BEVEL129]].
+- **Live-reload SSE (`/_bevel/live`).** Strictly loopback- and `Host`-gated like `/_bevel`, emits only reload/asset event names and diagnostic summaries (never file contents), caps concurrent clients, and is never registered outside `Development` or during `--bevel-build`.
 
 To lock down or enable container access, configure `options.DevTools` (see <xref:help/dev-tools#reach-dev-tools-from-a-container>):
 

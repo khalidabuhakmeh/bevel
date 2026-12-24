@@ -57,6 +57,7 @@
   </ol>
 </nav>
 
+<Editable Model="@Product" Context="product">
 <article data-pagefind-body data-product-page data-sku="@Product.Sku">
   <div class="product">
     <figure class="product__media bevel-frame">
@@ -95,6 +96,7 @@
     </div>
   </div>
 </article>
+</Editable>
 
 @if (related.Count > 0)
 {

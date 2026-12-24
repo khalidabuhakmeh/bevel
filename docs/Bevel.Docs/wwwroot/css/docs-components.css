@@ -139,6 +139,15 @@
     display: block;
 }
 
+.shot video {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border: 2px solid var(--edge);
+    display: block;
+    background: #16161d;
+}
+
 .shot figcaption {
     margin-top: 8px;
     color: var(--muted);

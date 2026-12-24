@@ -11,11 +11,13 @@ namespace Bevel.Editor.Internal;
 /// </summary>
 internal sealed class EditorFileService(
     EditorProvenanceStore provenance,
-    IOptions<BevelEditorOptions> options)
+    IOptions<BevelEditorOptions> options,
+    IOptions<BevelOptions>? bevelOptions = null)
 {
     public string BootId { get; } = Guid.NewGuid().ToString("N");
 
     public bool IsWatching =>
+        (bevelOptions?.Value.DevTools.LiveReload ?? false) ||
         string.Equals(Environment.GetEnvironmentVariable("DOTNET_WATCH"), "1", StringComparison.Ordinal);
 
     public async Task<ReadResult> ReadAsync(string? rawPath, int? line, CancellationToken ct)

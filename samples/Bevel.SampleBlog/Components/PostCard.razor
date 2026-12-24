@@ -1,5 +1,6 @@
 @inject ISiteLinks Links
 @inject IPostTaxonomy Taxonomy
+<Editable Model="@Post" Context="post">
 <article class="slip-body">
   <p class="meta">
     <a class="with-icon" href="@(Links.To(Taxonomy.ArchiveOf(Post)))">
@@ -26,6 +27,7 @@
     }
   </ul>
 </article>
+</Editable>
 
 @code {
   [Parameter] [EditorRequired] public BlogPost Post { get; set; } = default!;

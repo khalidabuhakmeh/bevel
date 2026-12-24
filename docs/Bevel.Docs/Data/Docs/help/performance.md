@@ -25,8 +25,9 @@ The prebuild skips itself when nothing has changed, so a second `dotnet build` i
 - The resolved build environment.
 - The project file or the prebuild tool.
 
-`dotnet build --no-incremental` and a rebuild also run it. `dotnet watch` rebuilds when you edit content under `Data/`,
-not only code.
+`dotnet build --no-incremental` and a rebuild also run it. During Development, content and CSS edits reload in memory
+without restarting the server (see <xref:get-started/local-development>). For `dotnet watch` rebuilds,
+<xref:MSBuild.BevelBuildInfoInWatch> defaults to `false` so watch loops skip spawning `git`.
 
 ### Files Bevel cannot see
 

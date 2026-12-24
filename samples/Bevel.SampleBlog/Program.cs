@@ -2,6 +2,7 @@ using Bevel.SampleBlog;
 using Bevel.SampleBlog.Data;
 using Bevel.SampleBlog.Pages;
 using Bevel.SampleBlog.Services;
+using Bevel.Editor;
 using Bevel.Images;
 using Bevel.Minify;
 using Bevel.Pagefind;
@@ -14,7 +15,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Render time: <MarkdownContent> needs IBevelMarkdown. DataStartup calls the same method for build time.
 builder.Services.AddSiteMarkdown();
 #endregion markdown-register
-builder.Services.AddSingleton<IPostTaxonomy>(sp => new PostTaxonomy(() => sp.GetRequiredService<ISiteData>()));
+builder.Services.AddSingleton<IPostTaxonomy>(sp => new PostTaxonomy(
+    () => sp.GetRequiredService<ISiteData>(),
+    sp.GetService<IBevelDataChangeNotifier>()));
 
 // Social cards: Open Graph / Twitter share images generated at export time (cards/*.png).
 builder.Services.AddBevelSocialCards(o =>
@@ -50,6 +53,8 @@ builder.Services.AddBevelStructuredData(o =>
 // The source lives outside wwwroot so the export can write the minified file there without overwriting it.
 builder.Services.AddBevelMinify();
 #endregion minify
+
+builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {

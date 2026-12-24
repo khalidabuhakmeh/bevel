@@ -7,6 +7,8 @@
     <BevelDataClassName Condition="'$(BevelDataClassName)' == ''">SiteData</BevelDataClassName>
     <!-- Data.Build: version, git, toolchain and CI facts compiled into the site data. Set to false to skip git and CI collection. -->
     <BevelBuildInfo Condition="'$(BevelBuildInfo)' == ''">true</BevelBuildInfo>
+    <!-- Reuse existing BevelBuildInfo.g.cs during dotnet watch incremental rebuilds instead of spawning git on every save. Set to true to refresh git metadata on every watch rebuild. -->
+    <BevelBuildInfoInWatch Condition="'$(BevelBuildInfoInWatch)' == ''">false</BevelBuildInfoInWatch>
     <BevelEnvironment Condition="'$(BevelEnvironment)' == '' and '$(Configuration)' == 'Debug'">Development</BevelEnvironment>
     <BevelEnvironment Condition="'$(BevelEnvironment)' == ''">Production</BevelEnvironment>
     <BevelExportOnPublish Condition="'$(BevelExportOnPublish)' == ''">false</BevelExportOnPublish>

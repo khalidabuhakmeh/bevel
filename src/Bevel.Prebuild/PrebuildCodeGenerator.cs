@@ -69,6 +69,10 @@ public static class PrebuildCodeGenerator
             members.Allocate("__BevelReferenceOptions"), members.Allocate("__bevelReferenceOptions"),
             members.Allocate("__BevelCreateReferenceOptions"));
         var readSnapshot = members.Allocate("__BevelReadSnapshot");
+        var stateTypeName = members.Allocate("__BevelSnapshotState");
+        var stateFieldName = members.Allocate("__bevelState");
+        var genFieldName = members.Allocate("__bevelGeneration");
+        var overridesFieldName = members.Allocate("__bevelOverrides");
         members.Allocate("__BevelContentCounts"); // fixed name: the build-info file references it
         var names =
             new Dictionary<LoadedDataSet, (string Prop, string Lazy, string Snapshot)>(ReferenceEqualityComparer
@@ -180,13 +184,25 @@ public static class PrebuildCodeGenerator
         ctx.AppendLine("    }");
         ctx.AppendLine();
 
-        // 3. Concrete frozen implementation with UTF-8 JSON snapshots
+        // 3. Concrete frozen implementation with hot-swappable snapshot state for Development live reload.
         sb.AppendLine("/// <summary>");
         sb.AppendLine("/// Frozen prebuild dataset snapshot hydrated once on demand.");
         sb.AppendLine("/// </summary>");
-        sb.AppendLine($"public sealed partial class {safeClass} : {safeInterface}");
+        sb.AppendLine($"public sealed partial class {safeClass} : {safeInterface}, global::Bevel.IBevelReloadableData");
         sb.AppendLine("{");
         sb.Append(ctx);
+
+        sb.AppendLine($"    private volatile {stateTypeName} {stateFieldName} = new(null);");
+        sb.AppendLine($"    private long {genFieldName};");
+        sb.AppendLine();
+        sb.AppendLine($"    string global::Bevel.IBevelReloadableData.RootNamespace => {SymbolDisplay.FormatLiteral(safeNs, true)};");
+        sb.AppendLine($"    long global::Bevel.IBevelReloadableData.Generation => global::System.Threading.Volatile.Read(ref {genFieldName});");
+        sb.AppendLine("    void global::Bevel.IBevelReloadableData.ApplySnapshots(global::System.Collections.Generic.IReadOnlyDictionary<string, byte[]> snapshots)");
+        sb.AppendLine("    {");
+        sb.AppendLine($"        {stateFieldName} = new {stateTypeName}(snapshots);");
+        sb.AppendLine($"        global::System.Threading.Interlocked.Increment(ref {genFieldName});");
+        sb.AppendLine("    }");
+        sb.AppendLine();
 
         var indexNames = new Dictionary<(string, string), (string Field, string Accessor)>(new OrdinalPairComparer());
         if (usesReferences)
@@ -202,6 +218,34 @@ public static class PrebuildCodeGenerator
             }
 
         var groupInfoName = $"global::{safeNs}.{safeClass}.{contextName}.Default";
+        foreach (var ds in datasets.Where(static d => d.Group is null))
+        {
+            var propType = PropertyType(safeNs, ds, groupsByParent);
+            var (propName, _, _) = names[ds];
+            sb.AppendLine($"    public {propType} {propName} => {stateFieldName}.{propName};");
+            sb.AppendLine();
+        }
+
+        // Item counts for Data.Build.ContentCounts (fixed name, called lazily by the build-info file). Only collection
+        // datasets are counted, by dataset name; single-value datasets (e.g. site config) are omitted. Group datasets
+        // are views of their parent and are not counted separately.
+        sb.AppendLine(
+            $"    internal global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, int>> {BuildInfo.BuildInfoEmitter.ContentCountsHook}()");
+        sb.AppendLine("    {");
+        var countable = false;
+        foreach (var ds in datasets.Where(static d => d.Group is null && IsCountable(d.DataType)))
+        {
+            countable = true;
+            sb.AppendLine(
+                $"        yield return new global::System.Collections.Generic.KeyValuePair<string, int>({SymbolDisplay.FormatLiteral(ds.PropertyName, true)}, global::System.Linq.Enumerable.Count(this.{names[ds].Prop}));");
+        }
+
+        if (!countable) sb.AppendLine("        yield break;");
+        sb.AppendLine("    }");
+        sb.AppendLine();
+
+        sb.AppendLine($"    private sealed class {stateTypeName}(global::System.Collections.Generic.IReadOnlyDictionary<string, byte[]>? {overridesFieldName})");
+        sb.AppendLine("    {");
         foreach (var ds in datasets.Where(static d => d.Group is null))
         {
             var propType = PropertyType(safeNs, ds, groupsByParent);
@@ -225,7 +269,7 @@ public static class PrebuildCodeGenerator
                     var keyMember = ResolveMemberName(g.ItemType, g.KeyMember);
                     args.AppendLine(",");
                     args.Append(
-                        $"            static all => global::Bevel.GroupSupport.Hydrate<{FormatCSharpType(g.ItemType)}, {FormatCSharpType(g.ValueType)}, {groupType}>(");
+                        $"            all => global::Bevel.GroupSupport.Hydrate<{FormatCSharpType(g.ItemType)}, {FormatCSharpType(g.ValueType)}, {groupType}>(");
                     args.Append(
                         $"{readSnapshot}({SymbolDisplay.FormatLiteral(gds.PropertyName, true)}, {SymbolDisplay.FormatLiteral(ResourceName(safeNs, gds), true)}, {TypeInfoAccess(SnapshotType(gds), groupInfoName)}), all, static x => x.{keyMember}, ");
                     args.Append(
@@ -235,62 +279,39 @@ public static class PrebuildCodeGenerator
                 create = $"new {propType}(\n            {deser}{args})";
             }
 
-            if (viaRefs)
-            {
-                sb.AppendLine($"    private global::System.Lazy<{propType}>? {fieldName};");
-                sb.AppendLine();
-                sb.AppendLine(
-                    $"    public {propType} {propName} => global::System.Threading.LazyInitializer.EnsureInitialized(ref {fieldName}, () => new global::System.Lazy<{propType}>(");
-                sb.AppendLine($"        () => {create},");
-                sb.AppendLine("        global::System.Threading.LazyThreadSafetyMode.ExecutionAndPublication)).Value;");
-            }
-            else
-            {
-                sb.AppendLine($"    private readonly global::System.Lazy<{propType}> {fieldName} = new(");
-                sb.AppendLine($"        () => {create},");
-                sb.AppendLine("        global::System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);");
-                sb.AppendLine();
-                sb.AppendLine($"    public {propType} {propName} => {fieldName}.Value;");
-            }
+            sb.AppendLine($"        private global::System.Lazy<{propType}>? {fieldName};");
+            sb.AppendLine();
+            sb.AppendLine(
+                $"        public {propType} {propName} => global::System.Threading.LazyInitializer.EnsureInitialized(ref {fieldName}, () => new global::System.Lazy<{propType}>(");
+            sb.AppendLine($"            () => {create},");
+            sb.AppendLine("            global::System.Threading.LazyThreadSafetyMode.ExecutionAndPublication)).Value;");
 
             sb.AppendLine();
         }
-
-        // Item counts for Data.Build.ContentCounts (fixed name, called lazily by the build-info file). Only collection
-        // datasets are counted, by dataset name; single-value datasets (e.g. site config) are omitted. Group datasets
-        // are views of their parent and are not counted separately.
-        sb.AppendLine(
-            $"    internal global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, int>> {BuildInfo.BuildInfoEmitter.ContentCountsHook}()");
-        sb.AppendLine("    {");
-        var countable = false;
-        foreach (var ds in datasets.Where(static d => d.Group is null && IsCountable(d.DataType)))
-        {
-            countable = true;
-            sb.AppendLine(
-                $"        yield return new global::System.Collections.Generic.KeyValuePair<string, int>({SymbolDisplay.FormatLiteral(ds.PropertyName, true)}, global::System.Linq.Enumerable.Count(this.{names[ds].Prop}));");
-        }
-
-        if (!countable) sb.AppendLine("        yield break;");
-        sb.AppendLine("    }");
-        sb.AppendLine();
 
         if (usesReferences)
             AppendReferenceSupport(sb, $"{safeNs}.{safeClass}.{contextName}", bindings, indexNames, datasets, names,
                 helpers);
 
         sb.AppendLine(
-            $"    private static T {readSnapshot}<T>(string dataset, string resource, global::System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> typeInfo)");
-        sb.AppendLine("    {");
+            $"        private T {readSnapshot}<T>(string dataset, string resource, global::System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> typeInfo)");
+        sb.AppendLine("        {");
+        sb.AppendLine($"            if ({overridesFieldName} is not null && {overridesFieldName}.TryGetValue(resource, out var __bevelOverrideBytes))");
+        sb.AppendLine("            {");
+        sb.AppendLine("                return global::System.Text.Json.JsonSerializer.Deserialize(__bevelOverrideBytes, typeInfo)");
+        sb.AppendLine("                    ?? throw new global::System.InvalidOperationException($\"Bevel dataset '{dataset}' live snapshot '{resource}' deserialized to null.\");");
+        sb.AppendLine("            }");
         sb.AppendLine(
-            $"        using var stream = typeof(global::{safeNs}.{safeClass}).Assembly.GetManifestResourceStream(resource)");
+            $"            using var stream = typeof(global::{safeNs}.{safeClass}).Assembly.GetManifestResourceStream(resource)");
         sb.AppendLine(
-            "            ?? throw new global::System.InvalidOperationException($\"Bevel dataset '{dataset}' could not be loaded: embedded resource '{resource}' is missing from assembly '{typeof(" +
+            "                ?? throw new global::System.InvalidOperationException($\"Bevel dataset '{dataset}' could not be loaded: embedded resource '{resource}' is missing from assembly '{typeof(" +
             $"global::{safeNs}.{safeClass}" +
             ").Assembly.GetName().Name}'. Rebuild the project so the Bevel prebuild regenerates its data snapshot.\");");
         sb.AppendLine(
-            "        return global::System.Text.Json.JsonSerializer.Deserialize(stream, typeInfo)");
+            "            return global::System.Text.Json.JsonSerializer.Deserialize(stream, typeInfo)");
         sb.AppendLine(
-            "            ?? throw new global::System.InvalidOperationException($\"Bevel dataset '{dataset}' resource '{resource}' deserialized to null.\");");
+            "                ?? throw new global::System.InvalidOperationException($\"Bevel dataset '{dataset}' resource '{resource}' deserialized to null.\");");
+        sb.AppendLine("        }");
         sb.AppendLine("    }");
         sb.AppendLine();
 

@@ -68,11 +68,10 @@ MySite/
 
 ### Run the site live
 
-Start the dev server. The `--no-hot-reload` flag ensures edits to files under `Data/` trigger a rebuild and refresh your
-browser:
+Start the dev server. In Development, Bevel reloads edits to `Data/`, CSS, images, and Razor automatically:
 
 ```bash title="Terminal"
-dotnet watch --no-hot-reload
+dotnet watch
 ```
 
 Open the URL printed in the terminal to view your site. See <xref:get-started/local-development> for IDE launch

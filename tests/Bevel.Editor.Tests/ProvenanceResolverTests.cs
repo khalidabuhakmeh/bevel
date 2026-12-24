@@ -93,4 +93,32 @@ public sealed class ProvenanceResolverTests
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }
     }
+
+    [Fact]
+    public void Invalidates_cached_allowlist_when_data_change_notifier_fires()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"bevel-res-reload-{Guid.NewGuid():N}");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "Data"));
+            File.WriteAllText(Path.Combine(root, "Data", "a.yml"), "title: A\n");
+
+            var notifier = new BevelDataChangeNotifier();
+            var store = new EditorProvenanceStore(root, new ServiceCollection().BuildServiceProvider(), [], null, notifier);
+            var snapshot = new BevelProvenanceSnapshot(1,
+            [
+                new BevelDatasetProvenance("A", "yaml", "Data/a.yml", ["Data/a.yml"])
+            ]);
+            store.SeedForTesting(snapshot, new object());
+            Assert.True(store.IsAllowlisted("Data/a.yml"));
+
+            // Firing the notifier clears cached state so the next access reloads fresh provenance.
+            notifier.Notify();
+            Assert.False(store.IsAllowlisted("Data/a.yml"));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
 }

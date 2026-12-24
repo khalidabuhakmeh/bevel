@@ -46,7 +46,14 @@ Then make sure <xref:MSBuild.BevelPrebuildEnabled> is not `false` in your projec
 
 ### My edit to a file did not change the output
 
-Under `dotnet watch`, check the terminal. `No managed code changes to apply` means hot reload ignored your data edit. Restart without hot reload (see <xref:deploy/dev-vs-production>). Otherwise:
+In Development, Bevel watches `Data/`, `bevel.json`, `wwwroot/`, asset folders, and minified CSS and pushes updates
+over `/_bevel/live`. Check these first:
+
+- **A banner appears in the dev toolbar.** Fix the reported `BEVELnnn` error in your data file and save again.
+- **`DevTools.LiveReload` is disabled.** Re-enable it, or restart with `dotnet watch --no-hot-reload`.
+- **A custom singleton service caches `ISiteData`.** Register it as Scoped, or invalidate it with
+  `IBevelDataChangeNotifier`. See <xref:get-started/local-development>.
+- **You edited `Data/**/*.cs` schema code.** Rebuild and restart via `dotnet watch --no-hot-reload`:
 
 ```bash title="Terminal"
 dotnet watch --no-hot-reload

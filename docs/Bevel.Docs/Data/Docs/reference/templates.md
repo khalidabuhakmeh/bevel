@@ -134,7 +134,7 @@ See <xref:extensions/bevel-socialcards> for the reason and for every field a soc
 
 ```bash title="Terminal"
 # live pages, reload on every edit
-dotnet watch --no-hot-reload
+dotnet watch
 # static HTML into wwwroot/
 dotnet run -c Release -- --bevel-build
 ```

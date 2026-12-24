@@ -110,7 +110,7 @@ public sealed class CountriesLoader
 
 ## Force a rebuild
 
-While developing, run `dotnet watch --no-hot-reload` so edits under `Data/` rerun the prebuild. To force a one-off rerun from the terminal:
+While developing, run `dotnet watch` so edits under `Data/` and registered input files reload automatically in Development. To force a one-off rebuild from the terminal:
 
 ```bash title="Terminal"
 dotnet build --no-incremental

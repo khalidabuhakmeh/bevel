@@ -63,7 +63,7 @@ internal sealed class ToolbarInjectionMiddleware(
     private byte[] Build(HttpContext context)
     {
         return Encoding.UTF8.GetBytes(DevToolsScriptTag.Render(DevToolsPaths.BaseFor(context.Request, _bevelBase, _devPath), context.Items["csp-nonce"] as string,
-            DevToolsSiteInfo.From(options.Value, context.Request)));
+            DevToolsSiteInfo.From(options.Value, context.Request), options.Value.DevTools.LiveReload));
     }
 
     /// <summary>Inserts <paramref name="tag" /> before the last case-insensitive <c>&lt;/body&gt;</c>, else appends it.</summary>
@@ -255,7 +255,7 @@ internal sealed class ToolbarInjectionMiddleware(
 /// <summary>The one script tag shared by the injection middleware and <c>&lt;BevelDevTools /&gt;</c>.</summary>
 internal static class DevToolsScriptTag
 {
-    public static string Render(string devBase, string? nonce, DevToolsSiteInfo? site = null)
+    public static string Render(string devBase, string? nonce, DevToolsSiteInfo? site = null, bool liveReload = false)
     {
         var basePath = WebUtility.HtmlEncode(devBase);
         var n = string.IsNullOrEmpty(nonce) ? "" : $" nonce=\"{WebUtility.HtmlEncode(nonce)}\"";
@@ -266,8 +266,9 @@ internal static class DevToolsScriptTag
             if (site.Path.Length > 0) s += $" data-site-path=\"{WebUtility.HtmlEncode(site.Path)}\"";
             if (site.PathBase.Length > 0) s += $" data-path-base=\"{WebUtility.HtmlEncode(site.PathBase)}\"";
         }
+        var lr = liveReload ? " data-live-reload=\"1\"" : "";
 
-        return $"<script type=\"module\" src=\"{basePath}/assets/toolbar.js\" data-bevel-devtools data-api=\"{basePath}/api/v1\"{s}{n}></script>";
+        return $"<script type=\"module\" src=\"{basePath}/assets/toolbar.js\" data-bevel-devtools data-api=\"{basePath}/api/v1\"{s}{lr}{n}></script>";
     }
 }
 

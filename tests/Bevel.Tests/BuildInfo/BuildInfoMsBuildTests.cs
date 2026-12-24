@@ -324,6 +324,39 @@ public sealed class BuildInfoMsBuildTests : BuildInfoMsBuildTestBase
         Assert.False(File.Exists(Generated));
     }
 
+    [Fact]
+    public void WatchBuild_ReusesExistingBuildInfo_WithoutSpawningGit_UnlessOptedIn()
+    {
+        SkipIfNoGit();
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "uses a POSIX shell script as a fake git");
+        CreateProject(true);
+        BuildOk();
+        Assert.True(File.Exists(Generated));
+        var initial = File.ReadAllBytes(Generated);
+
+        var fake = Path.Combine(_root, "fakebin-watch");
+        Directory.CreateDirectory(fake);
+        var marker = Path.Combine(_root, "git-was-run-watch");
+        var script = Path.Combine(fake, "git");
+        File.WriteAllText(script, $"#!/bin/sh\ntouch \"{marker}\"\nexit 1\n");
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        var env = new Dictionary<string, string>
+        {
+            ["PATH"] = fake + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"),
+            ["DOTNET_WATCH"] = "1"
+        };
+
+        var skipped = Run("dotnet", ["build", "-nologo"], Proj, env);
+        Assert.True(skipped.Exit == 0, skipped.Output);
+        Assert.Equal(initial, File.ReadAllBytes(Generated));
+        Assert.False(File.Exists(marker), "git must not run during dotnet watch when BevelBuildInfo.g.cs already exists");
+
+        var optIn = Run("dotnet", ["build", "-nologo", "-p:BevelBuildInfoInWatch=true"], Proj, env);
+        Assert.True(optIn.Exit == 0, optIn.Output);
+        Assert.True(File.Exists(marker), "git must run when BevelBuildInfoInWatch=true");
+    }
+
 }
 
 public sealed class BuildInfoMsBuildInjectionTests : BuildInfoMsBuildTestBase

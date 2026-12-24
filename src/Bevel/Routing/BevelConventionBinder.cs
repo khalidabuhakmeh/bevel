@@ -11,6 +11,13 @@ internal static class BevelConventionBinder
 {
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> ComponentParameterCache = new();
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> ObjectPropertyCache = new();
+
+    /// <summary>Clears cached parameter and property lookups (used by .NET Hot Reload).</summary>
+    internal static void ClearCache()
+    {
+        ComponentParameterCache.Clear();
+        ObjectPropertyCache.Clear();
+    }
     private static readonly string[] PreferredItemParameterNames = ["Model", "Item", "Data", "Value"];
 
     public static Dictionary<string, object?> BindParameters(

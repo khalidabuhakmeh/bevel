@@ -2,6 +2,7 @@ using Bevel.Ecommerce;
 using Bevel.Ecommerce.Data;
 using Bevel.Ecommerce.Pages;
 using Bevel.Ecommerce.Services;
+using Bevel.Editor;
 using Bevel.Images;
 using Bevel.Pagefind;
 using Bevel.SocialCards;
@@ -61,6 +62,7 @@ builder.Services.AddBevelStructuredData(o =>
 
 // A custom dev-tools panel (Development only).
 builder.Services.AddBevelDevToolsPanel<ShopDevToolsPanel>();
+builder.Services.AddBevelEditor();
 
 #region options
 builder.AddBevel(options =>

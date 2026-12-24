@@ -44,8 +44,9 @@ internal sealed class EditorProvenanceStore
     public EditorProvenanceStore(
         IHostEnvironment environment,
         IServiceProvider services,
-        IEnumerable<BevelRegisteredDataSource> dataSources)
-        : this(environment.ContentRootPath, services, dataSources, null)
+        IEnumerable<BevelRegisteredDataSource> dataSources,
+        IBevelDataChangeNotifier? changes = null)
+        : this(environment.ContentRootPath, services, dataSources, null, changes)
     {
     }
 
@@ -53,12 +54,27 @@ internal sealed class EditorProvenanceStore
         string contentRootPath,
         IServiceProvider services,
         IEnumerable<BevelRegisteredDataSource> dataSources,
-        string? provenanceDirectoryOverride)
+        string? provenanceDirectoryOverride,
+        IBevelDataChangeNotifier? changes = null)
     {
         _contentRoot = Path.GetFullPath(contentRootPath);
         _services = services;
         _dataSources = dataSources;
         _provenanceDirectoryOverride = provenanceDirectoryOverride;
+        if (changes is not null)
+            changes.Reloaded += Invalidate;
+    }
+
+    /// <summary>Clears cached provenance mappings so the next lookup re-indexes refreshed site data.</summary>
+    internal void Invalidate()
+    {
+        lock (_initLock)
+        {
+            _initialized = false;
+            _byObject.Clear();
+            _byDatasetName.Clear();
+            _allowlist.Clear();
+        }
     }
 
     public string ContentRootPath => _contentRoot;

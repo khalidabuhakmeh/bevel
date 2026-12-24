@@ -12,6 +12,7 @@
 <StructuredDataNode Node="@EventData"/>
 @* #endregion structured-data-session *@
 
+<Editable Model="@Session" Context="session">
 @* #region session-page *@
 <p class="crumb"><a href="@(Links.To<SchedulePage>())">← Schedule</a></p>
 <p class="when">
@@ -26,6 +27,7 @@
 
 <MarkdownContent Content="@Session.RawMarkdown" Class="@null"/>
 @* #endregion session-page *@
+</Editable>
 
 @code {
   [Parameter] [EditorRequired] public Session Session { get; set; } = default!;

@@ -72,7 +72,11 @@ public abstract class DevToolsToolbarBase(DevServerFixture dev) : Microsoft.Play
         var errors = new List<string>();
         Page.PageError += (_, e) => errors.Add("pageerror: " + e);
         Page.Console += (_, m) => { if (m.Type == "error") errors.Add("console: " + m.Text); };
-        Page.RequestFailed += (_, r) => errors.Add("requestfailed: " + r.Url);
+        Page.RequestFailed += (_, r) =>
+        {
+            if (r.Url.EndsWith("/_bevel/live", StringComparison.OrdinalIgnoreCase) && r.Failure == "net::ERR_ABORTED") return;
+            errors.Add("requestfailed: " + r.Url);
+        };
         return errors;
     }
 

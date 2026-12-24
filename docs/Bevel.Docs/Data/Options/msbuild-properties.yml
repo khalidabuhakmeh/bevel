@@ -49,3 +49,8 @@ entries:
     default: "true"
     meaning: Compile the version, git state and CI run into the data as `Data.Build`. `false` turns it off completely, with no git run and no `Build` member.
     since: "0.7"
+  - name: BevelBuildInfoInWatch
+    type: bool
+    default: "false"
+    meaning: Re-run `git` to refresh `Data.Build` during `dotnet watch` rebuilds. `false` reuses existing build info during watch loops so rebuilds skip spawning `git`.
+    since: "0.16"

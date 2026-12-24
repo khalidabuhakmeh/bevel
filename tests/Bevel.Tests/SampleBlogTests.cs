@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Bevel.SampleBlog;
@@ -235,6 +236,73 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Sample
         Assert.Contains("Oops, nothing here.", await unknownUrl.Content.ReadAsStringAsync(ct));
     }
 
+    [Fact]
+    public async Task SampleBlog_InDevelopment_EmitsEditableMarkers_AndServesEditorScript()
+    {
+        if (!BuiltAsDevelopment()) return;
+        var ct = TestContext.Current.CancellationToken;
+        var sidecarName = $"{typeof(SampleBlogApp).Assembly.GetName().Name}.bevel-provenance.json";
+        var sourceSidecar = Path.Combine(
+            Path.GetDirectoryName(typeof(SampleBlogApp).Assembly.Location)!,
+            sidecarName);
+        var binDir = AppContext.BaseDirectory;
+        var destSidecar = Path.Combine(binDir, sidecarName);
+        var copiedSidecar = false;
+        if (!File.Exists(destSidecar))
+        {
+            var sampleOut = Path.Combine(
+                new DirectoryInfo(binDir).Parent!.Parent!.Parent!.Parent!.Parent!.FullName,
+                "samples", "Bevel.SampleBlog", "bin", "Debug", "net10.0", sidecarName);
+            var from = File.Exists(sourceSidecar) ? sourceSidecar : sampleOut;
+            Assert.True(File.Exists(from), $"Expected Development provenance sidecar at {from}");
+            File.Copy(from, destSidecar);
+            copiedSidecar = true;
+        }
+
+        try
+        {
+            await using var factory = _factory.WithWebHostBuilder(b => b.UseEnvironment("Development"));
+            using var _ = factory.CreateClient(); // ensures the host and TestServer are started
+            var server = factory.Server;
+
+            async Task<(int Status, string Body)> GetLoopbackAsync(string path)
+            {
+                var ctx = await server.SendAsync(c =>
+                {
+                    c.Connection.RemoteIpAddress = IPAddress.Loopback;
+                    c.Request.Scheme = "http";
+                    c.Request.Method = "GET";
+                    c.Request.Host = new HostString("localhost");
+                    c.Request.Path = path;
+                    c.Request.Headers.Accept = "text/html";
+                }, ct);
+                using var reader = new StreamReader(ctx.Response.Body);
+                return (ctx.Response.StatusCode, await reader.ReadToEndAsync(ct));
+            }
+
+            var home = await GetLoopbackAsync("/");
+            Assert.Equal(200, home.Status);
+            Assert.Contains("<!--bevel:edit:start:", home.Body);
+            Assert.Contains("__bevel-editor-regions", home.Body);
+
+            var post = await GetLoopbackAsync("/posts/getting-started-with-bevel");
+            Assert.Equal(200, post.Status);
+            Assert.Contains("<!--bevel:edit:start:", post.Body);
+            Assert.Contains("getting-started-with-bevel.md", post.Body);
+
+            var releases = await GetLoopbackAsync("/releases");
+            Assert.Equal(200, releases.Status);
+            Assert.Contains("dotnet-releases.csv", releases.Body);
+
+            var script = await GetLoopbackAsync("/_bevel-editor/assets/editor.js");
+            Assert.Equal(200, script.Status);
+        }
+        finally
+        {
+            if (copiedSidecar && File.Exists(destSidecar)) File.Delete(destSidecar);
+        }
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("/repo")]
@@ -270,6 +338,10 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Sample
                     Path.Combine(output, "posts", "why-razor-components-shine", "index.html"), ct));
             var index = await File.ReadAllTextAsync(Path.Combine(output, "index.html"), ct);
             Assert.Contains($"class=\"brand\" href=\"{pathBase}/\"", index);
+            Assert.DoesNotContain("bevel:edit:", index);
+            var postHtml = await File.ReadAllTextAsync(
+                Path.Combine(output, "posts", "why-razor-components-shine", "index.html"), ct);
+            Assert.DoesNotContain("bevel:edit:", postHtml);
             var sitemap = await File.ReadAllTextAsync(Path.Combine(output, "sitemap.xml"), ct);
             var rss = await File.ReadAllTextAsync(Path.Combine(output, "rss.xml"), ct);
             if (pathBase.Length == 0)

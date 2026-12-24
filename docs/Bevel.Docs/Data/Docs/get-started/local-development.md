@@ -1,43 +1,94 @@
 ---
 title: Develop locally
-seoTitle: "Run and reload a Bevel site locally with dotnet watch"
-description: Run your Bevel site with live reload for Data/ edits, configure IDE launch profiles, and understand Debug versus Release builds.
+seoTitle: "Run and reload a Bevel site locally with live reload and dotnet watch"
+description: Run your Bevel site with in-process live reload for Data/ and CSS edits, configure IDE profiles, invalidate singleton caches, and compare Debug vs. Release.
 order: 3
 since: "0.4.1"
 ---
 
-While you build your site, run it with `dotnet watch --no-hot-reload`. Pages render live on every request, and editing
-files under `Data/` rebuilds your typed data and refreshes the browser.
+While you build your site, run it with `dotnet watch` or `dotnet run`. In Development, Bevel automatically reloads
+content changes in memory without restarting the server, swaps stylesheets in place, disables browser heuristic caching
+(`Cache-Control: no-store`), and displays non-fatal diagnostic banners when data files fail to parse.
+
+```bash title="Terminal"
+dotnet watch
+```
+
+## What updates automatically
+
+In Development, Bevel runs an in-process live reloader over `/_bevel/live` (Server-Sent Events) that works under
+`dotnet run`, IDE debugging, and `dotnet watch`:
+
+| You edit | What happens |
+|---|---|
+| `Data/**/*` (Markdown, JSON, YAML, CSV, XML) or `bevel.json` | Reloaded in memory with zero server restart; browser reloads and keeps scroll position. New and deleted files are detected automatically. |
+| CSS in `Styles/` (`MapMinifiedAssets`), `wwwroot/`, or `AssetFolders` | Swapped in place without reloading the page. |
+| Images and fonts in `wwwroot/` or `AssetFolders` | Matching `<img>` URLs are cache-busted in place. |
+| `.razor` and `.cs` files | Applied via .NET Hot Reload (`MetadataUpdateHandler` clears Bevel's reflection caches and refreshes the browser). |
+| `Data/**/*.cs` schema changes | Rebuild and restart via `dotnet watch`. |
+
+If you edit a data file and introduce a syntax error (such as broken YAML), Bevel keeps the last healthy snapshot live
+and shows a diagnostic banner in the browser instead of crashing the server. Fix and save the file to recover
+automatically.
+
+## Using `dotnet watch`
+
+Plain `dotnet watch` pairs .NET Hot Reload for Razor and C# edits with Bevel's in-process reloader for data and CSS.
+If you want a full rebuild and restart on every code or `Data/**/*.cs` edit instead, pass `--no-hot-reload`:
 
 ```bash title="Terminal"
 dotnet watch --no-hot-reload
 ```
 
+- Set `DOTNET_WATCH_RESTART_ON_RUDE_EDIT=true` so structural C# edits restart automatically instead of waiting at a
+  prompt.
+- Set `DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER=1` to stop `dotnet watch` from opening a browser tab.
+- Set `DOTNET_WATCH_SUPPRESS_BROWSER_REFRESH=1` to disable ASP.NET Core's separate browser-refresh script.
+- Set `options.DevTools.LiveReload = false` to disable Bevel's `/_bevel/live` watcher and SSE endpoint, or
+  `options.DevTools.DisableBrowserCache = false` if you need to test caching headers locally.
+- Leave <xref:MSBuild.BevelBuildInfoInWatch> at its default (`false`) to skip spawning `git` on watch rebuilds, or set
+  it to `true` if you need `Data.Build` refreshed during watch loops.
+
 <Screenshot Src="/img/dev-tools/toolbar-collapsed-light.png" Dark="/img/dev-tools/toolbar-collapsed-dark.png" Alt="Sample blog post with the compact Bevel dev toolbar centered at the bottom showing panel buttons, status indicators, and links for /_bevel, move, and hide controls." Caption="The development toolbar appears automatically in Development mode for inspecting routes, data, and diagnostics." />
 
-## Why `--no-hot-reload` matters
+## Caching `ISiteData` in singleton services
 
-Plain `dotnet watch` hot-reloads C# and Razor changes, but skips the build step when you edit Markdown, JSON or YAML
-under `Data/`. Plain `dotnet watch` prints `No managed code changes to apply`, and your content does not update.
+Because `ISiteData` swaps atomically in memory during Development live reload, any custom **Singleton** service that
+computes and caches derived data from `ISiteData` once at startup will hold stale data until you restart.
 
-Adding `--no-hot-reload` rebuilds and restarts on both code and data edits:
+To keep derived caches fresh, either register the service as **Scoped** (or **Transient**), or inject
+`IBevelDataChangeNotifier` and rebuild the cache whenever `Generation` changes (or subscribe to `Reloaded`):
 
-| You edit                                                  | What happens                                             |
-|-----------------------------------------------------------|----------------------------------------------------------|
-| `Data/**/*` (Markdown, JSON, YAML, `.cs`) or `bevel.json` | Rebuild, prebuild runs, app restarts, browser refreshes. |
-| `.razor`, `.cs` in `Pages/` or `Components/`              | Rebuild, restart, browser refreshes.                     |
-| `wwwroot` CSS and JS                                      | Static asset update applied in place; browser refreshes. |
+```csharp title="Services/PostTaxonomy.cs" nocompile
+internal sealed class PostTaxonomy(
+    Func<ISiteData> data,
+    IBevelDataChangeNotifier? changes = null) : IPostTaxonomy
+{
+    private readonly object _gate = new();
+    private (long Generation, Index Index)? _cached;
 
-When you save a file under `Data/`, the watch output confirms the rebuild:
-
-```text
-dotnet watch ⌚ File changed: ./Data/Site/site.json.
-dotnet watch ⌚ Building ...
-dotnet watch ⌚ Started
+    private Index Current
+    {
+        get
+        {
+            var gen = changes?.Generation ?? 0;
+            if (_cached is { } c && c.Generation == gen)
+                return c.Index;
+            lock (_gate)
+            {
+                gen = changes?.Generation ?? 0;
+                if (_cached is { } c2 && c2.Generation == gen)
+                    return c2.Index;
+                var built = Index.Build(data());
+                _cached = (gen, built);
+                return built;
+            }
+        }
+    }
+}
 ```
 
-If you are editing only Razor components and want faster updates, run plain `dotnet watch` and press `Ctrl+R` in the
-terminal after editing data files.
+See `samples/Bevel.SampleBlog/Services/PostTaxonomy.cs` for the complete reference example.
 
 ## IDE launch profiles
 
@@ -59,9 +110,10 @@ templates include both profiles.
       "commandName": "Executable",
       "executablePath": "dotnet",
       "commandLineArgs":
-          "watch --no-hot-reload --launch-profile \"MySite (run)\"",
+          "watch --launch-profile \"MySite (run)\"",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "true"
       }
     }
   }
@@ -70,8 +122,6 @@ templates include both profiles.
 
 Keep the `run` profile first so plain `dotnet run` picks it up and you can attach the debugger when you need it.
 
-- Set `DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER=1` to stop `dotnet watch` from opening a browser tab.
-- Set `DOTNET_WATCH_SUPPRESS_BROWSER_REFRESH=1` to disable automatic browser refresh.
 - Open the page using the URL `dotnet watch` prints; files opened directly from disk do not reload.
 
 ## Debug versus Release

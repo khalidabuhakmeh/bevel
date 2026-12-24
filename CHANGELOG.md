@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.16.0 (2026-12-24)
+
+### Added
+
+- In-process Development live reload (`/_bevel/live` SSE): watches `Data/`, `bevel.json`, `wwwroot/`, `AssetFolders`, and `MapMinifiedAssets` folders (`Styles/`). Reloads `ISiteData` atomically in memory without restarting the server, swaps CSS `<link>` stylesheets in place, cache-busts updated `<img>` elements, and shows a non-fatal diagnostic banner inside the dev toolbar when a data file fails to parse while keeping the last healthy snapshot live. Works under plain `dotnet watch`, `dotnet run`, and IDE debugging.
+- `IBevelDataChangeNotifier` so custom Singleton services caching derived `ISiteData` lookups can rebuild when `Generation` changes or subscribe to `Reloaded`.
+- `MetadataUpdateHandler` (`BevelHotReloadHandler`) to clear internal reflection caches (`BevelResults`, route templates, convention binders) and broadcast a reload when .NET Hot Reload applies `.razor` or `.cs` edits.
+- `BevelDevToolsOptions.LiveReload` (default `true`) and `BevelDevToolsOptions.DisableBrowserCache` (default `true`, sending `Cache-Control: no-store` on successful `GET`/`HEAD` responses in Development when no `Cache-Control` header is set).
+- `BevelBuildInfoInWatch` MSBuild property (default `false`) to skip spawning `git` for `Data.Build` during `dotnet watch` rebuilds.
+
+### Changed
+
+- `Bevel.Editor` now triggers automatic reload through `/_bevel/live` under both `dotnet watch` and `dotnet run` while keeping Edit mode active.
+- Wired `Bevel.Editor` and `<Editable>` regions into `samples/Bevel.SampleBlog`, `samples/Bevel.Ecommerce`, and `samples/Bevel.Conference`.
+- Local Debug non-CI builds skip `MinVer` so `AssemblyVersion` stays consistent across MSBuild and Roslyn's hot-reload workspace; sample and template `launchSettings.json` files set `DOTNET_WATCH_RESTART_ON_RUDE_EDIT=true`.
+
+### Docs
+
+- Added blog post `in-process-live-reload-dotnet` with Light/Dark before-and-after graphic comparing `dotnet watch --no-hot-reload` against in-process live reload.
+- Updated local development, dev tools, `Bevel.Editor`, security, options, MSBuild properties, quickstart, tutorial, troubleshooting, performance, loaders, recipes, templates, and READMEs to reflect plain `dotnet watch` and in-process live reload.
+
 ## 0.15.0 (2026-12-18)
 
 ### Added

@@ -1,3 +1,4 @@
+using Bevel.Editor;
 using Bevel.StructuredData;
 using Bevel.Conference;
 using Bevel.Conference.Components;
@@ -29,6 +30,8 @@ builder.Services.AddBevelStructuredData(options =>
     options.Language = "en";
 });
 // #endregion structured-data
+
+builder.Services.AddBevelEditor();
 
 var app = builder.Build();
 

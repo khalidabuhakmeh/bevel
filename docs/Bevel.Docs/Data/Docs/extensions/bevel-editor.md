@@ -31,7 +31,7 @@ builder.Services.AddBevelEditor();
 </Editable>
 ```
 
-Run your site with `dotnet watch --no-hot-reload`. Click **Edit** on the Bevel dev toolbar (or press `Alt+Shift+E`) to
+Run your site with `dotnet watch` (or `dotnet run`). Click **Edit** on the Bevel dev toolbar (or press `Alt+Shift+E`) to
 outline every editable region on the page, then click any region to open its source file in the drawer.
 
 <Screenshot Src="/img/bevel-editor/pick-mode-light.png" Dark="/img/bevel-editor/pick-mode-dark.png" Alt="The Bevel docs home page in Edit mode. The compact Bevel dev toolbar at the bottom shows the Edit button active with a count of 4. The Testimonials section and its three quote cards are outlined with dashed borders, and hovering over the second card displays the badge Testimonials (testimonials.yml:19)." Caption="Edit mode highlights every wrapped region and shows which file and line produced it." />
@@ -54,9 +54,10 @@ The drawer includes lightweight helpers built with zero external dependencies:
   anyway** override when you need it).
 - **Conflict detection.** Every save sends the file's SHA-256 ETag. If you edited the same file in your IDE while the
   drawer was open, Bevel.Editor returns HTTP `409` and lets you reload from disk or overwrite explicitly.
-- **Watch-aware reload.** Saving writes atomically and preserves LF/CRLF line endings. When running under
-  `dotnet watch --no-hot-reload`, the drawer waits for the rebuild and reloads automatically while keeping Edit mode
-  active. Under plain `dotnet run`, it reminds you to restart to see updated data.
+- **Live-reload aware.** Saving writes atomically and preserves LF/CRLF line endings. Bevel's in-process live reloader
+  (`/_bevel/live`) refreshes the page automatically under both `dotnet watch` and `dotnet run` while keeping Edit mode
+  active. If `DevTools.LiveReload` is disabled, the drawer waits for a rebuild under `dotnet watch --no-hot-reload` or
+  reminds you to restart under plain `dotnet run`.
 
 ## How Bevel.Editor finds your files
 
@@ -160,6 +161,14 @@ tools:
   `<Editable File="...">`) inside the project content root can be read or written. Path traversal, symlinks escaping the
   root, `appsettings*.json`, `.env*`, and source/executable extensions (`.cs`, `.razor`, `.csproj`, and similar) are
   always rejected.
+
+## Samples
+
+All three sample sites in the repository include `Bevel.Editor` and `<Editable>` regions:
+
+- `samples/Bevel.SampleBlog`
+- `samples/Bevel.Ecommerce`
+- `samples/Bevel.Conference`
 
 ## Troubleshooting
 

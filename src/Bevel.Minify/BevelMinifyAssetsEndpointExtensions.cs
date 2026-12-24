@@ -39,6 +39,7 @@ public static class BevelMinifyAssetsEndpointExtensions
         var temp = new BevelOptions();
         temp.AssetFolders.Add(folder);
         var resolved = BevelAssetFolders.Resolve(temp, Path.GetFullPath(env.ContentRootPath), [])[0];
+        sp.GetService<BevelDevWatchRegistry>()?.Register(resolved.Source, resolved.RequestPath, folder.Patterns);
 
         var builders = new List<RouteHandlerBuilder>();
         var routes = new List<string>();

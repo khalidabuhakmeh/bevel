@@ -16,7 +16,8 @@
       "commandLineArgs": "watch --no-hot-reload --launch-profile \"Conference (run)\"",
       "workingDirectory": "$(ProjectDir)",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "true"
       }
     }
   }

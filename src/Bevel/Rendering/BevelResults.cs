@@ -20,6 +20,9 @@ public static class BevelResults
 {
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> PropertyCache = new();
 
+    /// <summary>Clears cached parameter-property lookups (used by .NET Hot Reload).</summary>
+    internal static void ClearCache() => PropertyCache.Clear();
+
     /// <summary>
     ///     Renders the Razor component <typeparamref name="TComponent" /> with parameters taken from an object's
     ///     properties.

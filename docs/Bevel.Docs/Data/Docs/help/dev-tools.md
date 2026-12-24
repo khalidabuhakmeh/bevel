@@ -8,7 +8,7 @@ since: "0.7"
 While you work, the dev tools show what Bevel found: routes, datasets, diagnostics, and build details. They are on by default in Development with nothing to install or register.
 
 ```bash title="Terminal"
-dotnet watch --no-hot-reload
+dotnet watch
 ```
 
 Open any page of your site for the bottom toolbar, or open `http://localhost:5000/_bevel` (use the port printed by your app) for the full dashboard. Dev tools run only in Development, answer only loopback requests, are read-only, and never touch exported files.
@@ -274,19 +274,23 @@ builder.AddBevel(options =>
 {
     options.DevTools.Enabled = true;
     options.DevTools.Toolbar = true;
+    options.DevTools.LiveReload = true;
+    options.DevTools.DisableBrowserCache = true;
     options.DevTools.Path = "/_bevel";
     options.DevTools.PanelTimeout = TimeSpan.FromSeconds(2);
 });
 ```
 
-| Option         | Default   | What it does                                                                                                |
-|----------------|-----------|-------------------------------------------------------------------------------------------------------------|
-| `Enabled`      | `true`    | Turns the toolbar, the page and the API on or off in Development.                                           |
-| `Toolbar`      | `true`    | Injects the toolbar into HTML pages. Set it to `false` to use `<BevelDevTools />` or only the page and API. |
-| `Path`         | `/_bevel` | Where dev tools live, relative to `PathBase`. Letters, digits, `-`, `_`, `.` and `~` only.                  |
-| `AllowRemote`  | `false`   | Accepts requests from machines other than yours. Logs [[BEVEL128]].                                         |
-| `AllowedHosts` | none      | Extra `Host` names for `AllowRemote`, such as `my-box.local` or `*.dev.example`. Ports are ignored.         |
-| `PanelTimeout` | 2 seconds | How long one panel may take before it shows as failed.                                                      |
+| Option                | Default   | What it does                                                                                                |
+|-----------------------|-----------|-------------------------------------------------------------------------------------------------------------|
+| `Enabled`             | `true`    | Turns the toolbar, the page and the API on or off in Development.                                           |
+| `Toolbar`             | `true`    | Injects the toolbar into HTML pages. Set it to `false` to use `<BevelDevTools />` or only the page and API. |
+| `LiveReload`          | `true`    | Watches `Data/`, `bevel.json`, `wwwroot/`, asset folders and minified CSS and pushes updates via `/_bevel/live`. |
+| `DisableBrowserCache` | `true`    | Sends `Cache-Control: no-store` on successful `GET`/`HEAD` responses without an explicit `Cache-Control`.   |
+| `Path`                | `/_bevel` | Where dev tools live, relative to `PathBase`. Letters, digits, `-`, `_`, `.` and `~` only.                  |
+| `AllowRemote`         | `false`   | Accepts requests from machines other than yours. Logs [[BEVEL128]].                                         |
+| `AllowedHosts`        | none      | Extra `Host` names for `AllowRemote`, such as `my-box.local` or `*.dev.example`. Ports are ignored.         |
+| `PanelTimeout`        | 2 seconds | How long one panel may take before it shows as failed.                                                      |
 
 ### Reach dev tools from a container
 
@@ -328,7 +332,7 @@ Dev tools run only while you develop. Find your symptom below.
 Check these in order:
 
 1. **The environment is not Development.** Dev tools never run elsewhere. Start with `dotnet run` or
-   `dotnet watch --no-hot-reload`, or set `ASPNETCORE_ENVIRONMENT=Development`. (With `WebApplication.CreateBuilder`,
+   `dotnet watch`, or set `ASPNETCORE_ENVIRONMENT=Development`. (With `WebApplication.CreateBuilder`,
    `DOTNET_ENVIRONMENT` overrides `ASPNETCORE_ENVIRONMENT` if both are set.)
 2. **The request is not from your machine.** A phone or container gets no toolbar. See `AllowRemote` above.
 3. **The `Host` is not allowed.** Open the site as `localhost` or `127.0.0.1`, not through a tunnel or a custom name, or

@@ -66,7 +66,7 @@ public sealed class ToolbarInjectionTests
         await using var host = await Host();
         var r = await host.SendAsync("/t/multi", devToolsHeader: false);
         Assert.Equal(1, Count(r.Body, Tag));
-        Assert.EndsWith("<script type=\"module\" src=\"/_bevel/assets/toolbar.js\" data-bevel-devtools data-api=\"/_bevel/api/v1\"></script></body>\n", r.Body);
+        Assert.EndsWith("<script type=\"module\" src=\"/_bevel/assets/toolbar.js\" data-bevel-devtools data-api=\"/_bevel/api/v1\" data-live-reload=\"1\"></script></body>\n", r.Body);
         Assert.Contains("&lt;/body&gt; </body> tail</pre><", r.Body);
     }
 
