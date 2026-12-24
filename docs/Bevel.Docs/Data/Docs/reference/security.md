@@ -13,6 +13,8 @@ Review this page when you configure CI exports, mount asset folders, enable remo
 dotnet run -c Release --no-launch-profile -- --bevel-build dist
 ```
 
+<Screenshot Src="/img/reference/security-boundaries-light.png" Dark="/img/reference/security-boundaries-dark.png" Alt="Boundary diagram showing path traversal, escaping symlinks, root --bevel-out paths, and raw script tags blocked before unsafe files reach dist/." Caption="Bevel blocks traversal paths, outside symlinks, and unsafe markup before export." />
+
 ## Export trust boundary
 
 Before writing any file, Bevel validates planned paths and resolves the physical location of the output directory (following links and reparse points). It refuses to write to:

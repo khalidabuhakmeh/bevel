@@ -52,6 +52,8 @@ dotnet run -c Release -- --bevel-build
 ```
 :::
 
+<Screenshot Src="/img/pages/routes-to-files-light.png" Dark="/img/pages/routes-to-files-dark.png" Alt="Mapping diagram showing MapStatic routes in Program.cs and their corresponding output files under dist/, contrasting clean folder/index.html URLs with exact filenames like 404.html and feed.xml." Caption="Each MapStatic route produces either a folder/index.html clean URL or an exact file." />
+
 ## Routes live in one place
 
 You declare routes only in `MapStatic` calls so `ISiteLinks`, sitemaps, and static export share a single source of truth. A page that declares `@page "/x"` is rejected. See <xref:pages/links>. This docs site keeps all of its routes in one file:

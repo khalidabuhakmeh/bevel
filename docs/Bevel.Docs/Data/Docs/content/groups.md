@@ -19,6 +19,8 @@ public sealed record BlogPost(
     bool Featured);
 ```
 
+<Screenshot Src="/img/content/groups-fanout-light.png" Dark="/img/content/groups-fanout-dark.png" Alt="Diagram showing three posts tagged dotnet, web, and razor grouped automatically by [GroupBy(nameof(Tags))] into deduplicated collections and archive routes." Caption="[GroupBy] fans source records out into unique, slugified group collections." />
+
 ## Map a page per group
 
 Groups hang off the dataset they come from. Map one page per group like any other items:

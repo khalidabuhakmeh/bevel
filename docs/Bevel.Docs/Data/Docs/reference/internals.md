@@ -12,6 +12,8 @@ You rarely need this page. Read it when you debug a build, inspect `obj/`, or wa
 data graph: [Authors, Site] -> [Posts] -> [Posts.Tags] -> [Metrics]
 ```
 
+<Screenshot Src="/img/deploy/export-pipeline-light.png" Dark="/img/deploy/export-pipeline-dark.png" Alt="Five-step export pipeline showing staging, asset copying, post-processing plugins, fail-fast validation, and atomic swap into dist/." Caption="Staging and atomic swap protect the previous dist/ folder if validation fails." />
+
 ## Layers and load order
 
 Bevel builds a graph of every dataset with edges from `[DependsOn]` and `[Reference]`, validates it, and runs datasets in dependency layers. The build prints the result as above.

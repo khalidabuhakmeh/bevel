@@ -23,6 +23,8 @@ Highlight API. It adds no `<span>` tags, so the exported HTML stays small and cl
 
 Where the browser does not support the API, the code stays plain text. It is still readable.
 
+<Screenshot Src="/img/recipes/syntax-highlighting-light.png" Dark="/img/recipes/syntax-highlighting-dark.png" Alt="Rendered Bevel documentation code block showing Razor syntax highlighting applied in the browser by MicroLighter with the Copy button in Light and Dark themes." Caption="MicroLighter highlights exported code blocks in the browser without bloating HTML." />
+
 ## How this site does it
 
 The build writes a fixed shape of HTML for every code block. A small script finds those blocks and highlights them.

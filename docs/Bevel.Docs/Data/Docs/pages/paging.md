@@ -49,6 +49,8 @@ Watch out for generic calls inside HTML attributes:
 
 <<< @/docs/Bevel.Docs/Snippets/pages.md#generic-in-attribute render
 
+<Screenshot Src="/img/pages/pagination-map-light.png" Dark="/img/pages/pagination-map-dark.png" Alt="Diagram splitting 25 posts at page size 10 into dist/blog/index.html, dist/blog/page/2/index.html, and dist/blog/page/3/index.html with previous and next links." Caption="Paged routes put page 1 at the index URL and later slices under /page/n/." />
+
 ## Rules for paged mappings
 
 - `mapFirstPageAtRoot: true` puts page 1 at `/` in the export, links, and live app; `/page/1` returns `301` to `/`. With `mapFirstPageAtRoot: false`, page 1 stays at `/page/1`.

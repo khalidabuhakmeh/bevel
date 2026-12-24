@@ -8,6 +8,8 @@ since: "0.1"
 
 Static generation builds every page once, during `dotnet build` and export, instead of computing it on each HTTP request. You keep ASP.NET Core, Razor components, and C# types while shipping plain HTML files.
 
+<Screenshot Src="/img/get-started/build-vs-request-light.png" Dark="/img/get-started/build-vs-request-dark.png" Alt="Side-by-side comparison of a traditional request-time app querying a database on every hit versus a Bevel site that validates, links, and renders Razor pages once at build time." Caption="Bevel moves parsing, validation, and rendering from every HTTP request to build time." />
+
 ## Plan the whole site up front
 
 Most public sites change only when you publish content or update code. You already know your content files, your routes, and your groups ahead of time. Building them once means visitors download finished HTML immediately.

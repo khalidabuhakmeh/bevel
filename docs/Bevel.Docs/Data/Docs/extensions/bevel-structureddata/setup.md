@@ -50,6 +50,8 @@ Here is how the sample blog registers it:
 
 <<< @/samples/Bevel.SampleBlog/Program.cs#structured-data
 
+<Screenshot Src="/img/bevel-structureddata/scope-flow-light.png" Dark="/img/bevel-structureddata/scope-flow-dark.png" Alt="Three-step diagram showing site defaults, layout nodes, and page items merged by a scoped collector into one validated application/ld+json script tag." Caption="Site, layout, and page nodes merge into one JSON-LD @graph tag per rendered page." />
+
 ## SiteUrl and PathBase
 
 Absolute URLs do not depend on where a page is served from. The package builds every `@id` from `BevelOptions.SiteUrl`

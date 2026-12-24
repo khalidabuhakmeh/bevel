@@ -7,6 +7,8 @@ since: "0.4"
 
 Register the package in two places, with one shared method. Create it under `Data/` and call it from both.
 
+<Screenshot Src="/img/content/build-vs-runtime-di-light.png" Dark="/img/content/build-vs-runtime-di-dark.png" Alt="Diagram distinguishing the prebuild DI host in IDataPlugin from the runtime ASP.NET Core DI host in Program.cs." Caption="Register Bevel.Markdown in the host that matches where Markdown rendering runs." />
+
 ## Set it up once
 
 The shared method holds the configuration. The sample blog's one is real, compiled source:

@@ -24,6 +24,8 @@ Built v1.2.0 (a1b2c3d) · 2026-04-10
 
 Every build records the version, git commit, toolchain, and CI run. Read it from `Data.Build` or inject `BevelBuildInfo`. Values are compiled into your assembly, so nothing reads disk or the environment at run time.
 
+<Screenshot Src="/img/dev-tools/page-light.png" Dark="/img/dev-tools/page-dark.png" Alt="Full /_bevel dev tools dashboard displaying Build, Routes, Data, Config, Last export, Diagnostics, and extension inspector panels." Caption="Inspect generated build metadata and site state inside the /_bevel dashboard during development." />
+
 ## What you get
 
 `Data.Build` is a `BevelBuildInfo`. A value is `null` when Bevel could not find it. The git members are `null` outside a git repository, and `Git` itself is never `null`.

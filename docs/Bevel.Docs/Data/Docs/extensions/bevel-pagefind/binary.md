@@ -18,6 +18,8 @@ By default, `Bevel.Pagefind` resolves the binary in this order:
 2. **A verified cached copy** (re-checked against its SHA-256 hash on every use).
 3. **A verified download** from `github.com/Pagefind/pagefind`, cached for later runs.
 
+<Screenshot Src="/img/bevel-pagefind/binary-resolution-light.png" Dark="/img/bevel-pagefind/binary-resolution-dark.png" Alt="Lookup order diagram showing ExecutablePath checked first, then PATH, cached user binary, and SHA-256-verified download, with an offline CI snippet." Caption="Binary lookup order checks ExecutablePath, PATH, cache, and pinned download." />
+
 ## Offline builds and CI
 
 Set `BEVEL_PAGEFIND_OFFLINE=1` (or `Offline = true`) to disable network downloads. Bevel uses only a verified cached

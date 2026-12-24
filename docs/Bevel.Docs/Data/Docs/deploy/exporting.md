@@ -14,6 +14,8 @@ dotnet run -c Release -- --bevel-build dist
 
 An export renders every mapped page and writes plain files.
 
+<Screenshot Src="/img/deploy/export-pipeline-light.png" Dark="/img/deploy/export-pipeline-dark.png" Alt="Five-step export diagram: stage rendered HTML, copy static assets, run export plugins, execute fail-fast validators, and atomically swap into dist/." Caption="Bevel stages the export, runs plugins and validators, then replaces dist/ atomically." />
+
 ## Choose where files go
 
 - `dotnet run -c Release -- --bevel-build` writes into `wwwroot`. It creates the folder if missing.

@@ -20,6 +20,8 @@ choices:
 - **Bring your own.** Build a Markdig pipeline yourself and use it in a processor and a component. The rest of this page
   shows how, and how this docs site extends Markdig.
 
+<Screenshot Src="/img/recipes/markdown-extensions-light.png" Dark="/img/recipes/markdown-extensions-dark.png" Alt="Grid showing the six Markdig alert callouts rendered by Bevel.Docs: NOTE, TIP, IMPORTANT, WARNING, CAUTION, and TRY IT." Caption="All six alert blocks rendered with Markdig alert extensions in Bevel.Docs." />
+
 ## Extend the package pipeline
 
 `Pipeline` adds extensions after the defaults, so alerts, containers, and emoji are one line. Register it in the shared

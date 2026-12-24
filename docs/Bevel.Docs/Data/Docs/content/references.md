@@ -35,6 +35,8 @@ authorId: ada
 
 References work on Markdown, JSON, and YAML datasets.
 
+<Screenshot Src="/img/content/references-resolution-light.png" Dark="/img/content/references-resolution-dark.png" Alt="Three-stage diagram showing a speakerId string in session.yaml resolved via [References(typeof(Speaker))] into a typed session.Speaker object and Links.To URL in Razor." Caption="[References] validates foreign IDs at build time and resolves typed object links." />
+
 ## Options
 
 Customize how keys are read and validated with `From`, `Key`, and `Required`:

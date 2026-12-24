@@ -16,6 +16,8 @@ fails the export.
 <a href="@Links.To(post)">Read</a>
 ```
 
+<Screenshot Src="/img/pages/url-shaping-light.png" Dark="/img/pages/url-shaping-dark.png" Alt="Diagram showing Links.To, Links.Asset, and Links.Canonical calls expanding to PathBase-prefixed, paged, and canonical URLs." Caption="Links shapes every route, asset, paged link, and canonical URL from one configuration." />
+
 ## Choose the right method
 
 | Method                         | Use it for                                 | Example                                      |

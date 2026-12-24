@@ -49,6 +49,8 @@ When your markup comes from a custom component, a Markdig extension, or an HTML 
 
 Markdown you render yourself, for an RSS feed or JSON, goes through [`IBevelMarkdownRenderer`](#render-markdown-for-feeds-and-json).
 
+<Screenshot Src="/img/bevel-images/marker-rewrite-light.png" Dark="/img/bevel-images/marker-rewrite-dark.png" Alt="Three-pass diagram showing img tags rendered as markers during development, processed and resized once at export, and rewritten into responsive picture elements." Caption="Tag helpers emit markers during render; the export pass rewrites final HTML to &lt;picture&gt;." />
+
 ## Prepare an image in a component
 
 `IBevelImages` is a **scoped** service. Inject it in a component or resolve it per request or per export. Do not keep it in a singleton: variants are recorded for the export run of the current render scope, and while an export is running, `PrepareAsync` throws `InvalidOperationException` from any scope outside it (see [the scope rules](#rules-that-always-hold)).

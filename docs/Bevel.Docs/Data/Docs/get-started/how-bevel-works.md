@@ -12,7 +12,7 @@ card:
 
 Files go in. Typed C# comes out. Your Razor pages render it live while you work, and one command writes the finished site to disk as plain HTML.
 
-![Diagram: files under Data/ go through the prebuild step into a typed ISiteData. Razor pages mapped with MapStatic read it and render live while developing or as static files on export.](/img/how-it-works.svg)
+<Screenshot Src="/img/get-started/how-bevel-works-light.png" Dark="/img/get-started/how-bevel-works-dark.png" Alt="Three-step diagram showing files under Data/ and Pages/ compiled at build time into typed ISiteData and rendered to static HTML, CSS, and feed files inside dist/." Caption="Source files in Data/ and Pages/ compile into ISiteData and export to plain files in dist/." />
 
 ## The four ideas
 

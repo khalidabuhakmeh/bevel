@@ -24,6 +24,8 @@ You have two ways to search a static site. Write a JSON file of your content and
 exported HTML with Pagefind. Pick the JSON file for a small site you control. Pick Pagefind for full-text search over
 every page; the `Bevel.Pagefind` package does the setup.
 
+<Screenshot Src="/img/bevel-pagefind/search-modal-light.png" Dark="/img/bevel-pagefind/search-modal-dark.png" Alt="Bevel docs search dialog opened with Command-K showing highlighted matching prefixes, breadcrumbs, excerpts, and keyboard navigation hints." Caption="The Bevel docs search modal powered by Bevel.Pagefind over the exported static index." />
+
 ## Option 1: a JSON search index
 
 A route that returns `BevelResults.Json(...)` exports as a file. The sample blog does this.

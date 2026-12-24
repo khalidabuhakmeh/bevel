@@ -14,6 +14,8 @@ dotnet add package Bevel.Markdown
 
 `Bevel.Markdown` is optional — if you prefer your own Markdown pipeline, see <xref:recipes/markdown-extensions>.
 
+<Screenshot Src="/img/bevel-markdown/blog-post.png" Dark="/img/bevel-markdown/blog-post-dark.png" Alt="Rendered blog post displaying reading time, word count, an On this page table of contents box, and formatted Markdown body content." Caption="Sample blog post rendered with Bevel.Markdown processors, TableOfContents, and MarkdownContent." />
+
 ## Try it
 
 Register it once, then render a post:

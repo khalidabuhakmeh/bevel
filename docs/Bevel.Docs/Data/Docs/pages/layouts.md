@@ -16,6 +16,8 @@ A layout holds the HTML every page shares: the head, the header and the footer. 
 
 A layout is a Razor component that inherits `LayoutComponentBase` and renders `@Body`. Bevel wraps the page in it.
 
+<Screenshot Src="/img/pages/layout-composition-light.png" Dark="/img/pages/layout-composition-dark.png" Alt="Nested box diagram showing App.razor wrapping MainLayout.razor, which wraps PostPage.razor inside @Body, alongside a sidebar summarizing Default, Override, and Nested layouts." Caption="App.razor provides the HTML shell, layouts wrap shared chrome, and pages fill @Body." />
+
 ## Write the layout
 
 Your layout renders the whole HTML document, because Bevel writes a page exactly as it renders.

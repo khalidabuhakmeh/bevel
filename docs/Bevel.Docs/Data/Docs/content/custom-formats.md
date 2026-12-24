@@ -54,6 +54,8 @@ public sealed record SiteConfig(string Title, string Tagline);
 
 Bevel handles binding, `[Required]`, `[Unique]`, `[Reference]`, processors, groups, globs, and incremental input tracking.
 
+<Screenshot Src="/img/content/custom-format-flow-light.png" Dark="/img/content/custom-format-flow-dark.png" Alt="Diagram showing custom .books files parsed by an IContentFormatReader registered in IDataPlugin.Configure and feeding straight into validation, references, and ISiteData." Caption="Custom format readers plug into the exact same validation and ISiteData pipeline." />
+
 ## What a reader does
 
 A format reader converts one file's text into a `JsonNode`. Return the same shapes Bevel already binds:

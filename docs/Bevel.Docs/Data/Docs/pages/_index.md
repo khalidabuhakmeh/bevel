@@ -11,6 +11,9 @@ You write routes in `Program.cs` with `MapStatic`. Bevel serves them live while 
 
 For a single static page without items, map it with `app.MapStatic<HomePage>("/")`. Pick the task you need:
 
+
+<Screenshot Src="/img/pages/routes-to-files-light.png" Dark="/img/pages/routes-to-files-dark.png" Alt="Mapping diagram showing MapStatic routes in Program.cs mapped to clean folder/index.html files and exact filenames inside dist/." Caption="Every MapStatic call writes a clean URL folder or an exact output file inside dist/." />
+
 ::: cards
 - [Map a static page](xref:pages/map-static){icon=route} — Map one component to one route.
 - [Share a layout](xref:pages/layouts){icon=web} — Wrap pages in one layout component.

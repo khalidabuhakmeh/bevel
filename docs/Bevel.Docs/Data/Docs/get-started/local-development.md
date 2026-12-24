@@ -13,6 +13,8 @@ files under `Data/` rebuilds your typed data and refreshes the browser.
 dotnet watch --no-hot-reload
 ```
 
+<Screenshot Src="/img/dev-tools/toolbar-collapsed-light.png" Dark="/img/dev-tools/toolbar-collapsed-dark.png" Alt="Sample blog post with the compact Bevel dev toolbar centered at the bottom showing panel buttons, status indicators, and links for /_bevel, move, and hide controls." Caption="The development toolbar appears automatically in Development mode for inspecting routes, data, and diagnostics." />
+
 ## Why `--no-hot-reload` matters
 
 Plain `dotnet watch` hot-reloads C# and Razor changes, but skips the build step when you edit Markdown, JSON or YAML

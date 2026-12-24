@@ -28,6 +28,8 @@ Body text in **Markdown**.
 
 Adding `[Unique(IgnoreCase = true)]` on `Slug` fails the build if two files share a slug (see <xref:content/required-and-unique>).
 
+<Screenshot Src="/img/content/markdown-binding-light.png" Dark="/img/content/markdown-binding-dark.png" Alt="Diagram mapping YAML front matter keys and Markdown body text in Data/Posts/hello.md directly to Title, Date, Tags, Body, and filename-derived Slug properties on BlogPost." Caption="Front matter keys bind to matching C# properties while the body fills Body." />
+
 ## What Bevel fills in
 
 Besides front matter keys, Bevel populates these built-in members when your record declares them:

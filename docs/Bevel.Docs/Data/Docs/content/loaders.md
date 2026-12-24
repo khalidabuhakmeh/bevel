@@ -70,6 +70,8 @@ builder.Services.AddSiteServices(builder.Configuration);
 > [!WARNING]
 > CI builds must reach any database or API your loaders call. Never return secrets from a loader — output is compiled into generated C# code and embedded in your assembly.
 
+<Screenshot Src="/img/content/build-vs-runtime-di-light.png" Dark="/img/content/build-vs-runtime-di-dark.png" Alt="Comparison diagram of the prebuild DI host configured in IDataPlugin versus the runtime ASP.NET Core DI host configured in Program.cs, highlighting what services each host can access." Caption="Data loaders and plugins run in the prebuild host, separate from Program.cs." />
+
 ## Build-time services
 
 This anchor covers the shared registration pattern above. Prebuild uses your project's global usings, `LangVersion`, `Nullable`, and `DefineConstants`, and loads NuGet packages referenced by `Data/**/*.cs` in an isolated load context.

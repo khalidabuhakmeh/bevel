@@ -28,6 +28,8 @@ Data/Posts/my-post/diagram.svg   -> file at /posts/my-post/diagram.svg
 
 Put images in the post's folder and register the folder once. To serve responsive WebP versions of them, see <xref:extensions/bevel-images>.
 
+<Screenshot Src="/img/pages/relative-image-trap-light.png" Dark="/img/pages/relative-image-trap-dark.png" Alt="Side-by-side comparison showing a relative img/hero.png returning 404 on /posts/hi/ while Links.Asset resolves correctly on root, nested, and PathBase routes." Caption="Links.Asset avoids broken relative image paths on nested clean-URL routes." />
+
 ## How asset folders work
 
 `BevelOptions.AssetFolders` is a list of `BevelAssetFolder(Source, RequestPath, params Patterns)`.

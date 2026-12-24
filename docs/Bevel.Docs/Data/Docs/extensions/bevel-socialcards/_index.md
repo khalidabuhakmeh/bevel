@@ -51,6 +51,8 @@ Pick where to go next:
 - [Reference](xref:extensions/bevel-socialcards/reference){icon=list} — Every option, [[BEVEL101]] to [[BEVEL110]], and the cache key.
 :::
 
+<Screenshot Src="/img/social-card-examples/unique-blog.png" Alt="Generated 1200 by 630 Bevel blog social card preview using bold typography, paper background, and citrine accent styling." Caption="A generated 1200 by 630 PNG social card produced at build time from page data." />
+
 ## Related
 
 - <xref:reference/templates>

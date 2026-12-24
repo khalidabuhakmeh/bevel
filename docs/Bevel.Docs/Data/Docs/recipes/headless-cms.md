@@ -20,6 +20,8 @@ public sealed record Post(
 
 This recipe walks through Contentful first, followed by a short Sanity variant.
 
+<Screenshot Src="/img/recipes/headless-cms-flow-light.png" Dark="/img/recipes/headless-cms-flow-dark.png" Alt="Three-stage pipeline showing a headless CMS API fetched once at build time by an IDataLoader into validated Article records and deployed as static HTML." Caption="Fetch headless CMS entries once during the build so visitors never hit the CMS API." />
+
 ## When to use it
 
 Use a CMS when people who do not use Git need to edit content. If you are the only editor, Markdown files in `Data/` are simpler: no token, no quota, and no network during builds. See <xref:content/loaders> for how loaders work.

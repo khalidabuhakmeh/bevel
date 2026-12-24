@@ -20,6 +20,8 @@ builder.Services.AddBevelStructuredData(o =>
 Bevel checks structured data twice. While a page renders, it reports problems with the nodes you wrote. After an export,
 it re-reads every HTML file and validates the JSON-LD that is really on disk. Errors fail the export. Advice never does.
 
+<Screenshot Src="/img/dev-tools/toolbar-structured-data-light.png" Dark="/img/dev-tools/toolbar-structured-data-dark.png" Alt="Dev toolbar Structured data card listing two stacked BEVEL121 warnings with diagnostic codes, Guide links, property names, and node labels." Caption="Review structured data diagnostics inline inside the dev toolbar before running export." />
+
 ## The export validator
 
 After the export finishes, the package walks the output folder and scans every `.html` and `.htm` file. It checks each

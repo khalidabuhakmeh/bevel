@@ -30,6 +30,8 @@ attributes live in the `Bevel` namespace. `using Bevel;` is added for you when `
 Bevel also emits `[BevelDataRegistration]` and `[BevelDataStats]` into your assembly. They are generated code. You never
 write them.
 
+<Screenshot Src="/img/content/data-pipeline-light.png" Dark="/img/content/data-pipeline-dark.png" Alt="Six-stage build pipeline diagram showing where attributes run during discovery, validation, processors, references, and grouping before ISiteData is emitted." Caption="Where content attributes execute inside the Bevel build-time data pipeline." />
+
 ## DataSource
 
 Marks a record or class as a dataset loaded from a file or folder.

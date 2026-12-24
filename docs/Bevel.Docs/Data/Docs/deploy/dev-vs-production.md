@@ -22,7 +22,7 @@ builder.AddBevel(options => options.IsDevelopment = null);
 
 The default is production-first. A forgotten setting never deploys development behavior.
 
-![Diagram: when an ASP.NET Core app serves the site, Development renders pages live. In other environments, Bevel serves the exported file when it matches its recorded hash, and renders live with a warning when the file is missing or changed. On a static host, the host serves the files and handles fallbacks.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/serving.svg)
+<Screenshot Src="/img/deploy/serving-flow-light.png" Dark="/img/deploy/serving-flow-dark.png" Alt="Diagram comparing development with dotnet watch --no-hot-reload, Option A static export to dist/ for static hosts, and Option B live ASP.NET Core hosting with dotnet publish." Caption="One Bevel project supports live development, static export, and ASP.NET Core hosting." />
 
 ## Dev tools
 

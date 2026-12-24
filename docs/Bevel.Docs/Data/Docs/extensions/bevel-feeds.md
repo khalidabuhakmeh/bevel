@@ -15,6 +15,8 @@ dotnet add package Bevel.Feeds
 Feeds need absolute URLs, so set `BevelOptions.SiteUrl` (and `PathBase` for a project site), the same as for
 `MapSitemap`. See <xref:pages/other-files>.
 
+<Screenshot Src="/img/bevel-feeds/feeds-fanout-light.png" Dark="/img/bevel-feeds/feeds-fanout-dark.png" Alt="Diagram showing one BuildFeed definition emitting /feed.xml as RSS 2.0, /atom.xml as Atom 1.0, and /feed.json as JSON Feed." Caption="One FeedDefinition generates RSS 2.0, Atom 1.0, and JSON Feed from the same data." />
+
 ## Map a feed
 
 Each method takes a route and a function that builds a `BevelFeed` from services. You own the ordering and the

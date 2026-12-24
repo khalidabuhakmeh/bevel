@@ -14,6 +14,8 @@ dotnet run -- --bevel-build --bevel-out obj/bevel/site-preview
 
 Run this when you want fresh search results while you work. Then start your site as usual with `dotnet watch`.
 
+<Screenshot Src="/img/dev-tools/toolbar-search-index-light.png" Dark="/img/dev-tools/toolbar-search-index-dark.png" Alt="Dev toolbar Search index panel displaying index folder, build timestamp, age, Pagefind version, and indexed page count." Caption="The Search index dev panel reports freshness and page counts from the last export." />
+
 ## How the dev index works
 
 Pagefind indexes exported HTML, and `dotnet watch` does not export. So in the Development environment Bevel serves the **last index it built** instead.

@@ -84,7 +84,7 @@ Both `TItem` and `ProcessResult.Remove` convert implicitly to `ProcessResult<TIt
 
 ## The order things run
 
-![Diagram: the prebuild reads files, binds them to records, runs processors that can remove items, then applies OrderBy, [Unique], references and groups, and writes a snapshot.](https://raw.githubusercontent.com/khalidabuhakmeh/bevel/main/assets/readme/data-step.svg)
+<Screenshot Src="/img/content/data-pipeline-light.png" Dark="/img/content/data-pipeline-dark.png" Alt="Six-stage build pipeline diagram: discover Data/ folders, run IDataLoader implementations, validate attributes, execute ordered processors, resolve references and groups, and emit typed ISiteData." Caption="Build-time data pipeline order from folder discovery to typed ISiteData." />
 
 1. Bevel binds the file.
 2. Member processors run.
