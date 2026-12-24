@@ -17,7 +17,7 @@ dotnet add package Bevel.Git
 Call it from `IBevelDataStartup.ConfigureServices` (see <xref:content/loaders>). Calling it more than once is safe and
 keeps one service.
 
-```csharp nocompile
+```csharp title="Data/DataStartup.cs" nocompile
 using Bevel.Git;
 
 public sealed class DataStartup : IBevelDataStartup
@@ -33,13 +33,13 @@ Bevel.Git is opt-in. Core Bevel never runs git, and nothing in a build runs it u
 
 ## Mark the members you want
 
-Put `[Process<GitMetadata<Post>>]` on the item type. It needs a `string SourcePath` member, which Bevel fills for
+Put `[Process<GitMetadata<Post>>]` on the item type. The item type needs a `string SourcePath` member, which Bevel fills for
 Markdown files and for per-file JSON, YAML and registered-format datasets. Then mark the members that should receive git
 data. Nothing reaches an unmarked member, and there is no fallback by member name.
 
 <Screenshot Src="/img/bevel-git/git-metadata-light.png" Dark="/img/bevel-git/git-metadata-dark.png" Alt="Three-step pipeline diagram showing git commit history for a Markdown file matched by SourcePath, mapped through GitCreated, GitLastModified, GitCommit, and GitContributors attributes into typed ISiteData properties ready for Razor pages, with build-time diagnostics BEVEL140 through BEVEL142." Caption="File commit history mapped into typed record properties at build time." />
 
-```csharp
+```csharp title="Data/Posts/Post.cs"
 [DataSource("Posts", "./*.md")]
 [Process<GitMetadata<Post>>]
 public sealed record Post(string Title, string SourcePath)
@@ -50,6 +50,20 @@ public sealed record Post(string Title, string SourcePath)
     [GitContributors]
     public IReadOnlyList<GitContributor> Authors
         { get; init; } = [];
+}
+```
+
+Render the populated git fields directly in any Razor page:
+
+```razor title="Pages/PostPage.razor"
+<p class="meta">
+  Updated @Post.Updated?.ToString("yyyy-MM-dd")
+  · @string.Join(", ", Post.Authors.Select(a => a.Name))
+</p>
+
+@code {
+  [Parameter, EditorRequired]
+  public Post Post { get; set; } = default!;
 }
 ```
 
@@ -65,7 +79,7 @@ without a setter fails the build with [[BEVEL140]]. A type with no readable `Sou
 using `GitMetadata<T>` without `AddBevelGit()` fails with [[BEVEL142]].
 
 > [!NOTE]
-> `BevelBuildInfo.Git` is something else: it describes the commit of the build (hash, tag, branch). Bevel.Git describes
+> `BevelBuildInfo.Git` serves a different role: the record describes the commit of the build (hash, tag, branch). Bevel.Git describes
 > the history of individual source files.
 
 ## When a value already exists
@@ -73,7 +87,7 @@ using `GitMetadata<T>` without `AddBevelGit()` fails with [[BEVEL142]].
 By default a value that is already set wins. A date from front matter is kept, and git fills only the members that are
 still empty. Set `Overwrite = true` on a marker to let git replace the existing value.
 
-```csharp
+```csharp title="Data/Posts/Post.cs"
 public sealed record Post(
     string SourcePath,
     [property: GitLastModified(Overwrite = true)]
@@ -102,16 +116,16 @@ Git never clears a value. When git has no data for a file, the existing value st
 ## Scope
 
 By default, Bevel.Git logs only the folders of the datasets that ask for git data, so a large repository is not read end
-to end. Use `PathScope = GitPathScope.Repository` to read everything in one run, or `Paths` to add folders. If more than
+to end. Use `PathScope = GitPathScope.Repository` to read the entire repository history in one run, or `Paths` to add folders. If more than
 `MaxScopeRuns` folders are needed, it switches to one run for the repository.
 
 ## Shallow clones
 
 A shallow clone has only part of the history. Dates and contributors can then be wrong or incomplete: the created date
 is the oldest commit that was fetched. Bevel.Git reports [[BEVEL138]] when it sees one. Many CI systems clone shallow by
-default. In GitHub Actions, fetch everything:
+default. In GitHub Actions, fetch full history:
 
-```yaml
+```yaml title=".github/workflows/deploy.yml"
 -   uses: actions/checkout@v4
     with:
         fetch-depth: 0
@@ -129,7 +143,7 @@ A `GitContributor` has a `Name`, an `Email`, and a `Commits` count.
   With an older git, co-authors are skipped.
 - **`MaxContributors`** keeps only the first few after ordering.
 - **Mailmap:** a `.mailmap` file is applied, so one person with several names or emails counts once. If mapping
-  co-authors through `.mailmap` fails, Bevel reports BEVEL139 and omits co-authors for that run; authors are still
+  co-authors through `.mailmap` fails, Bevel reports [[BEVEL139]] and omits co-authors for that run; authors are still
   counted.
 - **Emails** are always available on `GitContributor`. They are only published if your page renders them, so do not
   output `Email` unless you mean to.
@@ -142,10 +156,10 @@ A `GitContributor` has a `Name`, an `Email`, and a `Commits` count.
 
 ## Look up a file yourself
 
-For anything the markers do not cover, ask `IGitHistory` directly, for example in an `IDatasetProcessor` (the docs site
+For metadata the markers do not cover, ask `IGitHistory` directly, for example in an `IDatasetProcessor` (the docs site
 does this to keep dates for renamed pages).
 
-```csharp nocompile
+```csharp title="Data/PageHistory.cs" nocompile
 public sealed class PageHistory : IDatasetProcessor<Page>
 {
     private readonly IGitHistory _git;
@@ -177,14 +191,14 @@ when git has no history, and it never throws. `IsAvailable` tells you whether gi
 
 ### Choose what to read with GitFields
 
-`Find` takes a `GitFields` value that says which data you need. It is a flags enum, so combine values with `|`.
+`Find` takes a `GitFields` value that says which data you need. `GitFields` is a flags enum, so combine values with `|`.
 
 | Value                           | What you get                                                            |
 |---------------------------------|-------------------------------------------------------------------------|
 | `GitFields.Dates` (the default) | `Created`, `LastModified` and `LastCommitSha`. `Contributors` is empty. |
 | `GitFields.Contributors`        | The contributors list as well. Dates and the SHA are always filled.     |
 
-Contributors make git print more, so Bevel.Git only collects them once something asks:
+Contributors make git print more, so Bevel.Git collects contributors only when a marker or `Find` call requests them:
 
 - `GitMetadata<T>` asks for you when the record has a `[GitContributors]` member.
 - When you call `Find` yourself, call `Request(GitFields.Contributors)` in your processor's constructor, as above.

@@ -14,6 +14,8 @@ Bevel adds static pages to the ASP.NET Core app you already know. You write Razo
 ```bash title="Terminal"
 dotnet new install Bevel.Templates
 dotnet new bevel -n MySite
+cd MySite
+dotnet watch --no-hot-reload
 ```
 
 ---
@@ -53,7 +55,7 @@ Use the quickstart to get a site running fast, or build one from scratch in the 
   published pages.
   :::
 
-Already working with a Bevel site, or adding Bevel to an existing ASP.NET Core app? Start here.
+Already working with a Bevel site, or adding Bevel to an existing ASP.NET Core app? Jump to extensions or content loading:
 
 ::: cards compact
 
@@ -82,7 +84,7 @@ Three sites, all built with Bevel and exported as plain HTML. Each one is a grea
 
 ## A peek at the code
 
-Follow one talk through the Bevel pipeline, step by step, from a Markdown file to the final page. This is real code from
+Follow one talk through the Bevel pipeline, step by step, from a Markdown file to the final page. Every snippet below comes directly from
 the conference site you build in the tutorial.
 
 ::: tabs
@@ -103,7 +105,7 @@ into a real `Speaker`.
 ### 3. The page
 
 You write the talk's page as a Razor component. Bevel hands it one `Session` through the `Session` parameter. The
-speaker is already there, so `Session.Speaker.Name` just works.
+speaker is already there, so `Session.Speaker.Name` works with full IntelliSense.
 
 <<< @/samples/Bevel.Conference/Pages/SessionPage.razor {18,24}
 
@@ -116,8 +118,8 @@ one. Run the export, and each page becomes a plain HTML file.
 
 ### 5. Reuse it
 
-The schedule lists every talk with a small `SessionCard` component. `Links.To(Session)` links each card to the page from
-step 4, with no URL strings to keep in sync.
+The schedule lists every talk with a small `SessionCard` component. `Links.To(Session)` and `Links.To(Session.Speaker)`
+link each card to the right pages with no URL strings to keep in sync.
 
 <<< @/samples/Bevel.Conference/Components/SessionCard.razor {5,7}
 :::

@@ -5,10 +5,9 @@ order: 6
 since: "0.1"
 ---
 
-Bevel fails the build on missing values and duplicate slugs, so you hear about them before your readers do. This page shows how to mark what is optional and what must be unique.
+Bevel fails the build on missing values and duplicate slugs, so you catch bad content before deployment.
 
-
-```csharp
+```csharp title="Data/Guides/Guide.cs"
 public sealed record Guide(
     [Unique(IgnoreCase = true)] string Slug,
     string Title,
@@ -18,16 +17,31 @@ public sealed record Guide(
 
 ## Required and optional values
 
-Every format (JSON, YAML, XML, Markdown) is strict: a constructor parameter without a default and without `?` is required, and a missing value fails the build with [[BEVEL092]].
+Every format (JSON, YAML, XML, Markdown, JSON Lines, `.env`, INI, and custom formats) binds strictly. How you declare a member determines what happens when a key is missing or null:
 
-- **Optional:** parameters with a default (`string Summary = ""`), nullable members (`string? Subtitle`), members Bevel fills (`Slug`, `SourcePath`, `RawMarkdown`), `[Reference]` members (controlled by `Required`), and `[Process]` members.
-- **Required:** all other constructor parameters and `required` properties. If a non-nullable reference member is still `null` after processors finish, the build fails with [[BEVEL092]].
+| Declaration | When missing or null |
+| --- | --- |
+| `string Title` (no default, not nullable) | Build fails with [[BEVEL092]]. |
+| `required string Title` | Build fails with [[BEVEL092]]. |
+| `[property: Required] string Title` | Build fails if missing, null, or empty/whitespace. |
+| `string Summary = ""` | Uses the default value `""`. |
+| `string? Subtitle = null` | Binds as `null`. |
+| `Slug`, `SourcePath`, `RawMarkdown` | Filled by Bevel automatically. |
+| `[Reference]` member | Controlled by `Required` (defaults to `true`). |
+| `[Process]` member | Computed by your processor; fails with [[BEVEL092]] if still `null` when non-nullable. |
+
+A missing value fails `dotnet build` and points straight to the file:
+
+```text
+Data/Guides/intro.md: error BEVEL092: Missing required member
+  'Title' in dataset 'Guides'.
+```
 
 ## Unique values
 
-`[Unique]` requires a member's value to be unique across a `[DataSource]` list (Markdown, JSON, YAML or XML). Put it on a constructor parameter or property.
+`[Unique]` requires a member's value to be unique across a `[DataSource]` list. Put it on a constructor parameter or property:
 
-```csharp
+```csharp title="Data/Posts/Post.cs"
 public sealed record Post(
     [Unique(IgnoreCase = true)] string Slug,
     [Unique] string Title,
@@ -35,11 +49,12 @@ public sealed record Post(
 ```
 
 - A duplicate fails the build with [[BEVEL079]] and names both source files.
-- **Use `IgnoreCase = true` for slugs.** Without it, `Intro` and `intro` are treated as distinct, which can overwrite each other on case-insensitive hosts (Bevel warns with [[BEVEL089]]).
-- Several members on one record can be `[Unique]`, checked after processors and `OrderBy`. Null values are skipped.
+- **Use `IgnoreCase = true` for slugs.** Without it, `Intro` and `intro` are treated as distinct and can overwrite each other on case-insensitive hosts (Bevel warns with [[BEVEL089]]).
+- Multiple members on one record can be `[Unique]`. Checks run after processors and `OrderBy`. Null values are skipped.
 - `[Unique]` applies to `[DataSource]` lists only (not single-object datasets or C# loaders).
 
 ## Related
 
 - <xref:content/nested-folders>
 - <xref:content/processors>
+- <xref:content/references>

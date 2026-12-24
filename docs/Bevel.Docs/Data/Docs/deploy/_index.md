@@ -13,23 +13,18 @@ dotnet run -c Release -- --bevel-build dist
 
 That renders every page into `dist`. Upload the folder to any web host.
 
-::: cards
-
-- [Export your site](xref:deploy/exporting){icon=output} — Write static files, and run steps after the export.
-- [Publish to GitHub Pages](xref:deploy/github-pages){icon=publish} — A complete workflow for project and user pages.
-- [Host under a sub-path](xref:deploy/sub-paths){icon=subdirectory_arrow_right} — Use `PathBase` when the site is not at
-  the domain root.
-- [Other hosts](xref:deploy/other-hosts){icon=cloud_upload} — Netlify, Cloudflare Pages, Azure Static Web Apps, S3,
-  nginx, or your own app.
-- [Development and production](xref:deploy/dev-vs-production){icon=toggle_on} — How your app serves the site live.
-- [Authorization and exports](xref:deploy/authorization){icon=lock} — Why protected routes stop an export, and how to
-  opt in.
-  :::
-
 You can publish a Bevel site two ways:
 
 - **Static hosting.** Upload the exported files to GitHub Pages, Netlify, S3, Azure Static Web Apps, or any web server.
-  Bevel does not run there. The host serves the files, so set up 404 pages, fallbacks, and redirects in the host's
-  settings.
-- **Your ASP.NET Core app.** Deploy the app with its exported `wwwroot`. Bevel answers its own routes. This helps when
-  the site lives next to live endpoints such as APIs or sign-in pages.
+  Bevel does not run there; the host serves the files and handles 404 pages, fallbacks, and redirects.
+- **Your ASP.NET Core app.** Deploy the app with its exported `wwwroot`. Bevel answers its own routes alongside live
+  endpoints such as APIs or sign-in pages.
+
+::: cards
+- [Export your site](xref:deploy/exporting){icon=output} — Write static files, and run steps after the export.
+- [Publish to GitHub Pages](xref:deploy/github-pages){icon=publish} — A complete workflow for project and user pages.
+- [Host under a sub-path](xref:deploy/sub-paths){icon=subdirectory_arrow_right} — Use `PathBase` when the site is not at the domain root.
+- [Other hosts](xref:deploy/other-hosts){icon=cloud_upload} — Netlify, Cloudflare Pages, Azure Static Web Apps, S3, nginx, or your own app.
+- [Development and production](xref:deploy/dev-vs-production){icon=toggle_on} — How your app serves the site live.
+- [Authorization and exports](xref:deploy/authorization){icon=lock} — Why protected routes stop an export, and how to opt in.
+:::

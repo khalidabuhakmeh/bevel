@@ -6,17 +6,17 @@ since: "0.5"
 ogImage: /img/badges-social-card.png
 ---
 
-Show where your site came from with a "Built with Bevel" badge. Copy the markup, point it at the image, and you are done. Want something for your laptop? See <xref:community/stickers>.
+Show where your site came from with a "Built with Bevel" badge. Copy the markup, point it at the image, and you are done. Want decals for your laptop? See <xref:community/stickers>.
 
 
-```html
+```html title="Footer.html"
 <a href="https://getbevel.dev/">
   <img src="/img/badges/built-with.gif"
        width="88" height="31" alt="Built with Bevel">
 </a>
 ```
 
-You built a site and it works. Put a badge on it. Bevel has 14 badges in the style of the old web: 88x31 buttons, a banner, a webring and a Navigator throbber. They use Bevel's paper, ink and citrine colors.
+Bevel includes 14 badges in paper, ink, and citrine: 88×31 buttons, a banner, a webring, a Navigator throbber, and two larger modern footer badges.
 
 ## Pick a badge
 
@@ -36,7 +36,7 @@ Larger and modern. Use `footer-light` on light pages and `footer-dark` on dark o
 <img src="/img/badges/footer-light@2x.png" width="232" height="64" alt="Built with Bevel, light footer badge">
 <img src="/img/badges/footer-dark@2x.png" width="232" height="64" alt="Built with Bevel, dark footer badge">
 
-### 88x31 buttons
+### 88×31 buttons
 
 The classic size. Put a few in a row.
 
@@ -63,6 +63,8 @@ The classic size. Put a few in a row.
 
 ### Banners and webrings
 
+Wide graphics for site headers, footers, or a group of linked Bevel sites.
+
 **Animated**
 
 <img src="/img/badges/never-under-construction.gif" width="468" height="60" alt="Never under construction. It's static. It was finished at compile time.">
@@ -74,7 +76,7 @@ The classic size. Put a few in a row.
 
 ### Navigator
 
-In memory of the Netscape Navigator throbber. A bevelled **b** stands on a planet, the gem rises like a sun, and meteors fall while your page loads. It is already loaded, because it is static. The `bevel-now` button above uses it too, in memory of the Netscape Now! button.
+In memory of the Netscape Navigator throbber. A beveled **b** stands on a planet, the gem rises like a sun, and meteors fall while your page loads. A static page arrives already loaded. The `bevel-now` button above uses the same graphic, in memory of the Netscape Now! button.
 
 **Animated**
 
@@ -84,17 +86,17 @@ In memory of the Netscape Navigator throbber. A bevelled **b** stands on a plane
 
 <img src="/img/badges/navigator@2x.png" width="88" height="88" alt="Bevel Navigator: a serif b on a planet, with the Bevel gem rising">
 
-Everything above sits in `img/badges/` on this site.
+All badge files above sit in `img/badges/` on this site.
 
 ## Copy a badge
 
-Download the file you want. Static sites should own their files, so save it into your own `wwwroot` and link to it from there. If you would rather hotlink, the base URL is `https://getbevel.dev/img/badges/`.
+Right-click any badge above to save it, or download the 1x/2x/GIF files directly from `https://getbevel.dev/img/badges/{name}.{ext}` (see the [file list](#files) below). Save the file into your own `wwwroot/img/badges/` folder so your static site owns its assets.
 
 ### HTML
 
 A static badge has 1x and 2x PNGs. Use `srcset` so sharp screens get the sharp one.
 
-```html
+```html title="Footer.html"
 <a href="https://getbevel.dev/">
   <img src="/img/badges/build-ok.png"
        srcset="/img/badges/build-ok.png 1x,
@@ -105,7 +107,7 @@ A static badge has 1x and 2x PNGs. Use `srcset` so sharp screens get the sharp o
 
 An animated badge uses the GIF. The GIF is drawn at 2x pixel size, so always set `width` and `height` to the 1x size.
 
-```html
+```html title="Footer.html"
 <a href="https://getbevel.dev/">
   <img src="/img/badges/footer-light.gif"
        width="232" height="64" alt="Built with Bevel">
@@ -114,9 +116,9 @@ An animated badge uses the GIF. The GIF is drawn at 2x pixel size, so always set
 
 ### Markdown
 
-Markdown images cannot set a size. Use the HTML above when the size matters, or this for a quick link:
+Markdown images cannot set a size. Use the HTML above when the size matters, or this Markdown snippet for a quick link:
 
-```markdown
+```markdown title="README.md"
 [![Built with Bevel][badge]][bevel]
 
 [badge]: /img/badges/built-with.png
@@ -127,7 +129,7 @@ Markdown images cannot set a size. Use the HTML above when the size matters, or 
 
 In a Bevel site, save the file as `wwwroot/img/badges/built-with.gif` and use `Links.Asset` so the path follows your path base:
 
-```razor
+```razor title="Components/Footer.razor"
 <a href="https://getbevel.dev/">
   <img src="@Links.Asset("/img/badges/built-with.gif")"
        width="88" height="31" alt="Built with Bevel">

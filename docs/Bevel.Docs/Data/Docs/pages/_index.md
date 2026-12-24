@@ -5,11 +5,14 @@ order: 3
 since: "0.1"
 ---
 
-You write routes in `Program.cs` with `MapStatic`. Bevel renders each route to a file when you export. Your Razor components are the pages.
+You write routes in `Program.cs` with `MapStatic`. Bevel serves them live while you develop and renders each route to a file when you export.
 
 <<< @/samples/Bevel.Conference/Program.cs#session-route
 
-Pick the task you need:
+For a single static page without items, map it with `app.MapStatic<HomePage>("/")`. Pick the task you need:
+
+
+<Screenshot Src="/img/pages/routes-to-files-light.png" Dark="/img/pages/routes-to-files-dark.png" Alt="Mapping diagram showing MapStatic routes in Program.cs mapped to clean folder/index.html files and exact filenames inside dist/." Caption="Every MapStatic call writes a clean URL folder or an exact output file inside dist/." />
 
 ::: cards
 - [Map a static page](xref:pages/map-static){icon=route} — Map one component to one route.

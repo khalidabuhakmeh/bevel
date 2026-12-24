@@ -5,19 +5,7 @@ order: 9
 since: "0.10"
 ---
 
-Bevel can build a site from a headless CMS with one data loader. The loader calls the CMS API during the build and
-returns typed records. Pages read them from `ISiteData` like any other dataset. This recipe uses Contentful. A short
-Sanity variant follows.
-
-## When to use it
-
-Use a CMS when people who do not use Git need to edit content. If you are the only editor, Markdown files in `Data/` are
-simpler: no token, no quota, no network in the build. See <xref:content/loaders> for how loaders work.
-
-## Model
-
-Write the record by hand. It is the shape your pages want, not a copy of the CMS schema. Put it under `Data/`, because
-the prebuild compiles that folder on its own.
+Bevel can build a site from a headless CMS with one data loader. The loader calls the CMS API during `dotnet build` and returns typed records that pages read from `ISiteData` like any other dataset.
 
 ```csharp title="Data/Post.cs"
 public sealed record Post(
@@ -29,6 +17,14 @@ public sealed record Post(
     string? AuthorName,
     string? HeroImageUrl);
 ```
+
+This recipe walks through Contentful first, followed by a short Sanity variant.
+
+<Screenshot Src="/img/recipes/headless-cms-flow-light.png" Dark="/img/recipes/headless-cms-flow-dark.png" Alt="Three-stage pipeline showing a headless CMS API fetched once at build time by an IBevelDataLoader into validated Post records and deployed as static HTML." Caption="Fetch headless CMS entries once during the build so visitors never hit the CMS API." />
+
+## When to use it
+
+Use a CMS when people who do not use Git need to edit content. If you are the only editor, Markdown files in `Data/` are simpler: no token, no quota, and no network during builds. See <xref:content/loaders> for how loaders work.
 
 ## Loader
 
@@ -186,7 +182,7 @@ public sealed class ContentfulPostLoader
 }
 ```
 
-Some details:
+## Design notes
 
 - **No `skip`.** Contentful says not to use `skip` to walk a whole collection and to use cursor pagination instead. You
   send `cursor=true` on the first request, then follow `pages.next` until it is missing. Cursor responses have no
@@ -222,15 +218,18 @@ Put the values that are not secret in `appsettings.json`:
 }
 ```
 
-Keep the delivery token out of the repository.
+Keep the delivery token out of the repository:
 
-- **On your machine:** `dotnet user-secrets set "Bevel:Contentful:DeliveryToken" "<token>"`. A Debug build, including
-  `dotnet watch`, runs in the Development environment and reads user secrets.
-- **Release exports and CI:** set the environment variable `Bevel__Contentful__DeliveryToken`. A Release build runs in
-  Production, which does not read user secrets. Environment variables need no prefix and win over secrets.
+- **On your machine (Development):**
+
+```bash title="Terminal"
+dotnet user-secrets set "Bevel:Contentful:DeliveryToken" "<token>"
+```
+
+- **Release exports and CI:** set the environment variable `Bevel__Contentful__DeliveryToken` (Release builds run in Production and ignore user secrets). Environment variables win over user secrets.
 
 > [!WARNING]
-> Loader output is embedded in generated code. Never return the token, or anything derived from it, in a dataset.
+> Loader output is embedded in generated code. Never return the API token or values derived from the token in a dataset.
 
 ## Always refetch
 
@@ -247,7 +246,7 @@ project does not recompile. See <xref:MSBuild.BevelPrebuildAlwaysRun>.
 
 ## When the CMS fails
 
-A non-success response throws, and a thrown loader fails the build. That is on purpose: you never publish a site with
+A non-success response throws, and a thrown loader fails the build. Throwing on HTTP errors ensures you never publish a site with
 missing content.
 
 - `402` and `429` mean quota or rate limit. The loader says so in the message.
@@ -257,11 +256,11 @@ missing content.
 
 ## Render CMS content safely
 
-Treat everything from the CMS as untrusted input.
+Treat all CMS payloads as untrusted input.
 
 - **Plain fields** (title, summary): print them with Razor `@`. Razor encodes them.
 - **Markdown fields:** render with `Bevel.Markdown` and `AllowRawHtml = false`.
-  See <xref:extensions/bevel-markdown/usage#raw-html-and-untrusted-content>. That is not a full sanitizer, so run
+  See <xref:extensions/bevel-markdown/usage#raw-html-and-untrusted-content>. `DisableHtml` is not a full sanitizer, so run
   content from untrusted authors through one too.
 - **Rich Text (Contentful) and Portable Text (Sanity):** these are JSON trees, not HTML. Render them with your own Razor
   components, one per node type, rather than converting to a raw HTML string. This recipe does not cover that. Follow
@@ -314,7 +313,7 @@ resizes on its CDN, so you ship small files.
 Sanity returns whatever shape you ask for, so one GROQ query can fetch posts and their authors together. The `->`
 operator follows a reference.
 
-```text
+```text title="Sanity GROQ query"
 *[_type == $type && defined(slug.current)]
   | order(publishedAt desc) {
   "slug": slug.current,
@@ -329,7 +328,7 @@ operator follows a reference.
 Send it with a GET to the live API, not the `apicdn` host. The CDN can serve cached results, which defeats a build that
 should fail when the CMS is down.
 
-```csharp nocompile
+```csharp title="Data/SanityPostLoader.cs" nocompile
 var url = $"https://{projectId}.api.sanity.io" +
           $"/v2025-02-19/data/query/{dataset}" +
           $"?query={Uri.EscapeDataString(groq)}" +
@@ -351,3 +350,10 @@ The site only changes when you build. In Contentful (or Sanity), add a webhook f
 point it at your host's build hook, or at the CI workflow that runs your export. Each publish then starts a build, which
 refetches the content. Treat the build-hook URL as a secret: anyone who has it can start builds. Store it in the CMS
 webhook settings or your CI secrets, and never commit it or print it in a log.
+
+## Related
+
+- <xref:content/loaders>
+- <xref:content/build-environment>
+- <xref:MSBuild.BevelPrebuildAlwaysRun>
+- <xref:extensions/bevel-markdown/usage>

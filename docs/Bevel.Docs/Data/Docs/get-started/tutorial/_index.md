@@ -8,7 +8,7 @@ order: 5
 since: "0.1"
 ---
 
-You are about to build the website for **Bevel Conf 2027**, a made-up two-day conference in Lisbon. It has five speakers, eight sessions, a day-by-day schedule, and a calendar feed attendees can subscribe to.
+You are about to build the website for **Bevel Conf 2027**, a made-up two-day conference in Lisbon. The conference site has five speakers, eight sessions, a day-by-day schedule, and a calendar feed attendees can subscribe to.
 
 <Screenshot Src="/img/tutorial/home-final-light.png" Dark="/img/tutorial/home-final-dark.png" Alt="The finished Bevel Conf 2027 home page: a header with Schedule and Calendar links, a hero with the title, tagline and two buttons above a wide photo of a darkened audience facing a lit screen." Caption="Where you end up: the finished home page." />
 
@@ -36,4 +36,4 @@ Each step is short. Each step ends with a site you can run and tells you what yo
 The finished project lives in the repo at [`samples/Bevel.Conference`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference). Every code block in this tutorial comes straight from it. If a step goes sideways, compare your files with the sample. The sample's home page also shows a venue photo, the venue details, sponsors and announcements. They come from three more datasets that work like speakers, so the tutorial skips them.
 
 > [!NOTE]
-> **Why a conference?** A conference site has the shapes most sites have: people, items that belong to people, a list grouped by something, and pages for each thing. Learn these and you can build a blog, a docs site or a portfolio.
+> **Why a conference?** A conference site has the shapes most sites have: people, items that belong to people, a list grouped by day, and a detail page for each record. Learn these and you can build a blog, a docs site or a portfolio.

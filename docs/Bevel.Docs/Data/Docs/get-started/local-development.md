@@ -13,10 +13,12 @@ files under `Data/` rebuilds your typed data and refreshes the browser.
 dotnet watch --no-hot-reload
 ```
 
+<Screenshot Src="/img/dev-tools/toolbar-collapsed-light.png" Dark="/img/dev-tools/toolbar-collapsed-dark.png" Alt="Sample blog post with the compact Bevel dev toolbar centered at the bottom showing panel buttons, status indicators, and links for /_bevel, move, and hide controls." Caption="The development toolbar appears automatically in Development mode for inspecting routes, data, and diagnostics." />
+
 ## Why `--no-hot-reload` matters
 
 Plain `dotnet watch` hot-reloads C# and Razor changes, but skips the build step when you edit Markdown, JSON or YAML
-under `Data/`. It prints `No managed code changes to apply`, and your content does not update.
+under `Data/`. Plain `dotnet watch` prints `No managed code changes to apply`, and your content does not update.
 
 Adding `--no-hot-reload` rebuilds and restarts on both code and data edits:
 
@@ -25,6 +27,14 @@ Adding `--no-hot-reload` rebuilds and restarts on both code and data edits:
 | `Data/**/*` (Markdown, JSON, YAML, `.cs`) or `bevel.json` | Rebuild, prebuild runs, app restarts, browser refreshes. |
 | `.razor`, `.cs` in `Pages/` or `Components/`              | Rebuild, restart, browser refreshes.                     |
 | `wwwroot` CSS and JS                                      | Static asset update applied in place; browser refreshes. |
+
+When you save a file under `Data/`, the watch output confirms the rebuild:
+
+```text
+dotnet watch ⌚ File changed: ./Data/Site/site.json.
+dotnet watch ⌚ Building ...
+dotnet watch ⌚ Started
+```
 
 If you are editing only Razor components and want faster updates, run plain `dotnet watch` and press `Ctrl+R` in the
 terminal after editing data files.

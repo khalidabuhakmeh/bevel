@@ -30,9 +30,13 @@ attributes live in the `Bevel` namespace. `using Bevel;` is added for you when `
 Bevel also emits `[BevelDataRegistration]` and `[BevelDataStats]` into your assembly. They are generated code. You never
 write them.
 
+<Screenshot Src="/img/content/data-pipeline-light.png" Dark="/img/content/data-pipeline-dark.png" Alt="Six-stage build pipeline diagram: discover Data/ and IBevelDataLoader, bind with non-null checks, execute processors, run OrderBy and [Unique], resolve [Reference] and [GroupBy], and emit ISiteData." Caption="Where content attributes execute inside the Bevel build-time data pipeline." />
+
 ## DataSource
 
-```csharp
+Marks a record or class as a dataset loaded from a file or folder.
+
+```csharp title="Data/Authors/Author.cs"
 [DataSource("Authors", "./authors.json")]
 public sealed record Author(string Id, string Name);
 ```
@@ -43,7 +47,7 @@ dataset.
 | Member        | Type      | Meaning                                                                                                                                                            |
 |---------------|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `Name` (ctor) | `string`  | Property name on `ISiteData`.                                                                                                                                      |
-| `Path` (ctor) | `string`  | File or folder. `./x` is relative to the `.cs` file. Anything else is relative to the project root. Wildcards such as `./**/*.md` are allowed in the last segment. |
+| `Path` (ctor) | `string`  | File or folder. `./x` is relative to the `.cs` file. Any other path is relative to the project root. Wildcards such as `./**/*.md` are allowed in the last segment. |
 | `Element`     | `string?` | XML only: the element name of each list item.                                                                                                                      |
 | `OrderBy`     | `string?` | List datasets: members to sort by, each optionally `asc` or `desc`, such as `"Date desc, Title"`.                                                                  |
 | `LoadOrder`   | `int`     | Tie-breaker among datasets that are ready to run. Lower runs first.                                                                                                |
@@ -63,7 +67,9 @@ Diagnostics: [[BEVEL012]], [[BEVEL053]], [[BEVEL092]], [[BEVEL098]], [[BEVEL099]
 
 ## DataSet
 
-```csharp nocompile
+Overrides the property name on `ISiteData` for a custom `IBevelDataLoader<T>` class.
+
+```csharp title="Data/BlogMetricsLoader.cs" nocompile
 [DataSet("Metrics")]
 public sealed class BlogMetricsLoader
     : IBevelDataLoader<BlogMetrics> { /* ... */ }
@@ -74,13 +80,15 @@ name clash too ([[BEVEL012]]).
 
 ## DependsOn
 
-```csharp
+Declares datasets that must load before the current dataset or loader.
+
+```csharp title="Data/Docs/Page.cs"
 [DataSource("Pages", "Data/Docs/**/*.md")]
 [DependsOn("Diagnostics")]
 public sealed record Page(string Title /* ... */);
 ```
 
-Names datasets that must load first. You can repeat it or pass several names. It works on loaders and on `[DataSource]`
+Names datasets that must load first. Repeat `[DependsOn]` or pass multiple names. The attribute works on loaders and on `[DataSource]`
 item types, so a post-processor can read other datasets with `ctx.Get<T>("Name")`. Group datasets are named
 `Posts.Tags`.
 
@@ -88,7 +96,9 @@ Diagnostics: [[BEVEL010]], [[BEVEL011]].
 
 ## LoadOrder
 
-```csharp nocompile
+Breaks ties between loaders whose dependencies are already satisfied (lower runs first).
+
+```csharp title="Data/Site/SiteLoader.cs" nocompile
 [LoadOrder(1)]
 public sealed class SiteLoader
     : IBevelDataLoader<Site> { /* ... */ }
@@ -99,7 +109,9 @@ Takes one `int`. Lower values load first, but only among datasets whose dependen
 
 ## Reference
 
-```csharp nocompile
+Resolves a key in your source file into the matching item from another list dataset.
+
+```csharp title="Data/Posts/BlogPost.cs" nocompile
 [Reference("Authors")] Author Author,
 [Reference("Authors", Required = false)]
 IReadOnlyList<Author>? Contributors = null,
@@ -115,14 +127,16 @@ own. Targets: property or constructor parameter.
 | `Key`            | `Id`                          | The key member on the referenced item.                       |
 | `Required`       | `true`                        | When `true`, a missing key or an unknown id fails the build. |
 
-It works on Markdown, JSON and YAML datasets. A reference to the member's own dataset fails with [[BEVEL094]]. Store the
+`[Reference]` works on Markdown, JSON, and YAML datasets. A reference to the member's own dataset fails with [[BEVEL094]]. Store the
 keys and look the items up when the page renders.
 
 Diagnostics: [[BEVEL013]], [[BEVEL052]], [[BEVEL078]], [[BEVEL088]], [[BEVEL094]].
 
 ## Unique
 
-```csharp nocompile
+Fails the build if two items in a list dataset share the same value on this member.
+
+```csharp title="Data/Posts/BlogPost.cs" nocompile
 [Unique(IgnoreCase = true)] string Slug,
 ```
 
@@ -140,7 +154,9 @@ Diagnostics: [[BEVEL079]], [[BEVEL089]], [[BEVEL090]], [[BEVEL091]].
 
 ## Group attributes
 
-```csharp nocompile
+Groups a list dataset into a generated collection such as `data.Posts.Tags` or `data.Posts.Archive`.
+
+```csharp title="Data/Posts/BlogPost.cs" nocompile
 [GroupByDate("Archive", GroupPeriod.Month)] DateOnly Date,
 [GroupBy("Tags")] string[] Tags,
 [GroupBy("Categories")] string Category,
@@ -166,14 +182,16 @@ All four share these properties.
 | `Source`   | none                                                              | Parent dataset name. Needed only when several datasets use the item type. |
 | `OrderBy`  | `"Count desc, Text"` for text; `"Value desc"` for dates and flags | Order of the groups. Use `Text`, `Slug`, `Value` or `Count`.              |
 
-`[GroupByDate]` also has `Format`, a .NET date format applied to `Value` for `Text`. It does not change the slug. Text
+`[GroupByDate]` also has `Format`, a .NET date format applied to `Value` for `Text`. `Format` does not change the slug. Text
 groups merge by slug, ignoring case, and keep the first spelling.
 
 Diagnostics: [[BEVEL060]] to [[BEVEL077]].
 
 ## Process
 
-```csharp nocompile
+Computes member values or transforms and removes records during the prebuild.
+
+```csharp title="Data/Posts/BlogPost.cs" nocompile
 // Member form: compute one member from another.
 [Process<ExcerptProcessor>(nameof(RawMarkdown))]
 string Excerpt = "",
@@ -191,6 +209,8 @@ Computes values at build time. Targets: property, parameter, class or struct. Yo
 | Member | `[Process<T>(string source)]` | `IProcessor<TSource, TResult>` |
 | Record | `[Process<T>]`                | `IProcessor<TItem>`            |
 
+These properties control member selection and execution order:
+
 | Member   | Meaning                                                                 |
 |----------|-------------------------------------------------------------------------|
 | `Source` | Name of the member handed to the processor. `null` for the record form. |
@@ -204,7 +224,9 @@ Diagnostics: [[BEVEL081]] to [[BEVEL088]], [[BEVEL093]].
 
 ## PostProcess
 
-```csharp
+Runs an `IDatasetProcessor<TItem>` once across the whole dataset after record processors finish.
+
+```csharp title="Data/Docs/Page.cs"
 [DataSource("Pages", "Data/Docs/**/*.md")]
 [PostProcess<PageNav>(Order = 0)]
 public sealed record Page(string Title /* ... */);
@@ -224,8 +246,13 @@ Diagnostics: [[BEVEL096]], [[BEVEL097]].
 
 ## Model
 
-```razor
-[Parameter, Model] public BlogPost Post { get; set; } = default!;
+Marks which `[Parameter]` receives the mapped item when a page component has multiple matching parameters.
+
+```razor title="Pages/PostPage.razor"
+@code {
+    [Parameter, Model]
+    public BlogPost Post { get; set; } = default!;
+}
 ```
 
 Add `[Model]` to the one `[Parameter]` that receives the item when a page component has several parameters of a type the
@@ -233,7 +260,9 @@ item fits. Target: property.
 
 ## NoLayout
 
-```razor
+Skips `BevelOptions.DefaultLayout` and any `_Imports.razor` layout for a single page.
+
+```razor title="Pages/PrintPage.razor"
 @attribute [NoLayout]
 ```
 

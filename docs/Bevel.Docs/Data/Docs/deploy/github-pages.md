@@ -5,7 +5,7 @@ order: 2
 since: "0.1"
 ---
 
-This is the whole GitHub Actions workflow for publishing a Bevel site to GitHub Pages. Copy it, then switch on Pages.
+Copy the GitHub Actions workflow below into your repository, then enable GitHub Pages.
 
 
 ```yaml title=".github/workflows/pages.yml" nocompile
@@ -44,7 +44,7 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 ```
 
-Commit this file, then turn on Pages (next step). The workflow passes the repository name as `BEVEL_PATH_BASE`, and `Program.cs` reads it.
+Commit this file, then turn on Pages (next step). Third-party actions are pinned to commit SHAs for reproducible builds; you can update them with Dependabot. The workflow passes the repository name as `BEVEL_PATH_BASE`, and `Program.cs` reads it.
 
 ::: steps
 ### Choose "GitHub Actions" as the Pages source

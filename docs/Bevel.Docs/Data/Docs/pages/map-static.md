@@ -34,29 +34,35 @@ Create a Razor component. Use `@inject` to read `ISiteData`, your typed data.
 <h1>Schedule</h1>
 ```
 
-```text title="Project layout"
+```tree
 Program.cs
 Pages/
-  HomePage.razor
-  SchedulePage.razor
+├── HomePage.razor
+└── SchedulePage.razor
 ```
 
 ### Map it
-Map the component in `Program.cs`, after `builder.Build()`, as shown above.
+Map the component in `Program.cs`, after `builder.Build()`, using the `MapStatic` call at the top of this page.
 
 ### Export
-Run `dotnet run -- --bevel-build`. Bevel renders every mapped page into plain files.
+Render every mapped page to plain HTML files:
+
+```bash title="Terminal"
+dotnet run -c Release -- --bevel-build
+```
 :::
+
+<Screenshot Src="/img/pages/routes-to-files-light.png" Dark="/img/pages/routes-to-files-dark.png" Alt="Mapping diagram showing MapStatic routes in Program.cs and their corresponding output files under dist/, contrasting clean folder/index.html URLs with exact filenames like 404.html and feed.xml." Caption="Each MapStatic route produces either a folder/index.html clean URL or an exact file." />
 
 ## Routes live in one place
 
-You declare routes only in `MapStatic` calls. A page that declares `@page "/x"` is rejected. Your data has no routes either. Bevel builds links from these mappings at runtime. See <xref:pages/links>. This docs site keeps all of its routes in one file:
+You declare routes only in `MapStatic` calls so `ISiteLinks`, sitemaps, and static export share a single source of truth. A page that declares `@page "/x"` is rejected. See <xref:pages/links>. This docs site keeps all of its routes in one file:
 
 <<< @/docs/Bevel.Docs/DocsRoutes.cs#pages-docs-routes title="DocsRoutes.cs"
 
-## Conventions apply to every Bevel route
+## Route builders apply to every Bevel route
 
-Every `MapStatic*` call returns a `RouteHandlerBuilder`. Conventions you add apply to all endpoints the call creates: the main route, the `.html` or `index.html` alias, and the first-page route of a paged mapping. `WithName` names the main route only.
+Every `MapStatic*` call returns a `RouteHandlerBuilder`. ASP.NET Core endpoint modifiers (conventions such as `RequireAuthorization` or `CacheOutput`) apply to all endpoints the call creates: the main route, the `.html` or `index.html` alias, and the first-page route of a paged mapping. `WithName` names the main route only.
 
 ```csharp title="Program.cs" nocompile
 app.MapStatic<AdminPage>("/admin/{Id}", (ISiteData d) => d.Reports)
@@ -78,13 +84,20 @@ A prefix with route parameters cannot be exported.
 
 ## Status-code pages
 
-Map a 404 page and re-execute it for unknown URLs:
+Place `UseStatusCodePagesWithReExecute` before `MapStatic` (after `UseStaticFiles`), then map your `/404.html` page so Bevel exports it and preserves the 404 status code during live requests:
 
 <<< @/samples/Bevel.SampleBlog/Program.cs#pages-status-codes title="Program.cs"
 
 <<< @/docs/Bevel.Docs/DocsRoutes.cs#pages-not-found title="DocsRoutes.cs"
 
-The page renders and keeps the original status code.
+A minimal `NotFoundPage.razor` uses the same layout as every other page:
+
+```razor title="Pages/NotFoundPage.razor"
+@layout MainLayout
+
+<h1>Page not found</h1>
+<p>Nothing exists at this address.</p>
+```
 
 ## Related
 

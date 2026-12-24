@@ -16,8 +16,7 @@ fails the export.
 <a href="@Links.To(post)">Read</a>
 ```
 
-Inject `ISiteLinks` and build URLs from your `MapStatic` routes. If a link points at a page that does not exist, the
-export fails. Broken internal links never ship.
+<Screenshot Src="/img/pages/url-shaping-light.png" Dark="/img/pages/url-shaping-dark.png" Alt="Diagram showing ISiteLinks calls (Links.To, Links.Asset with leading slash, and Links.AbsoluteUrl) expanding to PathBase-prefixed, paged, and absolute URLs." Caption="ISiteLinks shapes every route, asset, paged link, and absolute URL from one configuration." />
 
 ## Choose the right method
 
@@ -104,7 +103,15 @@ builder.AddBevel(options =>
 - The sitemap follows the option. See <xref:pages/other-files>.
 - `RewriteHtmlLinks` only adds the path base; it does not add or remove slashes.
 - Redirects apply to Bevel page components on `GET`/`HEAD` (after authorization, preserving `PathBase` and query
-  strings), never during export. Set `RedirectToCanonicalSlash = false` to shape links without redirecting.
+  strings), never during export. Shape links without redirecting by setting `RedirectToCanonicalSlash`:
+
+```csharp title="Program.cs" nocompile
+builder.AddBevel(options =>
+{
+    options.TrailingSlash = BevelTrailingSlash.Always;
+    options.RedirectToCanonicalSlash = false;
+});
+```
 
 Pick the form your host already uses. See <xref:deploy/other-hosts#trailing-slashes>.
 
@@ -119,10 +126,7 @@ changes how *relative* URLs resolve, and a root-relative `href="/about"` ignores
 
 ## Rewrite links in HTML you cannot change
 
-:since[0.3] Markdown rendered to a `MarkupString` has no `Links` calls. Turn on `RewriteHtmlLinks` and Bevel prefixes
-root-relative links for you:
-
-Turn it on alongside `PathBase`:
+:since[0.3] Markdown rendered to a `MarkupString` has no `Links` calls. Turn on `RewriteHtmlLinks` alongside `PathBase` and Bevel prefixes root-relative links for you:
 
 ```csharp title="Program.cs" nocompile
 builder.AddBevel(o =>
@@ -134,15 +138,26 @@ builder.AddBevel(o =>
 });
 ```
 
-`<a href="/content/x/">` becomes `<a href="/repo/content/x/">` in every HTML response (pages and `BevelResults.Html`).
+Root-relative URLs get prefixed while external URLs and fragments stay untouched:
 
-- It changes `href`, `src`, `srcset`, `action` and `poster` values that start with one `/`.
-- It leaves absolute URLs, `//cdn` URLs, `#fragments`, `mailto:`, relative links and values already under the path base.
-- It skips text inside `script`, `style`, `textarea`, comments and escaped code.
-- It is safe to run twice. Nothing gets a double prefix.
-- A route that really begins with the path base looks like an already-prefixed link and is not prefixed.
+```html diff title="Rendered HTML"
+- <a href="/content/intro/">Intro</a>
++ <a href="/repo/content/intro/">Intro</a>
+  <a href="https://example.com">External</a>
+  <a href="#top">Jump to top</a>
+```
 
-To rewrite one string, call `Links.RewriteHtmlLinks(html)`.
+- It changes `href`, `src`, `srcset`, `action`, and `poster` values that start with one `/`.
+- It leaves absolute URLs, `//cdn` URLs, `#fragments`, `mailto:`, relative links, and values already under `PathBase`.
+- It skips text inside `script`, `style`, `textarea`, comments, and escaped code.
+- It is safe to run twice — nothing gets a double prefix.
+- A route that genuinely begins with `PathBase` looks already prefixed and is skipped.
+
+To rewrite a single string in C#:
+
+```csharp title="Services/HtmlHelper.cs" nocompile
+var rewritten = links.RewriteHtmlLinks(html);
+```
 
 ## Make a link absolute
 

@@ -5,23 +5,21 @@ order: 5
 since: "0.1"
 ---
 
-Use a `**` pattern when your content is organized in folders, such as docs with sections. One dataset then reads the whole tree.
-
+Use the `**` wildcard when your content lives in nested folders, such as docs organized by section. One dataset reads the entire tree.
 
 ```csharp title="Data/Guides/Guide.cs"
 [DataSource("Guides", "./**/*.md")]
 public sealed record Guide(
-    string Slug,
+    [Unique(IgnoreCase = true)] string Slug,
     string Title,
     string SourcePath,
     string RawMarkdown);
 ```
 
-Use `**` to read Markdown (or any list file type) from the folders below the one you name.
-
 ```tree
 Guides/
 ├── Guide.cs
+├── index.md
 ├── overview.md
 ├── intro/
 │   └── index.md
@@ -29,15 +27,22 @@ Guides/
     └── tuning.md
 ```
 
-- `./*.md` reads one folder only.
-- The part before the first wildcard is the root. Other wildcards are only allowed in the last segment.
-- Files are sorted by their path (ordinal, `/` separators), so the order is stable.
-- `SourcePath` is the path relative to the root, for example `intro/index.md`. For `./*.md` it is the file name. A `SourcePath` member is also filled for per-file JSON, YAML and registered-format items.
-- A file named `index.md` (or `index.markdown`) below the root gets the name of its folder as its slug. `intro/index.md` has the slug `intro`. A `slug:` in the front matter still wins. An `index.md` at the root keeps the slug `index`.
+## How paths map to slugs
 
-## Hidden files and links
+Files are sorted alphabetically by their path with `/` separators, so order is identical across operating systems. The segment before the first wildcard is the root; wildcards are only allowed in the final segment.
 
-Recursive reads skip hidden and system entries silently. Bevel never follows symbolic links or other reparse points. It skips each one and prints a build message:
+| File path | `SourcePath` | Default `Slug` |
+| --- | --- | --- |
+| `Guides/index.md` | `index.md` | `index` (root file keeps `index`) |
+| `Guides/overview.md` | `overview.md` | `overview` |
+| `Guides/intro/index.md` | `intro/index.md` | `intro` (folder name) |
+| `Guides/advanced/tuning.md` | `advanced/tuning.md` | `tuning` |
+
+A `slug:` field in front matter always overrides the default slug. `SourcePath` is also populated for per-file JSON, YAML, and custom-format globs.
+
+## Hidden files and symbolic links
+
+Recursive reads silently skip hidden and system entries. Bevel never follows symbolic links (or Windows directory junctions); it skips them and logs a build message:
 
 ```text
 Dataset 'Posts': skipped symbolic link 'content/shared' (symlinks are not followed).
@@ -45,15 +50,7 @@ Dataset 'Posts': skipped symbolic link 'content/shared' (symlinks are not follow
 
 ## Catch slug clashes
 
-`intro.md` next to `intro/index.md` gives two items with the slug `intro`. Bevel does not check this for you. Add `[Unique]` to catch it:
-
-```csharp
-public sealed record Guide(
-    [Unique(IgnoreCase = true)] string Slug,
-    string Title,
-    string SourcePath,
-    string RawMarkdown);
-```
+`intro.md` next to `intro/index.md` produces two items with the slug `intro`. Because Bevel does not reject duplicate slugs by default, add `[Unique(IgnoreCase = true)]` on `Slug` (as shown at the top of this page) to fail the build with [[BEVEL079]].
 
 ## Related
 

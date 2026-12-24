@@ -18,22 +18,11 @@ Most problems show up as `file(line,col): error BEVEL0xx` in the build. Bevel li
 
 Start here when `dotnet build` fails or your data looks wrong. Find the message that matches yours.
 
-### I get `CS0234: namespace 'Pages' does not exist`
-
-SDK 11.0.100's Razor generator has a bug. When you build through a symlinked project path, it drops the folder from component namespaces, so `Pages/Home.razor` becomes `MyApp.Home`.
-
-Build from the real path, or use SDK 10.
-
-```bash title="Terminal"
-cd -P .
-dotnet build
-```
-
 ### My `ISiteData` is missing or has no `Posts`
 
 Check these, in order. Bevel only runs when a `Data` folder or `bevel.json` exists, and the dataset name is the property name.
 
-```text title="Layout"
+```tree
 MySite/
 ├── MySite.csproj
 └── Data/
@@ -63,7 +52,7 @@ Under `dotnet watch`, check the terminal. `No managed code changes to apply` mea
 dotnet watch --no-hot-reload
 ```
 
-The prebuild skips itself when no input changed. It tracks everything under `Data/`, files a data source read, `appsettings*.json` and `bevel.json`. If a loader reads a database, an API or a file it did not register, force the run:
+The prebuild skips itself when no input changed. The prebuild tracks every file under `Data/`, files a data source read, `appsettings*.json` and `bevel.json`. If a loader reads a database, an API or a file it did not register, force the run:
 
 ```xml title="MySite.csproj"
 <PropertyGroup>
@@ -125,16 +114,25 @@ public sealed class DataStartup : IBevelDataStartup
 
 The errors are [[BEVEL043]], [[BEVEL044]] and [[BEVEL086]].
 
+### I get `CS0234: namespace 'Pages' does not exist`
+
+On preview SDK 11.0.100, building through a symlinked project path drops folder names from component namespaces (`Pages/Home.razor` becomes `MyApp.Home`). Build from the resolved path or use SDK 10:
+
+```bash title="Terminal"
+cd -P .
+dotnet build
+```
+
 ## The export
 
 These problems show up when you run the export or when the exported files aren't what you expected.
 
 ### The export refuses to run
 
-Bevel stops before it writes anything when it finds a route that needs authorization: static files cannot enforce it. Serve the route live only, or allow it into the export if you really want it public:
+Bevel stops before writing output files when a route requires authorization, because static files cannot enforce auth. Serve the route live only, or explicitly include the route in export if you intend public access:
 
 ```csharp title="Program.cs" nocompile
-app.MapGet("/admin", () => "members only")
+app.MapStatic<AdminPage>("/admin")
     .RequireAuthorization()
     .ExcludeFromStaticExport(); // or .AllowStaticExport()
 ```
@@ -218,25 +216,13 @@ By default, Bevel pages have no trailing slash (`/posts/my-post`), so `how-it-wo
      alt="How it works" />
 ```
 
-The sample blog's `Markdown` component does this with an `AssetBase` parameter. See <xref:recipes/blog>.
+If you use `Bevel.Markdown`, pass `AssetBase` to `<MarkdownContent>` (see <xref:pages/images#rewrite-relative-image-urls>).
 
 Setting <xref:BevelOptions.TrailingSlash> :since[0.11] to `Always` makes the page URL `/posts/my-post/`, where relative URLs resolve inside the folder. A fixed link shape makes this predictable, but the prefix above still works everywhere.
 
 ### My page renders live, with a warning, in production
 
 Bevel serves an exported file only when `.bevel-output.json` lists it, and its SHA-256 still matches. If you changed a file by hand, copied files over the export, or the manifest is missing, the page renders live, and Bevel logs a warning once for that route. Re-export instead of editing files.
-
-## Structured data
-
-<Since Version="0.7" />
-
-For missing JSON-LD, duplicate scripts or [[BEVEL118]] to [[BEVEL124]], see <xref:extensions/bevel-structureddata/troubleshooting>.
-
-## Dev tools
-
-<Since Version="0.7" />
-
-For a missing toolbar, a `404` from `/_bevel/api/v1`, a failed panel ([[BEVEL129]]) or `AllowRemote` ([[BEVEL128]]), see <xref:help/dev-tools#troubleshooting>.
 
 ## Still stuck?
 
@@ -247,4 +233,5 @@ Turn on `LogStats` to see what Bevel built, then open an issue with the output. 
 - <xref:reference/diagnostics>
 - <xref:help/faq>
 - <xref:help/dev-tools>
+- <xref:extensions/bevel-structureddata/troubleshooting>
 - <xref:reference/cli-and-environment>

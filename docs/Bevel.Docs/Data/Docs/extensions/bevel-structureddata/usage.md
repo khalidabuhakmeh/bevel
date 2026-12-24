@@ -5,7 +5,7 @@ order: 3
 since: "0.7"
 ---
 
-This page shows how to describe the things most sites have: articles, authors, events and breadcrumbs. Start with the
+Use the nodes below to describe articles, authors, events, and breadcrumbs. Start with the
 Razor example, then read the sections for the nodes you need.
 
 ```razor title="Pages/PostPage.razor" nocompile
@@ -21,12 +21,12 @@ Razor example, then read the sections for the nodes you need.
 
 You have two tools. `<JsonLd />` writes any value you give it as one safe script. `<StructuredDataNode />` adds a typed
 node to the page's graph, and the single `<StructuredData />` in your layout writes the merged result. Use nodes for the
-common types. Use `<JsonLd />` for anything the nodes do not cover.
+common types. Use `<JsonLd />` for schema.org types the built-in nodes do not cover.
 
 ## JsonLd: write any value
 
 `<JsonLd />` serializes an object, a dictionary, a record, a `JsonNode` or a `JsonElement`, and writes it in a
-`<script type="application/ld+json">` element. It needs no `SiteUrl` and does not validate your content.
+`<script type="application/ld+json">` element. `<JsonLd />` needs no `SiteUrl` and does not validate payload fields.
 
 ```razor title="Pages/AboutPage.razor" nocompile
 <JsonLd Value="@(new
@@ -37,7 +37,7 @@ common types. Use `<JsonLd />` for anything the nodes do not cover.
   })" />
 ```
 
-```csharp title="A dictionary works too"
+```csharp title="Services/AboutSchema.cs"
 var value = new Dictionary<string, object?>
 {
     ["@context"] = "https://schema.org",
@@ -68,7 +68,7 @@ Nodes on a page become one script:
 
 <Screenshot Src="/img/bevel-structureddata/jsonld-graph-light.png" Dark="/img/bevel-structureddata/jsonld-graph-dark.png" Alt="Diagram of one validated JSON-LD script holding a linked schema.org graph. Organization, WebSite, and Person site-level nodes connect via stable @id references (publisher, isPartOf, author) to page-level BlogPosting or ProductNode and BreadcrumbList nodes, merged by a single StructuredData component." Caption="Site-level and page-level nodes linked by @id inside one @graph script." />
 
-```json title="Output shape" nocompile
+```json title="Rendered JSON-LD" nocompile
 {
     "@context": "https://schema.org",
     "@graph": [
@@ -167,7 +167,7 @@ Types: [WebSite](https://schema.org/WebSite), [Organization](https://schema.org/
 
 `PersonNode` describes an author or performer. Give it an id so every post by the same person points at one node.
 
-```csharp title="Author node"
+```csharp title="Pages/PostPage.razor"
 var author = new PersonNode
 {
     Id = StructuredDataIds.Person(links, "ada"),
@@ -186,7 +186,7 @@ Type: [Person](https://schema.org/Person).
 Use `ProfilePageNode` on a page that is about one person or organization. Its `MainEntity` must be a Person or
 Organization; provide `name`, or `alternateName` if `name` is unavailable.
 
-```csharp title="Author page"
+```csharp title="Pages/AuthorPage.razor"
 var profile = new ProfilePageNode
 {
     Url = "/authors/ada/",
@@ -220,13 +220,9 @@ Types: [Article](https://schema.org/Article), [BlogPosting](https://schema.org/B
 
 ### ProductGroup
 
-`ProductGroupNode` describes a product with variants. Put each variant in `HasVariant` as a `ProductNode`; URLs and
-images resolve against the site like any other node. `VariesBy` accepts short names such as `size` or `color` (written
-as `https://schema.org/size`) or full http(s) URLs. Each variant is validated with the Product rules (`name` required,
-plus any supplied `offers`, `review` or `aggregateRating`). A missing `hasVariant`, `productGroupID` or `variesBy` is a
-BEVEL121 warning.
+`ProductGroupNode` describes a product with variants in `HasVariant` (each a `ProductNode`). `VariesBy` accepts short names such as `size` or `color` (written as `https://schema.org/size`) or full `http(s)` URLs. A missing `hasVariant`, `productGroupID`, or `variesBy` logs [[BEVEL121]]:
 
-```csharp title="ProductGroup"
+```csharp title="Pages/ProductPage.razor"
 var group = new ProductGroupNode
 {
     Name = "Shirt",
@@ -259,7 +255,7 @@ var group = new ProductGroupNode
 writes `numberOfItems` and a 1-based `position` for every item. A `ListItemNode` can carry a `Name`, a `Url` and a
 nested `Item` node.
 
-```csharp title="Collection page"
+```csharp title="Pages/PostsIndexPage.razor"
 var collection = new CollectionPageNode
 {
     Name = "Posts",
@@ -280,12 +276,9 @@ var collection = new CollectionPageNode
 
 ### RawStructuredDataNode
 
-Use `RawStructuredDataNode` for a schema.org type that has no typed node. Set `Type` (empty is a BEVEL120 error and the
-node is omitted) and put the fields in `Properties`. `@context` is ignored; `@id` and `@type` keys are a BEVEL120 error,
-so use `Id` and `Type`. Nested nodes and `NodeRef`s are written normally, but plain string URLs in `Properties` are not
-resolved. `Extra` is merged last and wins over `Properties`.
+Use `RawStructuredDataNode` for schema.org types without a typed node. Set `Type` (empty fails with [[BEVEL120]]) and place fields in `Properties`. Do not put `@id` or `@type` inside `Properties` ([[BEVEL120]]); use the `Id` and `Type` properties. Nested nodes and `NodeRef`s serialize normally, and `Extra` merges last:
 
-```csharp title="Raw node"
+```csharp title="Pages/RecipePage.razor"
 var raw = new RawStructuredDataNode
 {
     Type = "Recipe",
@@ -301,7 +294,7 @@ var raw = new RawStructuredDataNode
 `BreadcrumbNode` needs at least two items. Every item except the last needs a URL. The package writes the `position` of
 each item, because JSON-LD arrays are unordered by default.
 
-```csharp title="Breadcrumb"
+```csharp title="Pages/PostPage.razor"
 var crumbs = new BreadcrumbNode
 {
     Id = StructuredDataIds.Breadcrumb(links, "/posts/hello/"),
@@ -321,12 +314,9 @@ Type: [BreadcrumbList](https://schema.org/BreadcrumbList).
 
 ### Event and Place
 
-Google's event result needs a `name`, a `startDate` and a `location` with a venue `name` and an address. It is for **one
-event per page**, and a physical location. Google's event experience requires a physical location; virtual-only events
-are not supported. Mixed events can qualify when they include an in-person component. A second Event on a page is warned
-with [[BEVEL124]]. Do not emit Events on a schedule or index page.
+Google's event result targets **one event per page** with a `name`, `startDate`, and physical `location` (virtual-only events are not supported; mixed events qualify when they include an in-person component). A second `Event` on a page logs [[BEVEL124]]:
 
-```csharp title="An event with a venue"
+```csharp title="Pages/EventPage.razor"
 var offset = TimeSpan.FromHours(-4);
 
 var evt = new EventNode
@@ -348,10 +338,7 @@ var evt = new EventNode
 };
 ```
 
-`AddressText` is a plain-text alternative to `Address` on a `PlaceNode`. `OnlineUrl` and `EventAttendanceMode.Online` or
-`Mixed` write a virtual location, but Google's event experience requires a physical location, so virtual-only events are
-not supported, and mixed events can qualify when they include an in-person component
-([Event guide](https://developers.google.com/search/docs/appearance/structured-data/event)).
+`AddressText` is a plain-text alternative to `Address`. Use `OnlineUrl` and `EventAttendanceMode.Mixed` when offering a hybrid option ([Event guide](https://developers.google.com/search/docs/appearance/structured-data/event)).
 
 Ticket offers use `EventNode.Offers`, a list of `OfferNode`.
 See [Commerce](xref:extensions/bevel-structureddata/commerce#event-ticket-offers).
@@ -373,8 +360,8 @@ builder.Services.AddBevelStructuredData(o =>
 });
 ```
 
-The resolver runs only for an `ArticleNode` or `EventNode` that has no `Images` of its own, and only when you set`Item`.
-It can return an absolute URL, a site-relative path or `null`. If it throws, an export fails with a message that names
+The resolver runs only for an `ArticleNode` or `EventNode` that has no `Images` of its own, and only when you set `Item`.
+The callback can return an absolute URL, a site-relative path or `null`. If it throws, an export fails with a message that names
 the exception type, and live pages log a warning and skip the image.
 
 ## Extra: properties the nodes lack
@@ -382,7 +369,7 @@ the exception type, and live pages log a warning and skip the image.
 Every node has an `Extra` dictionary. Its entries are merged last, so they can add a property or replace one. The keys
 `@id` and `@type` are ignored with a warning: set `Id` instead. String values in `Extra` are not URL-checked.
 
-```csharp title="Add a property"
+```csharp title="Pages/PostPage.razor"
 var post = new ArticleNode
 {
     Type = ArticleType.BlogPosting,

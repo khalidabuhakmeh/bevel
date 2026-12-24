@@ -107,7 +107,7 @@ public sealed class Example(IBevelMarkdownRenderer renderer)
 `IBevelMarkdownRenderer` is **scoped**, while `IBevelMarkdown` is a singleton. Preparing images records variants against
 one render or export scope, so the service that does it has to be scoped. While a static export is running, calling
 `RenderAsync` from a scope that is neither part of the export nor the request scope of a live HTTP request throws
-`InvalidOperationException` when an image would need optimizing, rather than recording variants; nothing exports. A live
+`InvalidOperationException` when an image would need optimizing, rather than record variants that nothing exports. A live
 request scope registers dev variants even then. With no export running (dev serving, tests), variants are registered for
 the dev server. Without `Bevel.Images`, it returns what `Render` returns.
 See <xref:extensions/bevel-images/setup#markdown-images>.
@@ -121,7 +121,7 @@ See <xref:extensions/bevel-markdown/markdown-components>.
 
 `Excerpt` returns plain text, not HTML. It picks the text in this order:
 
-1. Everything before the `ExcerptMarker`, if the marker is in the body.
+1. All text before `ExcerptMarker`, if the marker is in the body.
 2. Otherwise the first paragraph.
 3. Otherwise an empty string.
 
@@ -171,7 +171,7 @@ the usual `-1`, `-2` suffixes, exactly as in the rendered HTML. The text is plai
 
 ### FirstImage
 
-`FirstImage` returns the URL of the first image exactly as you wrote it. It is not prefixed with an asset base. It
+`FirstImage` returns the URL of the first image exactly as you wrote it. Bevel.Markdown does not prefix `FirstImage` with an asset base. It
 returns `null` when there is no image.
 
 With `AllowRawHtml = false`, images with an unsafe URL (`javascript:`, `vbscript:`, or a `data:` URL that is not an
@@ -196,17 +196,17 @@ public sealed class MarkdigExample(IBevelMarkdown md)
 }
 ```
 
-Do not mutate the pipeline. It is shared. To add extensions, use <xref:BevelMarkdownOptions.Pipeline> when you register.
+Do not mutate the shared pipeline instance. To add extensions, use <xref:BevelMarkdownOptions.Pipeline> when you register.
 
 ### Lifetime and threads
 
-The service is a singleton, and it is safe to call from components and processors, including at the same time. It keeps
-a small cache of recently parsed documents so that several processors on one body parse it about once. The cache holds
-parse trees only and never changes them, and `Render` always parses fresh.
+The service is a singleton safe to call concurrently from components and processors. The service keeps
+a small cache of recently parsed documents so several processors on one body parse the document once. The cache holds
+parse trees only and never mutates the cached trees, and `Render` always parses fresh.
 
 ## Example output
 
-This is real output from the service, run against a short body with `ExcerptMaxLength = 60` and `assetBase` set to
+The snippet below shows actual output from `IBevelMarkdown.Render`, run against a short body with `ExcerptMaxLength = 60` and `assetBase` set to
 `/posts/hello`.
 
 ```markdown title="Input"
@@ -281,20 +281,20 @@ callback can turn raw HTML back on.
 
 ## RenderedMarkdown
 
-The result of `Render`. It is a record. Pass it to `<TableOfContents>` and `<MarkdownContent>` so the page parses once.
+The record returned by `Render`. Pass it to `<TableOfContents>` and `<MarkdownContent>` so the page parses once.
 See <xref:extensions/bevel-markdown/components>.
 
 <OptionsTable For="RenderedMarkdown" />
 
 ## MarkdownHeading
 
-One heading. It is a record, and `Headings` and `HeadingsProcessor` both return it.
+A heading record returned by both `Headings` and `HeadingsProcessor`.
 
 <OptionsTable For="MarkdownHeading" />
 
 ## BevelMarkdownException
 
-Thrown when a registration is missing, or a Markdown component tag is bad. It has the usual `Message`, and an `Id` you
+Thrown when a registration is missing, or a Markdown component tag is bad. The exception carries `Message` and an `Id` you
 can read in a `catch`. A component error also has `SourceName` and `Line` (preview). The codes are [[BEVELMD001]]
 (missing at build time), [[BEVELMD002]] (missing at render time) and, for components, [[BEVELMD003]] to [[BEVELMD006]].
 

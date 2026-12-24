@@ -5,7 +5,7 @@ order: 1
 since: "0.1"
 ---
 
-Run this when you are ready to publish. It writes the finished HTML, and you upload the folder.
+Run the export command when you are ready to publish, then upload the generated folder.
 
 
 ```bash title="Terminal"
@@ -14,22 +14,23 @@ dotnet run -c Release -- --bevel-build dist
 
 An export renders every mapped page and writes plain files.
 
+<Screenshot Src="/img/deploy/export-pipeline-light.png" Dark="/img/deploy/export-pipeline-dark.png" Alt="Six-step export diagram: probe and lock target, stage HTML and assets with fail-fast checks, journal moves, move and prune into the target folder, commit manifest and clean up, then run AfterExport hooks such as Pagefind." Caption="Bevel stages and journals every move before modifying the target folder, then runs AfterExport hooks." />
+
 ## Choose where files go
 
-- `dotnet run -- --bevel-build` writes into `wwwroot`. It creates the folder if it is missing.
+- `dotnet run -c Release -- --bevel-build` writes into `wwwroot`. It creates the folder if missing.
 - Pass a directory (`--bevel-build dist`) or set <xref:BevelOptions.OutputPath> to write elsewhere. Your `wwwroot` assets are copied next to the pages.
-- `$(PublishDir)wwwroot` is another directory. See below.
 
 In export mode `AddBevel` swaps the server for a no-op one, so no port is bound. It exports before other hosted services start, then stops the app. Failures exit non-zero.
 
 > [!TIP]
-> `dotnet run` applies `Properties/launchSettings.json`. If your profile sets `ASPNETCORE_ENVIRONMENT=Development`, the export runs as Development, and code such as `PathBase = IsDevelopment() ? "" : "/app"` picks the wrong value. Add `--no-launch-profile` for real exports: `dotnet run --no-launch-profile -- --bevel-build`.
+> `dotnet run` applies `Properties/launchSettings.json`. If your profile sets `ASPNETCORE_ENVIRONMENT=Development`, add `--no-launch-profile` for real exports: `dotnet run -c Release --no-launch-profile -- --bevel-build`.
 
-Use `builder.AddBevel(...)`, not `services.AddBevel`. The second fails with a clear error if a server is registered later. You can also call `app.ExportStaticSiteAsync()` yourself.
+Use `builder.AddBevel(...)`, not `services.AddBevel`. You can also call `app.ExportStaticSiteAsync()` yourself.
 
-### Configure Bevel from appsettings and the environment
+## Configure from appsettings and environment
 
-`AddBevel` binds the `Bevel` configuration section onto [`BevelOptions`](xref:reference/options) before your callback runs, so code overrides configuration. Without an `IConfiguration` it is skipped.
+`AddBevel` binds the `Bevel` configuration section onto [`BevelOptions`](xref:reference/options) before your callback runs, so code overrides configuration:
 
 ```json title="appsettings.json"
 {
@@ -40,16 +41,16 @@ Use `builder.AddBevel(...)`, not `services.AddBevel`. The second fails with a cl
 }
 ```
 
-Environment variables work too: `BEVEL__SITEURL=https://example.com`. When a value needs a registered service, use the `(options, sp)` overload (also on `builder.AddBevel`, `AddBevelSocialCards` and `AddBevelStructuredData`); it runs after configuration binding:
+Environment variables work too (`BEVEL__SITEURL=https://example.com`). When a value needs a registered service, use the `(options, sp)` overload (also on `AddBevelSocialCards` and `AddBevelStructuredData`):
 
-```csharp
+```csharp title="Program.cs" nocompile
 builder.AddBevel((options, sp) =>
     options.SiteUrl = sp.GetRequiredService<ISiteInfo>().Url);
 ```
 
 ### Export during publish
 
-Set the property in your project file:
+Set `<BevelExportOnPublish>true</BevelExportOnPublish>` in your `.csproj` so `dotnet publish` runs the export automatically (as a child process with `DOTNET_gcServer=0`; see <xref:MSBuild.BevelExportOnPublish>):
 
 ```xml title="MySite.csproj"
 <PropertyGroup>
@@ -57,35 +58,37 @@ Set the property in your project file:
 </PropertyGroup>
 ```
 
-The export runs as a child process with `DOTNET_gcServer=0`. An explicit `DOTNET_gcServer` in your environment wins. The published site's GC settings are not touched. See <xref:MSBuild.BevelExportOnPublish>.
-
 ### Pick an output style
 
-`OutputStyle = BevelOutputStyle.DirectoryIndex` (default) writes `about/index.html`. `FlatHtml` writes `about.html`. Links follow the style. See <xref:pages/links#choose-an-output-style>.
+`DirectoryIndex` (default) writes `about/index.html`; `FlatHtml` writes `about.html`. See <xref:pages/links#choose-an-output-style>.
+
+```csharp title="Program.cs" nocompile
+builder.AddBevel(options =>
+{
+    options.OutputStyle = BevelOutputStyle.FlatHtml;
+});
+```
 
 ## Run steps after the export
 
-:since[0.3] Run your own steps, such as a search indexer or a link checker, after a successful export. The files are already written when a step runs.
+:since[0.3] Run your own steps, such as a search indexer, build manifest writer, or link checker, right after files are written:
 
-```csharp title="Program.cs"
+```csharp title="Program.cs" nocompile
+// Inline callback
 builder.AddBevel(o => o.AfterExport.Add(async (ctx, ct) =>
 {
-    await RunPagefindAsync(ctx.OutputDirectory, ct);
+    var file = Path.Combine(ctx.OutputDirectory, "routes.txt");
+    await File.WriteAllLinesAsync(file, ctx.Routes, ct);
 }));
-```
 
-```csharp title="Program.cs"
-// class LinkCheckStep : IBevelExportStep
+// Or a DI-registered step class
 builder.Services.AddBevelExportStep<LinkCheckStep>();
-// inline
-builder.Services.AddBevelExportStep(
-    (ctx, ct) => Task.CompletedTask);
 ```
 
-- Steps run one at a time. First the `BevelOptions.AfterExport` callbacks run, then `IBevelExportStep` services, in registration order.
-- A step that throws fails the export. Bevel logs the error and `--bevel-build` exits non-zero.
-- Cancellation passes through unchanged. Other failures are wrapped in an `InvalidOperationException` that names the step.
-- `IBevelExportStep` services resolve from a new scope for each export.
+- Steps run sequentially: `AfterExport` callbacks first, then `IBevelExportStep` services in registration order.
+- A step that throws fails the export and `--bevel-build` exits non-zero.
+- `IBevelExportStep` services resolve from a fresh scope per export.
+- Files a step writes into the output folder are not recorded in `.bevel-output.json`, so Bevel leaves them alone on future exports.
 
 `BevelExportContext` gives you:
 
@@ -95,67 +98,18 @@ builder.Services.AddBevelExportStep(
 | `PathBase` | The configured path base. |
 | `SiteUrl` | The configured site URL, if any. |
 | `Routes` | Every exported route. |
-| `Result` | The exported files. Each `BevelExportedFile` has `Route`, `RelativePath`, `FullPath`, `ByteCount` and `ContentType`. |
+| `Result` | The exported files (`Route`, `RelativePath`, `FullPath`, `ByteCount`, `ContentType`). |
 | `Services` | Your service provider. |
 
-### Example: index the site with Pagefind
+For full-text search indexing after export, install the ready-made <xref:extensions/bevel-pagefind> package (one line: `builder.Services.AddBevelPagefind()`), or see <xref:recipes/search-index> for custom indexers.
 
-Run Pagefind as a pinned binary, not through a package runner. A pinned binary gives you the same index on your machine and in CI. The steps:
+## Leave files out of the export
 
-1. Download one release binary of a fixed Pagefind version.
-2. Check its SHA256 against a value you keep in the repository.
-3. Run `pagefind --site <export dir>`.
+<Since Version="0.3" />
 
-The optional `Bevel.Pagefind` package is the ready-made export step. It does all of this for you, and this docs site uses it:
+The export copies every file in `wwwroot` (and your asset folders). To keep a file out of the exported site, add a glob to <xref:BevelOptions.ExcludeAssets>:
 
-<Since Version="0.7" />
-
-```csharp title="Program.cs"
-builder.Services.AddBevelPagefind(o => o.ForceLanguage = "en");
-```
-
-See <xref:extensions/bevel-pagefind> and <xref:recipes/docs-site>. To do it manually, a step can call your own script after the export. This one also shows what an `IBevelExportStep` looks like:
-
-```csharp title="PagefindStep.cs"
-using System.Diagnostics;
-
-public sealed class PagefindStep : IBevelExportStep
-{
-    public async Task RunAsync(
-        BevelExportContext ctx,
-        CancellationToken ct)
-    {
-        // your script downloads the pinned binary,
-        // verifies its SHA256,
-        // then runs: pagefind --site <dir>
-        using var process = Process.Start(new ProcessStartInfo(
-            "bash",
-            $"your-pagefind.sh \"{ctx.OutputDirectory}\"")
-        {
-            RedirectStandardOutput = true
-        })!;
-        await process.WaitForExitAsync(ct);
-        if (process.ExitCode != 0)
-            throw new InvalidOperationException(
-                $"pagefind exited with code {process.ExitCode}.");
-    }
-}
-```
-
-```csharp title="Program.cs"
-builder.Services.AddBevelExportStep<PagefindStep>();
-```
-
-Core Bevel does not ship an indexer. With a hand-written step, you own the code.
-
-> [!NOTE]
-> Files a step writes into the output folder are not in Bevel's manifest. A step can add, say, a `pagefind/` folder. Bevel doesn't delete it on the next export because it never deletes files it didn't write.
-
-## Leave files out of the export :since[0.3]
-
-The export copies everything in `wwwroot` (and your asset folders). To keep a file out of the exported site, add a glob to <xref:BevelOptions.ExcludeAssets>:
-
-```csharp
+```csharp title="Program.cs" nocompile
 builder.AddBevel(options =>
 {
     options.ExcludeAssets.Add("*.map");            // any depth
@@ -176,7 +130,7 @@ Excluded files are not copied and are not listed in `.bevel-output.json`. If an 
 Bevel protects your project files and avoids half-written deploys:
 
 - **Tracks only what it writes.** Bevel records exported files in `.bevel-output.json` inside the output directory. On the next export, stale Bevel files are removed (unless `CleanOutputDirectory` is `false`), while files Bevel never created stay untouched.
-- **Refuses overwrites.** If a route would overwrite a hand-written file or a file you manually edited after an export, Bevel stops before writing anything and lists the conflicts.
+- **Refuses overwrites.** If a route would overwrite a hand-written file or a file you manually edited after an export, Bevel stops before writing output files and lists the conflicts.
 - **Refuses unsafe output folders.** Bevel rejects filesystem roots, your home directory, your project directory (`.`), symlinks, or any directory containing `.csproj`, `.sln`, `.slnx` or `.git`.
 - **Checks route conflicts before writing.** Duplicate output paths, unsafe route segments (`..`, `:`, `*`, `?`, Windows device names), and case-only route collisions on case-insensitive filesystems fail the export up front. Put `[Unique(IgnoreCase = true)]` on slugs to catch case collisions at build time.
 - **Atomic staging.** Pages render to a temporary staging directory first. If rendering fails or you cancel, your previous output directory is left intact.

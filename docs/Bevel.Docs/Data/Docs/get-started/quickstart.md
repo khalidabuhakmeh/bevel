@@ -9,12 +9,19 @@ since: "0.1"
 Go from an empty folder to a running site and exported static HTML in five minutes. You need
 the [.NET 10 SDK](https://dotnet.microsoft.com/download) or later.
 
+```bash title="Terminal"
+dotnet new install Bevel.Templates
+dotnet new bevel -n MySite
+cd MySite
+dotnet watch --no-hot-reload
+```
+
 > [!NOTE]
 > **Pre-1.0.** APIs may still change between minor versions. Check the <xref:help/changelog> when you upgrade.
 
 ## Create and export a site
 
-Four commands install the templates, scaffold a site, run it live and export plain HTML.
+Four steps install the templates, scaffold a site, run it live and export plain HTML.
 
 ::: steps
 
@@ -28,11 +35,35 @@ dotnet new install Bevel.Templates
 
 ### Create a site
 
-Pick `bevel` for a minimal starter, or `bevel-blog` for a blog with Markdown posts, tags and an RSS feed:
+Pick `bevel` for a minimal starter:
 
 ```bash title="Terminal"
-dotnet new bevel -n MySite     # or: dotnet new bevel-blog -n MyBlog
+dotnet new bevel -n MySite
 cd MySite
+```
+
+Or pick `bevel-blog` for a blog with Markdown posts, tags, and an RSS feed:
+
+```bash title="Terminal"
+dotnet new bevel-blog -n MyBlog
+cd MyBlog
+```
+
+A minimal `bevel` project creates this layout:
+
+```tree
+MySite/
+├── Data/
+│   └── Site/
+│       ├── SiteInfo.cs
+│       └── site.json
+├── Pages/
+│   └── HomePage.razor
+├── Properties/
+│   └── launchSettings.json
+├── MySite.csproj
+├── Program.cs
+└── _Imports.razor
 ```
 
 ### Run the site live
@@ -61,7 +92,7 @@ See <xref:deploy/exporting> and <xref:deploy/github-pages>.
 
 ## Template options
 
-Customize the scaffolded site with flags or use the command builder below.
+Customize the scaffolded site with the flags below, or build the command interactively:
 
 | Option                   | Templates             | Meaning                                                                 |
 |:-------------------------|:----------------------|:------------------------------------------------------------------------|
@@ -69,23 +100,18 @@ Customize the scaffolded site with flags or use the command builder below.
 | `--base-path /repo`      | `bevel`, `bevel-blog` | Sets `BevelOptions.PathBase` for sub-path hosting such as GitHub Pages. |
 | `--no-sample-content`    | `bevel-blog`          | Creates only one `welcome.md` post instead of sample posts.             |
 
-```bash title="Terminal"
-dotnet new bevel-blog -n MyBlog \
-    --site-title "My Blog" \
-    --base-path /my-blog \
-    --no-sample-content
-```
-
 <TemplatePicker />
 
-## Adding Markdown rendering
+## Add Markdown rendering
 
 The `bevel-blog` template comes preconfigured with <xref:extensions/bevel-markdown> to render Markdown, generate tables
-of contents, and compute excerpts and reading time. To add it to a minimal `bevel` site:
+of contents, and compute excerpts and reading time. To add it to a minimal `bevel` site, install the package:
 
 ```bash title="Terminal"
 dotnet add package Bevel.Markdown
 ```
+
+Then register it in both `Data/DataStartup.cs` and `Program.cs`. See <xref:extensions/bevel-markdown/setup> for the complete setup.
 
 ## Prefer to add Bevel by hand?
 

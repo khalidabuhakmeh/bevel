@@ -5,20 +5,13 @@ order: 3
 since: "0.7"
 ---
 
-While you work, the dev tools show what Bevel found: routes, datasets, diagnostics and build details. They are on by
-default in Development, so start your site as usual.
+While you work, the dev tools show what Bevel found: routes, datasets, diagnostics, and build details. They are on by default in Development with nothing to install or register.
 
 ```bash title="Terminal"
 dotnet watch --no-hot-reload
 ```
 
-Open any page of your site. A toolbar sits at the bottom. Open `http://localhost:5000/_bevel` (use the URL and port
-printed by your app) for the full page. Nothing to install or register.
-
-<Since Version="0.7" />
-
-Dev tools only run in the Development environment, only answer requests from your own machine, and never touch the
-exported site. They are read-only.
+Open any page of your site for the bottom toolbar, or open `http://localhost:5000/_bevel` (use the port printed by your app) for the full dashboard. Dev tools run only in Development, answer only loopback requests, are read-only, and never touch exported files.
 
 <Screenshot Src="/img/dev-tools/toolbar-collapsed-light.png" Dark="/img/dev-tools/toolbar-collapsed-dark.png" Alt="A blog post page with the compact Bevel dev toolbar centered along the bottom. It shows the Bevel gem and short commit hash, five panel icon buttons with colored status dots and a count of 2 on Structured data, and utility icons for opening /_bevel, moving, and hiding the bar." Caption="The compact dev toolbar on a blog post. Each icon opens a tab in the shared inspector card." />
 
@@ -34,9 +27,9 @@ Every panel has an id. You use it in the JSON API and in links.
 | Config<br>`bevel.config`                   | **Site.** Environment, `SiteUrl`, `PathBase`, output style and the dev tools options. Never your configuration values.                                                                                                                                                                                                                                                                                              |
 | Last export<br>`bevel.export`              | **Site.** The summary of your last `--bevel-build`: when, files written, size, warnings.                                                                                                                                                                                                                                                                                                                            |
 | Diagnostics<br>`bevel.diagnostics`         | **Page and site.** A status line for every panel, so one glance shows what needs attention.                                                                                                                                                                                                                                                                                                                         |
-| Structured data<br>`structureddata.report` | **Page and site.** Issues the validator found, by code and property. A page that rendered with nothing to fix says so; a page you have not opened yet says *Not checked yet*. On a page, the toolbar also lists the page's own head tags (title, description, canonical, Open Graph, Twitter and JSON-LD) with SEO checks, read from the current DOM in your browser. Needs <xref:extensions/bevel-structureddata>. |
-| Search index<br>`pagefind.index`           | **Page and site.** Whether the development Pagefind index exists, how old it is and how many pages it holds. Needs <xref:extensions/bevel-pagefind>.                                                                                                                                                                                                                                                                |
-| Social cards<br>`socialcards.card`         | **Page and site.** The card the page actually emits as `og:image`, read from the current DOM in your browser and shown inline, with the page's mapping, route pattern and URL when a mapping covers it. Click the image to open it full size in a new tab. The site view shows a grid of up to 24 cards. Needs <xref:extensions/bevel-socialcards>.                                                                 |
+| `structureddata.report` (Structured data) | **Page and site.** Validator issues plus live head tags (title, description, canonical, OG, Twitter, JSON-LD) read in your browser. Needs <xref:extensions/bevel-structureddata>. |
+| `pagefind.index` (Search index) | **Page and site.** Whether the dev Pagefind index exists, its age, and page count. Needs <xref:extensions/bevel-pagefind>. |
+| `socialcards.card` (Social cards) | **Page and site.** The `og:image` card read from your DOM, mapping details, and a grid of up to 24 cards in site view. Needs <xref:extensions/bevel-socialcards>. |
 
 You can add your own panels. See <xref:recipes/write-a-dev-tools-panel>.
 
@@ -128,9 +121,9 @@ curl -s -H "X-Bevel-DevTools: 1" \
 ### One panel
 
 ```bash title="Terminal"
+URL="http://localhost:5000/_bevel/api/v1/panels"
 curl -s -H "X-Bevel-DevTools: 1" \
-  "http://localhost:5000/_bevel/api/v1/panels/structureddata.report\
-?path=/posts/hello"
+  "$URL/structureddata.report?path=/posts/hello"
 ```
 
 :::
@@ -146,7 +139,7 @@ A response looks like this (trimmed). Dates are UTC. `status` is one of `ok`, `i
 `unavailable`. `freshness` is `live`, `lastExport` or `unknown`. A table cell has a `kind` of `text`, `code`, `link` or
 `badge`. The real response has more fields (`asOf`, `title`) that this example leaves out.
 
-```json title="GET /_bevel/api/v1/panels/structureddata.report?path=/posts/hello" nocompile
+```json title="GET /_bevel/api/v1/panels/structureddata.report?path=/posts/hello"
 {
     "schemaVersion": 1,
     "generatedAt": "2026-12-04T13:27:02.432193+00:00",
@@ -202,9 +195,8 @@ has a site-relative `src`, an `alt` and optional `width`, `height` and `caption`
 
 ### Version policy
 
-Every response carries `schemaVersion`. It is `1`. New fields can appear in version 1, so ignore fields you do not know.
-Renaming or removing a field, or changing its meaning, raises the version and the path (`/api/v2`). Check`schemaVersion`
-in scripts and fail loudly on a value you do not know.
+Every response carries `schemaVersion`, currently set to `1`. New fields can appear in version 1, so ignore fields you do not know.
+Renaming or removing a field, or changing its meaning, raises the version and the path (`/api/v2`). Check `schemaVersion` in scripts and fail loudly on a value you do not know.
 
 ### Use it in CI or with an agent
 
@@ -257,9 +249,7 @@ builder.AddBevel(options => options.DevTools.Toolbar = false);
 }
 ```
 
-The `/_bevel` page has its own strict policy and never needs your nonce. Learn more about nonces on
-MDN: [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) and the [
-`nonce` attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/nonce).
+The `/_bevel` page has its own strict policy and never needs your nonce. Learn more about nonces on MDN: [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) and the [`nonce` attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/nonce).
 
 ## Security model
 
@@ -275,7 +265,7 @@ For the full threat model (DNS-rebinding defenses, CORS preflight blocking, Shad
 see <xref:reference/security#dev-tools-security-model>. Bevel logs [[BEVEL127]] once at startup with the dev tools
 address.
 
-### Options
+## Options
 
 Set options on `BevelOptions.DevTools` (<xref:BevelOptions.DevTools>).
 
@@ -320,6 +310,8 @@ builder.AddBevel(options =>
 
 ## Turn dev tools off
 
+Disable the toolbar, page, and API in Development with `Enabled = false`:
+
 ```csharp title="Program.cs"
 builder.AddBevel(options => options.DevTools.Enabled = false);
 ```
@@ -360,8 +352,11 @@ logs [[BEVEL129]] with the panel id. Raise `PanelTimeout`, or fix the panel.
 
 ### A panel says "last export"
 
-The panel reads from a snapshot. Run `dotnet run -- --bevel-build --bevel-out obj/bevel/site-preview` to refresh the
-last export and the development search index.
+The panel reads from a snapshot. Refresh the last export and development search index:
+
+```bash title="Terminal"
+dotnet run -- --bevel-build --bevel-out obj/bevel/site-preview
+```
 
 ## Further reading
 

@@ -41,12 +41,17 @@ On a static host, Bevel does not run. The host serves the files as they are, so 
 ```
 
 == Amazon S3
-- Upload the folder: `aws s3 sync dist s3://your-bucket --delete`
+- Upload the folder:
+
+```bash title="Terminal"
+aws s3 sync dist s3://your-bucket --delete
+```
+
 - Turn on static website hosting. Set the index document to `index.html` and the error document to `404.html`.
 - Put a CDN in front to serve HTTPS. Redirect rules for directories belong to the CDN or bucket settings.
 
 == nginx
-```nginx
+```nginx title="/etc/nginx/sites-available/mysite"
 server {
     listen 80;
     root /var/www/mysite;
@@ -94,12 +99,19 @@ dotnet run -c Release -- --bevel-build
 dotnet publish -c Release
 ```
 
-Or set `<BevelExportOnPublish>true</BevelExportOnPublish>` and run only `dotnet publish`. Run the published app as is.
+Or set `<BevelExportOnPublish>true</BevelExportOnPublish>` and run only `dotnet publish`. For a sub-path behind a reverse proxy or a custom 404 page, configure the middleware before `MapStatic`:
 
-- Run it in a non-Development environment. Bevel then serves the exported files, verified against `.bevel-output.json`.
-- Set `PathBase` and call `app.UsePathBase(...)` if the app sits under a sub-path behind a reverse proxy.
-- Map `/404.html` and call `app.UseStatusCodePagesWithReExecute("/404.html")` for a custom 404 page. Status-code pages keep the original status.
-- Routes that need authorization are not exported unless you allow it, so they render live. See <xref:deploy/authorization>.
+```csharp title="Program.cs" nocompile
+builder.AddBevel(o => o.PathBase = "/docs");
+
+var app = builder.Build();
+app.UsePathBase("/docs");
+app.UseStaticFiles();
+app.UseStatusCodePagesWithReExecute("/404.html");
+app.MapStatic<NotFoundPage>("/404.html");
+```
+
+Run it in a non-Development environment so Bevel serves verified files from `.bevel-output.json`. Routes requiring authorization stay live unless you call `AllowStaticExport()` (<xref:deploy/authorization>).
 
 How the app answers requests is covered in <xref:deploy/dev-vs-production>.
 
