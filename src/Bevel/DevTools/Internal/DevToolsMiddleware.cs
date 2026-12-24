@@ -15,7 +15,8 @@ internal sealed class DevToolsMiddleware(
     DevToolsApi api,
     DevToolsRunner runner,
     BevelRazorRenderer renderer,
-    BevelExportRequestProvider export)
+    BevelExportRequestProvider export,
+    DevLiveReloadHub liveReload)
 {
     private readonly string _devPath = options.Value.DevTools.Path;
     private readonly string _bevelBase = options.Value.PathBase;
@@ -59,6 +60,18 @@ internal sealed class DevToolsMiddleware(
             return;
         }
 
+        if (rest is "/live")
+        {
+            if (!o.LiveReload || !isGet)
+            {
+                response.StatusCode = o.LiveReload ? StatusCodes.Status405MethodNotAllowed : StatusCodes.Status404NotFound;
+                return;
+            }
+
+            await HandleLiveSseAsync(context);
+            return;
+        }
+
         var isApi = api.IsApiPath(rest);
         // A cross-origin page cannot send a custom header without a preflight, and no preflight ever succeeds.
         if (isApi && context.Request.Headers["X-Bevel-DevTools"] != "1")
@@ -97,6 +110,64 @@ internal sealed class DevToolsMiddleware(
             }
 
             response.StatusCode = StatusCodes.Status404NotFound;
+        }
+    }
+
+    private async Task HandleLiveSseAsync(HttpContext context)
+    {
+        var sub = liveReload.TrySubscribe();
+        if (sub is null)
+        {
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            return;
+        }
+
+        var (id, reader) = sub.Value;
+        var response = context.Response;
+        response.StatusCode = StatusCodes.Status200OK;
+        response.ContentType = "text/event-stream; charset=utf-8";
+        response.Headers.CacheControl = "no-store";
+        response.Headers["X-Accel-Buffering"] = "no";
+
+        try
+        {
+            var hello = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                type = "connected",
+                error = liveReload.LastError is { } e ? new { e.Code, e.Message, e.File, e.Line } : null
+            });
+            await response.WriteAsync($"data: {hello}\n\n", context.RequestAborted);
+            await response.Body.FlushAsync(context.RequestAborted);
+
+            var ct = context.RequestAborted;
+            Task<bool>? tickTask = null;
+            using var keepalive = new PeriodicTimer(TimeSpan.FromSeconds(20));
+            while (!ct.IsCancellationRequested)
+            {
+                var readTask = reader.WaitToReadAsync(ct).AsTask();
+                tickTask ??= keepalive.WaitForNextTickAsync(ct).AsTask();
+                var done = await Task.WhenAny(readTask, tickTask);
+                if (done == readTask)
+                {
+                    if (!await readTask) break;
+                    while (reader.TryRead(out var frame))
+                        await response.WriteAsync(frame, ct);
+                    await response.Body.FlushAsync(ct);
+                }
+                else
+                {
+                    if (!await tickTask) break;
+                    tickTask = null;
+                    await response.WriteAsync(": keepalive\n\n", ct);
+                    await response.Body.FlushAsync(ct);
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (IOException) { }
+        finally
+        {
+            liveReload.Unsubscribe(id);
         }
     }
 

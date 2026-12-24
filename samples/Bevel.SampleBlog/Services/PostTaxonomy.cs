@@ -18,27 +18,46 @@ public interface IPostTaxonomy
     IReadOnlyList<BlogPostGroups.Tag> TagsOf(BlogPost post);
 }
 
-internal sealed class PostTaxonomy(Func<ISiteData> data) : IPostTaxonomy
+internal sealed class PostTaxonomy(Func<ISiteData> data, IBevelDataChangeNotifier? changes = null) : IPostTaxonomy
 {
-    private readonly Lazy<Index> _index = new(() => Index.Build(data()), LazyThreadSafetyMode.ExecutionAndPublication);
+    private readonly object _gate = new();
+    private (long Generation, Index Index)? _cached;
+
+    private Index Current
+    {
+        get
+        {
+            var gen = changes?.Generation ?? 0;
+            var cached = _cached;
+            if (cached is { } c && c.Generation == gen) return c.Index;
+            lock (_gate)
+            {
+                gen = changes?.Generation ?? 0;
+                if (_cached is { } c2 && c2.Generation == gen) return c2.Index;
+                var built = Index.Build(data());
+                _cached = (gen, built);
+                return built;
+            }
+        }
+    }
 
     public BlogPostGroups.Archive ArchiveOf(BlogPost post)
     {
-        return _index.Value.Archive.TryGetValue(post.Slug, out var group)
+        return Current.Archive.TryGetValue(post.Slug, out var group)
             ? group
             : throw new InvalidOperationException($"Post '{post.Slug}' is not in any archive month.");
     }
 
     public BlogPostGroups.Category CategoryOf(BlogPost post)
     {
-        return _index.Value.Category.TryGetValue(post.Slug, out var group)
+        return Current.Category.TryGetValue(post.Slug, out var group)
             ? group
             : throw new InvalidOperationException($"Post '{post.Slug}' is not in any category.");
     }
 
     public IReadOnlyList<BlogPostGroups.Tag> TagsOf(BlogPost post)
     {
-        return _index.Value.Tags.TryGetValue(post.Slug, out var groups) ? groups : [];
+        return Current.Tags.TryGetValue(post.Slug, out var groups) ? groups : [];
     }
 
     private sealed class Index

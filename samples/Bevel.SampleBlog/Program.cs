@@ -14,7 +14,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Render time: <MarkdownContent> needs IBevelMarkdown. DataStartup calls the same method for build time.
 builder.Services.AddSiteMarkdown();
 #endregion markdown-register
-builder.Services.AddSingleton<IPostTaxonomy>(sp => new PostTaxonomy(() => sp.GetRequiredService<ISiteData>()));
+builder.Services.AddSingleton<IPostTaxonomy>(sp => new PostTaxonomy(
+    () => sp.GetRequiredService<ISiteData>(),
+    sp.GetService<IBevelDataChangeNotifier>()));
 
 // Social cards: Open Graph / Twitter share images generated at export time (cards/*.png).
 builder.Services.AddBevelSocialCards(o =>

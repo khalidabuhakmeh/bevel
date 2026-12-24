@@ -15,6 +15,9 @@ internal partial class BevelRouteTemplate
     // (runtime type, path segment) -> how to read that segment. Written by concurrent exports, so a ConcurrentDictionary;
     // the entries are immutable. A segment that resolves to nothing is cached too (null accessor).
     private static readonly ConcurrentDictionary<(Type Type, string Segment), MemberAccessor?> MemberCache = new();
+
+    /// <summary>Clears cached route-token member accessors (used by .NET Hot Reload).</summary>
+    internal static void ClearCache() => MemberCache.Clear();
     private readonly string[] _tokenNames;
     private readonly string[] _tokenPaths;
     private readonly List<RouteToken> _tokens;

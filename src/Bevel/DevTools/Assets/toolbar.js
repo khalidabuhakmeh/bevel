@@ -561,7 +561,7 @@ class BevelDevTools extends HTMLElement {
       this._actionState[d.id] = cur;
       if (this._tb) this._render();
     });
-    adoptStyles(this._root).then(() => { this._render(); this._load(); });
+    adoptStyles(this._root).then(() => { this._render(); this._load(); this._connectLiveReload(); });
     document.addEventListener("keydown", e => this._key(e), true);
     // Not modal: a press anywhere outside the toolbar closes the open card (popover behaviour).
     document.addEventListener("pointerdown", e => {
@@ -569,6 +569,119 @@ class BevelDevTools extends HTMLElement {
     }, true);
     this._root.addEventListener("focusin", () => this._syncFocus());
     this._root.addEventListener("focusout", () => setTimeout(() => this._syncFocus(), 0));
+  }
+
+  _connectLiveReload() {
+    if (!SCRIPT || SCRIPT.dataset.liveReload !== "1" || typeof EventSource !== "function") return;
+    try {
+      const savedY = sessionStorage.getItem("bevel.livereload.scroll");
+      if (savedY !== null) {
+        sessionStorage.removeItem("bevel.livereload.scroll");
+        const y = Number(savedY);
+        if (Number.isFinite(y) && y > 0) requestAnimationFrame(() => window.scrollTo(0, y));
+      }
+    } catch { /* ignore */ }
+
+    const es = new EventSource(this._base + "/live");
+    this._es = es;
+    const closeEs = () => { try { es.close(); } catch { /* ignore */ } };
+    window.addEventListener("beforeunload", closeEs, { once: true });
+    window.addEventListener("pagehide", closeEs, { once: true });
+
+    const swapCss = urls => {
+      const ts = String(Date.now());
+      const links = [...document.querySelectorAll('link[rel~="stylesheet"][href]')];
+      for (const raw of urls || []) {
+        const target = String(raw).split("?")[0].toLowerCase();
+        for (const link of links) {
+          let pathname = "";
+          try { pathname = new URL(link.href, location.href).pathname.toLowerCase(); } catch { continue; }
+          if (pathname !== target && !pathname.endsWith(target)) continue;
+          const next = link.cloneNode();
+          const u = new URL(link.href, location.href);
+          u.searchParams.set("__bevel_t", ts);
+          next.href = u.toString();
+          let cleaned = false;
+          const cleanup = () => { if (cleaned) return; cleaned = true; link.remove(); };
+          next.addEventListener("load", cleanup, { once: true });
+          next.addEventListener("error", cleanup, { once: true });
+          link.after(next);
+          setTimeout(cleanup, 1500);
+        }
+      }
+    };
+
+    const bustAssets = urls => {
+      const ts = String(Date.now());
+      let needReload = false;
+      for (const raw of urls || []) {
+        const target = String(raw).split("?")[0].toLowerCase();
+        if (target.endsWith(".js") || target.endsWith(".mjs")) { needReload = true; continue; }
+        for (const img of document.querySelectorAll("img[src]")) {
+          let pathname = "";
+          try { pathname = new URL(img.src, location.href).pathname.toLowerCase(); } catch { continue; }
+          if (pathname === target || pathname.endsWith(target)) {
+            const u = new URL(img.src, location.href);
+            u.searchParams.set("__bevel_t", ts);
+            img.src = u.toString();
+          }
+        }
+      }
+      if (needReload) reloadNow({ type: "reload", reason: "js" });
+    };
+
+    const reloadNow = msg => {
+      try { sessionStorage.setItem("bevel.livereload.scroll", String(window.scrollY || 0)); } catch { /* ignore */ }
+      window.dispatchEvent(new CustomEvent("bevel:livereload:reloading", { detail: msg }));
+      location.reload();
+    };
+
+    const showLiveError = err => {
+      this._liveError = err && err.message ? err : null;
+      this._renderLiveError();
+    };
+
+    es.addEventListener("message", ev => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+      if (!msg || typeof msg.type !== "string") return;
+      if (msg.type === "connected") {
+        showLiveError(msg.error || null);
+      } else if (msg.type === "css") {
+        swapCss(msg.urls);
+      } else if (msg.type === "asset") {
+        bustAssets(msg.urls);
+      } else if (msg.type === "reload") {
+        showLiveError(null);
+        reloadNow(msg);
+      } else if (msg.type === "error") {
+        showLiveError(msg);
+      } else if (msg.type === "clear-error") {
+        showLiveError(null);
+      }
+    });
+  }
+
+  _renderLiveError() {
+    if (!this._root) return;
+    const existing = this._root.querySelector(".tb-live-err");
+    if (existing) existing.remove();
+    const err = this._liveError;
+    if (!err) return;
+    const loc = err.file ? (err.line ? err.file + ":" + err.line : err.file) : "";
+    const banner = el("div", { class: "tb-live-err bevel", role: "alert", "aria-live": "assertive" },
+      el("div", { class: "tb-live-err-head" },
+        el("span", { class: "tb-live-err-badge" }, String(err.code || "BEVEL")),
+        loc ? el("span", { class: "bv-mono tb-live-err-loc" }, loc) : null,
+        el("span", { class: "tb-sp" }),
+        (() => {
+          const btn = el("button", { type: "button", class: "tb-live-err-close", "aria-label": "Dismiss reload error" }, icon("close"));
+          btn.addEventListener("click", () => { this._liveError = null; this._renderLiveError(); });
+          return btn;
+        })()),
+      el("div", { class: "tb-live-err-msg" }, String(err.message || "Live reload failed.")),
+      el("div", { class: "tb-live-err-foot" }, "Previous healthy data is still live. Fix and save to recover automatically."));
+    this._root.append(banner);
   }
 
   async _get(path) {
@@ -644,6 +757,7 @@ class BevelDevTools extends HTMLElement {
       const tab = el("button", { type: "button", class: "tb-tab bevel", "aria-label": "Show Bevel dev tools" }, gem("tb-gem"), "Bevel");
       tab.addEventListener("click", () => this._setHidden(false));
       root.append(tab);
+      this._renderLiveError();
       return;
     }
     const panels = ((this._data && this._data.panels) || []).filter(p => p.id !== "bevel.build");
@@ -758,6 +872,7 @@ class BevelDevTools extends HTMLElement {
     const dockWrap = el("div", { class: "tb-dock" }, tipEl, bar);
     tb.append(dockWrap);
     root.append(tb);
+    this._renderLiveError();
     this.setAttribute("data-overflow", "none");
     this._syncFocus();
     if (open) requestAnimationFrame(() => {

@@ -212,6 +212,13 @@ class BevelEditorHost extends HTMLElement {
       this._setActive(!!d.active);
     });
 
+    window.addEventListener("bevel:livereload:reloading", () => {
+      if (this._awaitingReload) {
+        this._awaitingReload = false;
+        try { sessionStorage.setItem(RELOADED_KEY, "1"); } catch { /* ignore */ }
+      }
+    });
+
     document.addEventListener("keydown", e => {
       if (e.altKey && e.shiftKey && (e.key === "E" || e.key === "e" || e.code === "KeyE")) {
         e.preventDefault();
@@ -513,7 +520,8 @@ class BevelEditorHost extends HTMLElement {
         this._file.original = this._file.content;
         this._file.etag = body.etag;
         if (body.watching) {
-          this._status = { tone: "ok", text: "Saved — rebuilding with dotnet watch\u2026" };
+          this._awaitingReload = true;
+          this._status = { tone: "ok", text: "Saved — reloading\u2026" };
           this._waitForRestart(body.bootId);
         } else {
           this._status = {

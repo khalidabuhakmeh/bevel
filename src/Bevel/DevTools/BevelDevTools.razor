@@ -8,14 +8,14 @@
    Renders nothing unless: Development, DevTools.Enabled, not an export, and the request comes from an allowed peer and Host. *@
 @if (_tag is not null)
 {
-    <script type="module" src="@_tag.Src" data-bevel-devtools data-api="@_tag.Api" data-site-origin="@_tag.Site.Origin" data-site-path="@_tag.Site.Path" data-path-base="@_tag.Site.PathBase" nonce="@_tag.Nonce"></script>
+    <script type="module" src="@_tag.Src" data-bevel-devtools data-api="@_tag.Api" data-site-origin="@_tag.Site.Origin" data-site-path="@_tag.Site.Path" data-path-base="@_tag.Site.PathBase" data-live-reload="@(_tag.LiveReload ? "1" : null)" nonce="@_tag.Nonce"></script>
 }
 
 @code {
     /// <summary>A CSP nonce for the script tag. Defaults to <c>HttpContext.Items["csp-nonce"]</c> when the site sets one.</summary>
     [Parameter] public string? Nonce { get; set; }
 
-    private sealed record Tag(string Src, string Api, string? Nonce, DevToolsSiteInfo Site);
+    private sealed record Tag(string Src, string Api, string? Nonce, DevToolsSiteInfo Site, bool LiveReload);
 
     private Tag? _tag;
 
@@ -29,6 +29,6 @@
         var basePath = DevToolsPaths.BaseFor(context.Request, Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase, o.Path);
         var nonce = string.IsNullOrEmpty(Nonce) ? context.Items["csp-nonce"] as string : Nonce;
         _tag = new Tag(basePath + "/assets/toolbar.js", basePath + "/api/v1", string.IsNullOrEmpty(nonce) ? null : nonce,
-            DevToolsSiteInfo.From(Services.GetRequiredService<IOptions<BevelOptions>>().Value, context.Request));
+            DevToolsSiteInfo.From(Services.GetRequiredService<IOptions<BevelOptions>>().Value, context.Request), o.LiveReload);
     }
 }

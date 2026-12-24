@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -34,6 +35,15 @@ internal sealed class BevelStatsProvider(
     IOptions<BevelOptions> options,
     ILoggerFactory loggerFactory)
 {
+    private readonly ConcurrentDictionary<string, (BevelStatsSnapshot Stats, BevelTimingsSnapshot Timings)> _live =
+        new(StringComparer.Ordinal);
+
+    /// <summary>Replaces build-time stats/timings with fresh in-process live-reload data for the given assembly.</summary>
+    internal void UpdateLive(string assemblyFullName, BevelStatsSnapshot stats, BevelTimingsSnapshot timings)
+    {
+        _live[assemblyFullName] = (stats, timings);
+    }
+
     public async Task<BevelStats> GetAsync(CancellationToken cancellationToken = default,
         BevelExportStats? export = null)
     {
@@ -45,10 +55,22 @@ internal sealed class BevelStatsProvider(
         // One entry per data assembly (identical stats from two assemblies are both real).
         foreach (var blob in buildStats.DistinctBy(static b => b.Source, StringComparer.Ordinal))
         {
-            var snapshot = JsonSerializer.Deserialize<BevelStatsSnapshot>(blob.Json, BevelStatsSnapshot.Options);
+            BevelStatsSnapshot? snapshot;
+            BevelTimingsSnapshot? timings;
+            if (_live.TryGetValue(blob.Source, out var live))
+            {
+                snapshot = live.Stats;
+                timings = live.Timings;
+                timed = true;
+            }
+            else
+            {
+                snapshot = JsonSerializer.Deserialize<BevelStatsSnapshot>(blob.Json, BevelStatsSnapshot.Options);
+                timings = ReadTimings(blob.Source);
+                if (timings is not null) timed = true;
+            }
+
             if (snapshot is null) continue;
-            var timings = ReadTimings(blob.Source);
-            if (timings is not null) timed = true;
             ms += timings?.DataStepMs ?? snapshot.DataStepMs;
             any = true;
             var byName = timings?.Datasets.GroupBy(static t => t.Name, StringComparer.Ordinal)

@@ -91,6 +91,8 @@ public static class BevelExtensions
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, BevelAssetStartupFilter>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, BevelRouteTableLogger>());
         services.TryAddSingleton<BevelStatsProvider>();
+        services.TryAddSingleton<BevelDataChangeNotifier>();
+        services.TryAddSingleton<IBevelDataChangeNotifier>(sp => sp.GetRequiredService<BevelDataChangeNotifier>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, BevelStatsLogger>());
 
         BevelExportMode.Register(services);
@@ -242,10 +244,14 @@ public static class BevelExtensions
         services.TryAddSingleton<IDevToolsPeer, DefaultDevToolsPeer>();
         services.TryAddSingleton<DevToolsRunner>();
         services.TryAddSingleton<DevToolsApi>();
+        services.TryAddSingleton<BevelDevWatchRegistry>();
+        services.TryAddSingleton<DevLiveReloadHub>();
+        services.TryAddSingleton<DevDataReloader>();
         if (!services.Any(static d => d.ServiceType == typeof(IStartupFilter) &&
                                       d.ImplementationType == typeof(DevToolsStartupFilter)))
             services.Insert(0, ServiceDescriptor.Transient<IStartupFilter, DevToolsStartupFilter>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, BevelDevToolsLogger>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, DevFileWatcherHostedService>());
         services.AddBevelDevToolsPanel<BuildPanel>();
         services.AddBevelDevToolsPanel<RoutesPanel>();
         services.AddBevelDevToolsPanel<DataPanel>();

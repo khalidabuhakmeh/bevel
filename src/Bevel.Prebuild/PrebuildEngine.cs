@@ -757,6 +757,14 @@ public static class PrebuildEngine
                                          ?? (itemSpans is null && datasetFiles.Count == 1
                                              ? new BevelSourceSpan(datasetFiles[0], 1)
                                              : null);
+                        string? relativeSourceDir = null;
+                        if (sourceLoader?.SourceDirectory is { Length: > 0 } sd)
+                        {
+                            var fullSd = Path.GetFullPath(sd);
+                            var fullProj = Path.GetFullPath(projectDir);
+                            if (BevelOutputSafety.IsSameOrUnder(fullProj, fullSd))
+                                relativeSourceDir = Path.GetRelativePath(fullProj, fullSd).Replace('\\', '/');
+                        }
                         context.DatasetProvenance.Add(new BevelDatasetProvenance(
                             descriptor.Name,
                             kind,
@@ -764,7 +772,8 @@ public static class PrebuildEngine
                             datasetFiles,
                             singleSpan,
                             itemSpans,
-                            refs));
+                            refs,
+                            relativeSourceDir));
                     }
                     if (instance is BevelDataSourceLoader { UniqueWarnings.Count: > 0 } unique)
                         foreach (var (member, text) in unique.UniqueWarnings)

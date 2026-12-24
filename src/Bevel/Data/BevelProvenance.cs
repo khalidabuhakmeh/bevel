@@ -30,6 +30,7 @@ internal sealed record BevelProvenanceSnapshot(
 /// <param name="Single">Source span for single-object datasets.</param>
 /// <param name="Items">Index-aligned source spans for list datasets (matches final hydrated order).</param>
 /// <param name="References"><c>[Reference]</c> member links from this dataset to other datasets.</param>
+/// <param name="SourceDirectory">Project-relative directory containing the source file declaring <c>[DataSource]</c>, when available (used by Development in-process reload).</param>
 internal sealed record BevelDatasetProvenance(
     string Name,
     string Kind,
@@ -37,7 +38,8 @@ internal sealed record BevelDatasetProvenance(
     IReadOnlyList<string> Files,
     BevelSourceSpan? Single = null,
     IReadOnlyList<BevelSourceSpan?>? Items = null,
-    IReadOnlyList<BevelReferenceLink>? References = null);
+    IReadOnlyList<BevelReferenceLink>? References = null,
+    string? SourceDirectory = null);
 
 /// <summary>A project-relative file path and optional 1-based inclusive line range.</summary>
 internal sealed record BevelSourceSpan(
