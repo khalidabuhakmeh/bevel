@@ -3,7 +3,7 @@
 A static site built with [Bevel](https://github.com/khalidabuhakmeh/bevel).
 
 ```bash
-dotnet watch --no-hot-reload  # live pages, rebuild + reload on every edit
+dotnet watch  # live pages, in-process reload on every edit
 dotnet run -c Release -- --bevel-build   # export static HTML into wwwroot/
 ```
 

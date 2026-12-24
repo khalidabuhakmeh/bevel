@@ -105,7 +105,7 @@ public sealed class CountriesLoader
 
 ## Incremental rebuilds
 
-The `BevelPrebuild` MSBuild target skips itself when no tracked input changed (`Data/**/*`, `appsettings*.json`, `bevel.json`, registered loader inputs, and build environment). Run `dotnet build --no-incremental` to force a run, and use `dotnet watch --no-hot-reload` while developing so edits under `Data/` rebuild automatically. See <xref:get-started/local-development> and <xref:reference/internals#incremental-prebuild-inputs>.
+The `BevelPrebuild` MSBuild target skips itself when no tracked input changed (`Data/**/*`, `appsettings*.json`, `bevel.json`, registered loader inputs, and build environment). Run `dotnet build --no-incremental` to force a run, and use `dotnet watch` while developing so edits under `Data/` and registered input files reload automatically in Development. See <xref:get-started/local-development> and <xref:reference/internals#incremental-prebuild-inputs>.
 
 ## Example: a CSV loader
 

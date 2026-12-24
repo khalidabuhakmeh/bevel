@@ -21,7 +21,7 @@ In your Razor components:
 </Editable>
 ```
 
-Run locally with `dotnet watch --no-hot-reload`. Click **Edit** in the Bevel dev bar (or press `Alt+Shift+E`) to outline editable regions, then click any region to open its source file in the drawer.
+Run locally with `dotnet watch` (or `dotnet run`). Click **Edit** in the Bevel dev bar (or press `Alt+Shift+E`) to outline editable regions, then click any region to open its source file in the drawer.
 
 ## Safety guarantees
 

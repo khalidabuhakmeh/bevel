@@ -60,6 +60,9 @@ Dev tools read build and route metadata, so Bevel restricts where and how they r
 - **Response headers and isolation.** Responses send `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: no-referrer`, frame protection, and a strict Content Security Policy on `/_bevel`. Failing or slow
   panels are isolated and log [[BEVEL129]].
+- **Live-reload SSE (`/_bevel/live`).** Strictly loopback- and `Host`-gated like `/_bevel`, emits only reload/asset
+  event names and diagnostic summaries (never file contents), caps concurrent clients, and is never registered outside
+  `Development` or during `--bevel-build`.
 
 For remote container access (`AllowRemote` and `AllowedHosts`),
 see <xref:help/dev-tools#reach-dev-tools-from-a-container>.

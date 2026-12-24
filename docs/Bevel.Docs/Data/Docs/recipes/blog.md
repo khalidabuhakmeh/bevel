@@ -11,10 +11,10 @@ Start a blog from the `bevel-blog` template. These four commands install it, cre
 dotnet new install Bevel.Templates
 dotnet new bevel-blog -n MyBlog
 cd MyBlog
-dotnet watch --no-hot-reload
+dotnet watch
 ```
 
-That gives you a blog to start from. This page walks through the bigger [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog) so you can see every part. Run it with `dotnet watch --no-hot-reload --project samples/Bevel.SampleBlog`.
+That gives you a blog to start from. This page walks through the bigger [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog) so you can see every part. Run it with `dotnet watch --project samples/Bevel.SampleBlog`. It also includes <xref:extensions/bevel-editor> for editing posts and data right from the browser.
 
 ## The post record
 

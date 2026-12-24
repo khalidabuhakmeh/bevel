@@ -73,7 +73,9 @@ Build with `-c Release`, or set `ASPNETCORE_ENVIRONMENT=Production`, to export p
 
 ## Live reload :since[0.4.1]
 
-During local development, run `dotnet watch --no-hot-reload` so edits under `Data/` rebuild your typed data and refresh the browser. See <xref:get-started/local-development> for IDE launch profiles and environment variable options.
+During local development, run `dotnet watch` (or `dotnet run`) for in-process `Data/` reload, in-place CSS swaps, and
+automatic browser refresh without restarting the server. See <xref:get-started/local-development> for IDE launch
+profiles, `IBevelDataChangeNotifier`, and environment variable options.
 
 ## Deployment flow
 

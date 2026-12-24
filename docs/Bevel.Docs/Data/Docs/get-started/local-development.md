@@ -1,7 +1,7 @@
 ---
 title: Develop locally
 seoTitle: "Run and reload a Bevel site locally with live reload and dotnet watch"
-description: Run your Bevel site with in-process live reload for Data/ and CSS edits, configure IDE launch profiles, invalidate singleton caches, and understand Debug versus Release builds.
+description: Run your Bevel site with in-process live reload for Data/ and CSS edits, configure IDE profiles, invalidate singleton caches, and compare Debug vs. Release.
 order: 3
 since: "0.4.1"
 ---
@@ -46,6 +46,8 @@ dotnet watch --no-hot-reload
 - Set `DOTNET_WATCH_SUPPRESS_BROWSER_REFRESH=1` to disable ASP.NET Core's separate browser-refresh script.
 - Set `options.DevTools.LiveReload = false` to disable Bevel's `/_bevel/live` watcher and SSE endpoint, or
   `options.DevTools.DisableBrowserCache = false` if you need to test caching headers locally.
+- Leave <xref:MSBuild.BevelBuildInfoInWatch> at its default (`false`) to skip spawning `git` on watch rebuilds, or set
+  it to `true` if you need `Data.Build` refreshed during watch loops.
 
 ## Caching `ISiteData` in singleton services
 
@@ -106,9 +108,10 @@ templates include both profiles.
       "commandName": "Executable",
       "executablePath": "dotnet",
       "commandLineArgs":
-          "watch --no-hot-reload --launch-profile \"MySite (run)\"",
+          "watch --launch-profile \"MySite (run)\"",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "true"
       }
     }
   }
@@ -117,8 +120,6 @@ templates include both profiles.
 
 Keep the `run` profile first so plain `dotnet run` picks it up and you can attach the debugger when you need it.
 
-- Set `DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER=1` to stop `dotnet watch` from opening a browser tab.
-- Set `DOTNET_WATCH_SUPPRESS_BROWSER_REFRESH=1` to disable automatic browser refresh.
 - Open the page using the URL `dotnet watch` prints; files opened directly from disk do not reload.
 
 ## Debug versus Release

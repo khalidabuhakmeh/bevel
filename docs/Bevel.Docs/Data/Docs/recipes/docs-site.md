@@ -10,7 +10,7 @@ commands to see it locally.
 
 ```bash title="Terminal"
 # live preview
-dotnet watch --no-hot-reload --project docs/Bevel.Docs
+dotnet watch --project docs/Bevel.Docs
 # build, export, index, check links
 ./eng/docs-build.sh
 ```

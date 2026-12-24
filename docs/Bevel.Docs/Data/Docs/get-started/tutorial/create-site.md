@@ -193,11 +193,11 @@ Bevel.Conference/
 ## Run the site
 
 ```bash title="Terminal"
-dotnet watch --no-hot-reload
+dotnet watch
 ```
 
-Without the flag, `dotnet watch` hot-reloads code but skips the rebuild when you edit files under `Data/`.
-See <xref:get-started/local-development>.
+In Development, edits under `Data/` reload in memory without restarting the server, and syntax errors show a diagnostic
+banner in the browser. See <xref:get-started/local-development>.
 
 The output ends with the address to open:
 
