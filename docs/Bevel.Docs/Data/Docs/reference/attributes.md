@@ -32,7 +32,9 @@ write them.
 
 ## DataSource
 
-```csharp
+Marks a record or class as a dataset loaded from a file or folder.
+
+```csharp title="Data/Authors/Author.cs"
 [DataSource("Authors", "./authors.json")]
 public sealed record Author(string Id, string Name);
 ```
@@ -63,7 +65,9 @@ Diagnostics: [[BEVEL012]], [[BEVEL053]], [[BEVEL092]], [[BEVEL098]], [[BEVEL099]
 
 ## DataSet
 
-```csharp nocompile
+Overrides the property name on `ISiteData` for a custom `IBevelDataLoader<T>` class.
+
+```csharp title="Data/BlogMetricsLoader.cs" nocompile
 [DataSet("Metrics")]
 public sealed class BlogMetricsLoader
     : IBevelDataLoader<BlogMetrics> { /* ... */ }
@@ -74,7 +78,9 @@ name clash too ([[BEVEL012]]).
 
 ## DependsOn
 
-```csharp
+Declares datasets that must load before the current dataset or loader.
+
+```csharp title="Data/Docs/Page.cs"
 [DataSource("Pages", "Data/Docs/**/*.md")]
 [DependsOn("Diagnostics")]
 public sealed record Page(string Title /* ... */);
@@ -88,7 +94,9 @@ Diagnostics: [[BEVEL010]], [[BEVEL011]].
 
 ## LoadOrder
 
-```csharp nocompile
+Breaks ties between loaders whose dependencies are already satisfied (lower runs first).
+
+```csharp title="Data/Site/SiteLoader.cs" nocompile
 [LoadOrder(1)]
 public sealed class SiteLoader
     : IBevelDataLoader<Site> { /* ... */ }
@@ -99,7 +107,9 @@ Takes one `int`. Lower values load first, but only among datasets whose dependen
 
 ## Reference
 
-```csharp nocompile
+Resolves a key in your source file into the matching item from another list dataset.
+
+```csharp title="Data/Posts/BlogPost.cs" nocompile
 [Reference("Authors")] Author Author,
 [Reference("Authors", Required = false)]
 IReadOnlyList<Author>? Contributors = null,
@@ -122,7 +132,9 @@ Diagnostics: [[BEVEL013]], [[BEVEL052]], [[BEVEL078]], [[BEVEL088]], [[BEVEL094]
 
 ## Unique
 
-```csharp nocompile
+Fails the build if two items in a list dataset share the same value on this member.
+
+```csharp title="Data/Posts/BlogPost.cs" nocompile
 [Unique(IgnoreCase = true)] string Slug,
 ```
 
@@ -140,7 +152,9 @@ Diagnostics: [[BEVEL079]], [[BEVEL089]], [[BEVEL090]], [[BEVEL091]].
 
 ## Group attributes
 
-```csharp nocompile
+Groups a list dataset into a generated collection such as `data.Posts.Tags` or `data.Posts.Archive`.
+
+```csharp title="Data/Posts/BlogPost.cs" nocompile
 [GroupByDate("Archive", GroupPeriod.Month)] DateOnly Date,
 [GroupBy("Tags")] string[] Tags,
 [GroupBy("Categories")] string Category,
@@ -173,7 +187,9 @@ Diagnostics: [[BEVEL060]] to [[BEVEL077]].
 
 ## Process
 
-```csharp nocompile
+Computes member values or transforms and removes records during the prebuild.
+
+```csharp title="Data/Posts/BlogPost.cs" nocompile
 // Member form: compute one member from another.
 [Process<ExcerptProcessor>(nameof(RawMarkdown))]
 string Excerpt = "",
@@ -191,6 +207,8 @@ Computes values at build time. Targets: property, parameter, class or struct. Yo
 | Member | `[Process<T>(string source)]` | `IProcessor<TSource, TResult>` |
 | Record | `[Process<T>]`                | `IProcessor<TItem>`            |
 
+These properties control member selection and execution order:
+
 | Member   | Meaning                                                                 |
 |----------|-------------------------------------------------------------------------|
 | `Source` | Name of the member handed to the processor. `null` for the record form. |
@@ -204,7 +222,9 @@ Diagnostics: [[BEVEL081]] to [[BEVEL088]], [[BEVEL093]].
 
 ## PostProcess
 
-```csharp
+Runs an `IDatasetProcessor<TItem>` once across the whole dataset after record processors finish.
+
+```csharp title="Data/Docs/Page.cs"
 [DataSource("Pages", "Data/Docs/**/*.md")]
 [PostProcess<PageNav>(Order = 0)]
 public sealed record Page(string Title /* ... */);
@@ -224,8 +244,13 @@ Diagnostics: [[BEVEL096]], [[BEVEL097]].
 
 ## Model
 
-```razor
-[Parameter, Model] public BlogPost Post { get; set; } = default!;
+Marks which `[Parameter]` receives the mapped item when a page component has multiple matching parameters.
+
+```razor title="Pages/PostPage.razor"
+@code {
+    [Parameter, Model]
+    public BlogPost Post { get; set; } = default!;
+}
 ```
 
 Add `[Model]` to the one `[Parameter]` that receives the item when a page component has several parameters of a type the
@@ -233,7 +258,9 @@ item fits. Target: property.
 
 ## NoLayout
 
-```razor
+Skips `BevelOptions.DefaultLayout` and any `_Imports.razor` layout for a single page.
+
+```razor title="Pages/PrintPage.razor"
 @attribute [NoLayout]
 ```
 

@@ -8,11 +8,13 @@ since: "0.1"
 
 A conference needs people. Five speakers fit in one YAML file, so you load them as one dataset.
 
-<<< @/samples/Bevel.Conference/Data/Speakers/Speaker.cs title="Data/Speakers/Speaker.cs"
-
 ::: steps
 ### Describe a speaker
-Create `Data/Speakers/Speaker.cs` with the file at the top of this page. Three things happen here:
+Create `Data/Speakers/Speaker.cs`:
+
+<<< @/samples/Bevel.Conference/Data/Speakers/Speaker.cs title="Data/Speakers/Speaker.cs"
+
+Four things happen here:
 
 - `[DataSource("Speakers", "./speakers.yaml")]` names the dataset and its file.
 - `OrderBy = "Name"` sorts the list.
@@ -33,7 +35,7 @@ Each speaker gets a small avatar: their photo when `Photo` is set, and a colored
 ### List them on the home page
 Add the speakers list under the banner. `Pages/HomePage.razor` now reads:
 
-```razor title="Pages/HomePage.razor"
+```razor title="Pages/HomePage.razor" {23-33}
 @layout MainLayout
 @inject ISiteData Data
 @inject ISiteLinks Links

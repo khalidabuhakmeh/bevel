@@ -77,24 +77,23 @@ Set everything through the options above. If you rely on a Pagefind config file,
 Use it for Pagefind flags that have no option, such as `--keep-index-url`.
 
 ```csharp title="Program.cs"
+using Bevel.Pagefind;
+
 builder.Services.AddBevelPagefind(o =>
 {
     o.AdditionalArguments.Add("--keep-index-url");
 });
 ```
 
-Rules:
+| Form | Accepted? | Reason |
+| --- | --- | --- |
+| `--keep-index-url` | Yes | Valid `--flag`. |
+| `--logfile=pagefind.log` | Yes | Valid `--flag=value` in one entry. |
+| `-f` | No | Short flags are rejected ([[BEVEL117]]). |
+| `"--logfile", "a.log"` | No | Split flag + value entries are rejected. |
+| `--site`, `--output-subdir`, `--root-selector`, `--exclude-selectors`, `--glob`, `--force-language`, `--output-path`, `--service`, `--serve` | No | Managed flags — use the matching option above. |
 
-- Each entry is one argument and must start with `--`. Only the `--flag` and `--flag=value` forms are accepted. Write a
-  flag with a value as one entry, such as `--keep-index-url` or `--logfile=pagefind.log`. A separate value entry, or a
-  short `-f` flag, is rejected. Bevel starts Pagefind without a shell, so quoting is not needed.
-- Bevel rejects the flags it manages, in both the `--flag` and `--flag=value` forms: `--site`, `--output-subdir`,
-  `--output-path`, `--root-selector`, `--exclude-selectors`, `--glob`, `--force-language`, `--service` and `--serve`.
-  Use the matching option instead.
-- Any rejected entry fails with [[BEVEL117]].
-- Arguments come after the managed ones.
-
-See the [Pagefind CLI reference](https://pagefind.app/docs/config-options/) for every flag.
+Arguments run without a shell (no quoting needed) and are appended after managed flags. See the [Pagefind CLI reference](https://pagefind.app/docs/config-options/) for every flag.
 
 ## Related
 

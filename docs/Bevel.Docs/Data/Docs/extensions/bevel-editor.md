@@ -36,6 +36,28 @@ outline every editable region on the page, then click any region to open its sou
 
 <Screenshot Src="/img/bevel-editor/pick-mode-light.png" Dark="/img/bevel-editor/pick-mode-dark.png" Alt="The Bevel docs home page in Edit mode. The compact Bevel dev toolbar at the bottom shows the Edit button active with a count of 4. The Testimonials section and its three quote cards are outlined with dashed borders, and hovering over the second card displays the badge Testimonials (testimonials.yml:19)." Caption="Edit mode highlights every wrapped region and shows which file and line produced it." />
 
+## Editing in the drawer
+
+Click any outlined region to open the docked drawer on the right while keeping your page visible on the left.
+
+<Screenshot Src="/img/bevel-editor/drawer-light.png" Dark="/img/bevel-editor/drawer-dark.png" Alt="A Bevel documentation page with the Bevel.Editor docked drawer open on the right. The drawer header shows Data/Docs/get-started/local-development.md with a MARKDOWN badge, region jumper controls, a Raw and Frontmatter + Body view toggle, Revert and Save buttons, and a line-numbered editor." Caption="The docked drawer opens the backing file in place with format helpers and keyboard navigation." />
+
+The drawer includes lightweight helpers built with zero external dependencies:
+
+- **Line-numbered raw editor.** Auto-scrolls to and highlights the clicked item's line range in multi-item files, with
+  `Tab` indentation, `Revert`, and dirty-state tracking.
+- **Markdown split view.** Switch `.md` files between **Raw** and **Frontmatter + Body** to edit YAML front matter and
+  prose separately.
+- **JSON formatting.** Pretty-print `.json` files with **Format JSON** and catch syntax mistakes before saving.
+- **Pre-save syntax validation.** Before writing to disk, the server validates JSON, YAML, Markdown front matter, and
+  XML. Syntax errors return HTTP `422` with the exact line and column so you do not break `dotnet watch` (with a **Save
+  anyway** override when you need it).
+- **Conflict detection.** Every save sends the file's SHA-256 ETag. If you edited the same file in your IDE while the
+  drawer was open, Bevel.Editor returns HTTP `409` and lets you reload from disk or overwrite explicitly.
+- **Watch-aware reload.** Saving writes atomically and preserves LF/CRLF line endings. When running under
+  `dotnet watch --no-hot-reload`, the drawer waits for the rebuild and reloads automatically while keeping Edit mode
+  active. Under plain `dotnet run`, it reminds you to restart to see updated data.
+
 ## How Bevel.Editor finds your files
 
 In `Development` builds, `Bevel.Prebuild` writes a local provenance sidecar (`<AssemblyName>.bevel-provenance.json`)
@@ -89,28 +111,6 @@ you click an inner card, the drawer shows a breadcrumb so you can step up to the
 In `Production` and during static exports (`--bevel-build`), `<Editable>` renders only its child content with zero extra
 markup, comments, or scripts, and `bevel-provenance.json` is never emitted or published.
 
-## Editing in the drawer
-
-Click any outlined region to open the docked drawer on the right while keeping your page visible on the left.
-
-<Screenshot Src="/img/bevel-editor/drawer-light.png" Dark="/img/bevel-editor/drawer-dark.png" Alt="A Bevel documentation page with the Bevel.Editor docked drawer open on the right. The drawer header shows Data/Docs/get-started/local-development.md with a MARKDOWN badge, region jumper controls, a Raw and Frontmatter + Body view toggle, Revert and Save buttons, and a line-numbered editor." Caption="The docked drawer opens the backing file in place with format helpers and keyboard navigation." />
-
-The drawer includes lightweight helpers built with zero external dependencies:
-
-- **Line-numbered raw editor.** Auto-scrolls to and highlights the clicked item's line range in multi-item files, with
-  `Tab` indentation, `Revert`, and dirty-state tracking.
-- **Markdown split view.** Switch `.md` files between **Raw** and **Frontmatter + Body** to edit YAML front matter and
-  prose separately.
-- **JSON formatting.** Pretty-print `.json` files with **Format JSON** and catch syntax mistakes before saving.
-- **Pre-save syntax validation.** Before writing to disk, the server validates JSON, YAML, Markdown front matter, and
-  XML. Syntax errors return HTTP `422` with the exact line and column so you do not break `dotnet watch` (with a **Save
-  anyway** override when you need it).
-- **Conflict detection.** Every save sends the file's SHA-256 ETag. If you edited the same file in your IDE while the
-  drawer was open, Bevel.Editor returns HTTP `409` and lets you reload from disk or overwrite explicitly.
-- **Watch-aware reload.** Saving writes atomically and preserves LF/CRLF line endings. When running under
-  `dotnet watch --no-hot-reload`, the drawer waits for the rebuild and reloads automatically while keeping Edit mode
-  active. Under plain `dotnet run`, it reminds you to restart to see updated data.
-
 ## Keyboard shortcuts
 
 You can move across every editable region on a page without touching the mouse.
@@ -160,6 +160,14 @@ tools:
   `<Editable File="...">`) inside the project content root can be read or written. Path traversal, symlinks escaping the
   root, `appsettings*.json`, `.env*`, and source/executable extensions (`.cs`, `.razor`, `.csproj`, and similar) are
   always rejected.
+
+## Troubleshooting
+
+If the **Edit** button or file drawer does not behave as expected, check these common causes:
+
+- **Edit button missing:** confirm you are running in `Development` on `localhost` / `127.0.0.1` (not Production or `--bevel-build`).
+- **Region not highlighted:** ensure `<Editable Model="@value">` wraps an object tracked by the Development provenance manifest, or pass `File="Data/..."` explicitly.
+- **HTTP `409` on save:** the file changed on disk since you opened it; reload from disk or choose overwrite explicitly.
 
 ## Related
 

@@ -39,14 +39,20 @@ Bevel does not see databases or APIs. A loader that reads one must run every tim
 </PropertyGroup>
 ```
 
-A loader that reads a file itself must register it, so editing the file reruns the step.
+A loader that reads a file itself must register it, so editing the file reruns the step:
 
-```csharp
-context.RegisterInputFile(path);                  // a file
-// a folder listing
-context.RegisterInputDirectory(path);
-// a folder read recursively
-context.RegisterRecursiveInputDirectory(path);
+```csharp title="Data/MyFileLoader.cs" nocompile
+public Task<IReadOnlyList<string>> LoadAsync(
+    BevelLoadContext context,
+    CancellationToken ct = default)
+{
+    var path = context.ResolvePath("Data/items.txt");
+    context.RegisterInputFile(path);          // single file
+    // or: context.RegisterInputDirectory(dir);
+    // or: context.RegisterRecursiveInputDirectory(dir);
+    return Task.FromResult<IReadOnlyList<string>>(
+        File.ReadAllLines(path));
+}
 ```
 
 Files you read through `context.Read*Async`, `ReadAllText` and `FileExists` register themselves. In a processor,
@@ -102,20 +108,19 @@ A stress site with 1,000 and 10,000 generated posts, on an Apple M4 Pro with 14 
 
 <Screenshot Src="/img/performance/workstation-gc-light.png" Dark="/img/performance/workstation-gc-dark.png" Alt="Horizontal bar chart comparing Server GC and Workstation GC peak memory on an Apple M4 Pro. Exporting 1,000 posts with 7 workers drops from 643 MB to 238 MB (63 percent less), 10,000 posts drops from 3,600 MB to 1,400 MB (61 percent less), and the 10,000-post prebuild drops from 1,900 MB to 1,400 MB (26 percent less)." Caption="Peak export memory with Server GC versus DOTNET_gcServer=0." />
 
-|                                | 1,000 posts       | 10,000 posts            |
-|--------------------------------|-------------------|-------------------------|
-| Before (sequential), server GC | 2.5–2.9 s, 765 MB | 27.4–27.9 s, 2.6 GB     |
-| Before, `DOTNET_gcServer=0`    | 2.2–2.8 s, 224 MB | 27.4–28.1 s, 1.0–1.1 GB |
-| Now (7 workers), server GC     | 0.74 s, 643 MB    | 8.9–9.2 s, 3.4–3.6 GB   |
-| Now, `DOTNET_gcServer=0`       | 0.84 s, 238 MB    | 9.3–9.6 s, 1.4 GB       |
+| Configuration | 1,000 posts | 10,000 posts |
+| --- | --- | --- |
+| Sequential (`ExportParallelism = 1`), Server GC | 2.5–2.9 s, 765 MB | 27.4–27.9 s, 2.6 GB |
+| Sequential (`ExportParallelism = 1`), `DOTNET_gcServer=0` | 2.2–2.8 s, 224 MB | 27.4–28.1 s, 1.0–1.1 GB |
+| Parallel (7 workers, default), Server GC | 0.74 s, 643 MB | 8.9–9.2 s, 3.4–3.6 GB |
+| Parallel (7 workers, default), `DOTNET_gcServer=0` | 0.84 s, 238 MB | 9.3–9.6 s, 1.4 GB |
 
 Parallel rendering uses more CPU in total, about 1.7 times the user time at 10,000 posts, and a larger heap. That is why
-workstation GC matters more now. If memory is tight, lower `ExportParallelism`.
+workstation GC matters more for parallel exports. If memory is tight, lower `ExportParallelism`.
 
 ### The prebuild
 
-The prebuild also got faster. On the same 10,000-post site, it went from 7.7 s to 4.2 s, and peak memory from 1.9 GB to
-1.4 GB. You do not need to change anything.
+Parallelizing the prebuild cut 10,000-post load time from 7.7 s to 4.2 s and peak memory from 1.9 GB to 1.4 GB automatically — no configuration change is needed.
 
 ## Related
 

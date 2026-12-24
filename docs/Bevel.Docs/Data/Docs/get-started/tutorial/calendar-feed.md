@@ -15,11 +15,6 @@ standard [iCalendar](https://en.wikipedia.org/wiki/ICalendar) format
 
 ::: steps
 
-### Map the route
-
-Add the route above to `Program.cs`. `BevelResults.Text` returns plain text with the content type you choose. The
-handler asks for `ISiteData` and `ISiteLinks`, and Bevel supplies both.
-
 ### Write the feed
 
 An iCalendar file is plain text with a few strict rules. Create `CalendarFeed.cs` in the project root. This is the whole
@@ -29,22 +24,18 @@ file, so you can copy it as it is:
 
 Here is what the parts do:
 
-- `Build` writes one `VEVENT` per session. Session times are in local conference time, so it converts them to UTC with
-  the `TimeZone` setting from `site.yaml`.
+- `Build` writes one `VEVENT` per session. Local conference times convert to UTC using `site.TimeZone` from `site.yaml`.
 - `DTSTAMP` is a fixed value, so the file is identical between builds.
-- `links.AbsoluteUrl(links.To(session))` adds the site origin to a link that already has your path base, so the `URL` is
-  right wherever you host. It needs `options.SiteUrl`, which the sample sets in `Program.cs` from the `BEVEL_SITE_URL`
-  environment variable. Step 7 shows it.
-- `Escape` handles the characters that mean something in iCalendar: backslash, semicolon, comma and line breaks.
-- `Fold` splits lines longer than 75 bytes. It counts bytes, not characters, so a letter like "ã" stays whole. Both
-  `Fold` and `Build` use the `NewLine` constant, because iCalendar lines end in `\r\n`.
+- `links.AbsoluteUrl(links.To(session))` combines `SiteUrl` and `PathBase` so event links work anywhere you host.
+- `Escape` handles iCalendar punctuation (`\`, `;`, `,`, and line breaks).
+- `Fold` splits lines longer than 75 UTF-8 bytes so multi-byte characters like "ã" stay intact.
 
 ### Update `Program.cs`
 
-Add `using Bevel.Conference;`, set a fallback `SiteUrl` (which you wire up for CI in step 7), and add the
-`/calendar.ics` route. Your `Program.cs` now reads:
+Add `using Bevel.Conference;`, set `SiteUrl` (which you wire up for CI in <xref:get-started/tutorial/ship>), and map
+`/calendar.ics` once:
 
-```csharp title="Program.cs" nocompile
+```csharp title="Program.cs" nocompile {1,9-13,27-30}
 using Bevel.Conference;
 using Bevel.Conference.Data;
 using Bevel.Conference.Pages;
@@ -79,6 +70,9 @@ app.MapStatic("/calendar.ics", (ISiteData data, ISiteLinks links) =>
 
 app.Run();
 ```
+
+`BevelResults.Text` returns plain text with the content type you choose. The handler asks for `ISiteData` and
+`ISiteLinks`, and Bevel supplies both.
 
 ### Link to the feed
 

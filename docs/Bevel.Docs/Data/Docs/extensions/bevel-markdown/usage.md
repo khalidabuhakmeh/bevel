@@ -62,7 +62,7 @@ and autolinks with `#` (`data:image/*` stays for images, except SVG). It is **no
 from untrusted people, also run the output through a dedicated HTML sanitizer with a URL-scheme allowlist (for example
 HtmlSanitizer or Ganss.Xss) before you emit it.
 
-[`[MarkdownComponent]` tags](/extensions/bevel-markdown/markdown-components/) still work with `AllowRawHtml = false`.
+<xref:extensions/bevel-markdown/markdown-components> still work with `AllowRawHtml = false`.
 They are not raw HTML: only the components you allow-list can be placed, and their values are typed.
 `AllowRawHtml = false` does **not** apply to component parameters, which are untrusted author input: a component must
 validate URL and other security-sensitive values itself

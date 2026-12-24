@@ -15,42 +15,42 @@ Try one of these on the Conference site:
 - Add a **Rooms** dataset from a JSON file, and make `Room` a reference.
 - Add a **Tracks** group with `[GroupBy("Tracks")]` and a page for each track.
 - Write a **processor** that computes how long each talk's text takes to read. See <xref:content/processors>.
-- Drop a Razor component into Markdown. The finished sample's closing panel does this with `SpeakerCard`. See [Markdown components](/extensions/bevel-markdown/markdown-components/).
+- Drop a Razor component into Markdown. The finished sample's closing panel does this with `SpeakerCard`. See <xref:extensions/bevel-markdown/markdown-components>.
 - Add a sitemap and a `robots.txt` so search engines find your pages.
 - Build a different site with the same shapes: a recipe book, a record collection, a conference you actually run.
 
 ## Keep learning
 
-::: cards
-- [Datasets](/content/datasets/){icon=database} — Every format and option for loading content.
-- [Groups](/content/groups/){icon=category} — Tags, categories, archives and your own groupers.
-- [Links between pages](/pages/links/){icon=link} — `Links.To`, `Links.Route` and `Links.Asset`.
-- [Mapping pages](/pages/map-static/){icon=route} — Routes, tokens and handlers.
-- [Deploy](/deploy/){icon=publish} — Exports, sub-paths and hosting.
-- [How Bevel works](/get-started/how-bevel-works/){icon=account_tree} — The picture behind what you just built.
-:::
-
-## Extensions
-
-Optional packages that save you work. None are required.
+Core guides that expand on what you just built:
 
 ::: cards
-- [Bevel.Markdown](/extensions/bevel-markdown/){icon=article} — Render Markdown, build a table of contents and compute excerpts and reading time.
-- [Bevel.Images](/extensions/bevel-images/){icon=image} — Turn images into responsive WebP variants with a drop-in component.
-- [Bevel.SocialCards](/extensions/bevel-socialcards/){icon=image} — Draw a social card (Open Graph image) for every page.
-- [Bevel.Pagefind](/extensions/bevel-pagefind/){icon=search} — Add full-text search to your static site.
-- [Bevel.StructuredData](/extensions/bevel-structureddata/){icon=account_tree} — Add safe schema.org JSON-LD with typed nodes.
-- [Bevel.Formats](/extensions/bevel-formats/){icon=extension} — Add CSV, TSV and TOML with one call.
-- [Bevel.Csv](/extensions/bevel-csv/){icon=database} — Read CSV and TSV files as lists of typed records.
-- [Bevel.Toml](/extensions/bevel-toml/){icon=data_object} — Read TOML files as typed records.
+- [Datasets](xref:content/datasets){icon=database} — Every format and option for loading content.
+- [Groups](xref:content/groups){icon=category} — Tags, categories, archives and your own groupers.
+- [Links between pages](xref:pages/links){icon=link} — `Links.To`, `Links.Route` and `Links.Asset`.
+- [Mapping pages](xref:pages/map-static){icon=route} — Routes, tokens and handlers.
+- [Deploy](xref:deploy){icon=publish} — Exports, sub-paths and hosting.
+- [How Bevel works](xref:get-started/how-bevel-works){icon=account_tree} — The picture behind what you just built.
 :::
 
-## Look at the real thing
+## Popular extensions
 
-::: showcase
-- [Bevel Conf](/get-started/tutorial/){img=conference-home-thumb} — This tutorial's finished project: speakers, a schedule and a calendar feed.
-- [Bevel Dispatch](/recipes/blog/){img=blog-home-thumb} — A blog with Markdown posts, tags and a release table loaded from CSV.
-- [Bevel & Bottle](/recipes/ecommerce/){img=ecommerce-home-thumb} — A small shop with products, collections and a page for every item.
+Optional packages that add features with a few lines of setup. Browse the full catalog on <xref:extensions>.
+
+::: cards
+- [Bevel.Markdown](xref:extensions/bevel-markdown){icon=article} — Render Markdown, build tables of contents, and compute excerpts.
+- [Bevel.Images](xref:extensions/bevel-images){icon=image} — Generate responsive WebP variants with a drop-in component.
+- [Bevel.SocialCards](xref:extensions/bevel-socialcards){icon=sell} — Draw an Open Graph image for every page at export time.
+- [Bevel.Pagefind](xref:extensions/bevel-pagefind){icon=search} — Add client-side full-text search to your static site.
 :::
 
-The code is in the repo: [`samples/Bevel.Conference`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference), [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog) (processors, loaders, paging, RSS and search) and [`samples/Bevel.Ecommerce`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Ecommerce) (a client-only cart and demo checkout, see <xref:recipes/ecommerce>).
+## Explore the sample sites
+
+All three sample projects live in the repository and build straight from source:
+
+::: cards
+- [Bevel Conf](xref:get-started/tutorial){icon=event} — This tutorial's finished project with speakers, schedule, and calendar feed.
+- [Bevel Dispatch](xref:recipes/blog){icon=article} — A blog with Markdown posts, tags, and a CSV release table.
+- [Bevel & Bottle](xref:recipes/ecommerce){icon=category} — A demo shop with products, collections, and per-item pages.
+:::
+
+The source is in the repo: [`samples/Bevel.Conference`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference), [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog), and [`samples/Bevel.Ecommerce`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Ecommerce).

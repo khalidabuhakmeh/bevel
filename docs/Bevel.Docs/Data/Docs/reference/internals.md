@@ -43,13 +43,14 @@ The generated `BevelData.g.cs` stays in `Compile` when the target is skipped. Ru
 
 During `--bevel-build`, Bevel keeps memory bounded and prevents half-written output directories:
 
-- **Staging directory.** Bevel renders each page directly into a sibling staging folder (`.bevel-staging-<id>`), keeping only the path, SHA-256 hash and size in memory. On failure or cancellation, Bevel deletes the staging directory and leaves existing output untouched.
-- **Manifest.** `.bevel-output.json` in the output directory records the relative path, SHA-256 hash and `ContentType` of every file Bevel wrote. Subsequent exports move changed files into place, skip unchanged files, and delete stale files that were in the previous manifest unless `CleanOutputDirectory` is `false`.
-- **Crash-recovery journal.** Before changing files, Bevel writes `.bevel-output.pending.json` (temp file, then atomic move) containing both the old manifest hashes and planned hashes. If an export dies midway, the next export accepts hashes from the journal to repair itself, while still refusing unrecognized user edits. Bevel removes the journal after writing the final manifest. While a journal exists, Production serving treats exported files as unverified and falls back to live rendering with a warning.
-- **Lock file.** `.bevel-output.lock` makes a concurrent second export fail fast.
-- **Case sensitivity probe.** When two routes differ only by letter case (`/Foo` and `/foo`), Bevel probes the output directory with a temporary file. On case-insensitive filesystems (macOS and Windows by default) the export fails before writing; on case-sensitive filesystems it writes both and logs a warning.
+1. **Probe & lock.** Bevel acquires `.bevel-output.lock` so concurrent exports fail fast, and probes case sensitivity if two routes differ only by letter case (`/Foo` vs `/foo`).
+2. **Stage.** Pages render into a sibling `.bevel-staging-<id>` folder while only paths, SHA-256 hashes, and byte counts stay in memory. Failures or cancellations delete staging and leave existing output untouched.
+3. **Journal.** Before modifying files, Bevel atomically writes `.bevel-output.pending.json` with old and planned hashes so an interrupted export can recover safely without overwriting manual edits. While the journal exists, Production serving falls back to live rendering with a warning.
+4. **Move & prune.** Changed files move into place, unchanged files are skipped, and stale files from the prior manifest are deleted unless `CleanOutputDirectory` is `false`.
+5. **Commit manifest.** `.bevel-output.json` records each written file's relative path, SHA-256 hash, and `ContentType`.
+6. **Clean up.** Bevel removes `.bevel-output.pending.json` and releases `.bevel-output.lock`.
 
-For the trust boundary and symlink rules around exports, asset folders and caches, see <xref:reference/security>.
+`bevel.json` (when present) is tracked as a prebuild input so changing project-level Bevel metadata invalidates the cache. For trust boundaries and symlink rules, see <xref:reference/security>.
 
 ## Related
 

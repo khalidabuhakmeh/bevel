@@ -40,12 +40,9 @@ validated like any other block.
 
 It never edits your output. It does not follow symbolic links and stays inside the export folder.
 
-> [!NOTE]
-> **Why it fails closed.** If the scanner cannot be sure about a block, it reports an error. A blocked deploy is a lot
-> cheaper than JSON-LD that breaks a page or misleads a search engine. If you need to move on, set
-> `ValidateExport = false`. You then own the check.
+To bypass the export scanner and handle validation yourself:
 
-```csharp title="Turn it off"
+```csharp title="Program.cs"
 builder.Services.AddBevelStructuredData(o =>
 {
     o.ValidateExport = false;
@@ -83,20 +80,23 @@ To see the per-issue lines without changing the setting, turn on Debug logging f
 
 ### Report files
 
-An export writes the full list to two files:
+An export writes findings to `obj/bevel/structured-data-report.md` (human-readable) and `obj/bevel/structured-data-report.json` (machine-readable), never inside the published site:
 
-- `obj/bevel/structured-data-report.md`, for people. One table per page.
-- `obj/bevel/structured-data-report.json`, for tools.
+```markdown title="obj/bevel/structured-data-report.md (excerpt)"
+# Structured data report
+Checked against Google guidance from 2026-12-03.
 
-Change the folder with `ReportDirectory`. It is relative to the content root and must stay inside it ([[BEVEL119]]
-otherwise). The files are never written to the export output, so they aren't published.
+## /posts/hello
+| Severity | Code | Node | Property |
+| --- | --- | --- | --- |
+| warning | BEVEL121 | #article | image |
+```
 
-Both files hold only routes, codes, node `@id`s, property names and documentation links. They never hold your content
-values.
+Change the folder with `ReportDirectory` (must stay inside the content root; [[BEVEL119]] otherwise). Reports contain only routes, codes, `@id`s, property names, and doc links — never content values.
 
-Code that runs inside your app can read the same data through `IStructuredDataReport`:
+Code running inside your app can read the same snapshot through `IStructuredDataReport`:
 
-```csharp title="Read the findings"
+```csharp title="Services/ReportReader.cs"
 public sealed class ReportReader(IStructuredDataReport report)
 {
     public int IssueCount() =>
@@ -136,22 +136,12 @@ compare it with [Google's updates page](https://developers.google.com/search/upd
 The package checks structure. Only a search engine's own tools can tell you whether a page is eligible.
 
 ::: cards
+- [Rich Results Test](https://search.google.com/test/rich-results){icon=rule} — Check Google rich-result eligibility (does not check site names).
+- [Schema Markup Validator](https://validator.schema.org/){icon=rule} — Validate against the schema.org vocabulary (not search feature eligibility).
+- [Google structured data overview](https://developers.google.com/search/docs/appearance/structured-data){icon=search} — Overview and Search Console reporting after indexing.
+:::
 
-- [Rich Results Test](https://search.google.com/test/rich-results){icon=rule} — Google: is this page eligible for a rich
-  result?
-- [Schema Markup Validator](https://validator.schema.org/){icon=rule} — Checks markup against the schema.org vocabulary.
-  It does not determine eligibility for a particular search feature or consumer.
-- [Google structured data overview](https://developers.google.com/search/docs/appearance/structured-data){icon=search} —
-  Google's structured data overview, including how Search Console reports rich results after indexing.
-  :::
-
-- The Rich Results Test checks Google eligibility. It does not check site names
-  ([site names](https://developers.google.com/search/docs/appearance/site-names)).
-- The Schema Markup Validator checks markup against the schema.org vocabulary; it does not determine eligibility for a
-  particular search feature or consumer.
-- Passing either one does not guarantee a rich result
-  ([Google intro](https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data)).
-- Both test the live or pasted page. Preview deployments behind a login cannot be fetched.
+Passing either tool does not guarantee a rich result, and both require either a public URL or pasted HTML.
 
 ## Further reading
 

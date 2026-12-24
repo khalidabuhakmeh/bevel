@@ -8,11 +8,12 @@ since: "0.1"
 Bevel leaves code highlighting to you. Add this script to your layout for browser-side highlighting that keeps the
 exported HTML clean.
 
-```html title="Layout"
+```razor title="Components/Layout/MainLayout.razor" nocompile
 <script type="module">
-    import {highlightAll} from "/vendor/microlighter/index.js";
+  import {highlightAll}
+      from "@Links.Asset("/vendor/microlighter/index.js")";
 
-    highlightAll({selector: "pre code[class*=language-]"});
+  highlightAll({selector: "pre code[class*=language-]"});
 </script>
 ```
 
@@ -26,7 +27,7 @@ Where the browser does not support the API, the code stays plain text. It is sti
 
 The build writes a fixed shape of HTML for every code block. A small script finds those blocks and highlights them.
 
-```html
+```html title="Rendered HTML"
 <figure class="code-block" data-lang="csharp">
     <figcaption class="code-block__header">
         <span class="code-block__title">Program.cs</span>
@@ -38,9 +39,7 @@ The build writes a fixed shape of HTML for every code block. A small script find
 </figure>
 ```
 
-The `language-*` class on `<code>` tells MicroLighter which grammar to use. The script that does this is [
-`code-blocks.js`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/js/code-blocks.js). It also
-adds line numbers, highlighted lines, diff markers, and a copy button.
+The `language-*` class on `<code>` tells MicroLighter which grammar to use. The script that does this is [`code-blocks.js`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/js/code-blocks.js). It also adds line numbers, highlighted lines, diff markers, and a copy button.
 
 ## Use MicroLighter on your site
 
@@ -50,10 +49,7 @@ Three steps add the same highlighter this site uses: copy the files, add a theme
 
 ### Copy the files
 
-Copy MicroLighter into `wwwroot/vendor/microlighter/`. This site vendors version 2.2.0 from the npm package and lists
-every change it made in [
-`VENDORED.md`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/vendor/microlighter/VENDORED.md).
-Keep the `LICENSE` file with the code.
+Copy MicroLighter into `wwwroot/vendor/microlighter/`. This site vendors version 2.2.0 from the npm package and lists every change it made in [`VENDORED.md`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/vendor/microlighter/VENDORED.md). Keep the `LICENSE` file with the code.
 
 ### Add a theme
 
@@ -154,9 +150,7 @@ Map the names people write to your grammar: `razor` and `cshtml` both point at `
 through a scope name like `source.cs`, MicroLighter looks for a module named `cs`, so also add `cs: "csharp"`.
 :::
 
-The full file is [
-`razor.js`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/vendor/microlighter/grammars/razor.js).
-A page of test cases lives in `docs/Bevel.Docs/dev/grammar-tests.html`, served at `/dev/` under `dotnet watch`.
+The full file is [`razor.js`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/vendor/microlighter/grammars/razor.js). A page of test cases lives in `docs/Bevel.Docs/dev/grammar-tests.html`, served at `/dev/` under `dotnet watch`.
 
 > [!IMPORTANT]
 > The Razor grammar's scopes and rule names come from the MIT-licensed grammar in `dotnet/vscode-csharp`, and the XML
@@ -167,10 +161,6 @@ A page of test cases lives in `docs/Bevel.Docs/dev/grammar-tests.html`, served a
 
 You can highlight at build time instead. Run your own Markdig renderer or a processor that emits highlighted HTML, and
 skip the script. The cost is bigger HTML. See <xref:recipes/markdown-extensions> for where such a step would go.
-
-> [!NOTE]
-> **Why it works this way.** Highlighting is presentation. Doing it in the browser keeps the build fast and the exported
-> HTML free of markup that only exists for color.
 
 ## Related
 

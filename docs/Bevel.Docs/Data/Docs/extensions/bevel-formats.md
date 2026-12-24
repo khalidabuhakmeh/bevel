@@ -12,7 +12,7 @@ extensions work in any `[DataSource]`.
 dotnet add package Bevel.Formats
 ```
 
-```csharp nocompile
+```csharp title="Data/DataStartup.cs" nocompile
 using Bevel.Formats;
 
 public sealed class DataStartup : IBevelDataStartup
@@ -22,6 +22,13 @@ public sealed class DataStartup : IBevelDataStartup
         IConfiguration configuration)
         => services.AddBevelFormats(csv => csv.TrimFields = true);
 }
+```
+
+Then declare `.csv`, `.tsv`, or `.toml` records directly:
+
+```csharp title="Data/Sponsors/Sponsor.cs"
+[DataSource("Sponsors", "./sponsors.csv", OrderBy = "Name")]
+public sealed record Sponsor(string Name, string Tier);
 ```
 
 `Bevel.Formats` is a meta-package. It depends on <xref:extensions/bevel-csv> and <xref:extensions/bevel-toml>, and
@@ -42,8 +49,7 @@ callback in order.
 
 ## Not supported
 
-Bevel reads text. Binary formats such as Parquet, Excel workbooks and SQLite are out of scope. If you need one, write a
-loader (<xref:content/loaders>) or a reader for a text export. A Parquet package may come later.
+Bevel reads text. Binary formats such as Parquet, Excel workbooks, and SQLite are out of scope. If you need one, write a loader (<xref:content/loaders>) or a reader for a text export.
 
 ## Related
 

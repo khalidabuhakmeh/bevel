@@ -69,7 +69,7 @@ Any other attribute, such as `id` or `data-*`, is passed to the `<img>`. The `<i
 `height` and `decoding="async"` so the layout does not shift while loading (any `width` or `height` you set yourself
 wins).
 
-```html
+```html title="Rendered HTML"
 <picture>
     <source type="image/webp" sizes="100vw"
             srcset="/images/hero.480w.1a2b3c4d.webp 480w,
@@ -172,7 +172,7 @@ When `Bevel.Markdown` is registered too, an image written as `![alt](url)` and r
 same treatment as `<BevelImage>`. There is nothing to add: it is on by default, and `AddBevelMarkdown` and
 `AddBevelImages` do not reference each other.
 
-```markdown
+```markdown title="Data/Posts/hello.md"
 ![A mountain at dawn](hero.jpg)
 ```
 
@@ -247,10 +247,9 @@ For a value that applies to one folder or one component, the most specific one w
 
 ### Per-image `sizes`
 
-This is optional and you usually won't need it. If one image needs its own value, add Markdig's generic
-attributes after it:
+This is optional and usually unnecessary. If one image needs its own value, add Markdig's generic attributes after it:
 
-```markdown
+```markdown title="Data/Posts/hello.md"
 ![A mountain](hero.jpg){sizes="(min-width: 60rem) 40rem, 100vw"}
 ```
 
@@ -287,7 +286,7 @@ builder.Services.AddBevelImages(o =>
 });
 ```
 
-```html
+```html title="Rendered HTML"
 <picture>
     <source type="image/avif" sizes="100vw"
             srcset="/images/hero.480w.9c8d7e6f.avif 480w, ...">
@@ -301,20 +300,15 @@ A browser uses the first `<source>` whose `type` it supports, so AVIF comes firs
 a [light and dark pair](xref:extensions/bevel-images/extending#light-and-dark-pairs) the dark AVIF and WebP sources come
 first, each AVIF before its WebP.
 
-- **Cost.** On the test photo (1600 px wide), AVIF took about 0.8 s against 0.13 s for WebP, around six times longer. A
-  site with hundreds of large images adds minutes to the first export. Results are cached by content hash in
-  `obj/bevel-images`, so later exports and `dotnet watch` reuse them; cache that folder in CI.
-- **Size.** On the same photo, AVIF at the default quality was 59 KB against 109 KB for WebP at quality 80. Gains depend
-  on the picture; small or flat images can gain little, and a width where AVIF is not smaller than your original gets no
-  AVIF source.
-- **Quality.** `AvifQuality = 60` looks roughly comparable to WebP at `80`. Output bytes are deterministic for the same
-  input, settings and package version.
-- **Lossless.** `Lossless` applies to AVIF too, but lossless AVIF is large and very slow to encode. For diagrams and
-  screenshots, prefer a rule that turns `Avif` off and keeps lossless WebP.
-- **Failures.** AVIF is added next to WebP only for an image that has WebP variants. If an AVIF cannot be encoded, Bevel
-  logs [[BEVEL133]] and that image keeps its WebP sources.
-- **Files.** AVIF variants are named like WebP ones with an `.avif` extension, are written by the export in the same
-  all-or-nothing step as the WebP ones, and are served in development as `image/avif`.
+| Format (1600 px test photo) | Default quality | Size | Encode time |
+| --- | --- | --- | --- |
+| WebP | `80` | 109 KB | 130 ms |
+| AVIF | `60` | 59 KB | 800 ms |
+
+- **Caching:** results are cached by content hash in `obj/bevel-images`, so later exports reuse them; cache that folder in CI.
+- **Lossless:** for diagrams and screenshots, prefer a rule that turns `Avif` off and keeps lossless WebP.
+- **Failures:** if AVIF encoding fails, Bevel logs [[BEVEL133]] and keeps the WebP sources.
+- **Files:** AVIF variants use `.avif` extensions and serve as `image/avif` in Development.
 
 ## Variant files
 

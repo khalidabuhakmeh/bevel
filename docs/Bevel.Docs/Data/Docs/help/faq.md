@@ -9,8 +9,11 @@ Quick answers to common questions about installing, configuring, and hosting a B
 
 ## What do I need to use Bevel?
 
-The .NET 10 SDK or later and an ASP.NET Core project that uses the Web SDK (`Microsoft.NET.Sdk.Web`). Add the package
-with `dotnet add package Bevel`.
+The .NET 10 SDK or later and an ASP.NET Core project using the Web SDK (`Microsoft.NET.Sdk.Web`). Install the package:
+
+```bash title="Terminal"
+dotnet add package Bevel
+```
 
 ## Is Bevel stable?
 
@@ -70,8 +73,7 @@ See <xref:recipes/tags-and-archives>.
 
 ## How do I add search?
 
-Yes. Add the opt-in `Bevel.Pagefind` package for full-text search with Pagefind (<xref:extensions/bevel-pagefind>), or
-write a JSON index with `BevelResults.Json`. Core Bevel stays free of an indexer. See <xref:recipes/search-index>.
+Add the opt-in `Bevel.Pagefind` package for full-text search with Pagefind (<xref:extensions/bevel-pagefind>), or write a JSON index with `BevelResults.Json`. Core Bevel stays free of an indexer. See <xref:recipes/search-index>.
 
 ## Does Bevel add schema.org or JSON-LD markup?
 

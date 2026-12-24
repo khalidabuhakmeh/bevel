@@ -11,7 +11,7 @@ Use Bevel.Csv when your data lives in a spreadsheet. Each row becomes one typed 
 dotnet add package Bevel.Csv
 ```
 
-```csharp nocompile
+```csharp title="Data/DataStartup.cs" nocompile
 using Bevel.Csv;
 
 public sealed class DataStartup : IBevelDataStartup
@@ -23,7 +23,7 @@ public sealed class DataStartup : IBevelDataStartup
 }
 ```
 
-```csharp
+```csharp title="Data/Sponsors/Sponsor.cs"
 [DataSource("Sponsors", "./sponsors.csv", OrderBy = "Name")]
 public sealed record Sponsor(
     string Name,
@@ -32,10 +32,22 @@ public sealed record Sponsor(
     int? Booth = null);
 ```
 
-Core Bevel does not read CSV. `Bevel.Csv` adds a reader for `.csv` and `.tsv`, built
-on [CsvHelper](https://github.com/JoshClose/CsvHelper). Each row is one object keyed by the header, and the file is a
-list, like a JSON array. Register it from your `IBevelDataStartup` (see <xref:content/loaders>). Calling it more than
-once is safe and keeps one reader. Prefer one call for every format? See <xref:extensions/bevel-formats>.
+Read the loaded rows in any Razor page through `ISiteData`:
+
+```razor title="Pages/SponsorsPage.razor"
+@inject ISiteData Data
+
+<ul>
+  @foreach (var sponsor in Data.Sponsors)
+  {
+    <li>
+      <a href="@sponsor.Url">@sponsor.Name (@sponsor.Tier)</a>
+    </li>
+  }
+</ul>
+```
+
+`Bevel.Csv` adds a `.csv` and `.tsv` reader built on [CsvHelper](https://github.com/JoshClose/CsvHelper). Each row becomes an object keyed by header name, so the file binds as `IReadOnlyList<T>`. Calling `AddBevelCsv` more than once keeps a single reader. For CSV, TSV, and TOML in one call, see <xref:extensions/bevel-formats>.
 
 ```text title="Data/Sponsors/sponsors.csv"
 name,tier,url,booth

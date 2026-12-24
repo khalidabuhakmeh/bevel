@@ -26,6 +26,14 @@ Adding `--no-hot-reload` rebuilds and restarts on both code and data edits:
 | `.razor`, `.cs` in `Pages/` or `Components/`              | Rebuild, restart, browser refreshes.                     |
 | `wwwroot` CSS and JS                                      | Static asset update applied in place; browser refreshes. |
 
+When you save a file under `Data/`, the watch output confirms the rebuild:
+
+```text
+dotnet watch ⌚ File changed: ./Data/Site/site.json.
+dotnet watch ⌚ Building ...
+dotnet watch ⌚ Started
+```
+
 If you are editing only Razor components and want faster updates, run plain `dotnet watch` and press `Ctrl+R` in the
 terminal after editing data files.
 

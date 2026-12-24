@@ -2,13 +2,15 @@
 title: Stickers
 description: Download Bevel sticker artwork, ready to print, and put the gem on your laptop.
 order: 2
+since: "0.5"
 ---
 
-Your laptop lid is empty. Fix that. These are Bevel stickers you can download and send to any sticker printer.
+Download print-ready Bevel sticker artwork and send it to any sticker printer. All seven designs come as SVG, PDF, and 760 dpi transparent PNG files (21 files total).
+
+> [!TRY]
+> <a href="/img/stickers/bevel-stickers.zip" download>Download all 7 stickers (bevel-stickers.zip)</a> — includes SVG, PDF, and print PNG files for every design.
 
 <Screenshot Src="/img/stickers/laptop-silver.jpg" Alt="A silver laptop with five Bevel stickers on the lid: the gem, the wordmark slab, the seal, the razor-in code window and the never-under-construction banner" Caption="The full set on a silver lid." Priority="true" />
-
-There are seven designs. Each one comes as an SVG, a PDF and a print-ready PNG. <a href="/img/stickers/bevel-stickers.zip" download>Download all of them as one zip</a>. It holds 21 files: the print PNG, the PDF, and the SVG of every design.
 
 ## On a laptop
 
@@ -82,10 +84,12 @@ A hazard-striped banner: "it's static. finished at compile time." It echoes the 
 
 ## Get them printed
 
-1. Upload the PDF or the print PNG to a sticker printer of your choice. The PDF and SVG are vector, so they stay sharp at any size. The text is already converted to outlines, so the files open and print the same everywhere. The PNG has a transparent background and is about 760 dpi at actual size.
-2. Order die-cut or contour-cut stickers, so the printer cuts around the shape.
-3. Ask for a white border of about 3 to 4 mm. The artwork has no border on purpose. The printer adds it.
-4. Check the size. The sizes above are the artwork without the border.
+1. Upload the PDF or the print PNG to your sticker printer.
+   - **PDF and SVG** are vector with outlined text, so they stay sharp at any size.
+   - **Print PNG** has a transparent background at about 760 dpi at actual size.
+2. Order die-cut or contour-cut stickers so the printer cuts around each shape.
+3. Ask for a white border of 3 to 4 mm. The artwork omits the border on purpose.
+4. Confirm the print dimensions. The sizes above cover the artwork only, without the border.
 
 ## Related
 

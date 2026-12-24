@@ -8,7 +8,7 @@ since: "0.1"
 
 Two lines make thirteen pages: eight sessions and five speakers. Bevel renders one page for each item in the list.
 
-```csharp
+```csharp title="Program.cs" nocompile
 app.MapStatic<SessionPage>(
     "/sessions/{Slug}",
     (ISiteData data) => data.Sessions);
@@ -19,17 +19,44 @@ app.MapStatic<SpeakerPage>(
 
 ::: steps
 
-### Map the routes
+### Install `Bevel.Markdown`
 
-The handlers ask for `ISiteData`, so `Program.cs` needs a `using` for `Bevel.Conference.Data`. Add both routes after the
-schedule route:
+Add the optional `Bevel.Markdown` package so you can render `Session.RawMarkdown` with `<MarkdownContent>`:
 
-```csharp title="Program.cs" nocompile
+```bash title="Terminal"
+dotnet add package Bevel.Markdown
+```
+
+> [!TIP]
+> If you later add build-time Markdown processors (such as excerpts or reading time), share the `AddBevelMarkdown` setup
+> with `IBevelDataStartup` as shown in <xref:extensions/bevel-markdown/setup>.
+
+Add the package namespace to the end of `_Imports.razor`, so every component can use `<MarkdownContent>`:
+
+```razor title="_Imports.razor" {9}
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Sections
+@using Bevel
+@using Bevel.Conference
+@using Bevel.Conference.Data
+@using Bevel.Conference.Components
+@using Bevel.Conference.Pages
+@using Bevel.Markdown
+```
+
+### Register Markdown and map the routes
+
+Update `Program.cs` once to register `AddBevelMarkdown()`, import `Bevel.Conference.Data`, and map both per-item routes:
+
+```csharp title="Program.cs" nocompile {2,4,8,16-23}
 using Bevel.Conference.Data;
 using Bevel.Conference.Pages;
+using Bevel.Markdown;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddBevelMarkdown();
 builder.AddBevel();
 
 var app = builder.Build();
@@ -52,51 +79,14 @@ app.MapStatic<SpeakerPage>(
 app.Run();
 ```
 
-`{Slug}` is filled from each session's `Slug` property. `{Id}` is filled from each speaker's `Id`. The page receives the
-item as a typed parameter.
-
-### Render the Markdown
-
-Add the optional `Bevel.Markdown` package so you can render `Session.RawMarkdown` with `<MarkdownContent>`:
-
-```bash title="Terminal"
-dotnet add package Bevel.Markdown
-```
-
-Register it in `Program.cs`, before `AddBevel`:
-
-```csharp title="Program.cs" nocompile
-using Bevel.Markdown;
-
-var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddBevelMarkdown();
-builder.AddBevel();
-```
-
-> [!TIP]
-> If you later add build-time Markdown processors (such as excerpts or reading time), share the `AddBevelMarkdown` setup
-> with `IBevelDataStartup` as shown in <xref:extensions/bevel-markdown/setup>.
-
-Add the package namespace to the end of `_Imports.razor`, so every component can use `<MarkdownContent>`:
-
-```razor title="_Imports.razor"
-@using Microsoft.AspNetCore.Components
-@using Microsoft.AspNetCore.Components.Web
-@using Microsoft.AspNetCore.Components.Sections
-@using Bevel
-@using Bevel.Conference
-@using Bevel.Conference.Data
-@using Bevel.Conference.Components
-@using Bevel.Conference.Pages
-@using Bevel.Markdown
-```
-
-The session page below renders the text with `<MarkdownContent Content="@Session.RawMarkdown" />`.
+`{Slug}` is filled from each session's `Slug` property. `{Id}` is filled from each speaker's `Id`. Each page receives
+its item as a typed parameter.
 
 ### Write the session page
 
-Create `Pages/SessionPage.razor`. The `@code` block at the bottom is how the page receives its session:
+Create `Pages/SessionPage.razor`. The `@code` block at the bottom is how the page receives its session. Setting
+`Class="@null"` drops `<MarkdownContent>`'s default `prose` wrapper class so the conference stylesheet styles the HTML
+directly:
 
 ```razor title="Pages/SessionPage.razor"
 @layout MainLayout
@@ -132,8 +122,7 @@ Create `Pages/SessionPage.razor`. The `@code` block at the bottom is how the pag
 }
 ```
 
-The sample's [
-`SessionPage.razor`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Conference/Pages/SessionPage.razor)
+The sample's [`SessionPage.razor`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Conference/Pages/SessionPage.razor)
 also adds JSON-LD for search engines with `Bevel.StructuredData`. The tutorial leaves it out, so you don't need that
 package. See <xref:extensions/bevel-structureddata>.
 

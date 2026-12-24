@@ -5,10 +5,9 @@ order: 4
 since: "0.5"
 ---
 
-JSON Lines, `.env` and INI cover logs, feeds and settings files. They work out of the box, with no package to add.
+Use JSON Lines, `.env`, and INI for logs, announcements, and flat settings files. All three work out of the box with no extra package, and support `[Required]`, `[Unique]`, references, and processors just like JSON and YAML.
 
-
-```csharp
+```csharp title="Data/Announcements/Announcement.cs"
 [DataSource(
     "Announcements",
     "./announcements.jsonl",
@@ -19,24 +18,22 @@ public sealed record Announcement(
     string Text);
 ```
 
-Bevel reads `.jsonl`, `.ndjson`, `.env` and `.ini` out of the box. The record, `[Required]` rules, `[Unique]`, references and processors work as they do for JSON and YAML (see <xref:content/json-yaml-xml>). For CSV, TSV and TOML, add an optional package (see <xref:extensions/bevel-formats>).
+For CSV, TSV, and TOML, see <xref:extensions/bevel-formats>.
 
 ::: tabs
 ### JSON Lines
-`.jsonl` and `.ndjson` hold one JSON object per line. The file is a list, like a JSON array.
+`.jsonl` and `.ndjson` hold one JSON object per line, producing a list (`IReadOnlyList<T>`):
 
 ```json title="Data/Announcements/announcements.jsonl"
-{"id":"schedule-live","date":"2027-03-01",
-"text":"The schedule is live."}
-{"id":"workshops","date":"2027-03-15",
-"text":"Workshop seats open on April 1."}
+{"id":"sched","date":"2027-03-01","text":"Schedule is live."}
+{"id":"seats","date":"2027-03-15","text":"Workshops open Apr 1."}
 ```
 
-- Blank lines are skipped. Comments and trailing commas are not JSON, so they fail the build.
-- Every line must be a JSON object. An invalid line fails the build with BEVEL099 and its line number.
+- Blank lines are skipped. Comments and trailing commas are not valid JSON and fail the build.
+- Every line must be a single JSON object. An invalid line fails the build with [[BEVEL099]] and its line number.
 
 ### .env
-A `.env` file becomes one object. Every value is a string, so bind to `string` members.
+A `.env` file becomes one object (`T`). Every value is a string, so bind to `string` members.
 
 ```ini title="Data/Settings/app.env"
 SITE_NAME="The Bevel Dispatch"
@@ -52,10 +49,12 @@ public sealed record AppEnv(
     string REGION);
 ```
 
+Note that `[property: Required]` checks for a non-empty value even if a JSON/YAML/env key is present as `""` (in addition to non-nullable binding).
+
 - Lines that start with `#` are comments. A ` #` after an unquoted value starts a comment too.
-- Values can be unquoted, `"double"` (with `\n`, `\"` and `\\` escapes) or `'single'` (literal).
+- Values can be unquoted, `"double"` (with `\n`, `\"` and `\\` escapes), or `'single'` (literal).
 - A leading `export ` is allowed and ignored.
-- Keys use letters, digits, `_`, `.` and `-`, and do not start with a digit.
+- Keys use letters, digits, `_`, `.`, and `-`, and do not start with a digit.
 - There is no `${VAR}` interpolation, and Bevel never reads the process environment for you.
 - A repeated key reports the warning `ENV001`, and the last value wins.
 
@@ -63,7 +62,7 @@ public sealed record AppEnv(
 > A `.env` file often holds secrets, and Bevel writes everything it reads into your site. Never load a file with passwords, tokens, or API keys: they would end up in the generated data and in the exported HTML. Use `.env` for public settings only. For secrets, use user secrets or environment variables at run time (see <xref:content/build-environment>).
 
 ### INI
-An `.ini` file becomes one object. Every value is a string.
+An `.ini` file becomes one object (`T`). Every value is a string.
 
 ```ini title="Data/Venue/venue.ini"
 name = Harbor Hall
@@ -77,8 +76,6 @@ line = Quay Street
 ```
 
 ```csharp title="Data/Venue/Venue.cs"
-namespace MySite.Data.Venue;
-
 [DataSource("Venue", "./venue.ini")]
 public sealed record Venue(
     string Name,
@@ -102,7 +99,17 @@ public sealed record TramInfo(string Line);
 
 ## Replace a built-in reader
 
-`.jsonl`, `.ndjson`, `.env` and `.ini` are *soft* built-ins. If you register your own reader for one of them, yours replaces Bevel's with no error and no flag. `.json`, `.yaml` and `.yml` stay protected. See <xref:content/custom-formats>.
+`.jsonl`, `.ndjson`, `.env`, and `.ini` are built-in readers you can replace without a flag or error (`.json`, `.yaml`, and `.yml` stay protected). Register your reader inside `Data/DataStartup.cs` and see <xref:content/custom-formats> for implementing `IBevelFormatReader`:
+
+```csharp title="Data/DataStartup.cs" nocompile
+public sealed class DataStartup : IBevelDataStartup
+{
+    public void ConfigureServices(
+        IServiceCollection services,
+        IConfiguration configuration)
+        => services.AddBevelFormat<MyEnvReader>();
+}
+```
 
 ## Related
 

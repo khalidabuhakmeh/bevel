@@ -50,7 +50,7 @@ builder.AddBevel(o =>
     o.PathBase = builder.Environment.IsDevelopment()
         ? ""
         : "/repo";
-    o.SiteUrl = "https://<user>.github.io";
+    o.SiteUrl = "https://you.github.io";
     o.RewriteHtmlLinks = true;
 });
 ```

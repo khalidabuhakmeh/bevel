@@ -5,13 +5,12 @@ order: 2
 since: "0.1"
 ---
 
-Markdown is the usual shape for posts and docs. Bevel binds the front matter to your record and hands you the body as a string, so you choose how to render it.
+Markdown is the standard format for posts and docs. Bevel binds the YAML front matter to your record and passes the body as `RawMarkdown`, so you choose how to render it.
 
-
-```csharp
+```csharp title="Data/Posts/BlogPost.cs"
 [DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
 public sealed record BlogPost(
-    string Slug,
+    [Unique(IgnoreCase = true)] string Slug,
     string Title,
     DateOnly Date,
     string Summary,
@@ -27,35 +26,34 @@ summary: My first post.
 Body text in **Markdown**.
 ```
 
-Bevel binds the front matter to your record and gives you the body as `RawMarkdown`. Add <xref:extensions/bevel-markdown> to render it with `<MarkdownContent>`, tables of contents, excerpts and reading time, or render `RawMarkdown` with your own Markdown library. To place live Razor components inside Markdown, see <xref:extensions/bevel-markdown/markdown-components>.
+Adding `[Unique(IgnoreCase = true)]` on `Slug` fails the build if two files share a slug (see <xref:content/required-and-unique>).
 
 ## What Bevel fills in
 
-Besides the front matter, Bevel fills these members. Declare only the ones you need.
+Besides front matter keys, Bevel populates these built-in members when your record declares them:
 
 | Member | Value |
 | --- | --- |
-| `Slug` | The file name without extension, or `slug:` in the front matter. |
-| `SourcePath` | The file's path, relative to the wildcard root. |
-| `RawMarkdown` | The body without the front matter. |
+| `Slug` | Front matter `slug:` if present; otherwise the file name without extension (or folder name for a nested `index.md`). |
+| `SourcePath` | The file's path relative to the wildcard root, with `/` separators. |
+| `RawMarkdown` | The Markdown body below the closing `---` line. |
 
-Matching ignores case. Document fields win, except `Slug`.
+Property matching ignores case. If a front matter key shares a name with `SourcePath` or `RawMarkdown`, Bevel's computed value wins. For `Slug`, front matter `slug:` overrides the file name.
 
-- The front matter sits between `---` lines (trailing spaces or tabs are allowed). The closing line may be the last line, with no newline after it.
-- `RawMarkdown` and front matter are always LF, whatever the file uses. Slugs are NFC-normalized (not lowercased). Output is the same on every OS.
-- Front matter keys that match no member are ignored.
-- For `index.md` below the root, the slug is the folder name. See <xref:content/nested-folders>.
-- To drop drafts, see <xref:content/drafts>.
+- Front matter sits between `---` lines (trailing spaces or tabs are allowed, and the closing line may end at EOF).
+- Line endings are normalized to `\n` and slugs use Unicode NFC normalization (case is preserved), so output matches across Windows, macOS, and Linux.
+- Unknown front matter keys are ignored.
+- For nested folders and `index.md`, see <xref:content/nested-folders>. To hide drafts, see <xref:content/drafts>.
 
 > [!WARNING]
-> If a record declares `Html`, `Excerpt`, `WordCount`, `ReadingMinutes` or `Headings`, the build fails with [[BEVEL080]]. It does not fail if the front matter supplies that key, the member has a member-level `[Process]`, or the type has a record-level `[Process]`. To compute such a value, use a <xref:content/processors> (`Bevel.Markdown` has ready-made ones).
+> Declaring `Html`, `Excerpt`, `WordCount`, `ReadingMinutes`, or `Headings` fails the build with [[BEVEL080]] unless front matter supplies that key, the member has `[Process]`, or the record has `[Process]`. Use <xref:content/processors> (or the ready-made ones in <xref:extensions/bevel-markdown>) to compute them.
 
 ## Render the body
 
 Pick the approach that fits your site:
 
-- **Use `Bevel.Markdown` (fastest).** Adds `<MarkdownContent>`, `<TableOfContents>`, GitHub-style heading IDs, and build-time processors for excerpts, word count, and reading time. See <xref:extensions/bevel-markdown>.
-- **Bring your own renderer.** Pass `Post.RawMarkdown` to Markdig or any other library in your own component or processor. See <xref:recipes/markdown-extensions>.
+- **Use `Bevel.Markdown` (fastest).** Adds `<MarkdownContent>`, `<TableOfContents>`, GitHub-style heading IDs, and build-time processors for excerpts, word count, and reading time. Install it and call `AddBevelMarkdown()` as shown in <xref:extensions/bevel-markdown/setup>.
+- **Bring your own renderer.** Pass `Post.RawMarkdown` to Markdig or any other library inside your own component or processor. See <xref:recipes/markdown-extensions>.
 
 ```razor title="Pages/PostPage.razor"
 @using Bevel.Markdown
@@ -68,8 +66,6 @@ Pick the approach that fits your site:
     public BlogPost Post { get; set; } = default!;
 }
 ```
-
-Add `[Unique(IgnoreCase = true)]` on `Slug` if you want the build to catch duplicate slugs (see <xref:content/required-and-unique>).
 
 ## Related
 

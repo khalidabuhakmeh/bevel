@@ -42,11 +42,41 @@ app.MapRssFeed("/rss.xml", sp =>
 });
 ```
 
-Atom and JSON Feed use the same model:
+Atom and JSON Feed use the same `BevelFeed` helper:
 
 ```csharp title="Program.cs" nocompile
-app.MapAtomFeed("/atom.xml", sp => BuildFeed(sp));
-app.MapJsonFeed("/feed.json", sp => BuildFeed(sp));
+static BevelFeed BuildFeed(IServiceProvider sp)
+{
+    var data = sp.GetRequiredService<ISiteData>();
+    var links = sp.GetRequiredService<ISiteLinks>();
+    return new BevelFeed(data.Site.Title, data.Posts
+        .OrderByDescending(p => p.Date)
+        .Select(p => new BevelFeedItem(links.To(p), p.Title)
+        {
+            Summary = p.Summary,
+            Published = p.Date
+        }));
+}
+
+app.MapAtomFeed("/atom.xml", BuildFeed);
+app.MapJsonFeed("/feed.json", BuildFeed);
+```
+
+A single feed model produces clean, deterministic output such as:
+
+```json title="feed.json (excerpt)"
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "My Blog",
+  "home_page_url": "https://example.com/",
+  "items": [
+    {
+      "id": "https://example.com/posts/hello",
+      "url": "https://example.com/posts/hello",
+      "title": "Hello"
+    }
+  ]
+}
 ```
 
 | Method        | Content type                           |
@@ -182,3 +212,9 @@ when you map it. Bevel.Feeds adds no `BEVEL` diagnostic codes.
 - Automatic HTML-to-text summaries and sorting.
 - Rewriting links inside `ContentHtml` to absolute URLs.
 - A Razor component for the head link.
+
+## Related
+
+- <xref:pages/other-files>
+- <xref:deploy/sub-paths>
+- <xref:extensions/bevel-markdown/service>

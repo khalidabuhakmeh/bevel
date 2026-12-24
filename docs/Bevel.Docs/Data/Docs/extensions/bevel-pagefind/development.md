@@ -27,13 +27,7 @@ Pagefind indexes exported HTML, and `dotnet watch` does not export. So in the De
 
 ## Refresh the index
 
-Use a throwaway export. It indexes the preview output and refreshes the dev copy, and it does not touch your real output folder.
-
-```bash title="Terminal"
-dotnet run -- --bevel-build --bevel-out obj/bevel/site-preview
-```
-
-There is no MSBuild target for this. Run the command when you want fresh results.
+Run the preview export command at the top of this page whenever you want fresh results under `dotnet watch`. There is no MSBuild target for this; the throwaway output directory leaves your real export untouched.
 
 ## When no index exists
 
@@ -52,6 +46,8 @@ The dev index is only served in Development, and never during an export or in Pr
 ## Settings
 
 ```csharp title="Program.cs"
+using Bevel.Pagefind;
+
 builder.Services.AddBevelPagefind(o =>
 {
     o.ServeDevIndex = false;                         // no dev index
@@ -65,9 +61,6 @@ builder.Services.AddBevelPagefind(o =>
 | `DevIndexDirectory` | Where the copy is kept, relative to the content root. It must stay inside the content root, or Bevel logs a warning and does not keep a copy. |
 
 Failing to keep the copy never fails an export. Bevel logs a warning and moves on.
-
-> [!NOTE]
-> **Why a stale index.** Building a real index needs a full export, which takes longer than a page reload. A slightly old index is enough to try the search box, and the log line tells you its age.
 
 ## Related
 

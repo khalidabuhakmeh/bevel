@@ -8,6 +8,10 @@ since: "0.1"
 
 Start from an empty folder or an existing ASP.NET Core app. You need the .NET 10 SDK or later and a project that uses the Web SDK (`Microsoft.NET.Sdk.Web`).
 
+```bash title="Terminal"
+dotnet add package Bevel
+```
+
 > [!TIP]
 > Prefer a ready-made starter? Use the [quickstart](xref:get-started/quickstart) to scaffold a site from a template in five minutes.
 
@@ -78,7 +82,7 @@ app.Run();
 ### Check your files
 Your project now looks like this:
 
-```text
+```tree
 MySite/
 ├── Data/
 │   └── Site/
@@ -107,7 +111,13 @@ Run the app with `--bevel-build` to write plain HTML into `wwwroot/`:
 dotnet run -c Release -- --bevel-build
 ```
 
-The app binds no port, writes `wwwroot/index.html`, and exits. Upload `wwwroot/` to any static host.
+The app binds no port, writes `wwwroot/index.html`, and exits:
+
+```text
+Exported 1 page to wwwroot/
+```
+
+Upload `wwwroot/` to any static host.
 :::
 
 ## Related

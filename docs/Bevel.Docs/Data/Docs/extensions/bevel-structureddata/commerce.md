@@ -8,7 +8,7 @@ since: "0.7"
 Product pages are where structured data pays off most, and where wrong data is most costly. This page shows each
 product-related node and what Google expects from it.
 
-```csharp title="A product page"
+```csharp title="Pages/ProductPage.razor"
 var product = new ProductNode
 {
     Id = StructuredDataIds.Product(links, "/shop/widget/"),
@@ -56,7 +56,7 @@ The product must be the one focus of the page. Category and list pages do not qu
 Bevel never decides this for you. A product that has an offer is not automatically a merchant listing, because the JSON
 alone cannot show whether you sell it. You opt in:
 
-```csharp title="Opt in to merchant listing"
+```csharp title="Pages/ProductPage.razor"
 var product = new ProductNode
 {
     Target = ProductResultTarget.MerchantListing,
@@ -96,7 +96,7 @@ so an invalid value cannot compile.
 Use `AggregateOfferNode` for a price range across sellers. It needs `LowPrice` and `PriceCurrency`, and Google
 recommends `HighPrice` and `OfferCount`. It is for the product snippet only, and not for variants.
 
-```csharp title="A price range"
+```csharp title="Pages/ProductPage.razor"
 var product = new ProductNode
 {
     Name = "Widget",
@@ -119,15 +119,15 @@ and set `ValidFrom` ([Event guide](https://developers.google.com/search/docs/app
 
 ## Brand and identifiers
 
-`BrandNode` takes a `Name`. On a `ProductNode`, `Sku`, `Mpn`, `Gtin`, `Category`, `Color`, `Size`, `Material` and
-`Pattern` are plain values. A `Gtin` must be digits only with a length of 8, 12, 13 or 14. Bevel writes it as `gtin8`,
-`gtin12`, `gtin13` or `gtin14`. An invalid one fails with [[BEVEL120]] and is left out. For a merchant listing, Bevel
-warns with [[BEVEL121]] when a `Sku` contains whitespace,
-following [Google's merchant listing guide](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing).
+Use `BrandNode` for `Brand`. Common `ProductNode` identifiers include:
+
+- `Sku`, `Mpn`, `Category`, `Color`, `Size`, `Material`, and `Pattern` (plain string properties).
+- `Gtin`: digits only, length 8, 12, 13, or 14 (emitted as `gtin8`–`gtin14`). Invalid values log [[BEVEL120]] and are omitted.
+- For `MerchantListing`, whitespace inside `Sku` logs [[BEVEL121]] ([merchant listing guide](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing)).
 
 ## Reviews and ratings
 
-```csharp title="Ratings and a review"
+```csharp title="Pages/ProductPage.razor"
 var product = new ProductNode
 {
     Name = "Widget",
@@ -152,19 +152,14 @@ var product = new ProductNode
   `RatingValue` and a `RatingCount` or `ReviewCount`. A review or rating that stands alone in the graph also needs
   `ItemReviewed` with a name. Nested in a Product, it takes the parent's name.
 - `BestRating` and `WorstRating` default to 5 and 1. State them if your scale is different.
-
-> [!WARNING]
-> Reviews must be genuine and visible on the page. Reviews of your own business or organization, on your own site, do
-> not get stars
-> ([review snippet guide](https://developers.google.com/search/docs/appearance/structured-data/review-snippet)). Never
-> write ratings you did not collect.
+- Self-serving reviews of your own business do not qualify for review stars ([review snippet guide](https://developers.google.com/search/docs/appearance/structured-data/review-snippet)).
 
 ## Shipping, returns and variants: use Extra
 
 The first version does not have typed nodes for shipping, return policies, variants, member pricing or certifications.
 Add them through `Extra`. The data is merged last, as plain JSON.
 
-```csharp title="Return policy through Extra"
+```csharp title="Pages/ProductPage.razor"
 var offer = new OfferNode
 {
     Price = 19.99m,
@@ -184,7 +179,7 @@ var offer = new OfferNode
 };
 ```
 
-```csharp title="Shipping through Extra"
+```csharp title="Pages/ProductPage.razor"
 var offer = new OfferNode
 {
     Price = 19.99m,
@@ -211,20 +206,7 @@ var offer = new OfferNode
 };
 ```
 
-These examples show the shape. Check each property against Google's guides before you
-ship: [return policy](https://developers.google.com/search/docs/appearance/structured-data/return-policy), [shipping policy](https://developers.google.com/search/docs/appearance/structured-data/shipping-policy), [product variants](https://developers.google.com/search/docs/appearance/structured-data/product-variants).
-Missing shipping or return details in a merchant listing are not errors, but Google recommends them.
-
-## Recent Google changes
-
-Google often changes its commerce and event guidance. These dated changes are worth knowing. See the
-full [Search Central updates](https://developers.google.com/search/updates).
-
-- 2026-07-07: `Product.category` and sale-date clarifications.
-- 2026-05-20: `hasAdultConsideration` added.
-- 2025-11-19: `hasShippingService` on Organization.
-- 2025-07-11: changes to the scope of return policies.
-- 2025-06-05: events must be physical and publicly bookable.
+Check each property against Google's current guides before shipping: [return policy](https://developers.google.com/search/docs/appearance/structured-data/return-policy), [shipping policy](https://developers.google.com/search/docs/appearance/structured-data/shipping-policy), and [product variants](https://developers.google.com/search/docs/appearance/structured-data/product-variants). For recent Google policy updates, see [Search Central updates](https://developers.google.com/search/updates) and the pinned check date in <xref:extensions/bevel-structureddata/validation#pinned-google-guidance>.
 
 ## Keep a feed too
 
@@ -232,15 +214,6 @@ Markup on a page is one way to give Google product data. A Merchant Center feed 
 them together
 ([share your product data](https://developers.google.com/search/docs/specialty/ecommerce/share-your-product-data-with-google), [Merchant Center product data specification](https://support.google.com/merchants/answer/7052112)).
 Bevel does not write a feed.
-
-## Rules to keep in mind
-
-- Prices and availability must match the page and stay current.
-- Do not mark up content the reader cannot see.
-- Merchant listings are for products you sell.
-- Fake or self-serving reviews can lead to a manual action, which removes rich-result eligibility.
-- Google changes its commerce guidance often. Bevel pins the date it last checked.
-  See [Check it](xref:extensions/bevel-structureddata/validation#pinned-google-guidance).
 
 ## Further reading
 

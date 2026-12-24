@@ -7,7 +7,7 @@ since: "0.1"
 ---
 
 You never wrote code to split sessions by day. The `[GroupByDate]` attribute on `Session.Start` made Bevel build a
-`Days` group for you. This step shows it on a page.
+`Days` group for you. This step renders it on a new `/schedule` page.
 
 <<< @/samples/Bevel.Conference/Pages/SchedulePage.razor#schedule-days title="Pages/SchedulePage.razor"
 
@@ -45,7 +45,7 @@ Create `Pages/SchedulePage.razor`. This is the whole file.
 
 <<< @/samples/Bevel.Conference/Pages/SchedulePage.razor title="Pages/SchedulePage.razor"
 
-Each group has `Text` (the label, such as "Wednesday, May 12"), `Value`, `Count` and `Items`.
+Each group has `Text` (the display label, such as `"Wednesday, May 12"`), `Value` (the sortable `DateOnly` key used by `OrderBy`), `Count`, and `Items`.
 
 ### Map the schedule page
 
@@ -74,7 +74,7 @@ Add a `<nav>` inside the header of `Components/MainLayout.razor`, after the bran
 mark the link with `aria-current="page"` when `Page.IsActive` says the schedule is the current page. The whole file now
 reads:
 
-```razor title="Components/MainLayout.razor"
+```razor title="Components/MainLayout.razor" {4,21-26}
 @inherits LayoutComponentBase
 @inject ISiteData Data
 @inject ISiteLinks Links

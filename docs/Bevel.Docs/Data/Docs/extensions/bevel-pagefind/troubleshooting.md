@@ -12,8 +12,17 @@ and fixes are below.
 dotnet run -- --bevel-build --bevel-out obj/bevel/site-preview
 ```
 
-Run an export and read the log. Every Bevel.Pagefind error has a `BEVEL1xx` code and a help link that lands here or on
-the matching [diagnostic page](xref:reference/diagnostics).
+Every Bevel.Pagefind diagnostic links to its [diagnostic page](xref:reference/diagnostics):
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| [[BEVEL111]] | Error | Binary unavailable, offline with empty cache, or unsafe cache path. |
+| [[BEVEL112]] | Error | Download or cache SHA-256 mismatch. |
+| [[BEVEL113]] | Error | Version override has no checksum. |
+| [[BEVEL114]] | Error | Pagefind exited non-zero or timed out. |
+| [[BEVEL115]] | Warning | Using a non-pinned Pagefind version. |
+| [[BEVEL116]] | Info | Development is serving a stale snapshot index. |
+| [[BEVEL117]] | Error | Invalid `BevelPagefindOptions` or env var value. |
 
 ## BEVEL111: binary is not available
 
@@ -96,10 +105,14 @@ See [where the index lives](xref:extensions/bevel-pagefind#where-the-index-lives
 <PagefindSearch Nonce="@nonce" />
 ```
 
-The component puts the nonce on the script and on the stylesheet link it creates. Or allow the script's hash in your
-policy. Your policy also needs `'wasm-unsafe-eval'` in `script-src`, or the browser blocks Pagefind's WebAssembly.
-Pagefind's [hosting guide](https://pagefind.app/docs/hosting/) gives the same advice. Pagefind searches in a Web Worker
-by default. If your policy restricts workers, add `worker-src 'self' blob:`.
+The component puts the nonce on the script and on the stylesheet link it creates. Also allow `'wasm-unsafe-eval'` in `script-src` for Pagefind WebAssembly, and `worker-src 'self' blob:` if you restrict Web Workers:
+
+```text title="Content-Security-Policy header"
+script-src 'self' 'nonce-<token>' 'wasm-unsafe-eval';
+worker-src 'self' blob:
+```
+
+See Pagefind's [hosting guide](https://pagefind.app/docs/hosting/) for details.
 
 ## Related
 

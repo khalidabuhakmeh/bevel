@@ -71,12 +71,10 @@ Create `Components/MainLayout.razor`. It holds the `<html>` shell that every pag
   <p class="fine">
     A fictional conference. Nothing here is for sale.
   </p>
-  <p class="fine">Photos by
+  <p class="fine">Photo by
     <a href="https://unsplash.com/@@typegon">Kevin Gonzalez</a>
-    and <a href="https://unsplash.com/@@novaspark">yanzheng xia</a>
     on <a href="https://unsplash.com">Unsplash</a>, used under the
-    <a href="https://unsplash.com/license">Unsplash License</a>.
-    They are illustrative, not of the fictional venue.</p>
+    <a href="https://unsplash.com/license">Unsplash License</a>.</p>
 </footer>
 </body>
 </html>
@@ -106,15 +104,14 @@ Create `_Imports.razor` in the project root so every component sees the same nam
 
 ### Add the styles
 
-Copy [
-`wwwroot/css/site.css`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Conference/wwwroot/css/site.css)
+Copy [`wwwroot/css/site.css`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Conference/wwwroot/css/site.css)
 from the sample into your `wwwroot/css/` folder. It is about 600 lines of plain CSS: design tokens, a type scale and a
 light and dark theme. You do not need to read it. The tutorial uses only its class names, such as `hero`, `speakers` and
 `session`.
 
 Also copy the [`wwwroot/img`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference/wwwroot/img)
-folder. It holds two stock photos from Unsplash. The home page uses `atmosphere.jpg` as a banner under the hero. Use
-your own photos if you like, and keep the credit line in the footer for any photo that needs one.
+folder (specifically `atmosphere.jpg`, which the home page uses as a banner under the hero). Use your own photo if you
+like, and update the footer credit line accordingly.
 
 ### Write the home page
 
@@ -170,7 +167,7 @@ app.Run();
 
 Every file sits where Bevel and Razor look for it. Yours should match this:
 
-```text
+```tree
 Bevel.Conference/
 ├── Components/
 │   └── MainLayout.razor
@@ -181,8 +178,10 @@ Bevel.Conference/
 ├── Pages/
 │   └── HomePage.razor
 ├── wwwroot/
-│   └── css/
-│       └── site.css
+│   ├── css/
+│   │   └── site.css
+│   └── img/
+│       └── atmosphere.jpg
 ├── Bevel.Conference.csproj
 ├── Program.cs
 └── _Imports.razor
@@ -191,6 +190,8 @@ Bevel.Conference/
 :::
 
 ## Run the site
+
+Start the development server with `--no-hot-reload`:
 
 ```bash title="Terminal"
 dotnet watch --no-hot-reload
@@ -201,7 +202,7 @@ See <xref:get-started/local-development>.
 
 The output ends with the address to open:
 
-```text title="Terminal"
+```text
 info: Microsoft.Hosting.Lifetime[14]
       Now listening on: http://localhost:5123
 ```
@@ -210,7 +211,7 @@ Open that URL. You should see the page below: the conference name, a tagline and
 
 <Screenshot Src="/img/tutorial/create-site-light.png" Dark="/img/tutorial/create-site-dark.png" Alt="The home page in the Bevel Conf 2027 design: the logo in the header, a date and city line, the title Bevel Conf 2027, the tagline Two days of static sites, written in C#, and a wide photo of a darkened audience facing a lit screen. The footer carries the photo credit." Caption="Step 1: a home page driven by site.yaml." />
 
-Change `tagline` in `site.yaml` and save. The page updates. If you delete `tagline` from the YAML or misspell
-`Data.Site.Tagline`, the build fails and names the file.
+> [!TRY]
+> Change `tagline` in `site.yaml` and save. The page updates. Delete `tagline` or misspell `Data.Site.Tagline` to see the build fail and name the file.
 
 Next: <xref:get-started/tutorial/speakers>.

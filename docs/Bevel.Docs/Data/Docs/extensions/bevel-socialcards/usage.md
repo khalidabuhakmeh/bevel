@@ -27,7 +27,7 @@ and must return data, because a single route cannot be skipped. Remove the mappi
 A catch-all token must be the whole last segment. ASP.NET Core routing does not allow a suffix on a catch-all, so put
 the extension in the item value or use a flat token such as `{Slug}`.
 
-```csharp nocompile
+```csharp title="Program.cs" nocompile
 // ok
 app.MapSocialCards<Doc>("/cards/{*Path}", items, selector);
 // rejected: a suffix after a catch-all
@@ -36,7 +36,7 @@ app.MapSocialCards<Doc>("/cards/{*Path}.png", items, selector);
 
 Both methods return a `SocialCardMappingBuilder`. Configure it right after mapping:
 
-```csharp nocompile
+```csharp title="Program.cs" nocompile
 app.MapSocialCards<Post>("/cards/{Slug}.png", items, selector)
     .UseTemplate<HeroCard>()
     .WithStyle(SocialCardStyles.Bevel)
@@ -60,14 +60,14 @@ app.MapSocialCards<Post>("/cards/{Slug}.png", items, selector)
 When two mappings generate a card for the same item, `<SocialCardMeta Item=... />` cannot know which to link and fails
 with [[BEVEL109]]. Name the mappings and pass the name:
 
-```csharp nocompile
+```csharp title="Program.cs" nocompile
 app.MapSocialCards<Post>("/cards/hero/{Slug}.png", items, hero)
     .WithName("hero");
 app.MapSocialCards<Post>("/cards/plain/{Slug}.png", items, plain)
     .WithName("plain");
 ```
 
-```razor nocompile
+```razor title="Pages/PostPage.razor" nocompile
 <SocialCardMeta Item="Post" Mapping="hero" />
 ```
 
@@ -100,7 +100,7 @@ in front matter.
 | `DescriptionMaxLines`                | `2`                                                |
 
 `Title`, `Description`, `Date` and `Tags` are never defaulted. Everything else can be left unset. To see these layout
-switches on a card as you flip them, use the [builder](/extensions/bevel-socialcards/builder/).
+switches on a card as you flip them, use the <xref:extensions/bevel-socialcards/builder>.
 
 ## What wins: precedence
 
@@ -195,6 +195,8 @@ The recipes below build on the sections above.
 
 ### A blog, start to finish
 
+This recipe builds social cards for a blog from start to finish. The sections after it add variations.
+
 ```csharp title="Program.cs" nocompile
 using Bevel.SocialCards;
 
@@ -215,8 +217,6 @@ app.MapSocialCards<Post>(
         Tags = post.Tags,
     });
 ```
-
-This recipe builds social cards for a blog from start to finish. The sections after it add variations.
 
 ::: steps
 
@@ -292,7 +292,6 @@ each `layout` member merges on its own.
 
 ```yaml title="Data/Posts/launch.md (front matter)"
 ---
-
 title: Bevel 1.0
 card:
     title: Bevel 1.0 is here
@@ -504,32 +503,10 @@ builder.Services.AddBevelSocialCards(o =>
 });
 ```
 
-### What wins when settings overlap
+## Related
 
-Each member resolves alone. The first level that sets it wins.
-
-| Member               | 1. Card         | 2. Mapping         | 3. Site            | 4. Built-in                |
-|----------------------|-----------------|--------------------|--------------------|----------------------------|
-| `Template`           | `Template` name | `UseTemplate<T>()` | `UseTemplate<T>()` | `DefaultSocialCard`        |
-| `Style`              | `Style`         | `WithStyle`        | `Style`            | minimal-light              |
-| `Background`         | `Background`    | `WithBackground`   | `Background`       | the style's own            |
-| `SiteName`           | `SiteName`      | `WithDefaults`     | `SiteName`         | none                       |
-| `Dir`                | `Dir`           | `WithDefaults`     | `Defaults`         | `auto`                     |
-| Each `Layout` member | `Layout`        | `WithDefaults`     | `Defaults.Layout`  | `SocialCardLayout.BuiltIn` |
-
-`WithDefaults` is the mapping's bundle of defaults. An explicit call such as `WithStyle` beats the same member inside
-`WithDefaults`.
-
-`Title`, `Description`, `Date` and `Tags` are never defaulted.
-
-Stylesheets add up, they do not replace. Later rules win through the cascade:
-
-| Order | Stylesheets                                          |
-|-------|------------------------------------------------------|
-| 1     | Package `social-card.css` and the style preset's CSS |
-| 2     | Site `Stylesheets`                                   |
-| 3     | Mapping `WithStylesheet`                             |
-| 4     | Card `Stylesheets`                                   |
-
-A template with `IncludeBaseStyles => false` skips step 1. An explicit `Background` is written after all of them.
+- <xref:extensions/bevel-socialcards/setup>
+- <xref:extensions/bevel-socialcards/design>
+- <xref:extensions/bevel-socialcards/builder>
+- <xref:extensions/bevel-socialcards/reference>
 

@@ -59,11 +59,11 @@ When the Markdown has `[MarkdownComponent]` tags, `MarkdownContent` renders them
 
 `ProseClass` wraps each HTML segment in its own `div` and renders embedded components outside it, so a component can be full-bleed while the text keeps typographic styling and its width limit.
 
-```razor
+```razor title="Pages/PostPage.razor" nocompile
 <MarkdownContent Content="@body" ProseClass="prose" />
 ```
 
-```html
+```html title="Rendered HTML"
 <div class="prose"><p>before</p></div>
 <section class="hero">…component…</section>
 <div class="prose"><p>after</p></div>
@@ -81,7 +81,7 @@ Preview. Renders one `MarkdownSegment`: an HTML segment as markup, a component s
 
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Segment` | `MarkdownSegment` | required | The segment to render. A component segment is bound to its component here, so an unknown name or a bad parameter throws `BEVELMD003` or `BEVELMD005`. |
+| `Segment` | `MarkdownSegment` | required | The segment to render. A component segment is bound to its component here, so an unknown name or a bad parameter throws [[BEVELMD003]] or [[BEVELMD005]]. |
 | `SourceName` | `string?` | none | Source file name used in error messages. |
 | `LineOffset` | `int` | `0` | Lines added to `Segment.Line` in error messages. |
 
@@ -108,7 +108,7 @@ It needs `AddBevelMarkdown` in the app's services.
 
 It renders this, and nothing at all when no heading is in range:
 
-```html
+```html title="Rendered HTML"
 <nav class="toc" aria-label="On this page">
   <h2>On this page</h2>
   <ol>
@@ -159,7 +159,7 @@ A null or empty `AssetBase` changes nothing. Windows-style `..\` paths are not s
 
 ## Raw HTML
 
-Raw HTML passes through by default, which suits content you wrote. Turn it off when registering (the block is in <xref:extensions/bevel-markdown/usage#raw-html-and-untrusted-content>). `AllowRawHtml = false` removes raw HTML and replaces `javascript:`, `vbscript:` and unsafe `data:` URLs in links, images and autolinks with `#` (`data:image/*` stays for images, except SVG). It is **not** a full HTML sanitizer. For content from untrusted people, also run the output through a dedicated HTML sanitizer with a URL-scheme allowlist (for example HtmlSanitizer or Ganss.Xss) before you emit it. See <xref:extensions/bevel-markdown>.
+Raw HTML passes through by default. Turn it off with `o.AllowRawHtml = false` in your shared registration method — see <xref:extensions/bevel-markdown/usage#raw-html-and-untrusted-content> for details and security guidance.
 
 ## Related
 

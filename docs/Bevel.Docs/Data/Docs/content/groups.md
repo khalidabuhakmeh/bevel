@@ -5,10 +5,9 @@ order: 8
 since: "0.1"
 ---
 
-Tag pages, category pages, and monthly archives all need your posts regrouped. A grouping attribute does that at build time, so you do not write the loops.
+Put a grouping attribute on a property to generate tag, category, or archive datasets at build time without writing loops.
 
-
-```csharp
+```csharp title="Data/Posts/BlogPost.cs"
 [DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
 public sealed record BlogPost(
     string Slug,
@@ -19,8 +18,6 @@ public sealed record BlogPost(
     [GroupByFlag("Highlights", "Featured", "More posts")]
     bool Featured);
 ```
-
-Put a grouping attribute on a property. Bevel builds a dataset of groups from it, such as tags, categories or an archive by month.
 
 ## Map a page per group
 
@@ -39,26 +36,25 @@ Each group has `Text`, `Slug`, `Count`, `Keys`, and `Items`. `Items` are the sam
 
 <<< @/samples/Bevel.SampleBlog/Pages/TagPage.razor title="Pages/TagPage.razor"
 
-The `@code` block is the part that receives the group:
-
-```razor title="Pages/TagPage.razor"
-@code {
-    [Parameter, EditorRequired]
-    public BlogPostGroups.Tag Tag { get; set; } = default!;
-}
-```
-
-`data.Posts` is still a list of posts. It is a generated `PostsCollection` that also has the group properties.
+Notice the `[Parameter] public BlogPostGroups.Tag Tag` declaration at the bottom of the component: `data.Posts` stays a list of posts via the generated `PostsCollection`, which also exposes each group property.
 
 ## Link to a group
 
 Use `Links.To(group)`, so slugs and date formats always match. Do not build the URL from the text yourself.
 
 ```razor title="Pages/PostPage.razor"
+@inject ISiteData Data
+@inject ISiteLinks Links
+
 @foreach (var tag in Data.Posts.Tags
     .Where(t => Post.Tags.Contains(t.Text)))
 {
     <a href="@Links.To(tag)">#@tag.Text</a>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public BlogPost Post { get; set; } = default!;
 }
 ```
 
@@ -73,26 +69,50 @@ To go from a post to its category, find the group that holds it:
 
 ## Pick an attribute
 
+Choose the attribute that matches the property type you are grouping on:
+
 ::: tabs
 ### Text
-`[GroupBy("Tags")]` takes a `string`, `string?`, `string[]`, `IReadOnlyList<string>`, `IEnumerable<string>` or `List<string>`. The value is the text. Default `OrderBy`: `Count desc, Text`.
+`[GroupBy("Tags")]` accepts `string`, `string?`, `string[]`, `IReadOnlyList<string>`, `IEnumerable<string>`, or `List<string>`. Default `OrderBy`: `Count desc, Text`.
 
-Text groups trim values, skip empty ones, and merge values that have the same slug. `Text` is the first spelling Bevel finds. Spellings that differ only in case or spacing merge silently. Spellings that differ in other ways but share a slug (`Node.js` and `Node js`) merge too, with a warning [[BEVEL077]] that lists them.
+```csharp title="Data/Posts/BlogPost.cs" nocompile
+[GroupBy("Tags")] string[] Tags
+// Group: Text = "C#", Slug = "c-sharp", Value = "C#"
+```
+
+Text groups trim values, skip empty ones, and merge values with the same slug. The first spelling wins. Spellings that differ only in case or spacing merge silently; different spellings sharing a slug (such as `Node.js` and `Node js`) merge with warning [[BEVEL077]].
 
 ### Date
-`[GroupByDate("Archive", GroupPeriod.Month)]` takes `DateOnly`, `DateTime`, `DateTimeOffset` and nullable forms. The value is a `DateOnly`, the first day of the period. Default `OrderBy`: `Value desc`.
+`[GroupByDate("Archive", GroupPeriod.Month)]` accepts `DateOnly`, `DateTime`, `DateTimeOffset`, and nullable forms. `Value` is a `DateOnly` set to the first day of the period. Default `OrderBy`: `Value desc`.
 
-- `GroupPeriod` is required: `Year`, `Month` or `Day`.
-- Slugs are `2026`, `2026-11` and `2026-11-25`.
-- Default text is `2026`, `November 2026` and `November 25, 2026`, in the invariant culture.
-- `Format` is an optional .NET date format applied to `Value`. It changes only the text.
-- `DateTime` and `DateTimeOffset` use the date as written, with no time-zone conversion.
+```csharp title="Data/Posts/BlogPost.cs" nocompile
+[GroupByDate("Archive", GroupPeriod.Month)] DateOnly Date
+// Group: Text = "November 2026", Slug = "2026-11",
+//        Value = 2026-11-01
+```
+
+- `GroupPeriod` is required: `Year` (`2026`), `Month` (`2026-11`), or `Day` (`2026-11-25`).
+- Default text is formatted in the invariant culture; `Format` overrides only the text.
+- `DateTime` and `DateTimeOffset` use the date as written with no time-zone conversion.
 
 ### Flag
-`[GroupByFlag("Highlights", "Featured", "More posts")]` takes a `bool` or `bool?`. The two text arguments are the text for `true` and `false` (`Yes` and `No` by default). Default `OrderBy`: `Value desc`. Null values are skipped.
+`[GroupByFlag("Highlights", "Featured", "More posts")]` accepts `bool` or `bool?`. The text labels for `true` and `false` default to `"Yes"` and `"No"`. Default `OrderBy`: `Value desc`. Null values are skipped.
+
+```csharp title="Data/Posts/BlogPost.cs" nocompile
+[GroupByFlag("Highlights", "Featured", "More posts")]
+bool Featured
+// Group: Text = "Featured", Slug = "featured", Value = true
+```
 
 ### Custom
-`[GroupBy<TGrouper>("ReadingTimes")]` takes whatever `TGrouper` accepts. The value is the grouper's `TGroupValue`. Default `OrderBy`: `Value` if it is `IComparable`, else `Count desc, Text`. See [custom groupers](#custom-groupers).
+`[GroupBy<TGrouper>("ReadingTimes")]` accepts whatever `TGrouper` accepts. Default `OrderBy` sorts by `Value` when it implements `IComparable`, or `Count desc, Text` otherwise.
+
+```csharp title="Data/Posts/BlogPost.cs" nocompile
+[GroupBy<ReadingTimeGrouper>("ReadingTimes")]
+int ReadingMinutes
+```
+
+See [custom groupers](#custom-groupers) below for the full implementation.
 :::
 
 Numbers, enums and other types need a custom grouper. A property of the wrong type for its attribute fails the build and names the attribute to use.
@@ -110,7 +130,7 @@ A member declares its grouping attribute in one place: on the property, or on co
 
 For a `BlogPost` dataset named `Posts` with `Tags` and `Categories` groups:
 
-```csharp nocompile
+```csharp title="Generated (simplified)" nocompile
 public static partial class BlogPostGroups
 {
     public sealed partial record Tag : Group<BlogPost, string>;
@@ -143,7 +163,7 @@ The data graph names a group dataset `Posts.Tags`. A loader that needs it declar
 
 For anything else, write a grouper. It returns zero or more keys for a value:
 
-```csharp
+```csharp title="IGrouper.cs" nocompile
 public interface IGrouper<in TValue, TGroupValue>
 {
     IEnumerable<GroupKey<TGroupValue>> GetGroups(TValue value);
@@ -155,7 +175,9 @@ public readonly record struct GroupKey<TGroupValue>(
     string? Slug = null);
 ```
 
-```csharp
+```csharp title="Data/Posts/ReadingTimeGrouper.cs"
+public enum ReadingTime { Quick, Long }
+
 public sealed class ReadingTimeGrouper : IGrouper<int, ReadingTime>
 {
     public IEnumerable<GroupKey<ReadingTime>> GetGroups(int minutes)
@@ -172,7 +194,7 @@ public sealed class ReadingTimeGrouper : IGrouper<int, ReadingTime>
 }
 
 public sealed record BlogPost(
-    ...,
+    string Slug,
     [GroupBy<ReadingTimeGrouper>("ReadingTimes")]
     int ReadingMinutes);
 ```
@@ -182,9 +204,9 @@ public sealed record BlogPost(
 - A grouper that implements `IDisposable` or `IAsyncDisposable` is disposed after grouping, even when grouping fails.
 - Bevel creates one grouper per attribute with the <xref:content/loaders#build-time-services>, so constructor dependencies come from your `IBevelDataStartup`. The type must be declared under `Data/` or in a referenced package.
 
-## Names
+## Naming rules
 
-Group names are properties of the parent collection. They must be unique within the parent and cannot be `Count`, `Item`, `GetEnumerator` or an `object` member name. The names `<Item>Groups` and `<Dataset>Collection` are namespace-level and are checked against `ISiteData`, `SiteData` and your own types.
+Group names become properties on the parent collection, so they must be unique and avoid `Count`, `Item`, `GetEnumerator`, and `object` member names. Generated types `<Item>Groups` and `<Dataset>Collection` must not collide with `ISiteData`, `SiteData`, or your own types.
 
 ## Related
 

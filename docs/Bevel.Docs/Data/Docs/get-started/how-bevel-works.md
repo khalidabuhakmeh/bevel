@@ -32,14 +32,14 @@ The **prebuild** runs automatically during `dotnet build`, before your project c
 
 <<< @/samples/Bevel.Conference/Data/Sessions/Session.cs#schedule-group title="Data/Sessions/Session.cs"
 
-```csharp title="Generated (simplified)"
+```csharp title="Generated (simplified)" nocompile
 public partial interface ISiteData
 {
+    // One property per [DataSource] dataset:
     SiteConfig Site { get; }
     IReadOnlyList<Speaker> Speakers { get; }
-    // A list with a group on it gets its own collection
-    // type, so the Days group from [GroupByDate] is
-    // available as Sessions.Days.
+    // A dataset with a group gets its own collection type,
+    // so [GroupByDate] exposes Sessions.Days.
     SessionsCollection Sessions { get; }
 }
 ```
@@ -47,7 +47,7 @@ public partial interface ISiteData
 If a file has missing fields or a broken reference, `dotnet build` fails and points straight to the file.
 
 ### Pages
-Your **pages** are Razor components. They `@inject ISiteData Data` and read typed properties such as `Data.Sessions`. You map them to URLs in `Program.cs` with [`MapStatic`](xref:pages/map-static):
+Your **pages** are Razor components. Collection pages `@inject ISiteData Data` to read typed lists such as `Data.Sessions`, while detail pages receive one item through `[Parameter]` and use `Links.To(...)` to link to related pages. You map both to URLs in `Program.cs` with [`MapStatic`](xref:pages/map-static):
 
 <<< @/samples/Bevel.Conference/Pages/SessionPage.razor#session-page title="Pages/SessionPage.razor"
 
@@ -62,7 +62,18 @@ An **export** renders every mapped page and writes plain static files to disk:
 dotnet run -c Release -- --bevel-build
 ```
 
-The app binds no port, writes the files into `wwwroot/` (or a folder you pass), and exits.
+The app binds no port, writes the files into `wwwroot/` (or a folder you pass), and exits:
+
+```tree
+wwwroot/
+├── index.html
+├── sessions/
+│   ├── keynote-static-first/
+│   │   └── index.html
+│   └── .../
+└── speakers/
+    └── .../
+```
 
 ## Going deeper
 

@@ -43,28 +43,39 @@ Put images in the post's folder and register the folder once. To serve responsiv
 - **Live.** Bevel serves the folder with static-file middleware that it adds after your pipeline, in every environment. `UsePathBase` and Bevel pages come first. Content types follow `UseStaticFiles`. The source folder is the source of truth.
 - **Export.** Bevel copies each match to `<output>/<RequestPath>/<relative path>` and never prefixes the path base. It records the files in `.bevel-output.json`, so Bevel removes them when you delete the source. They count in `BevelExportResult.AssetsCopied` and in the "assets" figure in the export log and stats.
 
+## Where should an image live?
+
+| Use case | Put it in |
+| --- | --- |
+| Site logo, icons, shared UI graphics | `wwwroot/img/` |
+| Diagrams or photos sitting beside each Markdown post | Registered `AssetFolder` (this page) |
+| Responsive WebP/AVIF variants and light/dark pairs | <xref:extensions/bevel-images> |
+
 ## Fix validation and collision errors
 
-Bevel validates folders at startup and on export. The source must exist, patterns must not contain `..`, and the source must not overlap the web root.
+Bevel validates asset folders at startup and before exporting:
 
-A collision fails the export before anything is written. The message names both sides:
+- **Source folder missing:** create the directory or fix the relative path from the content root.
+- **Pattern contains `..`:** keep patterns scoped inside the source folder.
+- **Source overlaps `wwwroot`:** move co-located assets under `Data/` instead of the web root.
+- **Path collision:** the error names both sides (two assets, an asset and a page route, or an asset and a `wwwroot` file). Rename the conflicting file or change `RequestPath`. Case-only differences count as collisions on case-insensitive hosts.
 
-- an asset and a page route,
-- two assets,
-- an asset and a `wwwroot` file.
-
-Paths that differ only by case follow the same rule as routes.
-
-Bevel never follows symbolic links (or Windows reparse points) below the configured source folder, so a linked file cannot publish content from outside it. The source folder itself may be a link. See <xref:reference/security#symlink-policy>.
+Bevel never follows symbolic links (or Windows directory junctions) below the configured source folder, though the source folder itself may be a link. See <xref:reference/security#symlink-policy>.
 
 ## Rewrite relative image URLs
 
-By default, a page at `/posts/my-post` has no trailing slash. A browser resolves `![x](diagram.svg)` to `/posts/diagram.svg`, which is wrong. Hosts that redirect to `/posts/my-post/` (GitHub Pages) make it work. Bevel's own server does not, unless you set <xref:BevelOptions.TrailingSlash> :since[0.11] to `Always`. Then every Bevel link ends in `/` and Bevel redirects the other form.
+By default, `/posts/my-post` has no trailing slash, so a browser resolves `![x](diagram.svg)` to `/posts/diagram.svg` (404) instead of `/posts/my-post/diagram.svg`.
 
-To be safe everywhere, and under `PathBase` or `FlatHtml`, rewrite relative image URLs in the component that renders your Markdown:
+**Best fix (`Bevel.Markdown`):** pass `AssetBase` to `<MarkdownContent>` (or `BevelMarkdownRenderOptions.AssetBase`) so every relative image resolves cleanly under any `PathBase`, `FlatHtml`, or trailing-slash policy. The sample blog does this in `PostPage.razor`:
 
-```csharp
-// html: the rendered post; slug: the post's slug; links: ISiteLinks
+<<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor
+
+**Alternative (trailing slash):** set <xref:BevelOptions.TrailingSlash> :since[0.11] to `BevelTrailingSlash.Always` so links end in `/` and requests without a slash redirect.
+
+**Fallback (custom Markdown renderer):** if you do not use `Bevel.Markdown`, rewrite relative `<img src>` attributes in C#:
+
+```csharp title="Services/ImageRewriter.cs" nocompile
+// html: rendered post; slug: post slug; links: ISiteLinks
 static string RewriteImages(
     string html,
     string slug,
@@ -76,10 +87,6 @@ static string RewriteImages(
             + links.Asset("/posts/" + slug + "/")
             + m.Groups[2].Value + "\"");
 ```
-
-The `Bevel.Markdown` package does this for you. Pass `AssetBase` to `<MarkdownContent>`; the sample blog calls `Md.RenderAsync(post.RawMarkdown, new BevelMarkdownRenderOptions { AssetBase = assetBase })` in its post page:
-
-<<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor
 
 ## Related
 

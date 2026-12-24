@@ -24,14 +24,17 @@ dotnet new bevel-socialcard -n SocialCard --style blueprint
 It adds `Components/SocialCard.razor` and `wwwroot/cards/social-card.css`, and prints the registration lines.
 See <xref:reference/templates>.
 
+A template inherits `SocialCardComponent` and gets `Card`, `Layout`, `Dir`, `Asset(...)`, `FormatDate(...)`, and `IncludeBaseStyles`:
+
 ```razor title="Components/SocialCard.razor" nocompile
 @inherits SocialCardComponent
 
 <div class="social-card" dir="@Dir">
+    <img src="@Asset("cards/logo.svg")" alt="" />
     <h1 class="social-card__title">@Card.Title</h1>
     @if (Layout.ShowDate && Card.Date is not null)
     {
-        <p>@FormatDate(Card.Date)</p>
+        <p>@FormatDate(Card.Date, "d MMMM yyyy")</p>
     }
 </div>
 ```
@@ -42,21 +45,6 @@ builder.Services.AddBevelSocialCards(o =>
     o.UseTemplate<SocialCard>();
     o.Stylesheets.Add("cards/social-card.css");
 });
-```
-
-A template inherits `SocialCardComponent` and gets these members. This one uses most of them:
-
-```razor title="Components/SocialCard.razor" nocompile
-@inherits SocialCardComponent
-
-<div class="social-card" dir="@Dir">
-    <img src="@Asset("cards/logo.svg")" alt="" />
-    <h1>@Card.Title</h1>
-    @if (Layout.ShowDate && Card.Date is not null)
-    {
-        <p>@FormatDate(Card.Date, "d MMMM yyyy")</p>
-    }
-</div>
 ```
 
 | Member                     | What it gives you                                                                                 |
@@ -79,8 +67,7 @@ See <xref:extensions/bevel-socialcards/usage#extra-data-on-your-cards>.
 <<< @/docs/Bevel.Docs/Snippets/social-cards.md#plain-css render
 
 A template with `IncludeBaseStyles => false` drops the package CSS and needs its own page reset, or the card gets the
-default 8px body margin and a scrollbar. See the
-full [hero card](/extensions/bevel-socialcards/usage/#a-hero-card-for-the-home-page) with its CSS and registration.
+default 8px body margin and a scrollbar. See the full <xref:extensions/bevel-socialcards/usage#a-hero-card-for-the-home-page> with its CSS and registration.
 
 ```razor title="Components/BareCard.razor" nocompile
 @inherits SocialCardComponent
@@ -97,8 +84,7 @@ html, body {
 }
 ```
 
-For fonts in other scripts and emoji,
-see [Fonts and other scripts](/extensions/bevel-socialcards/setup/#fonts-and-other-scripts).
+For fonts in other scripts and emoji, see <xref:extensions/bevel-socialcards/setup#fonts-and-other-scripts>.
 
 ## What the engine cannot do
 
@@ -111,7 +97,7 @@ instead of trusting a browser preview.
 `ISocialCardRenderer` turns a resolved request into a PNG. The default renders your Razor template. Register your own to
 draw cards another way, for example with a different library.
 
-```csharp nocompile
+```csharp title="MyRenderer.cs" nocompile
 public sealed class MyRenderer : ISocialCardRenderer
 {
     public ValueTask<SocialCardResult> RenderAsync(
@@ -339,7 +325,7 @@ builder.Services.AddBevelSocialCards(o =>
 ```
 
 An explicit `Background` always wins over a style or stylesheet, so this is the reliable choice. To preview a background
-on a card first, choose it under Background in the [builder](/extensions/bevel-socialcards/builder/). The image stays in
+on a card first, choose it under Background in the <xref:extensions/bevel-socialcards/builder>. The image stays in
 your browser.
 
 If you would rather keep it in CSS, set a variable in a stylesheet instead:
@@ -396,4 +382,11 @@ The `blueprint`, `geometric`, and `bevel` styles use 112px for this reason.
 Open the SVG in any editor that handles SVG, such as Inkscape (free), Figma or Boxy SVG, change shapes and colors, then
 export a 1× PNG again. Keep shapes as vectors and put no text in the background: the card draws the text, and an image
 would not follow your fonts or languages.
+
+## Related
+
+- <xref:extensions/bevel-socialcards/setup>
+- <xref:extensions/bevel-socialcards/usage>
+- <xref:extensions/bevel-socialcards/builder>
+- <xref:extensions/bevel-socialcards/reference>
 

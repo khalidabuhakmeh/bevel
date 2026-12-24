@@ -46,7 +46,7 @@ output. The binary is downloaded and verified, not shipped inside the package.
 
 `<PagefindSearch />` renders Pagefind's own search UI. Put it in your layout or any page.
 
-<Screenshot Src="/img/bevel-pagefind/search-modal-light.png" Dark="/img/bevel-pagefind/search-modal-dark.png" Alt="Capture of the Bevel docs search dialog opened with Command-K and searching for minify. Matching pages appear with highlighted match prefixes, breadcrumbs, excerpts, and keyboard hints for arrow keys, Enter, and Escape at the bottom." Caption="The Bevel docs search dialog querying the exported Pagefind index." />
+<Screenshot Src="/img/bevel-pagefind/search-modal-light.png" Dark="/img/bevel-pagefind/search-modal-dark.png" Alt="Capture of the Bevel docs search dialog opened with Command-K and searching for minify. Matching pages appear with highlighted match prefixes, breadcrumbs, excerpts, and keyboard hints for arrow keys, Enter, and Escape at the bottom." Caption="The Bevel docs search dialog querying the exported Pagefind index (styled with site CSS; default Pagefind UI renders its own styles)." />
 
 ```razor title="Components/Layout.razor" nocompile
 @using Bevel.Pagefind
@@ -80,11 +80,7 @@ Pagefind has its own attributes. You use them directly in your markup. Bevel add
 </article>
 ```
 
-Once any page has `data-pagefind-body`, Pagefind indexes only the pages that have one. See the Pagefind guides for [
-`data-pagefind-body`,
-`data-pagefind-ignore`](https://pagefind.app/docs/indexing/), [filters](https://pagefind.app/docs/filtering/)
-and [metadata](https://pagefind.app/docs/metadata/). To change selectors for the whole site, use `RootSelector` and
-`ExcludeSelectors` in the [options](xref:extensions/bevel-pagefind/options).
+Once any page has `data-pagefind-body`, Pagefind indexes only the pages that have one. See the Pagefind guides for [`data-pagefind-body` and `data-pagefind-ignore`](https://pagefind.app/docs/indexing/), [filters](https://pagefind.app/docs/filtering/), and [metadata](https://pagefind.app/docs/metadata/). To change selectors for the whole site, use `RootSelector` and `ExcludeSelectors` in the [options](xref:extensions/bevel-pagefind/options).
 
 `<PagefindSearch />` marks itself with `data-pagefind-ignore`, so the search box is not indexed.
 
@@ -134,16 +130,11 @@ See [Development](xref:extensions/bevel-pagefind/development).
 Pick where to go next:
 
 ::: cards
-
-- [Development](/extensions/bevel-pagefind/development/){icon=build} — Search under `dotnet watch` and how to refresh
-  the dev index.
-- [Options](/extensions/bevel-pagefind/options/){icon=tune} — Every option, the `BEVEL_PAGEFIND_*` environment variables
-  and which wins.
-- [Binary](/extensions/bevel-pagefind/binary/){icon=download} — The pinned version, the cache, CI, offline builds and
-  version overrides.
-- [Troubleshooting](/extensions/bevel-pagefind/troubleshooting/){icon=help} — BEVEL111 to BEVEL117 and common search
-  problems.
-  :::
+- [Development](xref:extensions/bevel-pagefind/development){icon=build} — Search under `dotnet watch` and how to refresh the dev index.
+- [Options](xref:extensions/bevel-pagefind/options){icon=tune} — Every option, the `BEVEL_PAGEFIND_*` environment variables, and precedence.
+- [Binary](xref:extensions/bevel-pagefind/binary){icon=download} — The pinned version, cache, CI, offline builds, and version overrides.
+- [Troubleshooting](xref:extensions/bevel-pagefind/troubleshooting){icon=help} — [[BEVEL111]] to [[BEVEL117]] and common search problems.
+:::
 
 ## Related
 

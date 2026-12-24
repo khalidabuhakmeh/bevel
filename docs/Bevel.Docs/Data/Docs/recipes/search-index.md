@@ -42,17 +42,7 @@ your site is small. The sample adds `Excerpt`, which a processor fills.
 
 ### Load it in the browser
 
-Fetch the file once, then filter in memory. Use `Links.Asset` so the URL has your path base.
-
-```javascript title="wwwroot/js/search.js"
-const response = await fetch(indexUrl);
-const posts = await response.json();
-const find = q => posts.filter(p =>
-    [p.title, p.summary, p.excerpt, ...p.tags]
-        .join(" ").toLowerCase().includes(q.toLowerCase()));
-```
-
-Hand the URL to the script from your layout, so it carries the path base:
+Hand the index URL from your layout so it carries `PathBase`, then fetch once and filter in memory:
 
 ```razor title="Components/Layout/MainLayout.razor" nocompile
 <script type="module" src="@Links.Asset("/js/search.js")"
@@ -62,6 +52,11 @@ Hand the URL to the script from your layout, so it carries the path base:
 ```javascript title="wwwroot/js/search.js"
 const indexUrl = document
     .querySelector("script[data-index]").dataset.index;
+const response = await fetch(indexUrl);
+const posts = await response.json();
+const find = q => posts.filter(p =>
+    [p.title, p.summary, p.excerpt, ...p.tags]
+        .join(" ").toLowerCase().includes(q.toLowerCase()));
 ```
 
 ### Keep it out of the sitemap
@@ -144,7 +139,7 @@ builder.Services.AddBevelExportStep<PagefindStep>();
 
 Run Pagefind after the export in your build script, and point it at the exported output directory, not at source assets.
 
-```bash title="your build script"
+```bash title="Terminal"
 dotnet run -c Release -- --bevel-build --bevel-out artifacts/site
 pagefind --site artifacts/site
 ```
@@ -165,8 +160,7 @@ a filter:
 </article>
 ```
 
-This site does the same in [
-`DocArticle.razor`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/Components/DocArticle.razor).
+This site does the same in [`DocArticle.razor`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/Components/DocArticle.razor).
 
 ### Serve the index under a path base
 
@@ -179,13 +173,7 @@ const base = document.querySelector("script[data-index]")
 const pagefind = await import(`${base}/pagefind/pagefind.js`);
 ```
 
-This site's search script finds its base from the page. See [
-`search.js`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/js/search.js).
-
-> [!NOTE]
-> **Why it works this way.** Core Bevel has no search indexer. A static export is plain files, so any tool that reads
-> files can index it. The opt-in `Bevel.Pagefind` package does this for Pagefind. The export step gives you a place to run
-> any other tool, and a failed step fails the build.
+This site's search script finds its base from the page. See [`search.js`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/wwwroot/js/search.js).
 
 > [!TIP]
 > Pagefind runs on the exported files, so a plain `dotnet watch` has no index of its own. With `Bevel.Pagefind`,

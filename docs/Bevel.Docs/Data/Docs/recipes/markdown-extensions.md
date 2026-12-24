@@ -84,9 +84,9 @@ builder.AddBevel(options =>
 
 ## Alerts
 
-Markdig can turn `> [!NOTE]` blocks into alert blocks. Add the extension to the builder.
+Markdig can turn `> [!NOTE]` blocks into alert blocks. Add the extension to the builder:
 
-```csharp
+```csharp title="Data/Markdown/MyMarkdown.cs"
 var pipeline = new MarkdownPipelineBuilder()
     .UseAdvancedExtensions()
     .UseAlertBlocks()
@@ -95,26 +95,25 @@ var pipeline = new MarkdownPipelineBuilder()
 
 You write an alert in Markdown like this:
 
-```markdown
+```markdown title="Data/Docs/example.md"
 > [!TIP]
 > Run `dotnet watch --no-hot-reload` to see edits as you type.
 ```
 
-The five kinds are `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`. This site renders them as
-`<aside class="alert alert--tip">` with an icon, and fails the build on any other kind (`DOCS010`).
+The six kinds used on this site are `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`, and `TRY` (rendered as "Try it"). Any other kind fails the build (`DOCS010`).
 
 ## Custom containers
 
-`UseCustomContainers()` reads `::: name` blocks. This site uses them for steps, cards and tabs.
+`UseCustomContainers()` reads `::: name` blocks. This site uses them for steps, cards, and tabs:
 
-```csharp
+```csharp title="Data/Markdown/MyMarkdown.cs"
 var pipeline = new MarkdownPipelineBuilder()
     .UseAdvancedExtensions()
     .UseCustomContainers()
     .Build();
 ```
 
-```markdown
+```markdown title="Data/Docs/example.md"
 ::: steps
 
 ### Install the template
@@ -127,8 +126,7 @@ Markdig gives you a `CustomContainer` block with `Info` set to `steps`. You deci
 
 ## Write your own extension
 
-This site finds extensions by reflection. Each one is a class with a parameterless constructor that implements
-`IDocsMarkdownExtension`.
+For your own site, implement Markdig's `IMarkdownExtension` directly. As a concrete example of organizing multiple extensions, **this docs site** wraps Markdig in its own internal `IDocsMarkdownExtension` interface inside `docs/Bevel.Docs` (discovered by reflection):
 
 ```csharp title="Data/Markdown/Extensions/StepsExtension.cs"
 public sealed class StepsExtension : IDocsMarkdownExtension
@@ -148,35 +146,29 @@ public sealed class StepsExtension : IDocsMarkdownExtension
 }
 ```
 
-`Process` runs after parsing and before heading IDs. Use it to rewrite blocks, resolve cross-references, read repo files
-and report problems with `context.Error(code, message, line)`. The build then fails with the file and line.
-
-The sources are in [
-`Data/Markdown/Extensions`](https://github.com/khalidabuhakmeh/bevel/tree/main/docs/Bevel.Docs/Data/Markdown/Extensions).
-Start with `AlertExtension.cs` and `StepsExtension.cs`.
+`Process` runs after parsing and before heading IDs. Use it to rewrite blocks, resolve cross-references, read repo files, and report problems with `context.Error(code, message, line)`. The sources are in [`Data/Markdown/Extensions`](https://github.com/khalidabuhakmeh/bevel/tree/main/docs/Bevel.Docs/Data/Markdown/Extensions). Start with `AlertExtension.cs` and `StepsExtension.cs`.
 
 ## Report problems from Markdown processing
 
-A processor that takes `BevelLoadContext` can report diagnostics with your own code. They print as
-`file(line,col): error CODE: message`. Any error fails the build after every dataset has loaded, so you see all of them
-at once. This is how this site fails on a broken cross-reference.
+A dataset processor taking `BevelLoadContext` can report diagnostics printed as `file(line,col): error CODE: message`. Any error fails the build after every dataset finishes loading:
 
-```csharp
+```csharp title="Data/Docs/LinkCheck.cs"
 public sealed class LinkCheck(BevelLoadContext ctx)
     : IDatasetProcessor<Page>
 {
     public IReadOnlyList<Page> Process(IReadOnlyList<Page> items)
     {
-        // ctx.ReportError("DOCS033", "Unresolved xref.",
-        //     file: "Data/Docs/x.md", line: 12);
+        foreach (var page in items)
+            if (string.IsNullOrWhiteSpace(page.Title))
+                ctx.ReportError(
+                    "DOC002",
+                    "Page title is required.",
+                    file: page.SourcePath,
+                    line: 1);
         return items;
     }
 }
 ```
-
-> [!NOTE]
-> **Why it works this way.** Rendering at build time means a bad link or an unknown alert fails `dotnet build`, long
-> before a reader sees it. Rendering in the page keeps your components in control of layout.
 
 ## Related
 

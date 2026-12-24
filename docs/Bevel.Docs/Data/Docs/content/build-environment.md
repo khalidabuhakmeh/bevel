@@ -5,30 +5,49 @@ order: 11
 since: "0.1"
 ---
 
-Reach for this when a processor or loader behaves differently in Debug than in a release, or when you need production data from a Debug build. The one command below does that.
-
+Use `ASPNETCORE_ENVIRONMENT` to control which environment processors, loaders, and `appsettings.{Environment}.json` run under during `dotnet build`.
 
 ```bash title="Terminal"
 ASPNETCORE_ENVIRONMENT=Production dotnet build
 ```
 
-Build-time code runs under one environment name. That covers processors, loaders and `appsettings.{Environment}.json`. Bevel picks the first of these that is set:
+Bevel picks the first value that is set:
 
 1. `ASPNETCORE_ENVIRONMENT`
 2. `DOTNET_ENVIRONMENT`
-3. The `BevelEnvironment` MSBuild property (`Development` for Debug builds, else `Production`)
+3. The `BevelEnvironment` MSBuild property (`Development` for Debug builds, `Production` otherwise)
 
-## Changing it reruns the prebuild
+## Common commands
 
-Bevel resolves the name in MSBuild once, passes it to the prebuild, and treats it as an input. Changing it (for example, `ASPNETCORE_ENVIRONMENT=Staging dotnet build`) reruns the step. Switching back reruns it again.
+| Command | Environment | User secrets | Export warning? |
+| --- | --- | --- | --- |
+| `dotnet build` (Debug) | `Development` | Loaded | Yes, if exported |
+| `dotnet run -c Release -- --bevel-build` | `Production` | Skipped | No |
+| `ASPNETCORE_ENVIRONMENT=Staging dotnet build` | `Staging` | Skipped | No |
 
-## Exporting Development data
+Bevel treats the resolved environment name as a build input. Changing it reruns the prebuild automatically:
 
-The generated data records the environment in `[assembly: BevelDataRegistration(..., Environment = "...")]`. If you export data built for `Development`, Bevel logs a warning, because things meant only for Development (such as drafts) may be in it. Build with `-c Release` or set `ASPNETCORE_ENVIRONMENT=Production` to export production data.
+```bash title="Terminal"
+ASPNETCORE_ENVIRONMENT=Staging dotnet build
+```
 
-## In configuration
+## Export Production data
 
-Configuration follows `WebApplication.CreateBuilder`: `appsettings.json`, `appsettings.{Environment}.json`, user secrets (Development only), then environment variables. The content root is the project directory.
+If you export data that was built for `Development`, Bevel logs a warning because drafts or dev-only items may be included. Always build and export with `-c Release` for publishing:
+
+```bash title="Terminal"
+dotnet run -c Release -- --bevel-build
+```
+
+## Read configuration at build time
+
+Configuration follows `WebApplication.CreateBuilder` order: `appsettings.json`, `appsettings.{Environment}.json`, user secrets (`Development` only), then environment variables. Inject `IConfiguration` into any loader or processor to read environment-specific values:
+
+```json title="appsettings.Production.json"
+{
+  "Site": { "IncludeDrafts": false }
+}
+```
 
 ## Related
 

@@ -20,16 +20,17 @@ Call `MapStaticPaged<TPage>` with a route that has a `{PageNumber}` token, the i
 
 ### Receive a paged result
 
-Your page takes a `BevelPagedResult<T>`: `Items`, `PageNumber`, `TotalPages`, `PreviousPage` and `NextPage`.
-
-### Link to the neighbors
-
-Pass the page number to `Links.To<TPage>`. The sample's home page declares the parameter and renders the links:
+Your page takes a `BevelPagedResult<T>` with `Items`, `PageNumber`, `TotalPages`, `PreviousPage`, and `NextPage`:
 
 ```razor title="Pages/HomePage.razor" nocompile
 @inject ISiteLinks Links
 
-@* ...render Page.Items here... *@
+@foreach (var post in Page.Items)
+{
+  <article>
+    <h2><a href="@Links.To(post)">@post.Title</a></h2>
+  </article>
+}
 
 @code {
   [Parameter] [EditorRequired]
@@ -37,17 +38,22 @@ Pass the page number to `Links.To<TPage>`. The sample's home page declares the p
 }
 ```
 
+### Link to the neighbors
+
+Pass the page number to `Links.To<TPage>` using the pager markup from the sample blog:
+
 <<< @/samples/Bevel.SampleBlog/Pages/HomePage.razor#pages-pager title="Pages/HomePage.razor (pager)"
 :::
+
+Watch out for generic calls inside HTML attributes:
 
 <<< @/docs/Bevel.Docs/Snippets/pages.md#generic-in-attribute render
 
 ## Rules for paged mappings
 
-- `mapFirstPageAtRoot: true` makes page 1 live at the root route in the export, in links and in the live app. `/page/1`
-  answers `301`.
-- `ISiteLinks` never blocks on async item delegates. During an export, `Links.To<PostPage>(new { Slug = "x" })` is
-  checked against the expanded routes before files are written.
+- `mapFirstPageAtRoot: true` puts page 1 at `/` in the export, links, and live app; `/page/1` returns `301` to `/`. With `mapFirstPageAtRoot: false`, page 1 stays at `/page/1`.
+- An empty list produces zero pages for the paged route without failing the build.
+- `ISiteLinks` never blocks on async item delegates during link generation.
 
 ## Related
 

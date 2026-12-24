@@ -5,7 +5,7 @@ order: 5
 since: "0.6"
 ---
 
-Look up every `Bevel.SocialCards` option, diagnostic code (`BEVEL101` to `BEVEL110`), and cache key input in one place.
+Look up every `Bevel.SocialCards` option, diagnostic code ([[BEVEL101]] to [[BEVEL110]]), and cache key input in one place.
 
 ## Options
 
@@ -75,19 +75,12 @@ Starter presets live on `SocialCardStyles`: `MinimalLight` (the default), `Minim
 
 ### Where asset paths resolve
 
-Paths from code (`o.Background`, `o.Stylesheets`, `WithBackground`, `WithStylesheet`, `WithDefaults`) look in `wwwroot`
-first, then the content root. Paths from card data (the `Background` and `Stylesheets` your selector or front matter
-returns) are untrusted and resolve in `wwwroot` only. They must be relative and use letters, digits and `- _ . / @` or a
-space. Anything else (`..`, a leading `/`, a drive letter, a scheme such as `https:`, quotes, parentheses, backslashes,
-markup) fails with [[BEVEL110]]. Symbolic links in `wwwroot` that point outside it are ignored. A stylesheet that
-contains `</style` is rejected with [[BEVEL110]].
+- **Paths from code** (`o.Background`, `o.Stylesheets`, `WithBackground`, `WithStylesheet`, `WithDefaults`) resolve in `wwwroot` first, then the content root.
+- **Paths from card data** (selector or front matter) resolve in `wwwroot` only and must use letters, digits, `- _ . / @`, or spaces. Disallowed characters (`..`, leading `/`, drive letters, schemes, quotes, parentheses, backslashes, markup) fail with [[BEVEL110]].
+- **Symbolic links** in `wwwroot` pointing outside it are ignored. Any stylesheet containing `</style` fails with [[BEVEL110]].
+- **Keep data-selected stylesheets self-contained:** avoid `url("/_card/assets/...")` references inside stylesheets chosen from front matter, since those can reach content-root assets configured in code.
 
-A stylesheet chosen by card data must live in `wwwroot`. A `url()` inside it that points to `/_card/assets/...` can
-still reach content-root files through the fallbacks you configured in code. Keep stylesheets that cards can select free
-of such references. This is a known limitation, and we plan tighter rules.
-
-Each image logs a Debug line (`generated` or `skipped (cache)`). An export ends with an Information line such as
-`Social cards: 3 generated, 141 skipped`.
+Each image logs a Debug line (`generated` or `skipped (cache)`). An export ends with an Information line such as `Social cards: 3 generated, 141 skipped`.
 
 ## Cache key
 
@@ -98,3 +91,10 @@ The persistent cache is explained in <xref:extensions/bevel-socialcards/setup#ca
 - the template type and style name;
 - the name and SHA-256 of every file the card loaded (fonts, backgrounds, logos, CSS images), including files it asked
   for and could not find.
+
+## Related
+
+- <xref:extensions/bevel-socialcards/setup>
+- <xref:extensions/bevel-socialcards/usage>
+- <xref:extensions/bevel-socialcards/design>
+- <xref:reference/diagnostics>

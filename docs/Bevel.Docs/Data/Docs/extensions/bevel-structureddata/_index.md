@@ -67,51 +67,13 @@ type or when keeping the facts in sync is not worth the effort.
 > **Preview.** The package is new, and its API may change before 1.0. You can also write JSON-LD by hand without this
 > package.
 
-## Quick start
-
-Five steps to add JSON-LD to your site: install, configure, wrap your layout, describe a page, export.
-
-::: steps
-
-### Install the package
-
-You run `dotnet add package Bevel.StructuredData` in your site project.
-
-### Set the site URL and register the package
-
-JSON-LD needs absolute URLs, so you set `BevelOptions.SiteUrl`. Then you call `AddBevelStructuredData`. Without a
-`SiteUrl`, an export fails with [[BEVEL118]]. See [Set it up](xref:extensions/bevel-structureddata/setup).
-
-### Wrap your layout
-
-You wrap the layout in `<StructuredDataScope>` and put one `<StructuredData />` in the `<head>`. The scope hands one
-graph to everything inside the layout.
-
-### Add a node on a page
-
-You add `<StructuredDataNode Node="..."/>` to a page. Site nodes (WebSite, Organization) come from your options.
-See [Use it](xref:extensions/bevel-structureddata/usage).
-
-### Export
-
-You run your normal export. Bevel validates every JSON-LD block it wrote. Paste a page into
-the [Rich Results Test](https://search.google.com/test/rich-results) to see what Google reads.
-See [Check it](xref:extensions/bevel-structureddata/validation).
-:::
-
 ::: cards
-
-- [Set it up](/extensions/bevel-structureddata/setup/){icon=build} — Install, register, every option, SiteUrl and the
-  CSP nonce.
-- [Use it](/extensions/bevel-structureddata/usage/){icon=article} — JsonLd, the graph model, dates, and one section per
-  type.
-- [Commerce](/extensions/bevel-structureddata/commerce/){icon=sell} — Products, offers, brands, reviews and ratings, and
-  the policies behind them.
-- [Check it](/extensions/bevel-structureddata/validation/){icon=rule} — The export validator, the report files and
-  external testing tools.
-- [Troubleshooting](/extensions/bevel-structureddata/troubleshooting/){icon=bug_report} — [[BEVEL118]] to [[BEVEL124]],
-  and the usual surprises.
-  :::
+- [Set it up](xref:extensions/bevel-structureddata/setup){icon=build} — Install, register, every option, `SiteUrl`, and CSP nonce.
+- [Use it](xref:extensions/bevel-structureddata/usage){icon=article} — `JsonLd`, the graph model, dates, and one section per type.
+- [Commerce](xref:extensions/bevel-structureddata/commerce){icon=sell} — Products, offers, brands, reviews, and ratings.
+- [Check it](xref:extensions/bevel-structureddata/validation){icon=rule} — The export validator, report files, and external testing tools.
+- [Troubleshooting](xref:extensions/bevel-structureddata/troubleshooting){icon=bug_report} — [[BEVEL118]] to [[BEVEL124]], and common surprises.
+:::
 
 ## Further reading
 

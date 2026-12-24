@@ -5,6 +5,8 @@ order: 3
 since: "0.9"
 ---
 
+When your markup comes from a custom component, a Markdig extension, or an HTML string instead of `<BevelImage>` or Markdown `![]()`, reach the same optimizer through `IBevelImages`, marker tags, or `<BevelHtml>`.
+
 ```razor title="Components/Lightbox.razor" nocompile
 @using Bevel.Images
 @inject IBevelImages Images
@@ -136,7 +138,7 @@ builder.Services.AddBevelMarkdown(o =>
 
 You can also write the tag yourself, in an HTML block in Markdown or in a string you build.
 
-```html
+```html title="Marked HTML"
 <img data-bevel-image src="/img/chart.png" alt="Sales by month"
      data-bevel-dark="/img/chart-dark.png"
      data-bevel-sizes="(min-width: 48rem) 48rem, 100vw"
@@ -293,9 +295,6 @@ Both modes keep the dark image even when it cannot be optimized: it is written a
 - **Widths are bounded.** At most 16 distinct widths, none above 16384; a `data-bevel-widths` marker beyond that (or longer than 256 characters) logs [[BEVEL136]] and is kept as written, and `PrepareAsync` throws for the same values.
 - **The service is scoped.** While a static export is running, calling it from a scope that is neither part of the export nor the request scope of a live HTTP request throws `InvalidOperationException` rather than record variants that nothing exports. A live request scope registers dev variants even then. An `IBevelExportFileContributor` runs after the pages are rendered, so calling the service there throws `InvalidOperationException`; prepare images while the page renders. With no export running, such as under `dotnet watch`, variants are registered for the dev server.
 - **Emit what you get.** A returned `SrcSet` is correct as is. Do not edit or add to it.
-
-> [!NOTE]
-> **Why the marker pass exists.** A Markdig extension runs while Markdown is parsed and rendered, which is synchronous. Preparing an image reads and encodes files and is asynchronous. The marker lets the extension finish at once and leaves the async work to a pass that runs after rendering, in a scope that can record variants.
 
 ## Related
 

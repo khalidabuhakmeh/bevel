@@ -11,7 +11,7 @@ Use Bevel.Toml for settings and content kept in TOML. Each file binds to a typed
 dotnet add package Bevel.Toml
 ```
 
-```csharp nocompile
+```csharp title="Data/DataStartup.cs" nocompile
 using Bevel.Toml;
 
 public sealed class DataStartup : IBevelDataStartup
@@ -23,7 +23,7 @@ public sealed class DataStartup : IBevelDataStartup
 }
 ```
 
-```csharp
+```csharp title="Data/Venue/Venue.cs"
 [DataSource("Venue", "./venue.toml")]
 public sealed record Venue(
     string Name,
@@ -32,10 +32,16 @@ public sealed record Venue(
     IReadOnlyList<string> Transit);
 ```
 
-Core Bevel does not read TOML. `Bevel.Toml` adds a reader for `.toml`, built
-on [Tomlyn](https://github.com/xoofx/Tomlyn). A `.toml` file is one object, so a file path gives a single `T` and a glob
-gives one item per file. Calling `AddBevelToml` more than once keeps one reader. Prefer one call for every format?
-See <xref:extensions/bevel-formats>.
+Read it in any Razor page via `ISiteData`:
+
+```razor title="Pages/VenuePage.razor"
+@inject ISiteData Data
+
+<h1>@Data.Venue.Name</h1>
+<p>@Data.Venue.Address · Doors open @Data.Venue.DoorsOpen</p>
+```
+
+`Bevel.Toml` adds a `.toml` reader built on [Tomlyn](https://github.com/xoofx/Tomlyn). A `.toml` file is always a root object, so a file path binds to `T` and a glob binds one item per file. For CSV, TSV, and TOML in one call, see <xref:extensions/bevel-formats>.
 
 ```toml title="Data/Venue/venue.toml"
 name = "Harbor Hall"
@@ -44,8 +50,7 @@ doorsOpen = 2027-05-12T08:00:00
 transit = ["Quay Street tram", "Harbor ferry"]
 ```
 
-Bevel matches keys to record members by name, ignoring case, so write the key `doorsOpen` (or `doorsopen`) for
-`DoorsOpen`. A key such as `doors_open` does not match.
+Bevel matches keys to record members by name, ignoring case, so write `doorsOpen` (or `doorsopen`) for `DoorsOpen`. A key like `doors_open` does not match.
 
 ## Mapping
 
@@ -58,14 +63,24 @@ Bevel matches keys to record members by name, ignoring case, so write the key `d
 | string                                                    | string                                                     |
 | offset date-time, local date-time, local date, local time | an ISO-8601 **string** that keeps its precision and offset |
 
-Date-times are strings (`1979-05-27T07:32:00Z`, `1979-05-27`, `07:32:00`). Bind them to a `string`, or to `DateTime`,
-`DateOnly` or `TimeOnly` and let the binder convert.
+Date-times are strings (`1979-05-27T07:32:00Z`, `1979-05-27`, `07:32:00`). Bind them to `string`, or to `DateTime`, `DateOnly`, or `TimeOnly`.
 
-- `nan` and `inf` are errors, because JSON cannot hold them. The error names the key path (such as `a.b.v` or `list[1]`)
-  and has no line number.
-- The root is always an object. A file that holds only `[[items]]` gives an object with an `items` list, so bind to that
-  property or wrap it in a record with a list member.
-- A repeated key is an error, because the file is parsed strictly.
+- `nan` and `inf` fail the build because JSON cannot hold them.
+- A repeated key fails the build strictly.
+- Because the root is always an object, a file containing only `[[items]]` binds to a wrapper record with an `Items` property:
+
+```toml title="Data/Links/links.toml"
+[[items]]
+label = "Docs"
+href = "/docs"
+```
+
+```csharp title="Data/Links/LinkSet.cs"
+public sealed record LinkItem(string Label, string Href);
+
+[DataSource("Links", "./links.toml")]
+public sealed record LinkSet(IReadOnlyList<LinkItem> Items);
+```
 
 ## Errors
 

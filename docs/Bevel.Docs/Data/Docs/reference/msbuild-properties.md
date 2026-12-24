@@ -4,16 +4,7 @@ description: Every Bevel MSBuild property you can set in your project file, with
 order: 5
 ---
 
-Use these when a default does not fit your build, for example, to export on `dotnet publish`. Set them in the project
-file, as below.
-
-```xml title="MySite.csproj"
-<PropertyGroup>
-    <BevelExportOnPublish>true</BevelExportOnPublish>
-</PropertyGroup>
-```
-
-Set them in your `.csproj`, in a `Directory.Build.props` file, or on the command line with `-p:Name=value`:
+Use these when a default does not fit your build, for example, to export on `dotnet publish`. Set them in your `.csproj`, in `Directory.Build.props`, or on the command line with `-p:Name=value`:
 
 ```xml title="MySite.csproj"
 <Project Sdk="Microsoft.NET.Sdk.Web">
@@ -39,10 +30,6 @@ They control the prebuild and the publish export. For settings you write in C#, 
 problems, see <xref:reference/diagnostics>.
 
 <OptionsTable For="MSBuild" />
-
-> [!NOTE]
-> **Why it works this way.** The prebuild runs inside `dotnet build`, before your project compiles. That is why these
-> are MSBuild properties and not C# options. Your code does not exist yet when the step runs.
 
 ## Related
 

@@ -38,13 +38,13 @@ Register it once, then render a post:
   that blocks unsafe URL schemes.
 - **Diagnostics.** A missing registration fails with [[BEVELMD001]] or [[BEVELMD002]] and a fix, not a null reference.
 
-The package is pre-1.0. Its API may change between minor versions. It depends on Markdig `1.x`.
+> [!NOTE]
+> **Pre-1.0.** The API may change between minor versions. It depends on Markdig `1.x`.
 
-### Without and with
+## Without and with
 
 By hand, a blog needs a pipeline, a parse for the HTML, a second parse for the table of contents with ids that must
-match, an excerpt rule, a word counter that skips HTML, and URL rewriting for images. That is code you write, test and
-keep in sync across a processor and a component.
+match, an excerpt rule, a word counter that skips HTML, and URL rewriting for images.
 
 | You need          | By hand                                                           | With Bevel.Markdown                                       |
 |-------------------|-------------------------------------------------------------------|-----------------------------------------------------------|
@@ -56,22 +56,14 @@ keep in sync across a processor and a component.
 
 The package adds no CSS and no layout. You keep control of how it looks.
 
-Pick where to go next:
-
 ::: cards
-
-- [Set it up](/extensions/bevel-markdown/setup/){icon=build} — Register the package for the build and for your pages,
-  and set options.
-- [Use it](/extensions/bevel-markdown/usage/){icon=article} — Compute values, render a page and handle untrusted HTML.
-- [Components in Markdown](/extensions/bevel-markdown/markdown-components/){icon=deployed_code} — Place your own
-  allow-listed Razor components with a one-line tag (preview).
-- [Components](/extensions/bevel-markdown/components/){icon=dashboard_customize} — `MarkdownContent`, `TableOfContents`
-  and AssetBase.
-- [Processors](/extensions/bevel-markdown/processors/){icon=settings} — Excerpt, word count, reading time, headings and
-  more.
-- [Service](/extensions/bevel-markdown/service/){icon=data_object} — `IBevelMarkdown`, `BevelMarkdownOptions` and the
-  result types.
-  :::
+- [Set it up](xref:extensions/bevel-markdown/setup){icon=build} — Register the package for the build and for your pages, and set options.
+- [Use it](xref:extensions/bevel-markdown/usage){icon=article} — Compute values, render a page, and handle untrusted HTML.
+- [Components in Markdown](xref:extensions/bevel-markdown/markdown-components){icon=deployed_code} — Place allow-listed Razor components with a one-line tag (preview).
+- [Components](xref:extensions/bevel-markdown/components){icon=dashboard_customize} — `MarkdownContent`, `TableOfContents`, and `AssetBase`.
+- [Processors](xref:extensions/bevel-markdown/processors){icon=settings} — Excerpt, word count, reading time, headings, and more.
+- [Service](xref:extensions/bevel-markdown/service){icon=data_object} — `IBevelMarkdown`, `BevelMarkdownOptions`, and the result types.
+:::
 
 ## Related
 

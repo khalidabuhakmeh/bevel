@@ -5,9 +5,9 @@ order: 9
 since: "0.1"
 ---
 
-A processor turns a field you already have into a value you want, such as a word count from raw Markdown. This one counts words and stores the result on each post.
+A processor transforms content at build time, such as computing a word count from raw Markdown.
 
-```csharp
+```csharp title="Data/Posts/WordCounter.cs"
 public sealed class WordCounter : IProcessor<string, int>
 {
     public int Process(string text)
@@ -22,19 +22,24 @@ public sealed record BlogPost(
     [Process<WordCounter>(nameof(RawMarkdown))] int WordCount = 0);
 ```
 
-A processor computes a value at build time. Bevel ships none. You write them, so you choose the library. There are three kinds:
+## Choose the right processor
 
-| Form | Declared as | Implements |
-| --- | --- | --- |
-| Member | `[Process<T>(nameof(Source))]` on a property or constructor parameter | `IProcessor<TSource, TResult>` |
-| Record | `[Process<T>]` on the item type. Optional `Order` (lower first). Repeatable. | `IProcessor<TItem>` |
-| Whole dataset :since[0.3] | `[PostProcess<T>]` on the item type. Optional `Order`. Repeatable. | `IDatasetProcessor<TItem>` |
+Bevel core ships no built-in processors so you choose the libraries you need (for Markdown rendering and excerpts, see <xref:extensions/bevel-markdown/processors>). Pick the smallest scope that fits the task:
 
-```csharp
+| Form | Use when | Declared as | Implements |
+| --- | --- | --- | --- |
+| Member | You derive one field from another field. | `[Process<T>(nameof(Source))]` on a property or parameter | `IProcessor<TSource, TResult>` |
+| Record | You update several fields at once or drop items (like drafts). | `[Process<T>]` on the item type (repeatable, ordered) | `IProcessor<TItem>` |
+| Whole dataset :since[0.3] | You need cross-item data (prev/next links, repo checks). | `[PostProcess<T>]` on the item type (repeatable, ordered) | `IDatasetProcessor<TItem>` |
+
+For data that does not start from dataset files (APIs, databases), use a <xref:content/loaders> instead.
+
+```csharp title="IProcessor.cs" nocompile
 public interface IProcessor<in TSource, TResult>
 {
     TResult Process(TSource source);
 }
+
 public interface IProcessor<TItem>
 {
     ProcessResult<TItem> Process(TItem item);
@@ -43,9 +48,9 @@ public interface IProcessor<TItem>
 
 ## Process several members at once
 
-Put `[Process<T>]` on the record and write an `IProcessor<TItem>`. It gets the item and returns a copy (usually from a `with` expression, so it can set `init` members too), or `ProcessResult.Remove` to drop it. This one gets the word count and reading time in one pass:
+Put `[Process<T>]` on the record and implement `IProcessor<TItem>`. Return an updated copy with a `with` expression, or return `ProcessResult.Remove` to drop the item:
 
-```csharp
+```csharp title="Data/Posts/PostStats.cs"
 [DataSource("Posts", "./*.md", OrderBy = "Date desc, Title")]
 [Process<PostStats>]
 public sealed record BlogPost(
@@ -75,7 +80,7 @@ public sealed class PostStats : IProcessor<BlogPost>
 > [!TIP]
 > Word count, reading time, excerpts and headings from Markdown are ready-made in <xref:extensions/bevel-markdown>. See <xref:extensions/bevel-markdown/processors>.
 
-`TItem` and `ProcessResult.Remove` (a `RemoveMarker`) both convert implicitly to `ProcessResult<TItem>`. `IsRemoved` tells the two apart. `Item` throws when the item was removed. For dropping items, see <xref:content/drafts>.
+Both `TItem` and `ProcessResult.Remove` convert implicitly to `ProcessResult<TItem>`. To hide drafts or remove items conditionally, see <xref:content/drafts>.
 
 ## The order things run
 
@@ -101,21 +106,21 @@ Processor diagnostics are [[BEVEL081]] to [[BEVEL088]] and [[BEVEL093]].
 
 ## Report problems with file and line :since[0.3]
 
-Take `BevelLoadContext` in your constructor. It is registered in the build-time services. Report warnings and errors with your own code:
+Take `BevelLoadContext` in a record or dataset processor constructor so you have the item's `SourcePath`. Report warnings and errors with your own code prefix:
 
-```csharp
+```csharp title="Data/Docs/DescriptionCheck.cs"
 public sealed class DescriptionCheck(BevelLoadContext ctx)
-    : IProcessor<string, string>
+    : IProcessor<DocPage>
 {
-    public string Process(string text)
+    public ProcessResult<DocPage> Process(DocPage page)
     {
-        if (text.Length > 160)
+        if (page.Description.Length > 160)
             ctx.ReportWarning(
                 "DOC001",
                 "Description is longer than 160 characters.",
-                "Data/Docs/intro.md",
+                page.SourcePath,
                 line: 3);
-        return text;
+        return page;
     }
 }
 ```
@@ -130,10 +135,18 @@ public sealed class DescriptionCheck(BevelLoadContext ctx)
 
 ## Read files from the repo :since[0.3]
 
-A processor can read files outside its content root. Bevel tracks them as build inputs.
+A processor can read files outside its content root. Bevel tracks them as build inputs so edits rerun the prebuild:
 
-```csharp
-var sample = ctx.ReadAllText("@/samples/App/Program.cs");
+```csharp title="Data/Docs/SampleLoader.cs"
+public sealed class SampleLoader(BevelLoadContext ctx)
+    : IProcessor<DocPage>
+{
+    public ProcessResult<DocPage> Process(DocPage page)
+    {
+        var sample = ctx.ReadAllText("@/samples/App/Program.cs");
+        return page with { CodeSample = sample };
+    }
+}
 ```
 
 - `ctx.RepoRootPath` is the nearest parent directory with `.git`, else with a `.sln`/`.slnx`, else the content root. Set `Bevel:RepoRoot` in configuration to override it.
@@ -146,7 +159,7 @@ var sample = ctx.ReadAllText("@/samples/App/Program.cs");
 
 `[PostProcess<T>]` runs an `IDatasetProcessor<TItem>` once, after every item is bound and processed. Use it for previous and next links, navigation, cross-references and link checks. It returns the items, possibly replaced, filtered or reordered. It runs before `OrderBy`, `[Unique]` and groups.
 
-```csharp
+```csharp title="Data/Docs/PageNav.cs"
 [DataSource("Pages", "Data/Docs/**/*.md")]
 [DependsOn("Releases")]     // loaded first
 [PostProcess<PageNav>]

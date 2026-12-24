@@ -21,18 +21,17 @@ Here is what Bevel does with it:
 - `"./**/*.md"` reads every Markdown file in this folder and below.
 - Front matter keys fill the matching members. `start`, `minutes`, `room` and `summary` are plain values.
 - `Slug` comes from the file name. `RawMarkdown` is the text below the front matter. Bevel fills both for you.
-- `[Reference("Speakers")] Speaker Speaker` links to the Speakers dataset. The key is `speakerId` in the front matter, and it matches the speaker's `Id`.
+- `[Reference("Speakers")] Speaker Speaker` links to the Speakers dataset. By convention, a reference property named `Speaker` reads its key from `speakerId` (`{PropertyName}Id`) in the front matter and matches it against the speaker's `Id`.
 - `End` is a plain C# property. Use ordinary C# for anything you can compute.
-
-The `[GroupByDate]` line on `Start` builds the `Days` group you use in step 4. Include it now.
+- `[GroupByDate]` on `Start` precomputes the `Days` group you will render in <xref:get-started/tutorial/schedule>.
 
 ### Write your sessions
-Create one `.md` file per session in `Data/Sessions/`. The sample has eight. Copy them from [`samples/Bevel.Conference/Data/Sessions`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference/Data/Sessions), or write your own with the same front matter.
+Create one `.md` file per session in `Data/Sessions/`. The sample has eight: copy the folder from [`samples/Bevel.Conference/Data/Sessions`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference/Data/Sessions) (or start with just `forty-seconds.md` above and add one or two more with the same front matter).
 
 ### Prove the link works
-Add a sessions list to the bottom of `Pages/HomePage.razor`. The schedule page replaces it in the next step. The whole file now reads:
+Add a sessions list to the bottom of `Pages/HomePage.razor`. The schedule page replaces it in the next step:
 
-```razor title="Pages/HomePage.razor"
+```razor title="Pages/HomePage.razor" {35-44}
 @layout MainLayout
 @inject ISiteData Data
 @inject ISiteLinks Links

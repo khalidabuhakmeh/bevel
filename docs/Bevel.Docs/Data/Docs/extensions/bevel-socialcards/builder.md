@@ -17,8 +17,7 @@ project.
 
 Pick a style, change colors, fonts, and layout, and watch the card update. The builder writes the template, the
 stylesheet, the font registration and the `Program.cs` lines for you. It runs in your browser, makes no network calls
-beyond loading its own preview and font files from this site, and never uploads a background image you choose. Setup and
-options are in [Bevel.SocialCards](/extensions/bevel-socialcards/) and [Use it](/extensions/bevel-socialcards/usage/).
+beyond loading its own preview and font files from this site, and never uploads a background image you choose. Options and setup details are in <xref:extensions/bevel-socialcards> and <xref:extensions/bevel-socialcards/usage>.
 
 ## How to use the result
 
@@ -33,7 +32,7 @@ the Razor template, the stylesheet, your uploaded background and the font files 
 plus a `README.md` with the steps, every code snippet and a link that reopens your design. It is built in your browser,
 and nothing is uploaded. Copy the folder's contents into your project.
 
-```text
+```tree
 social-card/
 ├── README.md
 ├── Components/SocialCard.razor
@@ -88,9 +87,7 @@ The address bar holds your settings, so you can bookmark or send the link. An up
 > changes CSS variables and layout switches the engine supports, but always check the real PNG from your own site. Sizes:
 > 1200 by 630.
 
-The `card:` front matter output is for the per-page overrides recipe
-in [Use it](/extensions/bevel-socialcards/usage/#per-page-overrides-from-front-matter). It only works if your page model
-has a `Card` property filled from front matter:
+The `card:` front matter output is for the per-page overrides recipe in <xref:extensions/bevel-socialcards/usage#per-page-overrides-from-front-matter>. It only works if your page model has a `Card` property filled from front matter:
 
 ```yaml title="Data/Posts/launch.md (front matter)"
 ---
@@ -101,3 +98,10 @@ card:
         showTags: false
 ---
 ```
+
+## Related
+
+- <xref:extensions/bevel-socialcards/setup>
+- <xref:extensions/bevel-socialcards/usage>
+- <xref:extensions/bevel-socialcards/design>
+- <xref:extensions/bevel-socialcards/reference>

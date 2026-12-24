@@ -22,9 +22,18 @@ Your layout renders the whole HTML document, because Bevel writes a page exactly
 
 <<< @/samples/Bevel.Conference/Components/MainLayout.razor
 
-Bevel adds `<!DOCTYPE html>` when the output starts with `<html` and has none. Set `PrependDoctype = false` to turn this off.
+Bevel adds `<!DOCTYPE html>` when the output starts with `<html` and has none. Turn it off in `AddBevel` if you emit your own preamble:
+
+```csharp title="Program.cs" nocompile
+builder.AddBevel(options =>
+{
+    options.PrependDoctype = false;
+});
+```
 
 ## Choose how pages get the layout
+
+Apply one layout globally, per page, or per folder:
 
 ::: tabs
 ### One layout for every page
@@ -57,13 +66,13 @@ Put `@layout` in a `_Imports.razor` file. Razor applies it to every component in
 @layout MainLayout
 ```
 
-```text title="Project layout"
+```tree
 Components/
-  MainLayout.razor
+└── MainLayout.razor
 Pages/
-  _Imports.razor     <- @layout applies to every page here
-  AboutPage.razor
-  SchedulePage.razor
+├── _Imports.razor     <- @layout applies here
+├── AboutPage.razor
+└── SchedulePage.razor
 ```
 :::
 
@@ -77,7 +86,7 @@ A page-level `@layout` wins over `DefaultLayout`. To render one page with no lay
 
 ## Put per-page content in the head
 
-Pages cannot edit the layout's `<head>` directly. Use a section. The layout declares an outlet and each page fills it.
+Pages cannot edit the layout's `<head>` directly. Use Blazor's matching `SectionName` contract: declare `<SectionOutlet SectionName="head"/>` once inside the layout, and fill it with `<SectionContent SectionName="head">` on each page:
 
 <<< @/samples/Bevel.Conference/Components/MainLayout.razor#pages-head-outlet title="Components/MainLayout.razor"
 
@@ -98,7 +107,7 @@ The layout above injects `ISiteData` and `ISiteLinks` like any page. It uses `Li
 
 Inject `IBevelPageContext` in a layout or page to read the current page. It is filled in before the layout renders, in live requests and during export, so the first render is already correct and you do not need `StateHasChanged`.
 
-```razor
+```razor title="Components/MainLayout.razor"
 @inject IBevelPageContext Page
 @inject ISiteLinks Links
 
@@ -123,7 +132,15 @@ Inject `IBevelPageContext` in a layout or page to read the current page. It is f
 | `PageType` | The component being rendered as the page. |
 | `IsActive(path, prefix)` | Whether `path` is the current page. |
 
-`IsActive` accepts the output of `Links.To` and `Links.Route`: it ignores the path base, query, fragment, trailing slash, and `.html` or `/index.html` aliases, and compares case-insensitively. Absolute URLs match only on the <xref:BevelOptions.SiteUrl> origin. With `prefix: true`, `/guides` matches `/guides/intro` but not `/guides-old`. The root `/` only ever matches the home page, even with `prefix: true`.
+`IsActive` accepts output from `Links.To` and `Links.Route`. It ignores `PathBase`, query strings, fragments, trailing slashes, and `.html`/`index.html` aliases, and compares case-insensitively. Absolute URLs match only on the <xref:BevelOptions.SiteUrl> origin:
+
+| Current route | Call | Match? |
+| --- | --- | --- |
+| `/` | `IsActive("/", prefix: true)` | Yes (root matches `/` only) |
+| `/guides/intro` | `IsActive("/", prefix: true)` | No |
+| `/guides/intro` | `IsActive("/guides", prefix: true)` | Yes |
+| `/guides-old` | `IsActive("/guides", prefix: true)` | No |
+| `/guides/intro` | `IsActive("/guides/intro/")` | Yes |
 
 ## Related
 

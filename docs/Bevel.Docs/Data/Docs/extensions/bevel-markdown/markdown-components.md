@@ -39,7 +39,7 @@ The tag name is the class name (`Callout`). Pass a name to change it, for exampl
 
 In a Markdown page, write the tag on its own line, at the top level or directly inside a `:::` container, with double-quoted values:
 
-```markdown nocompile
+```markdown title="Data/Posts/hello.md" nocompile
 <Callout Title="Heads up" Count="3" Tone="Warning" />
 ```
 
@@ -215,23 +215,7 @@ To render segments yourself, for example behind your own HTML handling, use `<Ma
 
 ## Per-segment prose styling
 
-`ProseClass` wraps each HTML segment in its own `div` and renders embedded components outside it, so a component can be full-bleed while the text keeps typographic styling and its width limit.
-
-```razor
-<MarkdownContent Content="@body" ProseClass="prose" />
-```
-
-```html
-<div class="prose"><p>before</p></div>
-<section class="hero">…component…</section>
-<div class="prose"><p>after</p></div>
-```
-
-With Tailwind Typography, `ProseClass="prose"` keeps `prose` (and its `max-width`) off your components. Whitespace-only segments are skipped.
-
-- `ProseClass` set, `Class` not passed: no outer `div`.
-- Both set (`Class="article-body" ProseClass="prose"`): an outer `<div class="article-body">` holds the prose divs and components as direct children.
-- `ProseClass` null or empty: unchanged, one `Class` wrapper.
+Set `ProseClass="prose"` on `<MarkdownContent>` to wrap each HTML segment in its own `div` while keeping embedded components full-bleed. See <xref:extensions/bevel-markdown/components#per-segment-prose-styling> for rendered HTML examples and options.
 
 ## Limits
 
