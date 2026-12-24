@@ -27,6 +27,17 @@ Measured on `samples/Bevel.SampleBlog` from file save to updated DOM in Chromium
 | Add new Markdown post | `404` until full restart | 239 ms (auto-discovered) |
 | Broken YAML front matter | Crash, 4,800 ms down | Live `BEVEL001` banner (0 ms down, 14 ms recovery) |
 
+### Side-by-side recording
+
+Watch the same four edits run concurrently against `dotnet watch --no-hot-reload` on the left and Bevel's in-process live reloader on the right.
+
+<figure class="shot">
+  <video controls playsinline muted preload="metadata" poster="/img/blog/live-reload-comparison-poster.png" aria-label="Side-by-side comparison video of Bevel.SampleBlog running dotnet watch --no-hot-reload on the left versus Bevel in-process live reload on the right across Markdown edits, CSS edits, new posts, and YAML error recovery.">
+    <source src="/video/blog/live-reload-comparison.mp4" type="video/mp4" />
+  </video>
+  <figcaption>Side-by-side capture on Bevel.SampleBlog: dotnet watch --no-hot-reload (left) versus in-process live reload (right) across Markdown edits, CSS swaps, new files, and YAML error recovery.</figcaption>
+</figure>
+
 ## Why `dotnet watch` fought a build-time static site
 
 Four separate behaviors combined to slow down the edit loop.
@@ -48,13 +59,17 @@ In Development builds, generated `SiteData` stores hydrated snapshots behind a s
 
 A single recursive `FileSystemWatcher` covers `Data/`, `bevel.json`, `wwwroot/`, configured `AssetFolders`, and folders mapped through `MapMinifiedAssets` (such as `Styles/`). Updates broadcast over a loopback-only Server-Sent Events endpoint at `/_bevel/live`, so live reload works identically under plain `dotnet watch`, `dotnet run`, and IDE debugging.
 
-### Zero-FOUC CSS swap and `no-store` dev caching
+### Instant CSS updates and no stale browser cache
 
 When a stylesheet changes, the client script swaps matching `<link>` elements in place once the new sheet finishes loading, keeping scroll position and page state intact. Image edits cache-bust matching `<img>` tags. In Development, Bevel also sends `Cache-Control: no-store` on successful `GET` and `HEAD` responses unless you set your own `Cache-Control` header, so reloads fetch fresh HTML, CSS, and images.
+
+<Screenshot Src="/img/blog/live-reload-css-swap.png" Alt="Side-by-side comparison on Bevel.SampleBlog showing a Styles/site.css edit. On the left, dotnet watch --no-hot-reload sits frozen at 1.23 s with no watch event. On the right, Bevel swapped the stylesheet in place in 161 ms with no page reload, turning the hero panel bright citrine." Caption="Editing Styles/site.css swaps the stylesheet in place in 161 ms with no page reload, while --no-hot-reload never sees the change." />
 
 ### Non-fatal diagnostic banner
 
 When you save broken YAML, JSON, XML, or Markdown front matter, the server keeps the last healthy snapshot live instead of crashing. The Bevel dev toolbar displays the `BEVELnnn` error in its Shadow DOM banner, and fixing the file clears the banner automatically in about 14 ms.
+
+<Screenshot Src="/img/blog/live-reload-error-banner-light.png" Dark="/img/blog/live-reload-error-banner-dark.png" Alt="Bevel.SampleBlog home page showing a non-fatal BEVEL001 error banner floating at the top after introducing invalid YAML in Data/Site/site.yaml. The banner reads 'Dataset Site ... While parsing a flow sequence, did not find expected , or ]. Previous healthy data is still live. Fix and save to recover automatically.' while the hero and dev toolbar stay live underneath." Caption="A syntax error in Data/Site/site.yaml shows BEVEL001 in the browser while the last healthy snapshot keeps serving 200 OK." />
 
 ### Hot Reload cache invalidation
 
@@ -69,6 +84,8 @@ All three sample sites in the repository now wire up `Bevel.Editor` and `<Editab
 - `samples/Bevel.SampleBlog` (`Data.Site`, posts, authors, `.NET` releases CSV, and primary navigation)
 - `samples/Bevel.Ecommerce` (`Data.Site`, products, categories, photo credits CSV, and shipping TOML)
 - `samples/Bevel.Conference` (`Data.Site`, speakers, sessions, venue TOML, sponsors CSV, and announcements JSONL)
+
+<Screenshot Src="/img/blog/live-reload-sampleblog-editor-light.png" Dark="/img/blog/live-reload-sampleblog-editor-dark.png" Alt="Bevel.SampleBlog post page with the Bevel.Editor docked drawer open on the right editing Data/Posts/getting-started-with-bevel.md. The drawer displays the MARKDOWN badge, region jumper 2/2, reference chips for Author and Contributors in Data/Authors/authors.json, Raw and Frontmatter + Body view toggle, and the line-numbered Markdown source beside the rendered post." Caption="Bevel.Editor open on Bevel.SampleBlog showing the backing Markdown file and linked author reference chips." />
 
 ## One rule for custom singleton caches
 
