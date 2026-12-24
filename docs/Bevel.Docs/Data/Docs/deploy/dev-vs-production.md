@@ -53,6 +53,20 @@ When serving exported files in Production:
 
 See <xref:pages/links#choose-a-trailing-slash-policy>.
 
+## Cache headers for fingerprinted assets
+
+:since[0.17] When you enable <xref:BevelOptions.Fingerprinting> and host the ASP.NET Core app itself, call `app.UseBevelAssetCaching()` before `app.UseStaticFiles()`:
+
+```csharp title="Program.cs" nocompile
+builder.AddBevel(o => o.Fingerprinting.Enabled = true);
+
+var app = builder.Build();
+app.UseBevelAssetCaching();
+app.UseStaticFiles();
+```
+
+In non-Development environments, the middleware reads the `fingerprints` map from `.bevel-output.json` and adds `Cache-Control: public, max-age=31536000, immutable` to matching `2xx` and `304` `GET`/`HEAD` responses when no `Cache-Control` header is already set. It does nothing in Development.
+
 ## Handler routes
 
 Routes made with `MapStatic(pattern, handler)` (RSS, sitemaps, JSON) follow the same rules. In Production, Bevel serves the verified file with its recorded `Content-Type` and status, and your handler does not run. Bevel appends one endpoint filter after all conventions, so your filters, authorization, CORS, and output caching run first. In Development, or when the file is missing or modified, the handler runs live and keeps its normal parameter binding.

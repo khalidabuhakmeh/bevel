@@ -62,6 +62,22 @@ server {
     }
 }
 ```
+
+== IIS
+- Point an IIS site at the exported `dist` folder, or host the ASP.NET Core app itself behind IIS.
+- Add a `web.config` for the 404 page:
+
+```xml title="wwwroot/web.config"
+<configuration>
+  <system.webServer>
+    <httpErrors errorMode="Custom" existingResponse="Replace">
+      <remove statusCode="404" />
+      <error statusCode="404" path="/404.html"
+             responseMode="ExecuteURL" />
+    </httpErrors>
+  </system.webServer>
+</configuration>
+```
 :::
 
 > [!NOTE]
@@ -83,12 +99,40 @@ server {
 | Azure Static Web Apps | `Always` or `Default` | Configurable via `trailingSlash` in `staticwebapp.config.json`. |
 | Vercel | Match `trailingSlash` in `vercel.json` | `FlatHtml` needs `cleanUrls: true` to serve `/x`. |
 | Amazon S3 website endpoint | `Always` | Redirects `/x` to `/x/`; use `DirectoryIndex`. |
-| nginx / ASP.NET Core | `Default`, `Always` or `Never` | You control the server rules. |
+| nginx / IIS / ASP.NET Core | `Default`, `Always` or `Never` | You control the server rules. |
 
 - `Always` requires `DirectoryIndex` (using it with `FlatHtml` fails startup with [[BEVEL137]]).
 - If you do not know what your host does, leave `TrailingSlash` at `Default`.
 - On nginx, add `rewrite ^/(.+)/$ /$1 permanent;` if you want to strip trailing slashes with a 301.
 - In ASP.NET Core, `TrailingSlash` handles redirects for Bevel pages automatically; use `app.UseRewriter(...)` only if you also need redirects on non-Bevel endpoints.
+
+## Cache fingerprinted assets
+
+:since[0.17] When <xref:BevelOptions.Fingerprinting> is enabled, tell your CDN to cache hashed asset folders for a year while keeping HTML revalidated.
+
+::: tabs
+### Netlify
+```text title="wwwroot/_headers"
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+```
+
+== Cloudflare Pages
+```text title="wwwroot/_headers"
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+```
+:::
+
+GitHub Pages manages its own `Cache-Control` headers and ignores `_headers`. When you host the ASP.NET Core app itself, call `app.UseBevelAssetCaching()` instead (see <xref:deploy/dev-vs-production>).
 
 ## Host the ASP.NET Core app itself
 

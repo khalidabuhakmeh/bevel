@@ -8,9 +8,12 @@ namespace Bevel;
 /// </summary>
 internal static class BevelHtmlLinkRewriter
 {
-    public static string Rewrite(string html, string pathBase)
+    public static string Rewrite(string html, string pathBase,
+        IReadOnlyDictionary<string, string>? fingerprints = null)
     {
-        if (pathBase.Length == 0 || string.IsNullOrEmpty(html) || html.IndexOf('<') < 0) return html;
+        var hasFingerprints = fingerprints is { Count: > 0 };
+        if ((pathBase.Length == 0 && !hasFingerprints) || string.IsNullOrEmpty(html) || html.IndexOf('<') < 0)
+            return html;
         StringBuilder? sb = null;
         var copied = 0;
         var i = 0;
@@ -35,7 +38,7 @@ internal static class BevelHtmlLinkRewriter
             while (nameEnd < html.Length && !IsSpace(html[nameEnd]) && html[nameEnd] != '/' &&
                    html[nameEnd] != '>') nameEnd++;
             var tagName = html.AsSpan(lt + 1, nameEnd - lt - 1);
-            var end = RewriteAttributes(html, nameEnd, pathBase, ref sb, ref copied);
+            var end = RewriteAttributes(html, nameEnd, pathBase, fingerprints, ref sb, ref copied);
             if (end < 0) break; // unterminated tag: leave the rest untouched
             i = end;
             if (IsRawText(tagName))
@@ -102,7 +105,8 @@ internal static class BevelHtmlLinkRewriter
     private static bool IsSpace(char c) => c is ' ' or '\t' or '\r' or '\n' or '\f';
 
     /// <summary>Scans attributes from <paramref name="p" />; returns the index after the closing '&gt;', or -1.</summary>
-    private static int RewriteAttributes(string html, int p, string pathBase, ref StringBuilder? sb, ref int copied)
+    private static int RewriteAttributes(string html, int p, string pathBase,
+        IReadOnlyDictionary<string, string>? fingerprints, ref StringBuilder? sb, ref int copied)
     {
         var n = html.Length;
         while (true)
@@ -150,7 +154,9 @@ internal static class BevelHtmlLinkRewriter
                 continue;
 
             var value = html.Substring(vs, ve - vs);
-            var rewritten = isSrcSet ? RewriteSrcSet(value, pathBase) : RewriteUrl(value, pathBase);
+            var rewritten = isSrcSet
+                ? RewriteSrcSet(value, pathBase, fingerprints)
+                : RewriteUrl(value, pathBase, fingerprints);
             if (rewritten == value) continue;
             sb ??= new StringBuilder(html.Length + 64);
             sb.Append(html, copied, vs - copied).Append(rewritten);
@@ -159,13 +165,16 @@ internal static class BevelHtmlLinkRewriter
     }
 
     /// <summary>Prefixes <paramref name="url" /> when it is root-relative (one leading slash) and not already prefixed.</summary>
-    public static string RewriteUrl(string url, string pathBase)
+    public static string RewriteUrl(string url, string pathBase,
+        IReadOnlyDictionary<string, string>? fingerprints = null)
     {
         var trimmed = url.Trim();
         if (trimmed.Length == 0 || trimmed[0] != '/') return url;
         if (trimmed.Length > 1 && (trimmed[1] == '/' || trimmed[1] == '\\')) return url;
-        if (IsUnder(trimmed, pathBase)) return url;
-        return BevelPathBase.Apply(pathBase, trimmed);
+        if (pathBase.Length > 0 && IsUnder(trimmed, pathBase)) return url;
+        var resolved = BevelAssetFingerprinter.ResolveUrl(trimmed, fingerprints);
+        var applied = BevelPathBase.Apply(pathBase, resolved);
+        return applied == trimmed ? url : applied;
     }
 
     private static bool IsUnder(string url, string pathBase)
@@ -174,7 +183,8 @@ internal static class BevelHtmlLinkRewriter
         return url.Length == pathBase.Length || url[pathBase.Length] is '/' or '?' or '#';
     }
 
-    private static string RewriteSrcSet(string value, string pathBase)
+    private static string RewriteSrcSet(string value, string pathBase,
+        IReadOnlyDictionary<string, string>? fingerprints)
     {
         var sb = new StringBuilder(value.Length + 16);
         var first = true;
@@ -187,7 +197,7 @@ internal static class BevelHtmlLinkRewriter
             var end = body.IndexOfAny([' ', '\t', '\r', '\n']);
             var url = end < 0 ? body : body[..end];
             var rest = end < 0 ? "" : body[end..];
-            sb.Append(candidate, 0, lead).Append(RewriteUrl(url, pathBase)).Append(rest);
+            sb.Append(candidate, 0, lead).Append(RewriteUrl(url, pathBase, fingerprints)).Append(rest);
         }
 
         return sb.ToString();

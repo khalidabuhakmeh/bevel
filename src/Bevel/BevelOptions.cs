@@ -271,6 +271,12 @@ public sealed class BevelOptions
     /// </summary>
     public BevelDevToolsOptions DevTools { get; } = new();
 
+    /// <summary>
+    ///     Opt-in production asset content-hash fingerprinting (<c>{name}.{hash}.{ext}</c>) for CSS, JS, fonts, and
+    ///     opted-in routes. Disabled by default and never active in Development.
+    /// </summary>
+    public BevelAssetFingerprintingOptions Fingerprinting { get; } = new();
+
     private string _pathBase = "";
 
     /// <summary>

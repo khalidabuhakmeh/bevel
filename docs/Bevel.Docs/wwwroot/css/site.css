@@ -2518,6 +2518,10 @@ a[aria-current="page"] > .nav-label--accent {
     line-height: 26px;
 }
 
+.home-section .step__title .heading-anchor {
+    display: none;
+}
+
 .home-section .step__body > p {
     font-size: 16px;
     line-height: 24px;

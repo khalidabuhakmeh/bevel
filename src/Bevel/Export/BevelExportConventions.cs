@@ -28,4 +28,14 @@ public static class BevelExportConventions
     {
         return builder.WithMetadata(new BevelExportMetadata(BevelExportBehavior.AllowProtected));
     }
+
+    /// <summary>
+    ///     Marks a static route as an asset that should be rendered and content-hash fingerprinted before Razor pages
+    ///     render when <see cref="BevelAssetFingerprintingOptions.Enabled" /> is <c>true</c>.
+    /// </summary>
+    public static TBuilder FingerprintAsset<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        return builder.WithMetadata(new BevelFingerprintAssetMetadata());
+    }
 }

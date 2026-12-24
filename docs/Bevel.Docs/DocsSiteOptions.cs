@@ -8,13 +8,21 @@ public static class DocsSiteOptions
         // #region deploy-site
         builder.AddBevel(options =>
         {
-            // Production export is hosted at https://getbevel.dev/; `dotnet watch` serves locally at "/".
             options.SiteUrl = "https://getbevel.dev";
-            options.TrailingSlash = BevelTrailingSlash.Always; // directory pages canonical at "/content/" (GitHub Pages)
-            // Keep the source wwwroot clean: export (and copied static assets) go to artifacts/docs-site.
+            options.TrailingSlash = BevelTrailingSlash.Always;
             options.OutputPath = "../../artifacts/docs-site";
+            options.Fingerprinting.Enabled = true;
         });
         // #endregion deploy-site
+        builder.Services.Configure<BevelOptions>(options =>
+        {
+            // JS-imported ES modules, builder assets, and card templates keep stable paths.
+            options.Fingerprinting.Exclude.Add("vendor/**");
+            options.Fingerprinting.Exclude.Add("js/social-card-builder-core.js");
+            options.Fingerprinting.Exclude.Add("social-card-builder/**");
+            options.Fingerprinting.Exclude.Add("fonts/social-card-examples/**");
+            options.Fingerprinting.Exclude.Add("cards/**");
+        });
         return builder;
     }
 }

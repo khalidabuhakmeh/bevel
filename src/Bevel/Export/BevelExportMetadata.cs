@@ -13,6 +13,17 @@ public enum BevelExportBehavior
 /// <summary>Endpoint metadata read by the exporter. Add it with <see cref="BevelExportConventions" />.</summary>
 public sealed record BevelExportMetadata(BevelExportBehavior Behavior);
 
+/// <summary>Endpoint metadata marking a static route as an asset eligible for content-hash fingerprinting.</summary>
+public sealed record BevelFingerprintAssetMetadata
+{
+    /// <summary>Marks a static route as a fingerprinted asset (rendered before Razor pages when fingerprinting is enabled).</summary>
+    public BevelFingerprintAssetMetadata() : this(false) { }
+
+    internal BevelFingerprintAssetMetadata(bool respectInclude) => RespectInclude = respectInclude;
+
+    internal bool RespectInclude { get; }
+}
+
 /// <summary>
 ///     Scoped state set by the exporter on every scope it creates: marks the scope as an export run and carries the
 ///     already-expanded route set per mapping so <c>ISiteLinks</c> can validate links without blocking on async item
@@ -39,13 +50,18 @@ internal sealed class BevelExportState
     /// <summary>Registrations excluded from export, computed once per export; null falls back to a live lookup.</summary>
     public IReadOnlySet<BevelEndpointRegistration>? Excluded { get; private set; }
 
+    /// <summary>Unprefixed asset fingerprint map (<c>/css/site.css</c> → <c>/css/site.9f8e7d6c.css</c>), read-only during page rendering.</summary>
+    public IReadOnlyDictionary<string, string>? Fingerprints { get; private set; }
+
     public void Activate(IReadOnlyDictionary<BevelEndpointRegistration, HashSet<string>> knownRoutes,
-        IReadOnlySet<BevelEndpointRegistration>? excluded = null, object? run = null)
+        IReadOnlySet<BevelEndpointRegistration>? excluded = null, object? run = null,
+        IReadOnlyDictionary<string, string>? fingerprints = null)
     {
         Active = true;
         Run = run;
         KnownRoutes = knownRoutes;
         Excluded = excluded;
+        Fingerprints = fingerprints;
     }
 
     public bool IsExcluded(BevelEndpointRegistration registration)

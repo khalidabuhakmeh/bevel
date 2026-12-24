@@ -184,9 +184,23 @@ class BevelEditorHost extends HTMLElement {
     this.setAttribute("data-regions", String(this._regions.length));
     this.setAttribute("data-file-state", this._fileState || "idle");
     const focused = this._selectedId != null ? this._selectedId : this._hoveredId;
+    const focusedIdx = focused != null ? this._regions.findIndex(r => r.id === focused) : -1;
     this.setAttribute("data-focused-region", focused != null ? String(focused) : "");
+    const badge = this._active && focusedIdx >= 0 && this._regions.length > 0
+      ? `${focusedIdx + 1}/${this._regions.length}`
+      : null;
+    const canStep = this._active && this._regions.length > 1;
+    const focusedMode = this._active;
+    const status = this._active && this._regions.length === 0 ? "No <Editable> regions" : null;
+    const prevTip = this._selectedId != null ? "Previous region (Alt+K)" : "Previous region (k)";
+    const nextTip = this._selectedId != null ? "Next region (Alt+J)" : "Next region (j)";
+    let tip = null;
+    if (this._active && focusedIdx >= 0) {
+      const label = `${focusedIdx + 1}/${this._regions.length} \u00b7 ${this._regions[focusedIdx].meta.label}`;
+      tip = this._selectedId != null ? label : `${label} (Enter)`;
+    }
     window.dispatchEvent(new CustomEvent("bevel:devtools:action-state", {
-      detail: { id: ACTION_ID, active: this._active, count: this._regions.length }
+      detail: { id: ACTION_ID, active: this._active, focused: focusedMode, count: this._regions.length, badge, tip, status, canStep, prevTip, nextTip }
     }));
   }
 
@@ -209,6 +223,10 @@ class BevelEditorHost extends HTMLElement {
     window.addEventListener("bevel:devtools:action", e => {
       const d = e && e.detail;
       if (!d || d.id !== ACTION_ID) return;
+      if (d.step === 1 || d.step === -1) {
+        this._jumpRegion(d.step, this._selectedId != null);
+        return;
+      }
       this._setActive(!!d.active);
     });
 
@@ -365,7 +383,6 @@ class BevelEditorHost extends HTMLElement {
     } else {
       this._syncToolbarState();
       this._renderOverlays();
-      this._renderToast();
     }
   }
 
@@ -378,6 +395,8 @@ class BevelEditorHost extends HTMLElement {
       this._file = null;
       this._error = null;
       this._status = null;
+      this._toast = null;
+      clearTimeout(this._toastTimer);
     } else {
       this._refreshRegions();
     }
@@ -629,26 +648,9 @@ class BevelEditorHost extends HTMLElement {
         el("span", { class: "ed-toast-dot", "aria-hidden": "true" }),
         el("span", null, this._toast.text));
       this._root.append(t);
-      return;
-    }
-
-    if (this._active && this._selectedId == null) {
-      let msg;
-      if (this._regions.length === 0) {
-        msg = "Edit mode \u00b7 no <Editable> regions on this page";
-      } else {
-        const idx = this._hoveredId != null ? this._regions.findIndex(r => r.id === this._hoveredId) : -1;
-        msg = idx >= 0
-          ? `${idx + 1}/${this._regions.length} \u00b7 ${this._regions[idx].meta.label} \u00b7 j/k jump \u00b7 Enter edit`
-          : `Edit mode \u00b7 ${this._regions.length} region${this._regions.length === 1 ? "" : "s"} \u00b7 j/k jump \u00b7 click to edit`;
-      }
-      const exitBtn = el("button", { type: "button", class: "ed-toast-btn" }, "Done");
-      exitBtn.addEventListener("click", () => this._setActive(false));
-      const t = el("div", { class: "ed-toast", role: "status" },
-        el("span", { class: "ed-toast-dot", "aria-hidden": "true" }),
-        el("span", null, msg),
-        exitBtn);
-      this._root.append(t);
+      this.setAttribute("data-toast", "visible");
+    } else {
+      this.setAttribute("data-toast", "hidden");
     }
   }
 

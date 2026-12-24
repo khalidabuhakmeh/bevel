@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -74,15 +75,35 @@ public sealed class DocsSiteFixture : IAsyncLifetime
     private static bool NeedsBuild(string siteDirectory, string marker)
     {
         if (!File.Exists(marker)) return true;
+        var fingerprints = LoadFingerprints(siteDirectory);
         foreach (var (source, output) in WatchedSources)
         {
-            var outPath = Path.Combine(siteDirectory, output);
+            var resolved = fingerprints is not null && fingerprints.TryGetValue("/" + output, out var fp)
+                ? fp.TrimStart('/')
+                : output;
+            var outPath = Path.Combine(siteDirectory, resolved);
             if (!File.Exists(outPath)) return true;
             if (File.GetLastWriteTimeUtc(Path.Combine(RepoRoot, source)) > File.GetLastWriteTimeUtc(outPath))
                 return true;
         }
 
         return false;
+    }
+
+    private static Dictionary<string, string>? LoadFingerprints(string siteDirectory)
+    {
+        var manifestPath = Path.Combine(siteDirectory, ".bevel-output.json");
+        if (!File.Exists(manifestPath)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(manifestPath));
+            if (!doc.RootElement.TryGetProperty("fingerprints", out var fp)) return null;
+            return fp.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private static async Task BuildExportAsync(string output)

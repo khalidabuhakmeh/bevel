@@ -183,6 +183,25 @@ builder.AddBevel(o =>
 `SiteUrl` keeps only the scheme, host and port. A path is ignored, because the sub-path is `PathBase`. `AbsoluteUrl`
 throws when `SiteUrl` is not set.
 
+## Fingerprint static assets
+
+:since[0.17] Turn on <xref:BevelOptions.Fingerprinting> to append a content hash (`{name}.{hash}.{ext}`) to CSS, JS, and font files on export. `Links.Asset(...)` resolves to the hashed URL automatically, while `Development` stays unhashed so edits reload without URL churn.
+
+```csharp title="Program.cs" nocompile
+builder.AddBevel(options =>
+{
+    options.Fingerprinting.Enabled = true;
+});
+```
+
+- `HashLength` sets the hex prefix length (`6` to `32`, default `8`).
+- `RewriteCssUrls` (default `true`) updates local `url(...)` references in CSS before hashing the stylesheet, so font changes bust the CSS hash too.
+- `KeepUnfingerprinted` (default `false`) keeps original files alongside hashed copies for separate `OutputPath` exports. In-place `wwwroot` exports always leave your source files untouched.
+- `Include` defaults to CSS, JS, `.mjs`, `.woff2`, and `.woff`. `Exclude` defaults to `sw.js`, `service-worker.js`, `pagefind/**`, and `.well-known/**`.
+- Call `.FingerprintAsset()` on a custom `MapStatic` route to render and hash it before Razor pages run. `Bevel.Minify` routes do this automatically while still honoring `Include` and `Exclude`.
+- When `RewriteHtmlLinks` is enabled, Bevel fingerprints matching URLs inside raw HTML as well (with or without `PathBase`).
+- Bevel records the map under `fingerprints` in `.bevel-output.json` for stale-hash cleanup and non-Development live serving.
+
 ## Related
 
 - <xref:deploy/sub-paths>

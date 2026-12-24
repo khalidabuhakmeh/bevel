@@ -51,11 +51,11 @@ Bevel publishes with [NuGet trusted publishing](https://learn.microsoft.com/nuge
 
 ## Cutting a release
 
-The latest release is `v0.16.0` (adds in-process Development live reload over `/_bevel/live` SSE, atomic `ISiteData` swaps, in-place CSS `<link>` swaps, non-fatal `BEVELnnn` error banners, `MetadataUpdateHandler` cache invalidation, `IBevelDataChangeNotifier`, Development `Cache-Control: no-store`, `BevelBuildInfoInWatch`, and `Bevel.Editor` wired into all three sample sites). Patch releases for an older minor line are cut from a `release/<major>.<minor>.x` branch (for example `v0.8.2` from `release/0.8.x`). For a later release, use the next version in the commands below.
+The latest release is `v0.17.0` (adds opt-in production asset content-hash fingerprinting with CSS `url(...)` cascading hashes, `UseBevelAssetCaching()`, `Bevel.Minify` fingerprinting integration, and the streamlined single-bar `Bevel.Editor` Pick Mode dock). Patch releases for an older minor line are cut from a `release/<major>.<minor>.x` branch (for example `v0.8.2` from `release/0.8.x`). For a later release, use the next version in the commands below.
 
 ```sh
-git tag v0.16.0
-git push origin v0.16.0
+git tag v0.17.0
+git push origin v0.17.0
 ```
 
 `release.yml` builds, tests, packs, runs the smoke test and the template test (which repacks all packages into `artifacts/`, so it must run after the smoke test and before the push), pushes all `.nupkg` files to NuGet (`--skip-duplicate`) and attaches the `.nupkg`/`.snupkg` files to a GitHub Release.

@@ -85,7 +85,15 @@ internal sealed class SiteLinks(
     {
         ArgumentNullException.ThrowIfNull(path);
         if (!path.StartsWith('/') || path.StartsWith("//", StringComparison.Ordinal)) return path;
-        return BevelPathBase.Apply(EffectivePathBase(), path);
+        var resolved = BevelAssetFingerprinter.ResolveUrl(path, EffectiveFingerprints());
+        return BevelPathBase.Apply(EffectivePathBase(), resolved);
+    }
+
+    internal IReadOnlyDictionary<string, string>? EffectiveFingerprints()
+    {
+        if (!options.Value.Fingerprinting.Enabled) return null;
+        if (exportState.Active) return exportState.Fingerprints;
+        return services.GetService<BevelProductionFingerprintStore>()?.GetFingerprints();
     }
 
     /// <summary>
@@ -102,7 +110,7 @@ internal sealed class SiteLinks(
     public string RewriteHtmlLinks(string html)
     {
         ArgumentNullException.ThrowIfNull(html);
-        return BevelHtmlLinkRewriter.Rewrite(html, EffectivePathBase());
+        return BevelHtmlLinkRewriter.Rewrite(html, EffectivePathBase(), EffectiveFingerprints());
     }
 
     public string AbsoluteUrl(string url)
@@ -128,7 +136,10 @@ internal sealed class SiteLinks(
         {
             if (r.Template is { HasTokens: true }) continue;
             if (!string.Equals(r.Pattern, normalized, StringComparison.OrdinalIgnoreCase)) continue;
-            return Format(Guard(r).Pattern);
+            var shaped = BevelOutputPathResolver.ResolveLinkUrl(Guard(r).Pattern, options.Value.OutputStyle,
+                options.Value.TrailingSlash);
+            var resolved = BevelAssetFingerprinter.ResolveUrl(shaped, EffectiveFingerprints());
+            return BevelPathBase.Apply(EffectivePathBase(), resolved);
         }
 
         var known = snapshot.Items.Where(static r => r.Template is not { HasTokens: true })

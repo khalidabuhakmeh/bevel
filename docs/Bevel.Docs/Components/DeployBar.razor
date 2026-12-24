@@ -1,0 +1,80 @@
+@inject ISiteLinks Links
+
+<section class="deploy-bar" aria-labelledby="pick-your-host" data-pagefind-ignore>
+  <div class="home-wrap deploy-bar__inner">
+    <div class="deploy-bar__copy">
+      <h2 id="pick-your-host" class="deploy-bar__title">Pick your host</h2>
+      <p class="deploy-bar__lead">No .NET runtime in production. Upload the exported folder to any static host.</p>
+    </div>
+    <ul class="deploy-bar__list">
+      <li>
+        <a class="deploy-bar__item" href="@Links.Asset("/deploy/github-pages/")">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.03a9.58 9.58 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.37.2 2.39.1 2.64.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/>
+          </svg>
+          <span>GitHub Pages</span>
+        </a>
+      </li>
+      <li>
+        <a class="deploy-bar__item" href="@Links.Asset("/deploy/other-hosts/#pick-your-host")">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M16.6 17.5H6.2a3.7 3.7 0 0 1-.4-7.38A5.2 5.2 0 0 1 15.8 8.7a3.8 3.8 0 0 1 4.4 3.74 3.4 3.4 0 0 1-3.6 5.06Zm4.2-4.7a2.5 2.5 0 0 0-2.5 2.5h-.9a3.4 3.4 0 0 1 3.4-3.4c.5 0 .98.11 1.4.3-.44.2-.89.38-1.4.6Z"/>
+          </svg>
+          <span>Cloudflare Pages</span>
+        </a>
+      </li>
+      <li>
+        <a class="deploy-bar__item" href="@Links.Asset("/deploy/other-hosts/#pick-your-host")">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M12 2 22 12 12 22 2 12 12 2Zm0 4.2L6.2 12 12 17.8 17.8 12 12 6.2Z"/>
+          </svg>
+          <span>Netlify</span>
+        </a>
+      </li>
+      <li>
+        <a class="deploy-bar__item" href="@Links.Asset("/deploy/other-hosts/#trailing-slashes")">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M12 4 21 20H3L12 4Z"/>
+          </svg>
+          <span>Vercel</span>
+        </a>
+      </li>
+      <li>
+        <a class="deploy-bar__item" href="@Links.Asset("/deploy/other-hosts/#pick-your-host")">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M13.2 4 6.1 17.1l2.8-1.6L13.2 7l4.6 8.3H10l-1.9 3.7H21L13.2 4Z"/>
+            <path fill="currentColor" d="M11.6 4.8 3 19h4.6l5.6-10.2-1.6-4Z"/>
+          </svg>
+          <span>Azure</span>
+        </a>
+      </li>
+      <li>
+        <a class="deploy-bar__item" href="@Links.Asset("/deploy/other-hosts/#pick-your-host")">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7L12 2.5Zm0 2.3L6 8l6 3.2L18 8l-6-3.2Zm-6.5 4.9v6.1l5.5 2.9v-6.1L5.5 9.7Zm13 0L13 12.6v6.1l5.5-2.9V9.7Z"/>
+          </svg>
+          <span>AWS S3</span>
+        </a>
+      </li>
+      <li>
+        <a class="deploy-bar__item" href="@Links.Asset("/deploy/other-hosts/#pick-your-host")">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M12 2 20.66 7v10L12 22l-8.66-5V7L12 2Zm-3 6v8h2v-4.6l3 4.6h2V8h-2v4.6L11 8H9Z"/>
+          </svg>
+          <span>nginx</span>
+        </a>
+      </li>
+      <li>
+        <a class="deploy-bar__item" href="@Links.Asset("/deploy/other-hosts/#pick-your-host")">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M3 4.5 11 3.3V11H3V4.5Zm9-1.35L21 2v9h-9V3.15ZM3 12.5h8v7.7L3 19V12.5Zm9 0h9V21l-9-1.25V12.5Z"/>
+          </svg>
+          <span>IIS</span>
+        </a>
+      </li>
+      <li class="deploy-bar__cta-item">
+        <a class="deploy-bar__cta" href="@Links.Asset("/deploy/")">See guide <span aria-hidden="true">&rarr;</span></a>
+      </li>
+    </ul>
+  </div>
+</section>

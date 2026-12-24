@@ -85,6 +85,7 @@ public static class BevelExtensions
         services.TryAddScoped<BevelExportState>();
         services.TryAddSingleton<BevelExportProgress>();
         services.TryAddSingleton<BevelExportedFileServer>();
+        services.TryAddSingleton<BevelProductionFingerprintStore>();
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, BevelStartupFilter>());
         services.TryAddEnumerable(ServiceDescriptor
             .Singleton<Microsoft.AspNetCore.Routing.MatcherPolicy, BevelWebRootFileMatcherPolicy>());

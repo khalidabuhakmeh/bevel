@@ -228,7 +228,7 @@ internal static class BevelHtmlLinks
         var services = httpContext.RequestServices;
         if (services.GetService<IOptions<BevelOptions>>()?.Value.RewriteHtmlLinks != true) return html;
         return services.GetService<ISiteLinks>() is SiteLinks links
-            ? BevelHtmlLinkRewriter.Rewrite(html, links.EffectivePathBase())
+            ? BevelHtmlLinkRewriter.Rewrite(html, links.EffectivePathBase(), links.EffectiveFingerprints())
             : html;
     }
 }

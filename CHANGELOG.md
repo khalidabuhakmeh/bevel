@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.17.0 (2026-12-24)
+
+### Added
+
+- Opt-in production asset content-hash fingerprinting (`BevelOptions.Fingerprinting` / `BevelAssetFingerprintingOptions`): disabled by default and always inactive in Development. Computes SHA-256 content hashes (`{name}.{hash8}.{ext}`, configurable `HashLength` `6..32`, `Include`/`Exclude` globs, `KeepUnfingerprinted`) across `wwwroot/`, `AssetFolders` (post-`IBevelAssetTransform`), and custom routes marked with `.FingerprintAsset()` (`BevelFingerprintAssetMetadata`), including automatic integration with `Bevel.Minify`'s `MapMinifiedAssets`.
+- Three-pass export fingerprinting with CSS `url(...)` rewriting (`RewriteCssUrls`, default `true`) so changed fonts and stylesheet assets cascade into the stylesheet's own hash, preserving query/fragment suffixes and never double-hashing `Bevel.Images` variants or previous in-place `wwwroot/` exports.
+- Optional `fingerprints` map persisted in `.bevel-output.json` for Production resolution in `SiteLinks.Asset`, `SiteLinks.Route`, and `SiteLinks.RewriteHtmlLinks` (`BevelProductionFingerprintStore`), plus `app.UseBevelAssetCaching()` middleware sending `Cache-Control: public, max-age=31536000, immutable` for fingerprinted outputs outside Development.
+
+### Changed
+
+- `Bevel.Editor` and DevTools dock UX: removed the redundant persistent top Pick Mode bar and morphed the single bottom dock in-place during Edit mode with clickable `↑`/`↓` region steppers (keyboard shortcuts in tooltips) and an `×` exit button. Matched the inactive Edit button to the compact icon dock and positioned ephemeral editor toasts above the bottom dock.
+
+### Docs
+
+- Enabled production asset fingerprinting and `UseBevelAssetCaching()` on `docs/Bevel.Docs`.
+- Documented `BevelOptions.Fingerprinting`, `.FingerprintAsset()`, `UseBevelAssetCaching()`, CDN immutable cache headers, and IIS static hosting (`web.config`).
+- Added the homepage **Pick your host** bar, hid unnecessary step anchors on the homepage overview, and refreshed Light/Dark `Bevel.Editor` screenshots.
+
 ## 0.16.0 (2026-12-24)
 
 ### Added

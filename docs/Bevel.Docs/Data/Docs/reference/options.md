@@ -60,7 +60,7 @@ How pages are wrapped when they are written.
 
 Which files from your static folders reach the output.
 
-<OptionsTable For="BevelOptions" Only="CopyStaticAssets, StaticAssetsPath, AssetFolders, ExcludeAssets" />
+<OptionsTable For="BevelOptions" Only="CopyStaticAssets, StaticAssetsPath, AssetFolders, ExcludeAssets, Fingerprinting" />
 
 ## Hosting and links
 
@@ -81,6 +81,7 @@ Optional packages configure their own options through separate registration call
 | Feature / Package | Options type | Where documented |
 | --- | --- | --- |
 | Dev tools | `BevelDevToolsOptions` (`options.DevTools`) | <xref:help/dev-tools#options> |
+| Asset fingerprinting | `BevelAssetFingerprintingOptions` (`options.Fingerprinting`) | <xref:pages/links#fingerprint-static-assets> |
 | `Bevel.SocialCards` | `BevelSocialCardOptions` | <xref:extensions/bevel-socialcards/reference#options> |
 | `Bevel.Pagefind` | `BevelPagefindOptions` | <xref:extensions/bevel-pagefind/options> |
 | `Bevel.StructuredData` | `BevelStructuredDataOptions` | <xref:extensions/bevel-structureddata/setup#options> |

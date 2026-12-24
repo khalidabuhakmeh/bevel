@@ -38,6 +38,7 @@ builder.Services.AddBevelImages(o =>
 
 // Pipeline.
 var app = builder.Build();
+app.UseBevelAssetCaching();
 app.UseStaticFiles();
 
 // Routes: pages, social cards, sitemap and robots.

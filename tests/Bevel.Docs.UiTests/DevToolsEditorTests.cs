@@ -38,11 +38,13 @@ public sealed class DevToolsEditorTests(DevServerFixture dev) : Microsoft.Playwr
 
         await Page.GotoAsync(dev.BaseUrl + "/");
         var editor = Page.Locator("bevel-editor");
+        var devtools = Page.Locator("bevel-devtools");
         await Assertions.Expect(editor).ToHaveCountAsync(1);
         await Page.WaitForTimeoutAsync(800); // let dev bar panels & Edit action render
         await Assertions.Expect(editor).ToHaveAttributeAsync("data-pagefind-ignore", "");
         await Assertions.Expect(editor).ToHaveAttributeAsync("data-active", "false");
         await Assertions.Expect(editor).ToHaveAttributeAsync("data-drawer", "closed");
+        await Assertions.Expect(devtools).ToHaveAttributeAsync("data-action-mode", "");
 
         // Home page has nested Testimonials list + individual Testimonial cards
         var regionCount = int.Parse((await editor.GetAttributeAsync("data-regions")) ?? "0");
@@ -51,6 +53,9 @@ public sealed class DevToolsEditorTests(DevServerFixture dev) : Microsoft.Playwr
         // Toggle Edit mode via Alt+Shift+E (same action state synced with the Bevel dev bar)
         await Page.Keyboard.PressAsync("Alt+Shift+E");
         await Assertions.Expect(editor).ToHaveAttributeAsync("data-active", "true");
+        // No second persistent top bar in Edit mode; the bottom dock morphs in-place to show shortcuts
+        await Assertions.Expect(editor).ToHaveAttributeAsync("data-toast", "hidden");
+        await Assertions.Expect(devtools).ToHaveAttributeAsync("data-action-mode", "editor.toggle");
 
         var shotsDir = Environment.GetEnvironmentVariable("BEVEL_EDITOR_SHOTS");
         if (!string.IsNullOrEmpty(shotsDir)) Directory.CreateDirectory(shotsDir);
@@ -89,9 +94,10 @@ public sealed class DevToolsEditorTests(DevServerFixture dev) : Microsoft.Playwr
         await Page.ReloadAsync();
         await Assertions.Expect(editor).ToHaveAttributeAsync("data-active", "true");
 
-        // Second Escape exits Edit mode
+        // Second Escape exits Edit mode and restores the normal DevTools dock
         await Page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(editor).ToHaveAttributeAsync("data-active", "false");
+        await Assertions.Expect(devtools).ToHaveAttributeAsync("data-action-mode", "");
 
         // Also check a doc article page (Markdown + SponsorCard)
         await Page.GotoAsync(dev.BaseUrl + "/get-started/local-development/");
@@ -106,9 +112,11 @@ public sealed class DevToolsEditorTests(DevServerFixture dev) : Microsoft.Playwr
         await Page.Keyboard.PressAsync("j");
         var firstFocused = await editor.GetAttributeAsync("data-focused-region");
         Assert.False(string.IsNullOrEmpty(firstFocused));
+        await Assertions.Expect(editor).ToHaveAttributeAsync("data-toast", "hidden");
         await Page.Keyboard.PressAsync("j");
         var secondFocused = await editor.GetAttributeAsync("data-focused-region");
         Assert.NotEqual(firstFocused, secondFocused);
+        await Assertions.Expect(editor).ToHaveAttributeAsync("data-toast", "hidden");
         await Page.Keyboard.PressAsync("k");
         await Assertions.Expect(editor).ToHaveAttributeAsync("data-focused-region", firstFocused!);
         await Page.Keyboard.PressAsync("Enter");

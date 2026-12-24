@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Bevel;
 
@@ -79,7 +80,22 @@ internal static class BevelOutputManifest
                 if (model.Meta is not null && model.Meta.TryGetValue(rel, out var m) && m is not null) meta[rel] = m;
             }
 
-        return new Loaded(result, meta);
+        Dictionary<string, string>? fingerprints = null;
+        if (model.Fingerprints is { Count: > 0 })
+        {
+            fingerprints = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (key, value) in model.Fingerprints)
+            {
+                if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(value) ||
+                    key[0] != '/' || value[0] != '/') continue;
+                if (IsSafeRelative(root, key[1..]) && IsSafeRelative(root, value[1..]))
+                    fingerprints[key] = value;
+            }
+
+            if (fingerprints.Count == 0) fingerprints = null;
+        }
+
+        return new Loaded(result, meta, fingerprints);
     }
 
     private static InvalidOperationException Corrupt(string path, string why)
@@ -89,14 +105,23 @@ internal static class BevelOutputManifest
             "Restore the file (for example from version control or a backup), or delete it to start over (then every existing file in the directory counts as hand-written and must be identical to the new export, or be removed).");
     }
 
-    public static void Save(string root, Dictionary<string, string> files, Dictionary<string, FileMeta>? meta = null)
+    public static void Save(string root, Dictionary<string, string> files, Dictionary<string, FileMeta>? meta = null,
+        IReadOnlyDictionary<string, string>? fingerprints = null)
     {
         var sorted = new SortedDictionary<string, string>(files, StringComparer.Ordinal);
+        Dictionary<string, string>? sortedFingerprints = null;
+        if (fingerprints is { Count: > 0 })
+        {
+            var sortedFp = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (key, value) in fingerprints) sortedFp[key] = value;
+            sortedFingerprints = new Dictionary<string, string>(sortedFp, StringComparer.Ordinal);
+        }
         var json = JsonSerializer.Serialize(
             new Model(1, new Dictionary<string, string>(sorted),
                 meta is { Count: > 0 }
                     ? meta.Where(kv => files.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value)
-                    : null), Options);
+                    : null,
+                sortedFingerprints), Options);
         WriteAtomic(Path.Combine(root, FileName), Encoding.UTF8.GetBytes(json + "\n"));
     }
 
@@ -238,10 +263,15 @@ internal static class BevelOutputManifest
     private sealed record Model(
         int Version,
         Dictionary<string, string> Files,
-        Dictionary<string, FileMeta>? Meta = null);
+        Dictionary<string, FileMeta>? Meta = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        Dictionary<string, string>? Fingerprints = null);
 
     /// <summary>Response details captured at export so a served file matches the rendered response.</summary>
     public sealed record FileMeta(int Status, string? ContentType);
 
-    public sealed record Loaded(Dictionary<string, string> Files, Dictionary<string, FileMeta> Meta);
+    public sealed record Loaded(
+        Dictionary<string, string> Files,
+        Dictionary<string, FileMeta> Meta,
+        Dictionary<string, string>? Fingerprints = null);
 }

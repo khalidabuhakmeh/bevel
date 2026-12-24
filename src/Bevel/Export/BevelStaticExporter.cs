@@ -134,8 +134,32 @@ internal sealed class BevelStaticExporter
 
         await TransformAssetsAsync(plan, staging, parallelism, cancellationToken);
 
+        // 4b & 4c. Render fingerprintable routes and fingerprint matched assets before Razor pages run.
+        IReadOnlyDictionary<string, string>? fingerprints = null;
+        PlannedFile[] renderedAssetRoutes = [];
+        List<PageJob> remainingPageJobs = plan.Pages;
+        if (_options.Fingerprinting.Enabled)
+        {
+            var fpMatcher = BevelAssetFingerprinter.CreateMatcher(_options.Fingerprinting);
+            var fpExcludeMatcher = BevelAssetFingerprinter.CreateExcludeMatcher(_options.Fingerprinting);
+            var fingerprintRouteJobs = new List<PageJob>();
+            remainingPageJobs = new List<PageJob>(plan.Pages.Count);
+            foreach (var job in plan.Pages)
+                if (ShouldFingerprintRoute(job.Fingerprint, job.Relative, fpMatcher, fpExcludeMatcher))
+                    fingerprintRouteJobs.Add(job);
+                else
+                    remainingPageJobs.Add(job);
+
+            renderedAssetRoutes = await RenderPagesAsync(fingerprintRouteJobs, expansion, null, parallelism, cancellationToken);
+            (fingerprints, renderedAssetRoutes) = await FingerprintAssetsAsync(
+                locations, plan, remainingPageJobs, renderedAssetRoutes, fpMatcher, staging, cancellationToken);
+        }
+
         // 5. Render pages.
-        var pages = await RenderPagesAsync(plan.Pages, expansion, parallelism, cancellationToken);
+        var renderedRemainingPages = await RenderPagesAsync(remainingPageJobs, expansion, fingerprints, parallelism, cancellationToken);
+        PlannedFile[] pages = renderedAssetRoutes.Length == 0
+            ? renderedRemainingPages
+            : [.. renderedAssetRoutes, .. renderedRemainingPages];
         var planned = new List<PlannedFile>(pages.Length + plan.Extras.Count);
         planned.AddRange(pages);
         planned.AddRange(plan.Extras);
@@ -177,8 +201,9 @@ internal sealed class BevelStaticExporter
         // 8. Remove stale files, write the manifest, then drop the journal (last: completes the export), log.
         var deleted = RemoveStaleFiles(locations.TargetRoot, previous, pending, commit.Manifest);
         FailurePoint?.Invoke("before-manifest", 0);
-        BevelOutputManifest.Save(locations.TargetRoot, commit.Manifest, commit.ManifestMeta);
+        BevelOutputManifest.Save(locations.TargetRoot, commit.Manifest, commit.ManifestMeta, fingerprints);
         BevelOutputManifest.DeletePending(locations.TargetRoot);
+        _services.GetService<BevelProductionFingerprintStore>()?.Invalidate();
         var exportStats = new BevelExportStats(commit.Written, commit.Unchanged, deleted, commit.Bytes);
         LastExport = exportStats;
 
@@ -288,13 +313,18 @@ internal sealed class BevelStaticExporter
     {
         await using var expansionScope = _services.CreateAsyncScope();
         var known = new Dictionary<BevelEndpointRegistration, HashSet<string>>();
-        var entries = new List<BevelStaticRouteEntry>();
+        var entries = new List<ExpandedEntry>();
         foreach (var registration in _registry.Registrations)
         {
             var expanded = await registration.ExpandAsync(expansionScope.ServiceProvider, cancellationToken);
             known[registration] =
                 new HashSet<string>(expanded.Select(static e => e.Route), StringComparer.OrdinalIgnoreCase);
-            if (exportable.Contains(registration)) entries.AddRange(expanded);
+            if (exportable.Contains(registration))
+            {
+                var fpMeta = registration.FingerprintMetadata;
+                foreach (var entry in expanded)
+                    entries.Add(new ExpandedEntry(entry, fpMeta));
+            }
         }
 
         var excluded = _registry.ExcludedRegistrations();
@@ -316,8 +346,9 @@ internal sealed class BevelStaticExporter
         var caseCollisions = new List<((string Route, string Path) First, (string Route, string Path) Second)>();
         var pages = new List<PageJob>(expansion.Entries.Count);
 
-        foreach (var entry in expansion.Entries)
+        foreach (var expanded in expansion.Entries)
         {
+            var entry = expanded.Entry;
             cancellationToken.ThrowIfCancellationRequested();
 
             var relativePath = BevelOutputPathResolver.ResolveRelativeFilePath(entry.Route, _options.OutputStyle);
@@ -334,13 +365,15 @@ internal sealed class BevelStaticExporter
                 Path.GetFullPath(Path.Combine(targetRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));
             BevelOutputSafety.EnsureContained(targetRoot, fullPath, entry.Route);
 
-            pages.Add(new PageJob(entry, relativePath, fullPath, staging.NextFilePath()));
+            pages.Add(new PageJob(entry, relativePath, fullPath, staging.NextFilePath(), expanded.Fingerprint));
         }
 
         var extras = new List<PlannedFile>();
         var assetOwners = new Dictionary<string, string>(StringComparer.Ordinal);
         PlanAssetFolders(locations, writtenRelativePaths, foldedPaths, caseCollisions, assetOwners, extras);
         PlanStaticAssets(locations, writtenRelativePaths, foldedPaths, caseCollisions, assetOwners, extras);
+        if (locations.IsWebRoot && _options.Fingerprinting.Enabled)
+            PlanInPlaceFingerprintAssets(locations, writtenRelativePaths, assetOwners, extras);
         return new OutputPlan(pages, extras, caseCollisions);
     }
 
@@ -688,7 +721,8 @@ internal sealed class BevelStaticExporter
         }
 
         var excluded = BuildExcludeMatcher();
-        foreach (var file in Directory.GetFiles(assetsSource, "*", SearchOption.AllDirectories))
+        foreach (var file in Directory.GetFiles(assetsSource, "*", SearchOption.AllDirectories)
+                     .OrderBy(static f => f, StringComparer.Ordinal))
         {
             var rel = Path.GetRelativePath(assetsSource, file).Replace('\\', '/');
             if (writtenRelativePaths.Contains(rel) || previousOutput.Contains(rel) ||
@@ -706,6 +740,220 @@ internal sealed class BevelStaticExporter
             BevelOutputSafety.EnsureContained(targetRoot, dest, rel);
             extras.Add(new PlannedFile(rel, rel, dest, null, file, null, null, 0));
         }
+    }
+
+    /// <summary>
+    ///     For in-place <c>wwwroot</c> exports with fingerprinting enabled, schedules fingerprinted copies of hand-written
+    ///     matching files without claiming or modifying the source paths. Files already owned by the previous manifest or
+    ///     pending journal are skipped so repeated exports never double-hash prior output.
+    /// </summary>
+    private void PlanInPlaceFingerprintAssets(ExportLocations locations, HashSet<string> writtenRelativePaths,
+        Dictionary<string, string> assetOwners, List<PlannedFile> extras)
+    {
+        if (!Directory.Exists(locations.WebRoot)) return;
+
+        var previous = BevelOutputManifest.Load(locations.TargetRoot);
+        var pending = BevelOutputManifest.LoadPending(locations.TargetRoot);
+        var ownedByPrevious = new HashSet<string>(previous.Keys, StringComparer.Ordinal);
+        ownedByPrevious.UnionWith(pending.Keys);
+
+        var excluded = BuildExcludeMatcher();
+        var fpMatcher = BevelAssetFingerprinter.CreateMatcher(_options.Fingerprinting);
+        var files = new List<(string Full, string Rel)>();
+        WalkWebRootNoLinks(locations.WebRoot, "", files);
+        files.Sort(static (a, b) => StringComparer.Ordinal.Compare(a.Rel, b.Rel));
+
+        foreach (var (full, rel) in files)
+        {
+            if (writtenRelativePaths.Contains(rel) || assetOwners.ContainsKey(rel) ||
+                ownedByPrevious.Contains(rel) || IsReservedOutputPath(rel)) continue;
+            if (excluded?.Match(rel).HasMatches == true) continue;
+            if (!fpMatcher.Match(rel).HasMatches) continue;
+            var dest = Path.GetFullPath(Path.Combine(locations.TargetRoot, rel.Replace('/', Path.DirectorySeparatorChar)));
+            BevelOutputSafety.EnsureContained(locations.TargetRoot, dest, rel);
+            extras.Add(new PlannedFile(rel, rel, dest, null, full, null, null, 0,
+                Contributed: false, InPlaceFingerprintOnly: true));
+        }
+    }
+
+    private void WalkWebRootNoLinks(string dir, string prefix, List<(string Full, string Rel)> files)
+    {
+        foreach (var entry in new DirectoryInfo(dir).EnumerateFileSystemInfos())
+        {
+            if (entry.LinkTarget is not null || entry.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                _logger.LogWarning(
+                    "Static assets directory '{WebRoot}': skipped the symbolic link '{Link}' (links are never followed or fingerprinted).",
+                    dir, entry.FullName);
+                continue;
+            }
+
+            if (entry is DirectoryInfo) WalkWebRootNoLinks(entry.FullName, prefix + entry.Name + "/", files);
+            else files.Add((entry.FullName, prefix + entry.Name));
+        }
+    }
+
+    private static bool ShouldFingerprintRoute(BevelFingerprintAssetMetadata? meta, string relative,
+        Matcher fpMatcher, Matcher? fpExcludeMatcher)
+    {
+        if (meta is null) return false;
+        return meta.RespectInclude
+            ? fpMatcher.Match(relative).HasMatches
+            : fpExcludeMatcher?.Match(relative).HasMatches != true;
+    }
+
+    /// <summary>
+    ///     Three-pass asset fingerprinting: (1) hash non-CSS assets, (2) rewrite local <c>url(...)</c> references inside
+    ///     CSS using Pass 1's map, (3) hash post-rewrite CSS so font/image updates cascade into stylesheet hashes.
+    /// </summary>
+    private async Task<(IReadOnlyDictionary<string, string>? Fingerprints, PlannedFile[] AssetRoutes)>
+        FingerprintAssetsAsync(ExportLocations locations, OutputPlan plan, List<PageJob> remainingPageJobs,
+            PlannedFile[] renderedAssetRoutes, Matcher fpMatcher, BevelExportStaging staging,
+            CancellationToken cancellationToken)
+    {
+        var fp = _options.Fingerprinting;
+        var targetRoot = locations.TargetRoot;
+        var fingerprints = new Dictionary<string, string>(StringComparer.Ordinal);
+        var additionalExtras = new List<PlannedFile>();
+        var additionalRoutes = new List<PlannedFile>();
+
+        var matchedExtraIndices = new List<int>();
+        for (var i = 0; i < plan.Extras.Count; i++)
+        {
+            var file = plan.Extras[i];
+            if (!file.Contributed && (file.InPlaceFingerprintOnly || fpMatcher.Match(file.Relative).HasMatches))
+                matchedExtraIndices.Add(i);
+        }
+
+        static bool IsCss(PlannedFile f) => f.Relative.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
+
+        PlannedFile ApplyFingerprint(PlannedFile file, string hash, List<PlannedFile> keepList)
+        {
+            var newRel = BevelAssetFingerprinter.FormatFingerprintedPath(file.Relative, hash, fp.HashLength);
+            var newFull = Path.GetFullPath(Path.Combine(targetRoot, newRel.Replace('/', Path.DirectorySeparatorChar)));
+            fingerprints["/" + file.Relative] = "/" + newRel;
+
+            if (fp.KeepUnfingerprinted && !file.InPlaceFingerprintOnly)
+            {
+                string? keepStaged = null;
+                if (file.StagedPath is not null)
+                {
+                    keepStaged = staging.NextFilePath();
+                    File.Copy(file.StagedPath, keepStaged, overwrite: false);
+                }
+
+                keepList.Add(file with { StagedPath = keepStaged, Hash = hash });
+            }
+
+            return file with
+            {
+                Relative = newRel,
+                FullPath = newFull,
+                Hash = hash,
+                Route = file.AssetSource is null ? "/" + newRel : newRel
+            };
+        }
+
+        // Pass 1: non-CSS assets.
+        foreach (var i in matchedExtraIndices)
+        {
+            var file = plan.Extras[i];
+            if (IsCss(file)) continue;
+            cancellationToken.ThrowIfCancellationRequested();
+            var hash = file.Hash ?? BevelOutputManifest.HashFile(file.StagedPath ?? file.AssetSource!);
+            plan.Extras[i] = ApplyFingerprint(file, hash, additionalExtras);
+        }
+
+        for (var i = 0; i < renderedAssetRoutes.Length; i++)
+        {
+            var file = renderedAssetRoutes[i];
+            if (IsCss(file)) continue;
+            cancellationToken.ThrowIfCancellationRequested();
+            var hash = file.Hash ?? BevelOutputManifest.HashFile(file.StagedPath ?? file.AssetSource!);
+            renderedAssetRoutes[i] = ApplyFingerprint(file, hash, additionalRoutes);
+        }
+
+        // Pass 2: CSS url(...) rewriting using Pass 1's map.
+        if (fp.RewriteCssUrls && fingerprints.Count > 0)
+        {
+            async Task<PlannedFile> RewriteCssAsync(PlannedFile file)
+            {
+                var sourcePath = file.StagedPath ?? file.AssetSource!;
+                var css = await File.ReadAllTextAsync(sourcePath, Encoding.UTF8, cancellationToken);
+                var rewritten = BevelAssetFingerprinter.RewriteCssUrls(css, file.Relative, fingerprints);
+                if (ReferenceEquals(rewritten, css) || rewritten == css) return file;
+
+                var bytes = new UTF8Encoding(false).GetBytes(rewritten);
+                var newStaged = staging.NextFilePath();
+                await File.WriteAllBytesAsync(newStaged, bytes, cancellationToken);
+                return file with { StagedPath = newStaged, Hash = BevelOutputManifest.Hash(bytes), Size = bytes.Length };
+            }
+
+            foreach (var i in matchedExtraIndices)
+            {
+                var file = plan.Extras[i];
+                if (!IsCss(file)) continue;
+                cancellationToken.ThrowIfCancellationRequested();
+                plan.Extras[i] = await RewriteCssAsync(file);
+            }
+
+            for (var i = 0; i < renderedAssetRoutes.Length; i++)
+            {
+                var file = renderedAssetRoutes[i];
+                if (!IsCss(file)) continue;
+                cancellationToken.ThrowIfCancellationRequested();
+                renderedAssetRoutes[i] = await RewriteCssAsync(file);
+            }
+        }
+
+        // Pass 3: CSS hashing (post-rewrite bytes).
+        foreach (var i in matchedExtraIndices)
+        {
+            var file = plan.Extras[i];
+            if (!IsCss(file)) continue;
+            cancellationToken.ThrowIfCancellationRequested();
+            var hash = file.Hash ?? BevelOutputManifest.HashFile(file.StagedPath ?? file.AssetSource!);
+            plan.Extras[i] = ApplyFingerprint(file, hash, additionalExtras);
+        }
+
+        for (var i = 0; i < renderedAssetRoutes.Length; i++)
+        {
+            var file = renderedAssetRoutes[i];
+            if (!IsCss(file)) continue;
+            cancellationToken.ThrowIfCancellationRequested();
+            var hash = file.Hash ?? BevelOutputManifest.HashFile(file.StagedPath ?? file.AssetSource!);
+            renderedAssetRoutes[i] = ApplyFingerprint(file, hash, additionalRoutes);
+        }
+
+        if (additionalExtras.Count > 0) plan.Extras.AddRange(additionalExtras);
+        if (additionalRoutes.Count > 0) renderedAssetRoutes = [.. renderedAssetRoutes, .. additionalRoutes];
+
+        // Post-4c path, duplicate, and case-collision validation across all final paths.
+        var seen = new Dictionary<string, string>(StringComparer.Ordinal);
+        var folded = new Dictionary<string, (string Route, string Path)>(StringComparer.OrdinalIgnoreCase);
+        plan.CaseCollisions.Clear();
+
+        void CheckPath(string rel, string full, string owner)
+        {
+            EnsureNotReserved(rel, owner);
+            BevelOutputSafety.EnsureContained(targetRoot, full, owner);
+            if (!seen.TryAdd(rel, owner))
+                throw new InvalidOperationException(
+                    $"Output path '{rel}' is produced by both {seen[rel]} and {owner}.");
+            if (folded.TryGetValue(rel, out var existing))
+                plan.CaseCollisions.Add((existing, (owner, rel)));
+            else
+                folded[rel] = (owner, rel);
+        }
+
+        foreach (var job in remainingPageJobs)
+            CheckPath(job.Relative, job.FullPath, $"route '{job.Entry.Route}'");
+        foreach (var file in renderedAssetRoutes)
+            CheckPath(file.Relative, file.FullPath, DescribeOwner(file));
+        foreach (var file in plan.Extras)
+            CheckPath(file.Relative, file.FullPath, DescribeOwner(file));
+
+        return (fingerprints.Count == 0 ? null : fingerprints, renderedAssetRoutes);
     }
 
     /// <summary>The matcher for <see cref="BevelOptions.ExcludeAssets" />, or null when none are configured.</summary>
@@ -732,7 +980,7 @@ internal sealed class BevelStaticExporter
     ///     depend on timing) and pages after the first failure are not started. Cancellation propagates.
     /// </summary>
     private async Task<PlannedFile[]> RenderPagesAsync(IReadOnlyList<PageJob> pages, Expansion expansion,
-        int parallelism, CancellationToken cancellationToken)
+        IReadOnlyDictionary<string, string>? fingerprints, int parallelism, CancellationToken cancellationToken)
     {
         var results = new PlannedFile[pages.Count];
         if (parallelism <= 1 || pages.Count <= 1)
@@ -740,7 +988,7 @@ internal sealed class BevelStaticExporter
             for (var i = 0; i < pages.Count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                results[i] = await RenderPageAsync(pages[i], expansion, cancellationToken);
+                results[i] = await RenderPageAsync(pages[i], expansion, fingerprints, cancellationToken);
             }
 
             return results;
@@ -758,7 +1006,7 @@ internal sealed class BevelStaticExporter
                     if (index > Volatile.Read(ref lowestFailure)) return;
                     try
                     {
-                        results[index] = await RenderPageAsync(pages[index], expansion, ct);
+                        results[index] = await RenderPageAsync(pages[index], expansion, fingerprints, ct);
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested)
                     {
@@ -792,14 +1040,15 @@ internal sealed class BevelStaticExporter
     ///     is computed while writing. Only thread-safe, read-only state is shared between pages.
     /// </summary>
     private async Task<PlannedFile> RenderPageAsync(PageJob job, Expansion expansion,
-        CancellationToken cancellationToken)
+        IReadOnlyDictionary<string, string>? fingerprints, CancellationToken cancellationToken)
     {
         string hash;
         long size;
         BevelOutputManifest.FileMeta meta;
         await using (var scope = _services.CreateAsyncScope())
         {
-            scope.ServiceProvider.GetRequiredService<BevelExportState>().Activate(expansion.Known, expansion.Excluded, expansion.Run);
+            scope.ServiceProvider.GetRequiredService<BevelExportState>()
+                .Activate(expansion.Known, expansion.Excluded, expansion.Run, fingerprints);
             var httpContext = new DefaultHttpContext
             {
                 RequestServices = scope.ServiceProvider,
@@ -1186,6 +1435,8 @@ internal sealed class BevelStaticExporter
         bool IsWebRoot,
         string TargetPhysical);
 
+    private sealed record ExpandedEntry(BevelStaticRouteEntry Entry, BevelFingerprintAssetMetadata? Fingerprint);
+
     /// <summary>
     ///     What the mappings expanded to. <see cref="Known" /> and <see cref="Excluded" /> are never modified after
     ///     expansion; every page's scope reads them concurrently.
@@ -1193,13 +1444,14 @@ internal sealed class BevelStaticExporter
     private sealed record Expansion(
         IReadOnlyDictionary<BevelEndpointRegistration, HashSet<string>> Known,
         IReadOnlySet<BevelEndpointRegistration> Excluded,
-        List<BevelStaticRouteEntry> Entries)
+        List<ExpandedEntry> Entries)
     {
         /// <summary>Identity token of this export run (see <see cref="BevelExportState.Run" />); small and unrelated to the route data.</summary>
         public object Run { get; } = new();
     }
 
-    private sealed record PageJob(BevelStaticRouteEntry Entry, string Relative, string FullPath, string StagedPath);
+    private sealed record PageJob(BevelStaticRouteEntry Entry, string Relative, string FullPath, string StagedPath,
+        BevelFingerprintAssetMetadata? Fingerprint = null);
 
     private sealed record OutputPlan(
         List<PageJob> Pages,
@@ -1237,5 +1489,6 @@ internal sealed class BevelStaticExporter
         BevelOutputManifest.FileMeta? Meta,
         string? Hash,
         long Size,
-        bool Contributed = false);
+        bool Contributed = false,
+        bool InPlaceFingerprintOnly = false);
 }

@@ -38,7 +38,8 @@ internal static class MinifiedRouteMapper
         var options = BevelMinifyResults.Configure(configure);
         var identity = "route:" + route;
         return endpoints.MapStatic(route, (HttpContext _) => BevelMinifyResults.Serve(identity, format, sources, options,
-            StatusCodes.Status200OK));
+                StatusCodes.Status200OK))
+            .WithMetadata(new BevelFingerprintAssetMetadata(respectInclude: true));
     }
 
     private static void GuardSelfOverwrite(IServiceProvider sp, string route, IReadOnlyList<MinifySource> sources)

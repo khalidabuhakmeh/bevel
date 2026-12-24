@@ -116,10 +116,10 @@
   border-color: var(--ink);
 }
 
-/* ---------- Pick mode banner / toast ---------- */
+/* ---------- Ephemeral notification toast (sits neatly above the bottom DevTools dock) ---------- */
 .ed-toast {
   position: fixed;
-  top: 16px;
+  bottom: 68px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 2147483010;
@@ -133,7 +133,7 @@
   box-shadow: 4px 4px 0 var(--shadow);
   font: 600 12px/16px var(--mono);
   letter-spacing: .03em;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .ed-toast-dot {
@@ -144,18 +144,6 @@
 }
 
 .ed-toast--ok .ed-toast-dot { background: var(--ok); }
-
-.ed-toast-btn {
-  background: transparent;
-  color: var(--ink-text);
-  border: 1px solid rgba(251, 246, 238, 0.35);
-  padding: 2px 7px;
-  font: 700 11px/14px var(--mono);
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  cursor: pointer;
-}
-.ed-toast-btn:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
 /* ---------- Docked Drawer ---------- */
 .ed-drawer {

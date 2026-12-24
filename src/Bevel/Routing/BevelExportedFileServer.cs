@@ -74,7 +74,7 @@ internal sealed class BevelExportedFileServer(
         ? $"IsDevelopment = {(explicitValue ? "true" : "false")}"
         : $"{environment.EnvironmentName} environment";
 
-    private string WebRoot => _webRoot ??= ResolveWebRoot();
+    internal string WebRoot => _webRoot ??= ResolveWebRoot();
 
     private bool Enabled => Resolve(ref _enabled,
         () => !EffectiveIsDevelopment && !export.Request.Enabled && OutputIsWebRoot());
@@ -107,7 +107,7 @@ internal sealed class BevelExportedFileServer(
             : web);
     }
 
-    private bool OutputIsWebRoot()
+    internal bool OutputIsWebRoot()
     {
         var configured = options.Value.OutputPath;
         if (string.IsNullOrWhiteSpace(configured)) return true;

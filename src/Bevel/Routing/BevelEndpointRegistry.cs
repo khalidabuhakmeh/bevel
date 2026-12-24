@@ -106,6 +106,12 @@ internal sealed class BevelEndpointRegistration
         => EndpointSource?.Invoke().Any(static e => e.Metadata.GetOrderedMetadata<BevelExportMetadata>()
             .Any(static m => m.Behavior == BevelExportBehavior.Exclude)) ?? false;
 
+    /// <summary>Fingerprint metadata attached to this mapping's endpoints, if any.</summary>
+    internal BevelFingerprintAssetMetadata? FingerprintMetadata
+        => EndpointSource?.Invoke()
+            .SelectMany(static e => e.Metadata.GetOrderedMetadata<BevelFingerprintAssetMetadata>())
+            .LastOrDefault();
+
     /// <summary>Human readable page name for diagnostics.</summary>
     public string DisplayName => ComponentType?.Name ?? "(handler)";
 

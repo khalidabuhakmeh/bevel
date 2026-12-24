@@ -35,7 +35,29 @@
   private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
   // System.Text.Json's default encoder escapes < > & ' so the text cannot close the script element.
-  private string BundleJson => JsonSerializer.Serialize(Bundle, Json);
+  private string BundleJson
+  {
+    get
+    {
+      var basePrefix = Links.Asset("/").TrimEnd('/');
+      string Resolve(string url)
+      {
+        var resolved = Links.Asset(url);
+        return basePrefix.Length > 0 && resolved.StartsWith(basePrefix, StringComparison.Ordinal)
+          ? resolved[basePrefix.Length..]
+          : resolved;
+      }
+
+      var bundle = Bundle with
+      {
+        Fonts = Bundle.Fonts.Select(font => font with
+        {
+          Files = font.Files.Select(f => f with { Url = Resolve(f.Url) }).ToList()
+        }).ToList()
+      };
+      return JsonSerializer.Serialize(bundle, Json);
+    }
+  }
 
   // The emitted template is the package template with its namespace line turned into a using (keep in sync with JS emitTemplate).
   private string Template => Bundle.Template.Replace("@namespace Bevel.SocialCards", "@using Bevel.SocialCards", StringComparison.Ordinal);

@@ -47,7 +47,9 @@ const ICONS = { // 24x24 crisp geometric icons
   minimize: "M5 19h14",
   move: "M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4",
   gem: "M6 3h12l4 6-10 12L2 9z",
-  edit: "M4 20h4l10.5-10.5-4-4L4 16v4zM13.5 6.5l4 4"
+  edit: "M4 20h4l10.5-10.5-4-4L4 16v4zM13.5 6.5l4 4",
+  up: "M12 19V5M6 11l6-6 6 6",
+  down: "M12 5v14M6 13l6 6 6-6"
 };
 function icon(name) {
   const s = sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", class: "tb-icon" });
@@ -555,9 +557,18 @@ class BevelDevTools extends HTMLElement {
     window.addEventListener("bevel:devtools:action-state", e => {
       const d = e && e.detail;
       if (!d || typeof d.id !== "string") return;
-      const cur = this._actionState[d.id] || {};
+      const prev = this._actionState[d.id] || {};
+      const cur = { ...prev };
       if (typeof d.active === "boolean") cur.active = d.active;
       if (d.count === null || (Number.isInteger(d.count) && d.count >= 0)) cur.count = d.count;
+      if (typeof d.tip === "string" || d.tip === null) cur.tip = d.tip;
+      if (typeof d.badge === "string" || d.badge === null) cur.badge = d.badge;
+      if (typeof d.status === "string" || d.status === null) cur.status = d.status;
+      if (typeof d.canStep === "boolean") cur.canStep = d.canStep;
+      if (typeof d.focused === "boolean") cur.focused = d.focused;
+      if (typeof d.prevTip === "string" || d.prevTip === null) cur.prevTip = d.prevTip;
+      if (typeof d.nextTip === "string" || d.nextTip === null) cur.nextTip = d.nextTip;
+      if (cur.active === prev.active && cur.count === prev.count && cur.tip === prev.tip && cur.badge === prev.badge && cur.status === prev.status && cur.canStep === prev.canStep && cur.focused === prev.focused && cur.prevTip === prev.prevTip && cur.nextTip === prev.nextTip) return;
       this._actionState[d.id] = cur;
       if (this._tb) this._render();
     });
@@ -763,6 +774,11 @@ class BevelDevTools extends HTMLElement {
     const panels = ((this._data && this._data.panels) || []).filter(p => p.id !== "bevel.build");
     const tabPanels = this._build ? [...panels, this._build] : panels;
     const actions = (this._data && Array.isArray(this._data.actions) ? this._data.actions : []);
+    const focusedAction = actions.find(a => {
+      const st = this._actionState[a.id];
+      return a.kind !== "trigger" && st && st.active && (st.focused || st.canStep || (typeof st.status === "string" && st.status.length > 0));
+    }) || null;
+    this.setAttribute("data-action-mode", focusedAction ? focusedAction.id : "");
     const tb = el("div", { class: "tb", "data-pos": this._state.pos });
     this._tb = tb;
 
@@ -787,88 +803,139 @@ class BevelDevTools extends HTMLElement {
     bar.addEventListener("pointerleave", hideTip);
     bar.addEventListener("focusin", e => { const t = e.target && e.target.closest ? e.target.closest("[data-tip]") : null; if (t) showTip(t); });
     bar.addEventListener("focusout", hideTip);
-    bar.append(gem("tb-gem"));
-    const b = this._build;
-    if (b) {
-      const fullBuild = b.summary || "build";
-      const buildBtn = el("button", {
+    const buildActionBtn = a => {
+      const st = this._actionState[a.id] || {};
+      const isToggle = a.kind !== "trigger";
+      const active = !!st.active;
+      const defaultTip = a.hint ? a.title + " (" + a.hint + ")" : a.title;
+      const tip = st.tip || defaultTip;
+      const attrs = {
         type: "button",
-        class: "tb-build-btn",
-        "data-panel": b.id,
-        "aria-expanded": this._open === b.id ? "true" : "false",
-        "aria-label": "Build: " + fullBuild,
-        "data-tip": fullBuild
-      }, el("span", { class: "tb-build-hash" }, shortBuild(fullBuild)));
-      if (/dirty|\*|\+/i.test(fullBuild)) buildBtn.append(el("span", { class: "tb-dirty", "aria-hidden": "true" }));
-      buildBtn.addEventListener("click", () => {
-        this._open = this._open === b.id ? null : b.id;
-        this._render();
-        if (this._open) { const body = this._root.querySelector(".tb-pop-body"); if (body) body.focus(); }
-        else { const cur = this._root.querySelector('[data-panel="' + CSS.escape(b.id) + '"]'); if (cur) cur.focus(); }
-      });
-      bar.append(buildBtn);
-    }
-    if (this._failed) bar.append(el("span", { class: "tb-note" }, "offline"));
-    else if (this._data && this._data.routeNote) bar.append(el("span", { class: "tb-note" }, this._data.routeNote));
-    if (panels.length) bar.append(el("span", { class: "tb-sep", "aria-hidden": "true" }));
-    for (const p of panels) {
-      const showCount = hasPositiveCount(p.count);
-      const tip = p.summary ? p.title + " \u00b7 " + p.summary : p.title;
-      const btn = el("button", {
-        type: "button",
-        class: "tb-iconbtn" + (showCount ? " tb-iconbtn--count" : ""),
-        "data-panel": p.id,
-        "aria-expanded": this._open === p.id ? "true" : "false",
-        "aria-label": p.title + (p.summary ? ": " + p.summary : ""),
-        "data-tip": tip
-      }, icon(iconFor(p.id)));
-      btn.append(el("span", { class: "bv-dot bv-dot--" + (STATUS_TONE[p.status] ? p.status : "info"), "aria-hidden": "true" }));
-      if (showCount) btn.append(el("span", { class: "tb-badge-num" }, p.count));
-      btn.addEventListener("click", () => {
-        this._open = this._open === p.id ? null : p.id;
-        this._render();
-        if (this._open) { const body = this._root.querySelector(".tb-pop-body"); if (body) body.focus(); }
-        else { const cur = this._root.querySelector('[data-panel="' + CSS.escape(p.id) + '"]'); if (cur) cur.focus(); }
-      });
-      bar.append(btn);
-    }
-    if (actions.length) {
-      bar.append(el("span", { class: "tb-sep", "aria-hidden": "true" }));
-      for (const a of actions) {
-        const st = this._actionState[a.id] || {};
-        const isToggle = a.kind !== "trigger";
-        const active = !!st.active;
-        const tip = a.hint ? a.title + " (" + a.hint + ")" : a.title;
-        const attrs = {
-          type: "button",
-          class: "tb-action",
-          "data-action": a.id,
-          "data-tip": tip,
-          "aria-label": tip
-        };
-        if (isToggle) attrs["aria-pressed"] = active ? "true" : "false";
-        const btn = el("button", attrs, icon(a.icon || "edit"), el("span", null, a.title));
-        if (Number.isInteger(st.count)) btn.append(el("span", { class: "tb-count" + (st.count === 0 ? " tb-count--zero" : "") }, st.count));
-        btn.addEventListener("click", () => {
-          const next = isToggle ? !active : true;
-          if (isToggle) {
-            this._actionState[a.id] = { ...st, active: next };
-            if (next) this._open = null;
-            this._render();
-          }
-          window.dispatchEvent(new CustomEvent("bevel:devtools:action", { detail: { id: a.id, active: next } }));
-        });
-        bar.append(btn);
+        class: "tb-action",
+        "data-action": a.id,
+        "data-tip": tip,
+        "aria-label": tip
+      };
+      if (isToggle) attrs["aria-pressed"] = active ? "true" : "false";
+      const btn = active
+        ? el("button", attrs, icon(a.icon || "edit"), el("span", { class: "tb-action-label" }, a.title))
+        : el("button", attrs, icon(a.icon || "edit"));
+      if (active) {
+        if (st.badge) {
+          btn.append(el("span", { class: "tb-count" }, st.badge));
+        } else if (Number.isInteger(st.count)) {
+          btn.append(el("span", { class: "tb-count" + (st.count === 0 ? " tb-count--zero" : "") }, st.count));
+        }
+      } else if (st.badge) {
+        btn.append(el("span", { class: "tb-badge-num" }, st.badge));
+      } else if (Number.isInteger(st.count)) {
+        btn.append(el("span", { class: "tb-badge-num" + (st.count === 0 ? " tb-badge-num--zero" : "") }, st.count));
       }
-    }
-    const devHref = this._base + "/routes?path=" + encodeURIComponent(location.pathname);
-    const link = el("a", { class: "tb-util", href: devHref, "aria-label": "Open dev tools", "data-tip": "Open /_bevel" }, icon("open"));
-    bar.append(el("span", { class: "tb-sep", "aria-hidden": "true" }), link);
+      btn.addEventListener("click", () => {
+        const next = isToggle ? !active : true;
+        if (isToggle) {
+          this._actionState[a.id] = { ...st, active: next };
+          if (next) this._open = null;
+          this._render();
+        }
+        window.dispatchEvent(new CustomEvent("bevel:devtools:action", { detail: { id: a.id, active: next } }));
+      });
+      return btn;
+    };
+    bar.append(gem("tb-gem"));
     const move = el("button", { type: "button", class: "tb-util tb-move", "aria-label": "Move toolbar (" + this._state.pos + ")", "data-tip": "Move (" + this._state.pos + ")" }, icon("move"));
     move.addEventListener("click", () => { const o = ["left", "center", "right"]; this._state.pos = o[(o.indexOf(this._state.pos) + 1) % 3]; saveState(this._state); this._render(); const m = this._root.querySelector('[aria-label^="Move toolbar"]'); if (m) m.focus(); });
     const hide = el("button", { type: "button", class: "tb-util", "aria-label": "Hide dev tools (Alt+Shift+B to show)", "data-tip": "Hide (Alt+Shift+B)" }, icon("minimize"));
     hide.addEventListener("click", () => this._setHidden(true));
-    bar.append(move, hide);
+    if (focusedAction && !this._open) {
+      const st = this._actionState[focusedAction.id];
+      const hasStatus = typeof st.status === "string" && st.status.length > 0;
+      bar.append(buildActionBtn(focusedAction));
+      if (st.canStep || hasStatus) {
+        bar.append(el("span", { class: "tb-sep", "aria-hidden": "true" }));
+        if (st.canStep) {
+          const prevTip = st.prevTip || "Previous region (k)";
+          const nextTip = st.nextTip || "Next region (j)";
+          const prevBtn = el("button", { type: "button", class: "tb-util tb-step", "data-step": "-1", "aria-label": prevTip, "data-tip": prevTip }, icon("up"));
+          prevBtn.addEventListener("click", () => {
+            window.dispatchEvent(new CustomEvent("bevel:devtools:action", { detail: { id: focusedAction.id, step: -1 } }));
+          });
+          const nextBtn = el("button", { type: "button", class: "tb-util tb-step", "data-step": "1", "aria-label": nextTip, "data-tip": nextTip }, icon("down"));
+          nextBtn.addEventListener("click", () => {
+            window.dispatchEvent(new CustomEvent("bevel:devtools:action", { detail: { id: focusedAction.id, step: 1 } }));
+          });
+          bar.append(prevBtn, nextBtn);
+        }
+        if (hasStatus) bar.append(el("span", { class: "tb-mode-hint" }, st.status));
+      }
+      const exitLabel = "Exit " + focusedAction.title + " (Esc)";
+      const exitBtn = el("button", {
+        type: "button",
+        class: "tb-util",
+        "aria-label": exitLabel,
+        "data-tip": exitLabel
+      }, icon("close"));
+      exitBtn.addEventListener("click", () => {
+        this._actionState[focusedAction.id] = { ...st, active: false };
+        this._render();
+        window.dispatchEvent(new CustomEvent("bevel:devtools:action", {
+          detail: { id: focusedAction.id, active: false }
+        }));
+      });
+      bar.append(el("span", { class: "tb-sep", "aria-hidden": "true" }), exitBtn);
+    } else {
+      const b = this._build;
+      if (b) {
+        const fullBuild = b.summary || "build";
+        const buildBtn = el("button", {
+          type: "button",
+          class: "tb-build-btn",
+          "data-panel": b.id,
+          "aria-expanded": this._open === b.id ? "true" : "false",
+          "aria-label": "Build: " + fullBuild,
+          "data-tip": fullBuild
+        }, el("span", { class: "tb-build-hash" }, shortBuild(fullBuild)));
+        if (/dirty|\*|\+/i.test(fullBuild)) buildBtn.append(el("span", { class: "tb-dirty", "aria-hidden": "true" }));
+        buildBtn.addEventListener("click", () => {
+          this._open = this._open === b.id ? null : b.id;
+          this._render();
+          if (this._open) { const body = this._root.querySelector(".tb-pop-body"); if (body) body.focus(); }
+          else { const cur = this._root.querySelector('[data-panel="' + CSS.escape(b.id) + '"]'); if (cur) cur.focus(); }
+        });
+        bar.append(buildBtn);
+      }
+      if (this._failed) bar.append(el("span", { class: "tb-note" }, "offline"));
+      else if (this._data && this._data.routeNote) bar.append(el("span", { class: "tb-note" }, this._data.routeNote));
+      if (panels.length) bar.append(el("span", { class: "tb-sep", "aria-hidden": "true" }));
+      for (const p of panels) {
+        const showCount = hasPositiveCount(p.count);
+        const tip = p.summary ? p.title + " \u00b7 " + p.summary : p.title;
+        const btn = el("button", {
+          type: "button",
+          class: "tb-iconbtn" + (showCount ? " tb-iconbtn--count" : ""),
+          "data-panel": p.id,
+          "aria-expanded": this._open === p.id ? "true" : "false",
+          "aria-label": p.title + (p.summary ? ": " + p.summary : ""),
+          "data-tip": tip
+        }, icon(iconFor(p.id)));
+        btn.append(el("span", { class: "bv-dot bv-dot--" + (STATUS_TONE[p.status] ? p.status : "info"), "aria-hidden": "true" }));
+        if (showCount) btn.append(el("span", { class: "tb-badge-num" }, p.count));
+        btn.addEventListener("click", () => {
+          this._open = this._open === p.id ? null : p.id;
+          this._render();
+          if (this._open) { const body = this._root.querySelector(".tb-pop-body"); if (body) body.focus(); }
+          else { const cur = this._root.querySelector('[data-panel="' + CSS.escape(p.id) + '"]'); if (cur) cur.focus(); }
+        });
+        bar.append(btn);
+      }
+      if (actions.length) {
+        bar.append(el("span", { class: "tb-sep", "aria-hidden": "true" }));
+        for (const a of actions) bar.append(buildActionBtn(a));
+      }
+      const devHref = this._base + "/routes?path=" + encodeURIComponent(location.pathname);
+      const link = el("a", { class: "tb-util", href: devHref, "aria-label": "Open dev tools", "data-tip": "Open /_bevel" }, icon("open"));
+      bar.append(el("span", { class: "tb-sep", "aria-hidden": "true" }), link, move, hide);
+    }
     const dockWrap = el("div", { class: "tb-dock" }, tipEl, bar);
     tb.append(dockWrap);
     root.append(tb);
