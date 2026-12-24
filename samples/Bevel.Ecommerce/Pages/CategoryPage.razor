@@ -42,6 +42,7 @@
   </ol>
 </nav>
 
+<Editable Model="@Category" Context="category">
 <header class="page-head page-head--split">
   <div>
     <h1>@Category.Title</h1>
@@ -53,6 +54,7 @@
                 Sizes="(min-width: 60rem) 26rem, 100vw"/>
   </figure>
 </header>
+</Editable>
 
 <section class="section" aria-labelledby="category-products-heading">
   <h2 id="category-products-heading" class="visually-hidden">Products in @Category.Title</h2>

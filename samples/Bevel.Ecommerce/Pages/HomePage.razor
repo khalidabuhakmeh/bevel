@@ -8,6 +8,7 @@
   <SocialCardMeta Route="/cards/home.png" Alt="@Data.Site.Title"/>
 </SectionContent>
 
+<Editable Model="@Data.Site" Context="site" Label="Site settings">
 <section class="hero">
   <div class="hero__text">
     <h1>@Data.Site.Tagline</h1>
@@ -26,6 +27,7 @@
                 Priority="true" Sizes="(min-width: 60rem) 38rem, 100vw"/>
   </figure>
 </section>
+</Editable>
 
 <section class="section" aria-labelledby="featured-heading">
   <div class="section__head">
@@ -48,6 +50,7 @@
   <ul class="collection-list" role="list">
     @foreach (var category in Data.Categories)
     {
+      <Editable Model="@category" Context="c">
       <li class="collection">
         <div class="collection__media bevel-frame bevel-frame--sm">
           <BevelImage Src="@("/img/products/" + category.Image)" Alt="@category.ImageAlt"
@@ -59,6 +62,7 @@
           <p class="collection__count">@Data.Products.Count(p => p.Category.Slug == category.Slug) products</p>
         </div>
       </li>
+      </Editable>
     }
   </ul>
 </section>

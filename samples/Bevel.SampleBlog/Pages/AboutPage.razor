@@ -56,9 +56,11 @@
   </p>
 
   <h2>Contributors</h2>
+  <Editable Model="@Data.Authors" Context="authors" Label="Contributors">
   <ul class="people">
     @foreach (var author in Data.Authors)
     {
+      <Editable Model="@author" Context="a">
       <li class="slip">
         <h3>
           <Icon Name="person"/>@author.Name
@@ -66,6 +68,8 @@
         <p class="meta">@author.Role · @author.Handle</p>
         <p>@author.Bio</p>
       </li>
+      </Editable>
     }
   </ul>
+  </Editable>
 </div>

@@ -2,6 +2,7 @@ using Bevel.SampleBlog;
 using Bevel.SampleBlog.Data;
 using Bevel.SampleBlog.Pages;
 using Bevel.SampleBlog.Services;
+using Bevel.Editor;
 using Bevel.Images;
 using Bevel.Minify;
 using Bevel.Pagefind;
@@ -52,6 +53,8 @@ builder.Services.AddBevelStructuredData(o =>
 // The source lives outside wwwroot so the export can write the minified file there without overwriting it.
 builder.Services.AddBevelMinify();
 #endregion minify
+
+builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {

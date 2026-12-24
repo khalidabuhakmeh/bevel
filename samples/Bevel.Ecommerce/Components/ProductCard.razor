@@ -1,6 +1,7 @@
 @inject ISiteLinks Links
 
 @* One product: photo, category, name, price and quick add. The whole card opens the product page through the title link. *@
+<Editable Model="@Product" Context="product">
 <article class="product-card @(Product.Available ? "" : "is-soldout")" data-product-card data-sku="@Product.Sku">
   <div class="product-card__media">
     <BevelImage Src="@Product.ImagePath" Alt="@Product.ImageAlt" Widths="@Widths" Sizes="@Sizes"/>
@@ -23,6 +24,7 @@
     </div>
   </div>
 </article>
+</Editable>
 
 @code {
   [Parameter, EditorRequired] public Product Product { get; set; } = default!;

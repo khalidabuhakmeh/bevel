@@ -105,7 +105,7 @@ into a real `Speaker`.
 You write the talk's page as a Razor component. Bevel hands it one `Session` through the `Session` parameter. The
 speaker is already there, so `Session.Speaker.Name` just works.
 
-<<< @/samples/Bevel.Conference/Pages/SessionPage.razor {18,24}
+<<< @/samples/Bevel.Conference/Pages/SessionPage.razor {19,25}
 
 ### 4. The route
 
@@ -119,5 +119,5 @@ one. Run the export, and each page becomes a plain HTML file.
 The schedule lists every talk with a small `SessionCard` component. `Links.To(Session)` links each card to the page from
 step 4, with no URL strings to keep in sync.
 
-<<< @/samples/Bevel.Conference/Components/SessionCard.razor {5,7}
+<<< @/samples/Bevel.Conference/Components/SessionCard.razor {6,8}
 :::

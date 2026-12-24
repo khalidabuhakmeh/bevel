@@ -15,6 +15,7 @@
   Support status reflects the phase recorded when the site was built, not today's date.
 </p>
 
+<Editable Model="@Data.Releases" Context="releases" Label=".NET releases">
 <div class="table-scroll">
   <table class="releases">
     <caption>@Data.Releases.Count .NET release lines, newest first</caption>
@@ -57,6 +58,7 @@
     </tbody>
   </table>
 </div>
+</Editable>
 
 <p class="source-credit">
   Source: <a href="https://github.com/dotnet/core/blob/main/release-notes/releases-index.json">dotnet/core release

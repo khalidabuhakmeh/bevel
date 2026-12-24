@@ -40,6 +40,7 @@
     @* #region pagefind-search *@
     <PagefindSearch Mode="PagefindSearch.PagefindSearchMode.Modal"/>
     @* #endregion pagefind-search *@
+    <Editable Model="@Data.Navigation" Context="nav" Label="Navigation">
     <nav aria-label="Primary">
       @foreach (var link in Data.Navigation.Where(n => n.Location == NavLocation.Header))
       {
@@ -56,6 +57,7 @@
         <Icon Name="light_mode" Class="icon-light"/>
       </button>
     </nav>
+    </Editable>
   </div>
 </header>
 

@@ -34,6 +34,7 @@
     the product names on this site are invented.</p>
   <p>This table is the <code>Credits</code> dataset, read from <code>Data/Credits/photos.csv</code> through
     <code>Bevel.Formats</code>.</p>
+  <Editable Model="@Data.Credits" Context="credits" Label="Photo credits">
   <div class="table-wrap">
     <table class="credits">
       <caption class="visually-hidden">Photographs, creators and licenses</caption>
@@ -54,8 +55,10 @@
       </tbody>
     </table>
   </div>
+  </Editable>
 </section>
 
+<Editable Model="@Data.Shipping" Context="shipping" Label="Shipping policy">
 <section class="section prose" aria-labelledby="ship-heading">
   <h2 id="ship-heading">Shipping policy (demo)</h2>
   <p>@Data.Shipping.Notice This policy is the <code>Shipping</code> dataset, read from
@@ -74,6 +77,7 @@
     }
   </ul>
 </section>
+</Editable>
 
 <section class="section prose" aria-labelledby="type-heading">
   <h2 id="type-heading">Type</h2>

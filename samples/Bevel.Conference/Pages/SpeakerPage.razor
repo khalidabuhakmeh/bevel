@@ -7,6 +7,7 @@
   <meta name="description" content="@Speaker.Bio"/>
 </SectionContent>
 
+<Editable Model="@Speaker" Context="speaker">
 @* #region speaker-page *@
 <p class="crumb"><a href="@(Links.To<HomePage>())">← Home</a></p>
 <header class="person">
@@ -24,6 +25,7 @@
   <SessionCard Session="session"/>
 }
 @* #endregion speaker-page *@
+</Editable>
 
 @code {
   [Parameter] [EditorRequired] public Speaker Speaker { get; set; } = default!;

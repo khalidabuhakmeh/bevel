@@ -29,6 +29,7 @@
 <ul class="collection-list collection-list--wide" role="list">
   @foreach (var category in Data.Categories)
   {
+    <Editable Model="@category" Context="c">
     <li class="collection">
       <div class="collection__media bevel-frame bevel-frame--sm">
         <BevelImage Src="@("/img/products/" + category.Image)" Alt="@category.ImageAlt" Widths="@Widths"
@@ -40,6 +41,7 @@
         <p class="collection__count">@Data.Products.Count(p => p.Category.Slug == category.Slug) products</p>
       </div>
     </li>
+    </Editable>
   }
 </ul>
 
