@@ -22,6 +22,8 @@ Static export refused: 1 route(s) require authorization on the live app, and sta
 Nothing was written.
 ```
 
+The command exits with code `1` and leaves your output directory untouched.
+
 ## Pick one fix
 
 | Call | Effect |
@@ -30,16 +32,20 @@ Nothing was written.
 | `.AllowStaticExport()` | Exported anyway, so the file is public. |
 | `.AllowAnonymous()` | The route is public. Nothing to protect. |
 
-```csharp
-// live only
-app.MapStatic<AdminPage>("/admin", ...)
+```csharp title="Program.cs" nocompile
+// Live only (not written to disk)
+app.MapStatic<AdminPage>("/admin", (ISiteData d) => d.Reports)
     .RequireAuthorization()
     .ExcludeFromStaticExport();
-// exported, so public
-app.MapStatic<PrivatePage>("/members", ...)
+
+// Exported anyway (public static file)
+app.MapStatic<PrivatePage>("/members", (ISiteData d) => d.Pages)
     .RequireAuthorization()
     .AllowStaticExport();
-app.MapStatic<DraftPage>("/draft").ExcludeFromStaticExport();
+
+// Draft excluded from export
+app.MapStatic<DraftPage>("/draft")
+    .ExcludeFromStaticExport();
 ```
 
 You can set these on a single endpoint or on a `MapGroup`.
@@ -56,13 +62,17 @@ Conventions apply to all endpoints a `MapStatic*` call creates: the main route, 
 > [!WARNING]
 > `AllowStaticExport()` writes a file anyone can read. Use it only for content you are happy to publish.
 
-## Static files in `wwwroot` :since[0.3]
+## Static files in `wwwroot`
 
-A route like `/{Section}/{Slug}` can match the URL of a file in `wwwroot`, such as `/css/site.css`. Bevel decides who wins:
+<Since Version="0.3" />
 
-- **Guarded routes win.** If the route has an access guard, Bevel keeps hiding the same-URL file. Authorization, a fallback policy, an endpoint filter or group filter, CORS and rate limiting all count. `UseStaticFiles()` cannot serve the file around the guard.
-- **Unguarded routes yield.** If the route has no guard, an existing file in `wwwroot` is served as a normal static file.
-- **Literal routes always win.** `/rss.xml` hides a file at `/rss.xml`, guarded or not.
+A route like `/{Section}/{Slug}` can match the URL of a file in `wwwroot`, such as `/css/site.css`. Bevel decides which one wins:
+
+| Route type | Access guard? | File in `wwwroot`? | Winner |
+| --- | --- | --- | --- |
+| Parameter route (`/{Section}/{Slug}`) | Yes (auth, filter, CORS, rate limit) | Yes | **Guarded route** (hides the file) |
+| Parameter route (`/{Section}/{Slug}`) | No | Yes | **`wwwroot` static file** |
+| Literal route (`/rss.xml`) | Yes or No | Yes | **Literal route** (always hides the file) |
 
 > [!WARNING]
 > Bevel only detects guards it can see in endpoint metadata. A custom middleware that checks your own endpoint metadata is not detected. The route then counts as unguarded, and a same-URL file in `wwwroot` is served without your check. Protect such files another way, or avoid files at URLs that a guarded route could match.

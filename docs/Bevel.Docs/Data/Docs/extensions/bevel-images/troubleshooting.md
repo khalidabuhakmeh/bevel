@@ -12,8 +12,7 @@ explains each message.
 rm -rf obj/bevel-images
 ```
 
-Delete the cache first if a variant looks wrong, then run the export again. Every Bevel.Images message has a `BEVEL13x`
-code and a help link that lands on the matching [diagnostic page](xref:reference/diagnostics).
+Every Bevel.Images message has a `BEVEL13x` code and a help link to its [diagnostic page](xref:reference/diagnostics):
 
 | Code         | Severity                              | Meaning                                                                                         |
 |--------------|---------------------------------------|-------------------------------------------------------------------------------------------------|
@@ -27,9 +26,12 @@ code and a help link that lands on the matching [diagnostic page](xref:reference
 
 ## BEVEL130: invalid option
 
-`Widths` is empty, has a value of zero or less or above 16384, or has more than 16 distinct values (in the options, a
-rule or a `<BevelImage>`), `Quality` is outside 1 to 100, `Sizes` is empty, `MaxSourcePixels` is zero or less, or a rule
-glob is empty, absolute or contains `..`. The same `Widths` and `Quality` checks apply to a `<BevelImage>`.
+Common validation errors:
+
+- `Widths` is empty, has a value outside `1..16384`, or has more than 16 distinct values.
+- `Quality` or `AvifQuality` is outside `1..100`.
+- `Sizes` or `MarkdownSizes` is empty, or `MaxSourcePixels` is zero or less.
+- A rule glob is empty, absolute, or contains `..`.
 
 Fix: change the value the message names.
 
@@ -63,7 +65,7 @@ image.
 
 ## BEVEL135: variant path collision
 
-A variant path matches a route, an asset, or another contributed file. The export stops before it writes anything. Rename
+A variant path matches a route, an asset, or another contributed file. The export stops before writing output files. Rename
 the colliding file, or the source image. See [Name collisions](xref:extensions/bevel-images/setup#name-collisions).
 
 ## BEVEL136: image marker is malformed
@@ -94,24 +96,7 @@ No `<picture>` means no variant was kept. Common causes:
 
 ## A Markdown image has no variants
 
-A `![]()` image is a plain `<img>` when:
-
-- `Bevel.Images` or `Bevel.Markdown` is not registered, or the image is not rendered by `<MarkdownContent>`: raw `<img>`
-  HTML without `data-bevel-image`, `IBevelMarkdown.Render(...).Html` (the synchronous `Render` never optimizes), and a
-  `RenderedMarkdown` you built, copied with `with` or loaded from data are not processed. Use
-  `IBevelMarkdownRenderer.RenderAsync` for the final HTML.
-- The registered `IBevelMarkdown` is not the built-in one.
-- Your Markdown pipeline has an extension that takes over how links and images are written: a custom link renderer, or a
-  link "try-writer" other than Markdig's built-in media links. Then no image in the document is processed.
-- The feature is off: `ProcessMarkdownImages = false`, or `OptimizeImages="false"` on the component.
-- The URL is external, `data:`, `//`, `#`, `?` or empty.
-- A relative URL has no `AssetBase`, so it does not point to a file Bevel serves.
-- The image is an SVG, animated, already WebP, skipped by a rule, too large, damaged, missing or unreadable when opened,
-  or no variant would be smaller.
-- Two files would write one variant path ([[BEVEL134]]).
-
-See [Markdown images](xref:extensions/bevel-images/setup#markdown-images). Look in the log
-for [[BEVEL131]], [[BEVEL132]] or [[BEVEL133]].
+A `![]()` image stays a plain `<img>` when `Bevel.Images` is not registered, it is rendered via synchronous `IBevelMarkdown.Render(...)`, it uses a custom Markdig link renderer, the URL is external/SVG/animated/already WebP, or a rule skips it. See <xref:extensions/bevel-images/setup#what-is-not-processed> for the full checklist, and check the log for [[BEVEL131]], [[BEVEL132]], or [[BEVEL133]].
 
 ## BEVEL131 for a Markdown image
 
@@ -131,7 +116,7 @@ The page registered a variant, and then the source image changed. Reload the pag
 
 ## Variants look stale
 
-The cache is keyed by file content, so it should not be. If something is wrong, delete `obj/bevel-images`.
+The cache is keyed by file content, so variants should not go stale. If a stale variant appears, delete `obj/bevel-images`.
 
 ## Related
 

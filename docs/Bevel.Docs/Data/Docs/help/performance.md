@@ -12,13 +12,12 @@ the ones that do.
 DOTNET_gcServer=0 dotnet run -c Release -- --bevel-build
 ```
 
-Two things can be slow: the prebuild during `dotnet build`, and the export. Bevel makes both fast by default. This page
+Two stages can slow down a site: the prebuild during `dotnet build`, and the export. Bevel makes both fast by default. This page
 shows you what to change when you need more.
 
 ## Fast rebuilds and `dotnet watch`
 
-The prebuild skips itself when nothing has changed, so a second `dotnet build` is quick. It runs again when any of these
-change:
+The prebuild skips itself when nothing has changed, so a second `dotnet build` is quick. The prebuild runs again when any of these inputs change:
 
 - A file under `Data/`, such as `.cs`, `.md` or `.json`.
 - A file a data source reads, including files outside `Data/`, and a file added to or removed from a wildcard folder.
@@ -40,21 +39,27 @@ Bevel does not see databases or APIs. A loader that reads one must run every tim
 </PropertyGroup>
 ```
 
-A loader that reads a file itself must register it, so editing the file reruns the step.
+A loader that reads a file itself must register it, so editing the file reruns the step:
 
-```csharp
-context.RegisterInputFile(path);                  // a file
-// a folder listing
-context.RegisterInputDirectory(path);
-// a folder read recursively
-context.RegisterRecursiveInputDirectory(path);
+```csharp title="Data/MyFileLoader.cs" nocompile
+public Task<IReadOnlyList<string>> LoadAsync(
+    BevelLoadContext context,
+    CancellationToken ct = default)
+{
+    var path = context.ResolvePath("Data/items.txt");
+    context.RegisterInputFile(path);          // single file
+    // or: context.RegisterInputDirectory(dir);
+    // or: context.RegisterRecursiveInputDirectory(dir);
+    return Task.FromResult<IReadOnlyList<string>>(
+        File.ReadAllLines(path));
+}
 ```
 
 Files you read through `context.Read*Async`, `ReadAllText` and `FileExists` register themselves. In a processor,
 `ctx.ReadAllText("@/path")` also registers the file.
 
 > [!WARNING]
-> Do not use the clock (`DateTime.Now`) in a loader or processor to decide something that should change over time. The
+> Do not use the clock (`DateTime.Now`) in a loader or processor for time-dependent data. The
 > result is frozen in the generated data, and incremental builds reuse it, so it goes stale. Store the value in your
 > source data, or set `BevelPrebuildAlwaysRun`.
 
@@ -101,22 +106,21 @@ A stress site with 1,000 and 10,000 generated posts, on an Apple M4 Pro with 14 
 
 <Screenshot Src="/img/performance/export-speed-light.png" Dark="/img/performance/export-speed-dark.png" Alt="Horizontal bar chart comparing sequential and parallel export wall times on an Apple M4 Pro. Exporting 1,000 posts drops from 2,700 ms to 740 ms (73 percent faster), 10,000 posts drops from 28 seconds to 9 seconds (68 percent faster), and the 10,000-post prebuild drops from 8 seconds to 4 seconds (45 percent faster)." Caption="Export and prebuild times on an Apple M4 Pro, sequential versus 7 workers." />
 
-<Screenshot Src="/img/performance/workstation-gc-light.png" Dark="/img/performance/workstation-gc-dark.png" Alt="Horizontal bar chart comparing Server GC and Workstation GC peak memory on an Apple M4 Pro. Exporting 1,000 posts with 7 workers drops from 643 MB to 238 MB (63 percent less), 10,000 posts drops from 3,600 MB to 1,400 MB (61 percent less), and the 10,000-post prebuild drops from 1,900 MB to 1,400 MB (26 percent less)." Caption="Peak export memory with Server GC versus DOTNET_gcServer=0." />
+<Screenshot Src="/img/performance/workstation-gc-light.png" Dark="/img/performance/workstation-gc-dark.png" Alt="Horizontal bar chart comparing Server GC and Workstation GC export peak memory on an Apple M4 Pro, alongside automatic parallel prebuild memory savings: exporting 1,000 posts with 7 workers drops from 643 MB to 238 MB (63 percent less), 10,000 posts drops from 3,600 MB to 1,400 MB (61 percent less), and the 10,000-post parallel prebuild drops from 1,900 MB to 1,400 MB (26 percent less)." Caption="Peak export memory with Server GC versus DOTNET_gcServer=0, plus automatic parallel prebuild." />
 
-|                                | 1,000 posts       | 10,000 posts            |
-|--------------------------------|-------------------|-------------------------|
-| Before (sequential), server GC | 2.5–2.9 s, 765 MB | 27.4–27.9 s, 2.6 GB     |
-| Before, `DOTNET_gcServer=0`    | 2.2–2.8 s, 224 MB | 27.4–28.1 s, 1.0–1.1 GB |
-| Now (7 workers), server GC     | 0.74 s, 643 MB    | 8.9–9.2 s, 3.4–3.6 GB   |
-| Now, `DOTNET_gcServer=0`       | 0.84 s, 238 MB    | 9.3–9.6 s, 1.4 GB       |
+| Configuration | 1,000 posts | 10,000 posts |
+| --- | --- | --- |
+| Sequential (`ExportParallelism = 1`), Server GC | 2.5–2.9 s, 765 MB | 27.4–27.9 s, 2.6 GB |
+| Sequential (`ExportParallelism = 1`), `DOTNET_gcServer=0` | 2.2–2.8 s, 224 MB | 27.4–28.1 s, 1.0–1.1 GB |
+| Parallel (7 workers, default), Server GC | 0.74 s, 643 MB | 8.9–9.2 s, 3.4–3.6 GB |
+| Parallel (7 workers, default), `DOTNET_gcServer=0` | 0.84 s, 238 MB | 9.3–9.6 s, 1.4 GB |
 
-Parallel rendering uses more CPU in total, about 1.7 times the user time at 10,000 posts, and a larger heap. That is why
-workstation GC matters more now. If memory is tight, lower `ExportParallelism`.
+Parallel rendering uses more CPU in total, about 1.7 times the user time at 10,000 posts, and a larger heap, which is why
+workstation GC matters more for parallel exports. If memory is tight, lower `ExportParallelism`.
 
 ### The prebuild
 
-The prebuild also got faster. On the same 10,000-post site, it went from 7.7 s to 4.2 s, and peak memory from 1.9 GB to
-1.4 GB. You do not need to change anything.
+Parallelizing the prebuild cut 10,000-post load time from 7.7 s to 4.2 s and peak memory from 1.9 GB to 1.4 GB automatically — no configuration change is needed.
 
 ## Related
 

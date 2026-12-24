@@ -15,12 +15,12 @@ dotnet watch --project docs/Bevel.Docs
 ./eng/docs-build.sh
 ```
 
-You are reading a Bevel site. Its source is [
-`docs/Bevel.Docs`](https://github.com/khalidabuhakmeh/bevel/tree/main/docs/Bevel.Docs). This page shows how it works, so
-you can build a docs site of your own the same way.
+You are reading a Bevel site. Its source is [`docs/Bevel.Docs`](https://github.com/khalidabuhakmeh/bevel/tree/main/docs/Bevel.Docs). This page shows how it works, so you can build a docs site of your own the same way.
 
 The whole site is a Bevel app with no special tooling. Markdown files are a dataset. One processor turns them into
 pages. A few routes show them.
+
+<Screenshot Src="/img/recipes/docs-site-pipeline-light.png" Dark="/img/recipes/docs-site-pipeline-dark.png" Alt="Three-step docs build pipeline showing Markdown files under Data/Docs/ processed by DocsBuild with Markdig extensions and DOCSxxx checks, exported with WebP images and Pagefind search, and checked by lychee." Caption="How Bevel.Docs builds from Markdown files to a checked static site." />
 
 ## The content model
 
@@ -46,9 +46,8 @@ public sealed record DocPage(
     string BodyHtml = "");
 ```
 
-The front matter fills the first block of members. Everything after `Order` is derived at build time. The folder is the
-section, and the file name is the slug, so you never write either. [
-`CONTRIBUTING-DOCS.md`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/CONTRIBUTING-DOCS.md) lists
+The front matter fills the first block of members. Every member after `Order` is derived at build time. The folder is the
+section, and the file name is the slug, so you never write either. [`CONTRIBUTING-DOCS.md`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/CONTRIBUTING-DOCS.md) lists
 the front matter and every extension.
 
 Two more datasets feed the reference pages:
@@ -67,12 +66,12 @@ page can.
 
 ### Derive the structure
 
-It reads each `SourcePath` and sets the kind (home, section, folder, page), section, slug, URL and edit link. A page
+The processor reads each `SourcePath` and sets the kind (home, section, folder, page), section, slug, URL and edit link. A page
 outside a section, a duplicate URL, or a section with no `_index.md` is reported as an error.
 
 ### Add generated pages
 
-It adds one page for each diagnostic code, so `BEVEL012` lives at `/reference/diagnostics/bevel012/` with no `.md` file.
+The processor adds one page for each diagnostic code, so `BEVEL012` lives at `/reference/diagnostics/bevel012/` with no `.md` file.
 Bevel's own error messages link to those URLs.
 
 ### Render the Markdown
@@ -102,14 +101,12 @@ The same processor reads files outside `Data/`. A snippet include like `<<< @/sa
 
 ## Markdown extensions
 
-The pipeline is Markdig's advanced extensions, YAML front matter, alert blocks and custom containers, plus one class for
-each site feature in [
-`Data/Markdown/Extensions`](https://github.com/khalidabuhakmeh/bevel/tree/main/docs/Bevel.Docs/Data/Markdown/Extensions).
-Bevel finds them by reflection, so adding one means adding a file.
+The pipeline is Markdig's advanced extensions, YAML front matter, alert blocks, and custom containers, plus one class for each site feature in [`Data/Markdown/Extensions`](https://github.com/khalidabuhakmeh/bevel/tree/main/docs/Bevel.Docs/Data/Markdown/Extensions).
+The Bevel.Docs app finds them by reflection, so adding one means adding a file.
 
 | Extension          | What it gives you                                                                                       |
 |--------------------|---------------------------------------------------------------------------------------------------------|
-| Alerts             | `> [!NOTE]` and four more kinds.                                                                        |
+| Alerts             | `> [!NOTE]` and five more kinds (`TIP`, `IMPORTANT`, `WARNING`, `CAUTION`, `TRY`).                      |
 | Steps, cards, tabs | `::: steps`, `::: cards`, `::: tabs`.                                                                   |
 | Code blocks        | Title, line highlights, line numbers and diffs on a fence.                                              |
 | Snippet includes   | `<<< @/path#region` pulls real code from the repo.                                                      |
@@ -151,23 +148,18 @@ app.MapStatic<DocArticle>(
             p is { Kind: DocKind.Page, Folder.Length: > 0 }));
 ```
 
-The site also sets two options for GitHub Pages:
+The site also sets its origin, trailing-slash policy, and output folder in `DocsSiteOptions.cs`:
 
-```csharp title="Program.cs"
-options.PathBase = builder.Environment.IsDevelopment()
-    ? ""
-    : "/bevel";
-options.OutputPath = "../../artifacts/docs-site";
-```
+<<< @/docs/Bevel.Docs/DocsSiteOptions.cs#deploy-site title="DocsSiteOptions.cs"
 
-Under `dotnet watch`, the site lives at `/`. In an export, it lives at `/bevel/`.
+Both `dotnet watch` and the production export serve from the root `/` (`https://getbevel.dev/`).
 
 ## The code block contract
 
 The build emits a fixed HTML shape for every code block. The script reads that shape and adds the highlighting, line
 numbers and the copy button. If the script does not run, you still get readable code.
 
-```html
+```html title="Rendered HTML"
 <figure class="code-block" data-lang="csharp">
     <figcaption class="code-block__header">…</figcaption>
     <pre class="code-block__pre" data-line-numbers
@@ -198,7 +190,7 @@ See <xref:extensions/bevel-structureddata>.
 
 `eng/docs-build.sh` runs three steps in order. Pagefind runs inside the export, through the `Bevel.Pagefind` package.
 
-```bash title="eng/docs-build.sh"
+```bash title="Terminal"
 dotnet build "$PROJ" -c Release --nologo -v q
 dotnet run --project "$PROJ" -c Release --no-build -- --bevel-build
 "$ROOT/eng/link-check.sh" "$SITE"
@@ -248,12 +240,9 @@ jobs:
 
 See <xref:deploy/github-pages> for the full hosting steps.
 
-> [!NOTE]
-> **Why it works this way.** The docs are data, so Bevel's own checks apply to them: a missing file, a bad link or an
-> unknown component fails `dotnet build` and not a reader. Building the docs with Bevel also tests Bevel on a real site.
-
 ## Related
 
+- <xref:recipes/xml-api-docs>
 - <xref:recipes/markdown-extensions>
 - <xref:extensions/bevel-markdown/markdown-components>
 - <xref:recipes/syntax-highlighting>

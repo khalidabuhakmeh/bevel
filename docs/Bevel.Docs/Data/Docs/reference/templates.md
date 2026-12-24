@@ -2,6 +2,7 @@
 title: Templates
 description: The bevel and bevel-blog dotnet new templates, their options and what each one creates.
 order: 1
+since: "0.2"
 ---
 
 The templates give you a working Bevel site in one command. Pick one below, or add the social card item template to an
@@ -12,7 +13,7 @@ dotnet new install Bevel.Templates
 dotnet new bevel-blog -n MyBlog --site-title "My Blog"
 ```
 
-<Since Version="0.2" />
+<TemplatePicker />
 
 The `Bevel.Templates` package adds two project templates and one item template
 (see [below](#the-bevel-socialcard-item-template)). Each pins its `Bevel` package reference to the version of the
@@ -107,7 +108,7 @@ dotnet new bevel-socialcard -n SocialCard
 dotnet new bevel-socialcard -n SocialCard --style blueprint
 ```
 
-This is an item template for a project that already uses `Bevel.SocialCards`. It adds an editable card to the project
+Use the `bevel-socialcard` item template inside a project that already uses `Bevel.SocialCards` to add an editable card to the project
 you run it in.
 
 | Option         | Default         | Meaning                                                                                             |
@@ -118,13 +119,16 @@ you run it in.
 You get `Components/SocialCard.razor` (`@inherits SocialCardComponent`), `wwwroot/cards/social-card.css` and a short
 README. The template prints the lines to register it:
 
-```csharp nocompile
-o.UseTemplate<SocialCard>();
-o.Stylesheets.Add("cards/social-card.css");
+```csharp title="Program.cs" nocompile
+builder.Services.AddBevelSocialCards(o =>
+{
+    o.UseTemplate<SocialCard>();
+    o.Stylesheets.Add("cards/social-card.css");
+});
 ```
 
 The stylesheet is plain CSS on purpose: scoped `.razor.css` does not apply to a card.
-See <xref:extensions/bevel-socialcards> for the reason and for everything a template can read.
+See <xref:extensions/bevel-socialcards> for the reason and for every field a social card template can read.
 
 ## Preview and export
 

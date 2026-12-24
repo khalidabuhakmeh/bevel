@@ -20,6 +20,8 @@ builder.Services.AddBevelStructuredData(o =>
 Bevel checks structured data twice. While a page renders, it reports problems with the nodes you wrote. After an export,
 it re-reads every HTML file and validates the JSON-LD that is really on disk. Errors fail the export. Advice never does.
 
+<Screenshot Src="/img/dev-tools/toolbar-structured-data-light.png" Dark="/img/dev-tools/toolbar-structured-data-dark.png" Alt="Dev toolbar Structured data card listing two stacked BEVEL121 warnings with diagnostic codes, Guide links, property names, and node labels." Caption="Review structured data diagnostics inline inside the dev toolbar before running export." />
+
 ## The export validator
 
 After the export finishes, the package walks the output folder and scans every `.html` and `.htm` file. It checks each
@@ -28,7 +30,7 @@ After the export finishes, the package walks the output folder and scans every `
 It looks for:
 
 - Valid JSON that is no deeper than 64 levels.
-- No raw `<` inside the block. The package escapes it as `\u003C`, so a raw one means something else wrote the block.
+- No raw `<` inside the block. The package escapes it as `\u003C`, so a raw `<` means another tool or script wrote the block.
 - At most 64 blocks per file, and 1 MB per block. Files over 16 MB are not validated and fail.
 - Malformed or unterminated `<script>` tags, or a tag too large to read.
 - The same `@id` used with different content on one page ([[BEVEL122]]).
@@ -38,14 +40,11 @@ It looks for:
 graph fails the export check ([[BEVEL123]]). A `<JsonLd />` without that mark, or a hand-written block, is still
 validated like any other block.
 
-It never edits your output. It does not follow symbolic links and stays inside the export folder.
+The validator never edits exported HTML, never follows symbolic links, and stays inside the export folder.
 
-> [!NOTE]
-> **Why it fails closed.** If the scanner cannot be sure about a block, it reports an error. A blocked deploy is a lot
-> cheaper than JSON-LD that breaks a page or misleads a search engine. If you need to move on, set
-> `ValidateExport = false`. You then own the check.
+To bypass the export scanner and handle validation yourself:
 
-```csharp title="Turn it off"
+```csharp title="Program.cs"
 builder.Services.AddBevelStructuredData(o =>
 {
     o.ValidateExport = false;
@@ -83,20 +82,23 @@ To see the per-issue lines without changing the setting, turn on Debug logging f
 
 ### Report files
 
-An export writes the full list to two files:
+An export writes findings to `obj/bevel/structured-data-report.md` (human-readable) and `obj/bevel/structured-data-report.json` (machine-readable), never inside the published site:
 
-- `obj/bevel/structured-data-report.md`, for people. One table per page.
-- `obj/bevel/structured-data-report.json`, for tools.
+```markdown title="obj/bevel/structured-data-report.md (excerpt)"
+# Structured data report
+Checked against Google guidance from 2026-12-03.
 
-Change the folder with `ReportDirectory`. It is relative to the content root and must stay inside it ([[BEVEL119]]
-otherwise). The files are never written to the export output, so they aren't published.
+## /posts/hello
+| Severity | Code | Node | Property |
+| --- | --- | --- | --- |
+| warning | BEVEL121 | #article | image |
+```
 
-Both files hold only routes, codes, node `@id`s, property names and documentation links. They never hold your content
-values.
+Change the folder with `ReportDirectory` (must stay inside the content root; [[BEVEL119]] otherwise). Reports contain only routes, codes, `@id`s, property names, and doc links — never content values.
 
-Code that runs inside your app can read the same data through `IStructuredDataReport`:
+Code running inside your app can read the same snapshot through `IStructuredDataReport`:
 
-```csharp title="Read the findings"
+```csharp title="Services/ReportReader.cs"
 public sealed class ReportReader(IStructuredDataReport report)
 {
     public int IssueCount() =>
@@ -119,7 +121,7 @@ The panel ID is `structureddata.report`. See <xref:help/dev-tools>.
 ## Pinned Google guidance
 
 Which properties are "required" or "recommended" comes from Google's documentation, and Google changes it. Bevel keeps
-those rules in one table inside the package, with the date it last compared them to Google's pages. It is **2026-12-03**
+those rules in one table inside the package, with the date it last compared them to Google's pages. The last checked date is **2026-12-03**
 for this release.
 
 - **Required** properties (an error) come from the "required" lists in Google's guides.
@@ -136,22 +138,12 @@ compare it with [Google's updates page](https://developers.google.com/search/upd
 The package checks structure. Only a search engine's own tools can tell you whether a page is eligible.
 
 ::: cards
+- [Rich Results Test](https://search.google.com/test/rich-results){icon=rule} — Check Google rich-result eligibility (does not check site names).
+- [Schema Markup Validator](https://validator.schema.org/){icon=rule} — Validate against the schema.org vocabulary (not search feature eligibility).
+- [Google structured data overview](https://developers.google.com/search/docs/appearance/structured-data){icon=search} — Overview and Search Console reporting after indexing.
+:::
 
-- [Rich Results Test](https://search.google.com/test/rich-results){icon=rule} — Google: is this page eligible for a rich
-  result?
-- [Schema Markup Validator](https://validator.schema.org/){icon=rule} — Checks markup against the schema.org vocabulary.
-  It does not determine eligibility for a particular search feature or consumer.
-- [Google structured data overview](https://developers.google.com/search/docs/appearance/structured-data){icon=search} —
-  Google's structured data overview, including how Search Console reports rich results after indexing.
-  :::
-
-- The Rich Results Test checks Google eligibility. It does not check site names
-  ([site names](https://developers.google.com/search/docs/appearance/site-names)).
-- The Schema Markup Validator checks markup against the schema.org vocabulary; it does not determine eligibility for a
-  particular search feature or consumer.
-- Passing either one does not guarantee a rich result
-  ([Google intro](https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data)).
-- Both test the live or pasted page. Preview deployments behind a login cannot be fetched.
+Passing either tool does not guarantee a rich result, and both require either a public URL or pasted HTML.
 
 ## Further reading
 

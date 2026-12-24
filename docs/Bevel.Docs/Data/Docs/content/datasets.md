@@ -5,31 +5,69 @@ order: 1
 since: "0.1"
 ---
 
-A dataset is the unit Bevel works in: one record type, one path, one property on `ISiteData`. Start here before the other content pages.
+A dataset is one named collection of content: a C# record, a path under `Data/`, and a typed property on `ISiteData`.
 
-
-```csharp
+```csharp title="Data/Authors/Author.cs"
 [DataSource("Authors", "./authors.json")]
 public sealed record Author(string Id, string Name);
 ```
 
-You put `[DataSource]` on a record. The first argument is the dataset name. The second is a path. Bevel loads the file and adds `data.Authors` to `ISiteData`.
+## Declare and read a dataset
+
+Follow these three steps to load a file and read it inside any Razor page.
+
+::: steps
+### Add the data file
+Create `Data/Authors/authors.json`:
+
+```json title="Data/Authors/authors.json"
+[
+  { "id": "ada", "name": "Ada Okafor" },
+  { "id": "sam", "name": "Sam Carter" }
+]
+```
+
+### Declare the record next to it
+Put `Author.cs` in the same folder so `./authors.json` stays short and self-contained. When you run `dotnet build`, Bevel generates `ISiteData`:
+
+```csharp title="Generated (simplified)" nocompile
+public partial interface ISiteData
+{
+    IReadOnlyList<Author> Authors { get; }
+}
+```
+
+### Read it from a Razor page
+Inject `ISiteData` and iterate with full IntelliSense:
+
+```razor title="Pages/AuthorsPage.razor"
+@inject ISiteData Data
+
+<ul>
+  @foreach (var author in Data.Authors)
+  {
+    <li>@author.Name</li>
+  }
+</ul>
+```
+:::
+
+<Screenshot Src="/img/content/dataset-to-page-light.png" Dark="/img/content/dataset-to-page-dark.png" Alt="Three-panel diagram showing Data/Products Markdown files bound to a C# Widget record marked [DataSource], generating ISiteData.Products for typed injection in a Razor page." Caption="A [DataSource] record turns a Data/ folder into a strongly typed ISiteData collection." />
 
 ## Pick a format with the extension
 
-The file extension picks the format: `.json`, `.yaml`/`.yml`, `.xml`, `.md`/`.markdown`, `.jsonl`/`.ndjson`, `.env` or `.ini`. With the optional packages, also `.csv`, `.tsv` and `.toml` (<xref:extensions/bevel-formats>). A folder holds Markdown documents.
+The file extension chooses the parser: `.json`, `.yaml`/`.yml`, `.xml`, `.md`/`.markdown`, `.jsonl`/`.ndjson`, `.env`, or `.ini`. Optional packages add `.csv`, `.tsv`, and `.toml` (<xref:extensions/bevel-formats>).
 
-- A JSON or YAML array becomes `IReadOnlyList<T>`. An object becomes `T`.
+- A JSON or YAML array becomes `IReadOnlyList<T>`. A root object becomes `T`.
 - XML elements bind constructor parameters by attribute or child-element name, ignoring case.
 - Add `OrderBy = "Date desc, Title"` to sort any list dataset. An unknown member fails the build.
 
-```csharp
+```csharp title="Data/Site/SiteConfig.cs"
 [DataSource("Site", "./site.yaml", LoadOrder = 1)]
 public sealed record SiteConfig(string Title, string Description);
+```
 
-[DataSource("Authors", "./authors.json")]
-public sealed record Author(string Id, string Name);
-
+```csharp title="Data/Navigation/NavItem.cs"
 [DataSource("Navigation", "./navigation.xml", Element = "link")]
 public sealed record NavItem(
     string Label = "",
@@ -38,6 +76,8 @@ public sealed record NavItem(
 ```
 
 ## Keep each dataset next to its data
+
+Co-locating each record with its content files keeps relative paths (`./`) local to the folder you move or copy:
 
 ```tree
 Data/
@@ -55,13 +95,18 @@ Data/
     └── getting-started.md
 ```
 
-## Paths
+## Path patterns
 
-- `./x` and `../x` resolve relative to the `.cs` file that declares the attribute.
-- Anything else is relative to the project root, or absolute.
-- The last segment may be a wildcard (`./*.md`). It matches files in that directory only, sorted by path. No matches gives an empty list. A missing directory is an error.
-- A bare `**` segment matches folders at any depth. See <xref:content/nested-folders>.
-- `SourcePath` is the path relative to the wildcard root, with `/` separators. For `./*.md` it is the file name. Per-file JSON, YAML and registered-format datasets (`./*.json`) fill a `SourcePath` member too.
+Use any of the path forms below in `[DataSource("Name", "path")]`:
+
+| Pattern | Resolves relative to | Behavior |
+| --- | --- | --- |
+| `./file.json` | Declaring `.cs` file | Single file. |
+| `../shared.yaml` | Declaring `.cs` file | Parent folder file. |
+| `Data/Posts/*.md` | Project root | All `.md` files in one folder, sorted by path. |
+| `./**/*.md` | Declaring `.cs` file | Recursive search across subfolders (<xref:content/nested-folders>). |
+
+A glob with no matches produces an empty list; a missing directory fails the build. `SourcePath` is filled with the path relative to the wildcard root, using `/` separators, for Markdown and per-file JSON, YAML, or custom-format datasets.
 
 ## Load order
 
@@ -72,3 +117,4 @@ Bevel automatically orders datasets based on `[Reference]` and `[DependsOn]`, so
 - <xref:content/markdown>
 - <xref:content/json-yaml-xml>
 - <xref:content/required-and-unique>
+- <xref:content/nested-folders>

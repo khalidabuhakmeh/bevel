@@ -23,12 +23,12 @@ app.MapStatic<PostPage>(
 Put a token such as `{Slug}` in the route. It must match a property on the item.
 
 ### Return the items
-Pass a delegate that returns a collection. It can inject services and a `CancellationToken`, and it can be async.
+Pass a delegate that returns a collection. The delegate can inject services and a `CancellationToken`, and can run asynchronously. An empty collection produces zero pages for that route without failing the build.
 
 ### Receive the item in the page
 Declare a typed `[Parameter]`:
 
-```razor
+```razor title="Pages/PostPage.razor"
 @code {
     [Parameter, EditorRequired]
     public BlogPost Post { get; set; } = default!;
@@ -36,34 +36,53 @@ Declare a typed `[Parameter]`:
 ```
 :::
 
+Here is the body of `SessionPage.razor` from the conference sample:
+
 <<< @/samples/Bevel.Conference/Pages/SessionPage.razor#session-page
 
 ## When a page has several parameters
 
-If more than one parameter could take the item, mark the right one with `[Model]`. Mark exactly one.
+If more than one parameter could accept the item type, mark the mapped one with `[Model]` (exactly one per page):
+
+```razor title="Pages/PostPage.razor"
+@code {
+    [Parameter, Model, EditorRequired]
+    public BlogPost Post { get; set; } = default!;
+
+    [Parameter]
+    public BlogPost? Featured { get; set; }
+}
+```
 
 ## Format tokens and walk properties
 
-`{Date:yyyy}` formats a token. `{Author.Handle}` walks nested properties. A format that produces a `/`, such as `{Date:yyyy/MM}`, is not supported in a single token. Use separate tokens, such as `{Year}/{Month}`. In Development, Bevel logs one line per mapping at startup.
+You can format values with standard .NET format strings and walk nested properties inside route tokens:
+
+```csharp title="Program.cs" nocompile
+app.MapStatic<ArchivePostPage>(
+    "/blog/{Date:yyyy}/{Author.Handle}/{Slug}",
+    (ISiteData data) => data.Posts);
+```
+
+A format that produces a `/`, such as `{Date:yyyy/MM}`, is rejected in a single token — split it into separate tokens (`{Year}/{Month}`). In Development, Bevel logs one line per mapping at startup.
 
 ## Fix routing errors
 
-Mistakes fail at the `MapStatic` call, not at export. Each message says what to fix. Examples:
+Mapping mistakes fail immediately at the `MapStatic` call, while link mistakes fail during export:
 
-- `items delegate returns string, which is not a collection of items.`
-- `the items are TagInfo, but PostPage has no [Parameter] that can receive a TagInfo.`
-- `route token '{Nope}' does not match any property of BlogPost. Available properties: ...`
-- A per-item mapping needs a token. `/posts` alone fails with a message asking for `/posts/{Slug}`.
-
-Link errors fail the export:
-
-- No mapping renders the type: add a `MapStatic`.
-- Two mappings render the type: use `Links.To<TPage>(item)`.
-- `No page '/posts/nope' exists`: fix the value.
+| Error | Cause / Fix |
+| --- | --- |
+| `items delegate returns string...` | Delegate must return a collection, not a single item. |
+| `no [Parameter] that can receive a TagInfo` | Add a typed `[Parameter]` (or mark `[Model]` if ambiguous). |
+| `route token '{Nope}' does not match...` | Fix the token name to match a property on the item. |
+| Missing token on per-item route | Add a token such as `/posts/{Slug}`. |
+| No mapping renders the type | Add a `MapStatic<TPage>` for that type. |
+| Two mappings render the type | Disambiguate with `Links.To<TPage>(item)`. |
+| `No page '/posts/nope' exists` | Fix the slug or ensure the item is not filtered out. |
 
 ## Slugs must be safe file names
 
-Route segments are URL-decoded and checked. `..`, empty segments, separators, `:`, `*`, `?` and Windows device names (`con`, `nul`, `com1`) are rejected. Two routes that differ only by case (`/Foo` and `/foo`) break on case-insensitive hosts. Put `[Unique(IgnoreCase = true)]` on slugs to catch this at build time.
+Route segments are URL-decoded and checked. `..`, empty segments, separators, `:`, `*`, `?`, and Windows device names (`con`, `nul`, `com1`) are rejected. Two routes differing only by case (`/Foo` and `/foo`) collide on case-insensitive hosts — add `[Unique(IgnoreCase = true)]` on slugs to catch this at build time.
 
 ## Related
 

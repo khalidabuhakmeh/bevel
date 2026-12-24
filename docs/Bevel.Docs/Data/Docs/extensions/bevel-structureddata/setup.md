@@ -50,6 +50,8 @@ Here is how the sample blog registers it:
 
 <<< @/samples/Bevel.SampleBlog/Program.cs#structured-data
 
+<Screenshot Src="/img/bevel-structureddata/scope-flow-light.png" Dark="/img/bevel-structureddata/scope-flow-dark.png" Alt="Three-step diagram showing site defaults, layout nodes, and page items merged by a scoped collector into one validated application/ld+json script tag." Caption="Site, layout, and page nodes merge into one JSON-LD @graph tag per rendered page." />
+
 ## SiteUrl and PathBase
 
 Absolute URLs do not depend on where a page is served from. The package builds every `@id` from `BevelOptions.SiteUrl`
@@ -61,10 +63,7 @@ plus `PathBase`, so a site hosted at `https://me.github.io/repo/` gets `https://
 | `SiteUrl` is missing during an export | The export fails with [[BEVEL118]].                          |
 | `SiteUrl` is missing in development   | One warning is logged per process, and no JSON-LD is emitted. |
 
-> [!NOTE]
-> **Why it fails closed.** A relative `@id` changes meaning with the page that carries it. A site that exports without
-> absolute URLs would publish markup that points nowhere. Failing the export is cheaper than shipping it.
-> See [SiteUrl behavior](xref:extensions/bevel-structureddata/troubleshooting#bevel118-siteurl-is-not-set).
+Relative `@id` URLs change meaning per page, so Bevel fails the export rather than publishing broken references. See <xref:extensions/bevel-structureddata/troubleshooting#bevel118-siteurl-is-not-set>.
 
 ## Layout wiring
 

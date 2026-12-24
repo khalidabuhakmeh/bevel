@@ -5,6 +5,8 @@ order: 3
 since: "0.9"
 ---
 
+When your markup comes from a custom component, a Markdig extension, or an HTML string instead of `<BevelImage>` or Markdown `![]()`, reach the same optimizer through `IBevelImages`, marker tags, or `<BevelHtml>`.
+
 ```razor title="Components/Lightbox.razor" nocompile
 @using Bevel.Images
 @inject IBevelImages Images
@@ -46,6 +48,8 @@ since: "0.9"
 | An HTML string you need as a string | [`IBevelImages.RewriteHtmlAsync`](#rewrite-html-as-a-string) |
 
 Markdown you render yourself, for an RSS feed or JSON, goes through [`IBevelMarkdownRenderer`](#render-markdown-for-feeds-and-json).
+
+<Screenshot Src="/img/bevel-images/marker-rewrite-light.png" Dark="/img/bevel-images/marker-rewrite-dark.png" Alt="Three-step diagram showing img elements carrying data-bevel-image markers, content-hash variant encoding to WebP or AVIF, and final responsive picture HTML." Caption="Components and Markdig emit data-bevel-image markers; Bevel.Images encodes variants and rewrites to picture elements." />
 
 ## Prepare an image in a component
 
@@ -136,7 +140,7 @@ builder.Services.AddBevelMarkdown(o =>
 
 You can also write the tag yourself, in an HTML block in Markdown or in a string you build.
 
-```html
+```html title="Marked HTML"
 <img data-bevel-image src="/img/chart.png" alt="Sales by month"
      data-bevel-dark="/img/chart-dark.png"
      data-bevel-sizes="(min-width: 48rem) 48rem, 100vw"
@@ -155,9 +159,9 @@ You can also write the tag yourself, in an HTML block in Markdown or in a string
 
 What the pass leaves alone:
 
-- Anything inside a comment, `<script>`, `<style>`, `<pre>`, `<code>` or `<textarea>`. A code sample that shows a marker stays literal.
+- Any tag inside a comment, `<script>`, `<style>`, `<pre>`, `<code>` or `<textarea>`. A code sample that shows a marker stays literal.
 - An unmarked `<img>`. Add the marker to opt in.
-- A source that is external, `data:` or protocol-relative (`//cdn.example/a.png`). It keeps its `src` and loses only the marker attributes.
+- A source that is external, `data:` or protocol-relative (`//cdn.example/a.png`). The tag keeps its `src` and drops only the marker attributes.
 - Every byte outside a rewritten tag. When there is no marker, you get the same string back.
 
 ## Render marked HTML in a component
@@ -188,7 +192,7 @@ What the pass leaves alone:
 
 ## Rewrite HTML as a string
 
-`IBevelImages.RewriteHtmlAsync` is the same pass as `<BevelHtml>`, for code that needs a string. It takes an optional `BevelHtmlRewriteOptions` with `Sizes` and `Theme`.
+`IBevelImages.RewriteHtmlAsync` is the same pass as `<BevelHtml>`, for code that needs a string. The method takes an optional `BevelHtmlRewriteOptions` with `Sizes` and `Theme`.
 
 ```csharp title="Services/FeedHtml.cs" nocompile
 using Bevel.Images;
@@ -252,7 +256,7 @@ Give `<BevelImage>` a `DarkSrc` to render a light and dark pair. `Theme` chooses
 | `Media` (default) | One `<picture>`. Dark `<source media="(prefers-color-scheme: dark)">` elements come first. | No | The operating system setting only. |
 | `Attribute` | Two sibling pictures, `<picture data-bevel-theme="light">` and `<picture data-bevel-theme="dark">`. | Yes | Your own CSS, so a theme toggle works. |
 
-A browser cannot override `prefers-color-scheme` from a page, so under `Media` a site toggle never changes the image. That is the reason `Attribute` exists. The library ships no CSS and injects no `<style>`. Without your CSS, `Attribute` shows **both** images.
+A browser cannot override `prefers-color-scheme` from a page, so under `Media` a site toggle never changes the image. Theme toggles are the reason `Attribute` mode exists. The library ships no CSS and injects no `<style>`. Without your CSS, `Attribute` shows **both** images.
 
 ```css title="wwwroot/css/site.css"
 /* Light is the default. Hide the dark picture. */
@@ -281,7 +285,7 @@ A browser cannot override `prefers-color-scheme` from a page, so under `Media` a
 }
 ```
 
-Both modes keep the dark image even when it cannot be optimized: it is written as a plain `<img>` in the same structure. Two things to know:
+Both modes keep the dark image even when it cannot be optimized: it is written as a plain `<img>` in the same structure. Note two edge cases:
 
 - **Layout shift.** In `Media` mode, a light and dark image with different aspect ratios make the page jump when the color scheme changes. Use the same ratio. In development, Bevel logs a debug message when they differ.
 - **Loading.** Both pictures are in the page. With the default `loading="lazy"`, the browser skips the one that is `display: none` and fetches it when it is first shown. Avoid `Priority` with `Attribute`: `loading="eager"` fetches both images.
@@ -293,9 +297,6 @@ Both modes keep the dark image even when it cannot be optimized: it is written a
 - **Widths are bounded.** At most 16 distinct widths, none above 16384; a `data-bevel-widths` marker beyond that (or longer than 256 characters) logs [[BEVEL136]] and is kept as written, and `PrepareAsync` throws for the same values.
 - **The service is scoped.** While a static export is running, calling it from a scope that is neither part of the export nor the request scope of a live HTTP request throws `InvalidOperationException` rather than record variants that nothing exports. A live request scope registers dev variants even then. An `IBevelExportFileContributor` runs after the pages are rendered, so calling the service there throws `InvalidOperationException`; prepare images while the page renders. With no export running, such as under `dotnet watch`, variants are registered for the dev server.
 - **Emit what you get.** A returned `SrcSet` is correct as is. Do not edit or add to it.
-
-> [!NOTE]
-> **Why the marker pass exists.** A Markdig extension runs while Markdown is parsed and rendered, which is synchronous. Preparing an image reads and encodes files and is asynchronous. The marker lets the extension finish at once and leaves the async work to a pass that runs after rendering, in a scope that can record variants.
 
 ## Related
 

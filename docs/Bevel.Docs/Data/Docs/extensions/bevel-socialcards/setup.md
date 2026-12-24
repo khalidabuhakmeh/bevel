@@ -43,10 +43,9 @@ using Bevel.SocialCards;
 
 ## Common options
 
-Set options in `AddBevelSocialCards(o => ...)`. Every option has a default. These are the ones most sites touch; the
-full list is in [the reference](/extensions/bevel-socialcards/reference/#options).
+Set options in `AddBevelSocialCards(o => ...)`. Every option has a default. The table below covers the options most sites configure; the full list is in <xref:extensions/bevel-socialcards/reference#options>.
 
-```csharp nocompile
+```csharp title="Program.cs" nocompile
 builder.Services.AddBevelSocialCards(o =>
 {
     o.SiteName = "My blog";               // footer text
@@ -57,9 +56,7 @@ builder.Services.AddBevelSocialCards(o =>
 });
 ```
 
-The package validates options at startup ([[BEVEL101]], [[BEVEL105]]). Looks are covered
-in <xref:extensions/bevel-socialcards/design> (or try them in the [builder](/extensions/bevel-socialcards/builder/)),
-and mapping in <xref:extensions/bevel-socialcards/usage>.
+The package validates options at startup ([[BEVEL101]], [[BEVEL105]]). Looks are covered in <xref:extensions/bevel-socialcards/design> (or try them in the <xref:extensions/bevel-socialcards/builder>), and mapping in <xref:extensions/bevel-socialcards/usage>.
 
 ## Fonts and other scripts
 
@@ -141,49 +138,11 @@ app.MapSocialCard("/cards/arabic.png", _ => new SocialCardData
 
 <Screenshot Src="/img/social-card-examples/arabic.png" Alt="A social card with an Arabic title, shaped and right to left, and a Latin run inside it." Caption="Arabic with Noto Sans Arabic and Dir = rtl." />
 
-### Japanese
+### Japanese and Simplified Chinese
 
-Register Noto Sans JP and add it to the stack. Latin text in the same title still uses Inter.
-
-```csharp title="Program.cs" nocompile
-builder.Services.AddBevelSocialCards(o =>
-{
-    o.Fonts.Add(new SocialCardFont(
-        "Noto Sans JP",
-        "wwwroot/fonts/NotoSansJP.woff2",
-        Weight: "400 700"));
-    o.Stylesheets.Add("fonts/japanese.css");
-});
-```
-
-```css title="wwwroot/fonts/japanese.css"
-:root {
-    --card-font-family: Inter, "Noto Sans JP", Arimo, sans-serif;
-}
-```
+Use the exact same pattern above with `Noto Sans JP` (`wwwroot/fonts/NotoSansJP.woff2`) for Japanese or `Noto Sans SC` (`wwwroot/fonts/NotoSansSC.woff2`) for Simplified Chinese. Latin text in the same title stays in Inter:
 
 <Screenshot Src="/img/social-card-examples/japanese.png" Alt="A social card with a Japanese title in kanji and kana and a Latin word." Caption="Japanese with Noto Sans JP." />
-
-### Chinese
-
-Simplified Chinese works the same way with Noto Sans SC.
-
-```csharp title="Program.cs" nocompile
-builder.Services.AddBevelSocialCards(o =>
-{
-    o.Fonts.Add(new SocialCardFont(
-        "Noto Sans SC",
-        "wwwroot/fonts/NotoSansSC.woff2",
-        Weight: "400 700"));
-    o.Stylesheets.Add("fonts/chinese.css");
-});
-```
-
-```css title="wwwroot/fonts/chinese.css"
-:root {
-    --card-font-family: Inter, "Noto Sans SC", Arimo, sans-serif;
-}
-```
 
 <Screenshot Src="/img/social-card-examples/chinese.png" Alt="A social card with a Simplified Chinese title and a Latin word." Caption="Simplified Chinese with Noto Sans SC." />
 
@@ -196,7 +155,7 @@ builder.Services.AddBevelSocialCards(o =>
 
 ### Emoji
 
-Color emoji need a color font. Bevel's examples use Twemoji Mozilla, a COLRv0 font. The engine draws COLRv0. It does not
+Color emoji need a color font. Bevel's examples use Twemoji Mozilla, a COLRv0 font. The engine draws COLRv0. The engine does not
 draw COLRv1 fonts such as Noto Color Emoji's COLRv1 build, so pick a COLRv0 font. The font covers about Emoji 13; newer
 emojis show as missing. ZWJ sequences (👩‍💻), flags (🇯🇵) and skin tones (👍🏽) work.
 
@@ -275,8 +234,7 @@ differ, and what to watch on a large site.
 ### Caching
 
 Bevel keeps a content-addressed cache in `obj/bevel/social-card-cache` (change it with `CachePath`; relative paths start
-at the content root). A stored image is reused when nothing it depends on has
-changed. The [cache key](/extensions/bevel-socialcards/reference/#cache-key) covers everything the image depends on.
+at the content root). A stored image is reused when nothing it depends on has changed. The <xref:extensions/bevel-socialcards/reference#cache-key> covers every input that affects the rendered card.
 
 Edit a font, a background, or the template, and only the affected cards render again. Delete the folder at any time; Bevel
 rebuilds it. An unreadable cache never fails a build ([[BEVEL106]]).
@@ -314,7 +272,8 @@ builder.Services.AddBevelSocialCards(o =>
 });
 ```
 
-### Package size
+## Related
 
-The package brings about 31 MB of managed engine assemblies; core Bevel keeps its single dependency. The engine needs
-about 150 MB of memory plus about 30 MB per card drawn at once.
+- <xref:extensions/bevel-socialcards/usage>
+- <xref:extensions/bevel-socialcards/design>
+- <xref:extensions/bevel-socialcards/reference>

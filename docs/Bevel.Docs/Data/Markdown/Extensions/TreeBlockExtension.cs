@@ -80,7 +80,7 @@ public sealed class TreeBlockExtension : IDocsMarkdownExtension
             entries.Add((prefix / Math.Max(unit, 1), rest, note, highlight));
         }
 
-        var sb = new StringBuilder("<ul class=\"file-tree\" aria-label=\"File tree\">");
+        var sb = new StringBuilder("<ul class=\"file-tree\" aria-label=\"File tree\" tabindex=\"0\">");
         for (var i = 0; i < entries.Count; i++)
         {
             var (depth, name, note, highlight) = entries[i];

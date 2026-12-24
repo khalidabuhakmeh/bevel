@@ -6,48 +6,43 @@ order: 6
 since: "0.1"
 ---
 
-Static generation is a mindset. You plan how every page gets built before anyone visits, instead of fetching data when a request arrives. This page shows why that is worth it and what it changes for you.
+Static generation builds every page once, during `dotnet build` and export, instead of computing it on each HTTP request. You keep ASP.NET Core, Razor components, and C# types while shipping plain HTML files.
+
+<Screenshot Src="/img/get-started/build-vs-request-light.png" Dark="/img/get-started/build-vs-request-dark.png" Alt="Side-by-side comparison of a traditional request-time app querying a database on every hit versus a Bevel site that validates, links, and renders Razor pages once at build time." Caption="Bevel moves parsing, validation, and rendering from every HTTP request to build time." />
 
 ## Plan the whole site up front
 
-Think of it like a strategy game. You know your content. You decide the routes. You work out groups, archives and feeds in advance. Then you press one button and the whole site is built.
-
-A request-time app does that work again for every visitor. A static site does it once. Most pages on a public site change rarely, so building them ahead of time is a basic optimization.
+Most public sites change only when you publish content or update code. You already know your content files, your routes, and your groups ahead of time. Building them once means visitors download finished HTML immediately.
 
 ## What your visitors get
 
-- **Speed.** Each page is a finished HTML file. There is nothing to compute when someone opens it.
-- **Reliability.** No server code runs per request, so there is less to break under load.
-- **Search ranking.** Fast pages with complete HTML are easy for search engines to read.
+Every visitor receives pre-rendered HTML from disk or a CDN edge:
 
-Enterprise apps often have a captive audience. People must use them. A public site has no such luxury. It wins its audience with performance, search ranking and a great experience.
+- **Speed.** Each page is a finished HTML file. Nothing needs to render when someone opens it.
+- **Reliability.** No database or app server runs per request, so traffic spikes stay cheap and boring.
+- **Search visibility.** Complete HTML is immediately readable by search engines and link previews.
 
 ## What you get
 
+You write normal .NET code with compile-time guarantees:
+
 - **Typed data.** Your content files become C# records. Your pages read them with full IntelliSense.
-- **Compiler checks.** The build catches mistakes before visitors do.
-- **Files you own.** The output is plain HTML. You can host it anywhere.
+- **Build-time checks.** Missing fields, duplicate slugs, and broken references fail `dotnet build` before deployment.
+- **Files you own.** The export outputs plain HTML, CSS, and assets you can host on any static host or serve from ASP.NET Core.
 
 ## The plan for a conference site
 
-Here is what that planning looks like for the conference site you
-build in the tutorial. You make every decision before the build runs:
+Here is how those decisions look for the conference site you build in the tutorial:
 
-- **Content.** Five speakers in one YAML file. One Markdown file per
-  session, each naming its speaker.
-- **Pages.** A home page, a schedule, and one page for every session
-  and speaker. You know the full list of URLs before anyone visits.
-- **Work done ahead of time.** The schedule is grouped by day, and a
-  calendar feed lists every session. Bevel computes both once, at
-  build time.
-- **Checks.** Every session must point at a speaker who exists. If one
-  doesn't, the build fails on your machine, not in front of a visitor.
+- **Content.** Five speakers in one YAML file. One Markdown file per session, each naming its speaker.
+- **Pages.** A home page, a schedule, and one page for every session and speaker. Every URL is known at build time.
+- **Precomputed groups.** The schedule is grouped by day, and a calendar feed lists every session. Bevel computes both once during export.
+- **Validation.** Every session must point at a speaker who exists. A broken reference fails on your machine instead of in production.
 
-Nothing is left to figure out at request time. That is the whole game.
 See <xref:get-started/how-bevel-works> for the code behind each step.
 
 ## Related
 
-- [Quickstart](/get-started/quickstart/) — Create a site from a template and see it run.
-- [Tutorial: Build a conference site](/get-started/tutorial/) — Plan and build the site above, from an empty folder.
-- [How Bevel works](/get-started/how-bevel-works/) — Files, typed data, pages and export in one picture.
+- <xref:get-started/quickstart> — Create a site from a template and see it run.
+- <xref:get-started/tutorial> — Plan and build the conference site above from an empty folder.
+- <xref:get-started/how-bevel-works> — Files, typed data, pages, and export in one picture.

@@ -15,6 +15,8 @@ dotnet add package Bevel.Feeds
 Feeds need absolute URLs, so set `BevelOptions.SiteUrl` (and `PathBase` for a project site), the same as for
 `MapSitemap`. See <xref:pages/other-files>.
 
+<Screenshot Src="/img/bevel-feeds/feeds-fanout-light.png" Dark="/img/bevel-feeds/feeds-fanout-dark.png" Alt="Diagram showing one BevelFeed instance with MaxItems emitting /rss.xml as RSS 2.0, /atom.xml as Atom 1.0, and /feed.json as JSON Feed." Caption="One BevelFeed generates RSS 2.0, Atom 1.0, and JSON Feed from the same data." />
+
 ## Map a feed
 
 Each method takes a route and a function that builds a `BevelFeed` from services. You own the ordering and the
@@ -42,11 +44,41 @@ app.MapRssFeed("/rss.xml", sp =>
 });
 ```
 
-Atom and JSON Feed use the same model:
+Atom and JSON Feed use the same `BevelFeed` helper:
 
 ```csharp title="Program.cs" nocompile
-app.MapAtomFeed("/atom.xml", sp => BuildFeed(sp));
-app.MapJsonFeed("/feed.json", sp => BuildFeed(sp));
+static BevelFeed BuildFeed(IServiceProvider sp)
+{
+    var data = sp.GetRequiredService<ISiteData>();
+    var links = sp.GetRequiredService<ISiteLinks>();
+    return new BevelFeed(data.Site.Title, data.Posts
+        .OrderByDescending(p => p.Date)
+        .Select(p => new BevelFeedItem(links.To(p), p.Title)
+        {
+            Summary = p.Summary,
+            Published = p.Date
+        }));
+}
+
+app.MapAtomFeed("/atom.xml", BuildFeed);
+app.MapJsonFeed("/feed.json", BuildFeed);
+```
+
+A single feed model produces clean, deterministic output such as:
+
+```json title="feed.json (excerpt)"
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "My Blog",
+  "home_page_url": "https://example.com/",
+  "items": [
+    {
+      "id": "https://example.com/posts/hello",
+      "url": "https://example.com/posts/hello",
+      "title": "Hello"
+    }
+  ]
+}
 ```
 
 | Method        | Content type                           |
@@ -60,7 +92,7 @@ Use a route with an extension so the export writes a file with that name. The me
 
 ## How URLs are resolved
 
-Item URLs, `Link`, `ImageUrl`, author URLs and enclosure URLs are one of two things:
+Item URLs, `Link`, `ImageUrl`, author URLs and enclosure URLs accept two forms:
 
 - An absolute `http(s)` URL. Bevel uses it as is.
 - A root-relative URL. Bevel treats it as the output of `links.To(...)`, `links.Route(...)` or `links.Asset(...)`. The
@@ -171,7 +203,7 @@ The request, or the export, throws an `InvalidOperationException` that names the
 - `MaxItems` is below 1, an enclosure length is negative, or two items share an id.
 - An Atom feed has no `Updated` and no dated item. Atom requires `updated`, and Bevel never makes up a date.
 
-An RSS author without a plausible email is left out of the item. It is not an error. An Atom feed with no authors uses
+An RSS author without a plausible email is left out of the item. Omitting the author is not an error. An Atom feed with no authors uses
 the feed title as its author, as RFC 4287 requires. Calling a Map method with a null delegate or an empty route throws
 when you map it. Bevel.Feeds adds no `BEVEL` diagnostic codes.
 
@@ -182,3 +214,9 @@ when you map it. Bevel.Feeds adds no `BEVEL` diagnostic codes.
 - Automatic HTML-to-text summaries and sorting.
 - Rewriting links inside `ContentHtml` to absolute URLs.
 - A Razor component for the head link.
+
+## Related
+
+- <xref:pages/other-files>
+- <xref:deploy/sub-paths>
+- <xref:extensions/bevel-markdown/service>

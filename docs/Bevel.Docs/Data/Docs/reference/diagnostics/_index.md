@@ -1,7 +1,7 @@
 ---
 title: Diagnostics
 description: Every BEVELnnn build code, what it means and how to fix it.
-order: 5
+order: 8
 ---
 
 Build problems show up in your `dotnet build` output. Each line starts with the file, then the code:
@@ -20,5 +20,20 @@ shows the message, what it means, and how to fix it.
 
 ## Write your own codes
 
-A processor that takes `BevelLoadContext` can report its own diagnostics. Use a code with letters, digits, `_` and `-`.
-This site uses the `DOCS` prefix. Bevel adds help links only for `BEVELnnn` codes.
+A processor taking `BevelLoadContext` can report custom diagnostics with letters, digits, `_`, and `-` (this docs site uses `DOCS###`). Help links are added only for `BEVELnnn` codes:
+
+```csharp title="Data/TitleCheck.cs" nocompile
+ctx.ReportError(
+    "DOC002",
+    "Title cannot be empty.",
+    page.SourcePath,
+    line: 2);
+```
+
+See <xref:content/processors#report-problems-with-file-and-line> for the full example.
+
+## Related
+
+- <xref:help/troubleshooting>
+- <xref:content/processors>
+- <xref:reference/internals>

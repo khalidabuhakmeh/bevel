@@ -4,19 +4,20 @@ description: The --bevel-build flag, environment variables, build environment an
 order: 4
 ---
 
-The export is a flag on your own app, not a separate tool. These are the flags, variables and exit codes, starting with
+The export is a flag on your own app, not a separate tool. The tables below list the CLI flags, environment variables, and exit codes, starting with
 the commands you will use most.
 
 ```bash title="Terminal"
-# export to the default folder
+# Export to ./wwwroot
 dotnet run -c Release -- --bevel-build
-dotnet run -c Release -- --bevel-build dist       # export to ./dist
-# same, from the environment
-BEVEL_BUILD=true dotnet run -c Release
+# Export to ./dist
+dotnet run -c Release -- --bevel-build dist
+# Same via environment variables (useful in CI)
+BEVEL_BUILD=1 BEVEL_OUT=artifacts/site \
+    dotnet run -c Release --no-launch-profile
 ```
 
-You export a Bevel site by running your own app in export mode. Bevel renders every static route, writes the files, then
-stops. It binds no ports.
+Exporting runs your own app in export mode: Bevel renders every static route, writes the files, binds no ports, and exits.
 
 ## Command-line flags
 
@@ -38,20 +39,7 @@ Flags are case-insensitive. A relative `<dir>` resolves against the content root
 | `DOTNET_gcServer`                              | Set to `0` to cut peak memory during an export.                                                                     |
 | `DOTNET_GCHeapHardLimit`                       | Cap the heap, such as `0x40000000` for 1 GB.                                                                        |
 
-Common invocations:
-
-```bash title="Terminal"
-# export to ./wwwroot
-dotnet run -c Release -- --bevel-build
-# export to a folder
-dotnet run -c Release -- --bevel-build artifacts/site
-# the same, from the environment (CI)
-BEVEL_BUILD=1 BEVEL_OUT=artifacts/site \
-    dotnet run -c Release --no-launch-profile
-```
-
-Configuration key `Bevel:RepoRoot` overrides how Bevel finds the repo root for `@/` paths in processors. Set it in
-`appsettings.json`:
+Configuration key `Bevel:RepoRoot` overrides how Bevel finds the repo root for `@/` paths in processors:
 
 ```json title="appsettings.json"
 {
@@ -70,17 +58,21 @@ Bevel picks the first of these that is set:
 3. `BevelOptions.OutputPath`
 4. `wwwroot`
 
-`BevelOptions.ExportOnStart` forces export mode on or off, whatever the flags say.
+<xref:BevelOptions.ExportOnStart> forces export mode on or off regardless of CLI flags.
 
 Bevel refuses unsafe folders: a filesystem root, your home directory, the content root or its ancestors, a symbolic
 link, or any folder holding a `.csproj`, `.sln`, `.slnx` or `.git` entry. `--bevel-build .` fails without touching
-anything.
+files on disk.
 
 ## Build environment
 
-The prebuild runs as `Development` in a Debug build and `Production` in a Release build. Bevel resolves it from, in
-order, `ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT`, then <xref:MSBuild.BevelEnvironment>. Changing it reruns the
-prebuild.
+Bevel resolves the build environment in order:
+
+1. `ASPNETCORE_ENVIRONMENT`
+2. `DOTNET_ENVIRONMENT`
+3. <xref:MSBuild.BevelEnvironment> (`Development` in Debug, `Production` in Release)
+
+Changing the resolved environment reruns the prebuild.
 
 > [!WARNING]
 > Exporting data built for `Development` logs a warning. A processor that keeps drafts in `Development` will publish
@@ -89,7 +81,7 @@ prebuild.
 ## Publish export
 
 Set <xref:MSBuild.BevelExportOnPublish> and `dotnet publish` runs the export for you. Bevel starts the export child
-process with `DOTNET_gcServer=0` unless you already set it. It writes to <xref:MSBuild.BevelOutputPath>, which defaults
+process with `DOTNET_gcServer=0` unless you already set it. The target writes exported files to <xref:MSBuild.BevelOutputPath>, which defaults
 to `$(PublishDir)wwwroot`.
 
 ## Exit codes

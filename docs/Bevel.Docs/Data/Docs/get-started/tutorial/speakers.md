@@ -8,16 +8,18 @@ since: "0.1"
 
 A conference needs people. Five speakers fit in one YAML file, so you load them as one dataset.
 
-<<< @/samples/Bevel.Conference/Data/Speakers/Speaker.cs title="Data/Speakers/Speaker.cs"
-
 ::: steps
 ### Describe a speaker
-Create `Data/Speakers/Speaker.cs` with the file at the top of this page. Three things happen here:
+Create `Data/Speakers/Speaker.cs`:
+
+<<< @/samples/Bevel.Conference/Data/Speakers/Speaker.cs title="Data/Speakers/Speaker.cs"
+
+Four details stand out in `Speaker.cs`:
 
 - `[DataSource("Speakers", "./speakers.yaml")]` names the dataset and its file.
 - `OrderBy = "Name"` sorts the list.
 - `[Unique(IgnoreCase = true)]` on `Id` fails the build if two speakers share an id. You will use that id for URLs and references.
-- `Photo` is optional. It is `null` unless a speaker's YAML has a `photo:` path under `wwwroot`. The avatar below falls back to a monogram, so you can add photos later.
+- `Photo` is optional and defaults to `null` unless a speaker's YAML has a `photo:` path under `wwwroot`. The avatar below falls back to a monogram, so you can add photos later.
 
 ### Write the people
 Create `Data/Speakers/speakers.yaml`. A YAML list becomes a list of records. Keys match the record's members, ignoring case:
@@ -25,15 +27,15 @@ Create `Data/Speakers/speakers.yaml`. A YAML list becomes a list of records. Key
 <<< @/samples/Bevel.Conference/Data/Speakers/speakers.yaml#speakers-yaml title="Data/Speakers/speakers.yaml"
 
 ### Add an avatar
-Each speaker gets a small avatar: their photo when `Photo` is set, and a colored monogram tile otherwise. Copy [`Components/SpeakerAvatar.razor`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Conference/Components/SpeakerAvatar.razor) from the sample into your `Components/` folder, as you did with the stylesheet. It is plain Razor and SVG, so you do not need to read it. You use it as `<SpeakerAvatar Speaker="speaker" Size="40"/>`.
+Each speaker gets a small avatar: their photo when `Photo` is set, and a colored monogram tile otherwise. Copy [`Components/SpeakerAvatar.razor`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Conference/Components/SpeakerAvatar.razor) from the sample into your `Components/` folder, as you did with the stylesheet. The component is plain Razor and SVG, rendered as `<SpeakerAvatar Speaker="speaker" Size="40"/>`.
 
 > [!TIP]
-> The avatars here are tiles, not photos. When you add real photos, Bevel.Images can resize and optimize them at build time. It is optional and this tutorial does not need it. See <xref:extensions/bevel-images>.
+> The avatars here are tiles, not photos. When you add real photos, Bevel.Images can resize and optimize them at build time. `Bevel.Images` is optional and not required for this tutorial. See <xref:extensions/bevel-images>.
 
 ### List them on the home page
 Add the speakers list under the banner. `Pages/HomePage.razor` now reads:
 
-```razor title="Pages/HomePage.razor"
+```razor title="Pages/HomePage.razor" {23-33}
 @layout MainLayout
 @inject ISiteData Data
 @inject ISiteLinks Links

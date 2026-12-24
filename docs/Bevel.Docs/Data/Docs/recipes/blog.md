@@ -14,7 +14,11 @@ cd MyBlog
 dotnet watch
 ```
 
-That gives you a blog to start from. This page walks through the bigger [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog) so you can see every part. Run it with `dotnet watch --project samples/Bevel.SampleBlog`. It also includes <xref:extensions/bevel-editor> for editing posts and data right from the browser.
+The template gives you a starter blog. This page walks through the bigger [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog), which also includes <xref:extensions/bevel-editor> for editing posts and data right from the browser:
+
+```bash title="Terminal"
+dotnet watch --project samples/Bevel.SampleBlog
+```
 
 ## The post record
 
@@ -33,7 +37,6 @@ A post file looks like this:
 
 ```markdown title="Data/Posts/getting-started-with-bevel.md"
 ---
-
 title: Getting Started with Bevel and ASP.NET Core
 date: 2026-11-25
 authorId: khalid
@@ -50,7 +53,18 @@ You shouldn't have to leave ASP.NET Core to build a static site.
 
 ## Authors and site settings
 
-Smaller datasets sit next to the posts. `Data/Authors/authors.json` fills `data.Authors`, and `Data/Site/site.yaml` fills a single `data.Site` object with the title, description and copyright. The sample also keeps its site address in `baseUrl` there. In the `bevel-blog` template, the address is `BevelOptions.SiteUrl` in `Program.cs`. A root array in a file makes a list. A root object makes one item.
+Smaller datasets sit next to the posts: `Data/Authors/authors.json` fills `data.Authors`, and `Data/Site/site.yaml` fills a single `data.Site` object (in `bevel-blog`, the site address uses `BevelOptions.SiteUrl` in `Program.cs`):
+
+```json title="Data/Authors/authors.json"
+[
+  { "id": "khalid", "name": "Khalid Abuhakmeh" }
+]
+```
+
+```yaml title="Data/Site/site.yaml"
+title: The Bevel Dispatch
+description: Essays on ASP.NET Core.
+```
 
 ## Releases from a CSV file
 
@@ -79,7 +93,7 @@ You declare every URL in `Program.cs`, once.
 
 ## Render the Markdown
 
-The post page calls `Render` once and gives the result to `<TableOfContents>` and `<MarkdownContent>`, so heading ids always match. Excerpt, word count and reading time are `Bevel.Markdown` processors on the record. This is the fast path. The package is optional, so you can bring your own pipeline instead (see <xref:recipes/markdown-extensions>).
+The post page calls `Render` once and gives the result to `<TableOfContents>` and `<MarkdownContent>`, so heading ids always match. Excerpt, word count and reading time are `Bevel.Markdown` processors on the record. Using `Bevel.Markdown` is the fast path. The package is optional, so you can bring your own pipeline instead (see <xref:recipes/markdown-extensions>).
 
 The processors sit on the post record. Each one reads `RawMarkdown` at build time:
 

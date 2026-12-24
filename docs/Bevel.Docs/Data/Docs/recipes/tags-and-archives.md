@@ -8,7 +8,7 @@ since: "0.1"
 Add tag pages, category pages and monthly archives to a blog. The record below declares the groups, and the route that
 follows makes a page for each.
 
-```csharp
+```csharp title="Data/Posts/BlogPost.cs"
 public sealed record BlogPost(
     string Slug,
     [GroupByDate("Archive", GroupPeriod.Month)] DateOnly Date,
@@ -47,19 +47,9 @@ The slug is the route token. Tags use a slug of the text (`ASP.NET Core` becomes
 
 ### Write the page
 
-The page parameter is the generated group type. Its `Items` are the posts in the group, and `Text` and `Count` are ready
-to show.
+The page parameter is the generated group type (`BlogPostGroups.Tag`). Its `Items` are the posts in the group, and `Text` and `Count` are ready to render:
 
 ```razor title="Pages/TagPage.razor"
-@code {
-  [Parameter] [EditorRequired]
-  public BlogPostGroups.Tag Tag { get; set; } = default!;
-}
-```
-
-Then loop over `Tag.Items`:
-
-```razor
 <h1>#@Tag.Text</h1>
 <p>
   @Tag.Count @(Tag.Count == 1 ? "post" : "posts") with this tag.
@@ -67,6 +57,11 @@ Then loop over `Tag.Items`:
 @foreach (var post in Tag.Items)
 {
   <PostCard Post="post" />
+}
+
+@code {
+  [Parameter] [EditorRequired]
+  public BlogPostGroups.Tag Tag { get; set; } = default!;
 }
 ```
 
@@ -91,12 +86,39 @@ By default, text groups sort by `Count desc, Text`. Date groups sort by `Value d
 A post knows its tags as text. The group page needs the group object to build a link. The sample builds one slug-keyed
 index once and asks it, so a card does not scan every group:
 
-```csharp
+```csharp title="Services/PostTaxonomy.cs" nocompile
 public interface IPostTaxonomy
 {
     BlogPostGroups.Archive ArchiveOf(BlogPost post);
     BlogPostGroups.Category CategoryOf(BlogPost post);
     IReadOnlyList<BlogPostGroups.Tag> TagsOf(BlogPost post);
+}
+
+public sealed class PostTaxonomy(ISiteData data) : IPostTaxonomy
+{
+    private readonly Dictionary<string, BlogPostGroups.Category>
+        _categories = data.Posts.Categories
+            .ToDictionary(c => c.Slug, StringComparer.Ordinal);
+
+    private readonly Dictionary<string, BlogPostGroups.Tag>
+        _tags = data.Posts.Tags
+            .ToDictionary(t => t.Slug, StringComparer.Ordinal);
+
+    private readonly Dictionary<DateOnly, BlogPostGroups.Archive>
+        _archives = data.Posts.Archive
+            .ToDictionary(a => a.Value);
+
+    public BlogPostGroups.Archive ArchiveOf(BlogPost post)
+        => _archives[new DateOnly(
+            post.Date.Year, post.Date.Month, 1)];
+
+    public BlogPostGroups.Category CategoryOf(BlogPost post)
+        => _categories[BevelSlug.Slugify(post.Category)];
+
+    public IReadOnlyList<BlogPostGroups.Tag> TagsOf(BlogPost post)
+        => post.Tags
+            .Select(t => _tags[BevelSlug.Slugify(t)])
+            .ToList();
 }
 ```
 
@@ -106,10 +128,6 @@ generated `ISiteData`, which the prebuild cannot see.
 > [!TIP]
 > Groups that differ only in spelling (`Node.js` and `Node js`) merge into one group and raise a warning, [[BEVEL077]].
 > Pick one spelling in your posts.
-
-> [!NOTE]
-> **Why it works this way.** Groups are computed while Bevel builds your data, not while pages render. That means a
-> mistake, such as two groups with one slug ([[BEVEL071]]), fails the build and not a visitor's page.
 
 ## Related
 

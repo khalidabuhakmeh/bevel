@@ -9,16 +9,16 @@ since: "0.7"
 release (`v1.6.0`), checks its SHA-256 hash, and caches it locally.
 
 ```bash title="Terminal"
-export BEVEL_PAGEFIND_CACHE="$HOME/.cache/bevel/pagefind"
-mkdir -p -m 0700 "$BEVEL_PAGEFIND_CACHE"
 dotnet run -c Release -- --bevel-build
 ```
 
-Bevel resolves the binary in this order:
+By default, `Bevel.Pagefind` resolves the binary in this order:
 
 1. **Your explicit path** (`BEVEL_PAGEFIND_PATH` or `BinaryPath`). Used as-is without caching.
 2. **A verified cached copy** (re-checked against its SHA-256 hash on every use).
 3. **A verified download** from `github.com/Pagefind/pagefind`, cached for later runs.
+
+<Screenshot Src="/img/bevel-pagefind/binary-resolution-light.png" Dark="/img/bevel-pagefind/binary-resolution-dark.png" Alt="Lookup order diagram showing BEVEL_PAGEFIND_PATH or BinaryPath checked first, then the verified user cache, then a SHA-256-verified download, with an Offline = true CI snippet." Caption="Binary lookup checks explicit path, cache, and pinned download—never system PATH." />
 
 ## Offline builds and CI
 
@@ -53,6 +53,8 @@ export BEVEL_PAGEFIND_PATH=/usr/local/bin/pagefind
 ```
 
 ```csharp title="Program.cs"
+using Bevel.Pagefind;
+
 builder.Services.AddBevelPagefind(o =>
     o.BinaryPath = "/usr/local/bin/pagefind");
 ```
@@ -102,6 +104,8 @@ export BEVEL_PAGEFIND_SHA256=<64 hex characters>
 ```
 
 ```csharp title="Program.cs"
+using Bevel.Pagefind;
+
 builder.Services.AddBevelPagefind(o =>
 {
     o.Version = "1.7.0";

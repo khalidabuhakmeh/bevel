@@ -49,6 +49,8 @@ dotnet watch --no-hot-reload
 - Leave <xref:MSBuild.BevelBuildInfoInWatch> at its default (`false`) to skip spawning `git` on watch rebuilds, or set
   it to `true` if you need `Data.Build` refreshed during watch loops.
 
+<Screenshot Src="/img/dev-tools/toolbar-collapsed-light.png" Dark="/img/dev-tools/toolbar-collapsed-dark.png" Alt="Sample blog post with the compact Bevel dev toolbar centered at the bottom showing panel buttons, status indicators, and links for /_bevel, move, and hide controls." Caption="The development toolbar appears automatically in Development mode for inspecting routes, data, and diagnostics." />
+
 ## Caching `ISiteData` in singleton services
 
 Because `ISiteData` swaps atomically in memory during Development live reload, any custom **Singleton** service that

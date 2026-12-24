@@ -14,22 +14,13 @@ dotnet run --project samples/Bevel.Ecommerce
 
 <Screenshot Src="/img/samples/ecommerce-home-light.png" Dark="/img/samples/ecommerce-home-dark.png" Alt="The Bevel & Bottle home page. A header sits above a Quiet supplements hero with a photo of a supplement bottle, then a From the shelf grid of four products." Caption="The home page of the sample shop." />
 
-This page walks through [
-`samples/Bevel.Ecommerce`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Ecommerce), a fictional shop
-called Bevel & Bottle. It has six products in three categories. Each product is one Markdown file. That file drives the
-shop page, the product page, the search index, the social card, the structured data and `catalog.json`.
+This page walks through [`samples/Bevel.Ecommerce`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Ecommerce), a fictional shop called Bevel & Bottle. The shop has six products in three categories. Each product Markdown file drives the shop page, the product page, the search index, the social card, the structured data, and `catalog.json`.
 
 > [!WARNING]
-> The cart and checkout are a demo. Nothing takes a payment, creates an order, collects personal data or ships anything.
-> The cart lives in the visitor's browser and stores only a SKU and a quantity.
-> See [Pick a real checkout](#pick-a-real-checkout) when you are ready to sell.
+> The cart and checkout are a demo. Nothing takes a payment, creates an order, collects personal data, or ships physical orders. The cart lives in the visitor's browser and stores only a SKU and a quantity. See [Pick a real checkout](#pick-a-real-checkout) when you are ready to sell.
 
 > [!NOTE]
-> The sample targets the current source and the upcoming 0.8.0 release through project references. It is not a published
-> package or template. The repository has
-> a [README](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Ecommerce/README.md) and
-> a [tutorial map](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Ecommerce/TUTORIAL.md) that lists
-> every region used below.
+> The sample builds straight from project references in this repository. See the sample's [README](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Ecommerce/README.md) and [tutorial map](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Ecommerce/TUTORIAL.md) for every region used below.
 
 ## What the sample builds
 
@@ -63,8 +54,7 @@ Add a product by creating a file. The front matter holds the facts and the body 
 A processor checks each product while the data loads. A bad price, a duplicate SKU, missing alt text or a missing photo
 fails the build.
 
-<<< @/samples/Bevel.Ecommerce/Data/Products/ProductProcessors.cs#validate-product title=
-"Data/Products/ProductProcessors.cs"
+<<< @/samples/Bevel.Ecommerce/Data/Products/ProductProcessors.cs#validate-product title="Data/Products/ProductProcessors.cs"
 
 Categories are Markdown files too:
 
@@ -82,7 +72,7 @@ The credits page credits each photo's photographer.
 
 ## `catalog.json` feeds the cart
 
-The cart script needs prices and availability. It reads them from `catalog.json`, which is built from the same Markdown
+The cart script reads prices and availability from `catalog.json`, which is built from the same Markdown
 as the pages, so a price is written once.
 
 <<< @/samples/Bevel.Ecommerce/Services/CatalogJson.cs#catalog-build title="Services/CatalogJson.cs"
@@ -90,6 +80,8 @@ as the pages, so a price is written once.
 <<< @/samples/Bevel.Ecommerce/Program.cs#catalog-route title="Program.cs"
 
 ## Routes
+
+Every storefront page, category archive, and checkout shell is mapped once in `Program.cs`:
 
 <<< @/samples/Bevel.Ecommerce/Program.cs#routes title="Program.cs"
 
@@ -152,7 +144,7 @@ In Development, the sample adds a `shop.catalog` panel to the dev tools. See <xr
 
 The page HTML is static. `wwwroot/js/cart.js` keeps the cart in `localStorage` under `bevel-bottle:{pathbase}:cart:v1`,
 holding only each product's SKU and quantity. Prices, names and availability come from `catalog.json`, and the script
-validates everything it reads back. Checkout asks for no card, name, email or address. You tick a "this is a demo" box,
+validates every cart field read back from storage. Checkout asks for no card, name, email or address. You tick a "this is a demo" box,
 the script simulates an order for about a second, and the confirmation page shows a `DEMO-` reference.
 
 A static page cannot check a price or a stock level on its own. For a real shop, use one of the options below.
@@ -176,7 +168,7 @@ Deploy the exported folder to any static host. See <xref:reference/cli-and-envir
 
 ## Pick a real checkout
 
-The sample deliberately has no payment code. When you sell something real, choose the smallest option that fits, and
+The sample deliberately has no payment code. When you sell real products, choose the smallest option that fits, and
 read the provider's current documentation before you build. Bevel does not include or require any of them.
 
 | You want                                             | Look at                                                                                     |
@@ -191,7 +183,7 @@ you charge. Your Markdown product file can fill those attributes at build time. 
 provider's [security notes](https://docs.snipcart.com/v3/security).
 
 **Buy now (Stripe Payment Links and Buy Button).** You create a link or a button for a product in the provider's
-dashboard and place it on a page. It sells a predefined item. It does not model a basket. The provider's Buy Button is a
+dashboard and place it on a page. Payment links sell one predefined item without modeling a shopping basket. The provider's Buy Button is a
 web component that you load with its `buy-button.js` script.
 
 **Custom cart (Stripe Checkout).** You keep your own cart, such as this sample's SKU and quantity list. At checkout,
@@ -206,11 +198,6 @@ function works too. The endpoint must:
 A static Bevel export can host the pages and a separate endpoint can host the session code. The Markdown product files
 can stay your source for names and descriptions, but make the server the authority for prices, for example by generating
 its price list from the same data at build time.
-
-> [!NOTE]
-> **Why it works this way.** A product catalog changes slowly and is read often, so Bevel renders it at build time. Only
-> the cart needs the browser, so only the cart uses a script. Money and trust belong on a server or with a payment
-> provider, so the sample stops short of both.
 
 ## Related
 

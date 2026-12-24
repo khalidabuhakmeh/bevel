@@ -15,12 +15,14 @@ All of them parse with your configured pipeline. Null input counts as empty.
 
 ## What each one returns
 
-- **Excerpt.** The plain text before the `ExcerptMarker` line. With no marker, the first paragraph. If `ExcerptMaxLength` is set, longer text is cut on a word boundary and ends with `…`. The `…` is not counted toward the limit.
-- **WordCount.** Words in the plain text. Code is counted. HTML is not. No special handling for languages without spaces.
-- **ReadingMinutes.** `max(1, ceil(words / WordsPerMinute))`.
-- **Headings.** Every heading in document order, as `MarkdownHeading(Level, Text, Id)`. The ids are the ones the rendered HTML uses, including `-1` suffixes for duplicates.
-- **PlainText.** The text without markup. HTML is skipped, image alt text is dropped, whitespace is collapsed. Code is included.
-- **FirstImage.** The URL of the first image, as written. It is not rewritten with an asset base. `null` if there is none.
+| Processor | Output | Example (on a 12-word post with `logo.png`) |
+| --- | --- | --- |
+| `Excerpt` | Plain text before `ExcerptMarker` (or first paragraph), cut on a word boundary with `…`. | `"Bevel turns files into pages."` |
+| `WordCount` | Whitespace-separated word count (includes code, excludes HTML). | `12` |
+| `ReadingMinutes` | `max(1, ceil(words / WordsPerMinute))`. | `1` |
+| `Headings` | `MarkdownHeading(Level, Text, Id)` list matching rendered heading IDs. | `[(2, "Install", "install")]` |
+| `PlainText` | Text without markup or image alt text (code included). | `"Bevel turns files into pages. Install"` |
+| `FirstImage` | First image URL as written (no `AssetBase`), or `null`. | `"logo.png"` |
 
 ## Write your own
 

@@ -16,7 +16,7 @@ Write a self-closing tag alone on a line, and the reader sees a live Razor compo
 
 Add `[MarkdownComponent]` to the component. Give each value a `[Parameter]`, and mark the ones an author must set with `[EditorRequired]`:
 
-<Screenshot Src="/img/bevel-markdown/markdown-components-light.png" Dark="/img/bevel-markdown/markdown-components-dark.png" Alt="Pipeline diagram showing a Markdown file with a self-closing PascalCase component tag passing through the MarkdownComponent allow-list registry to render a typed Razor component, alongside a build-time validation branch reporting BEVELMD003 for unknown components, BEVELMD004 for malformed tags, and BEVELMD005 for bad or missing parameters." Caption="Component tags pass through the allow-list and build checks before rendering." />
+<Screenshot Src="/img/bevel-markdown/markdown-components-light.png" Dark="/img/bevel-markdown/markdown-components-dark.png" Alt="Pipeline diagram showing a Markdown file with a self-closing PascalCase component tag passing through the MarkdownComponent allow-list registry to render a typed Razor component, alongside a render and export validation branch reporting BEVELMD003 for unknown components, BEVELMD004 for malformed tags, and BEVELMD005 for bad or missing parameters." Caption="Component tags pass through the allow-list and render/export checks before finishing export." />
 
 ```razor title="Components/Callout.razor" nocompile
 @using Bevel.Markdown
@@ -39,7 +39,7 @@ The tag name is the class name (`Callout`). Pass a name to change it, for exampl
 
 In a Markdown page, write the tag on its own line, at the top level or directly inside a `:::` container, with double-quoted values:
 
-```markdown nocompile
+```markdown title="Data/Posts/hello.md" nocompile
 <Callout Title="Heads up" Count="3" Tone="Warning" />
 ```
 
@@ -91,11 +91,11 @@ Values are converted with the invariant culture. A parameter that is `[EditorReq
 
 ## Security model
 
-No type is ever looked up from text an author wrote. The tag name is a key in a dictionary built from `[MarkdownComponent]` classes, and only the declared parameters are set. Anything else fails, as shown below.
+No type is ever looked up from text an author wrote. The tag name is a key in a dictionary built from `[MarkdownComponent]` classes, and only the declared parameters are set. Any unregistered tag or parameter fails as shown below.
 
 An unregistered `<Foo>…</Foo>` pair is ordinary HTML, so it passes or is removed as your `AllowRawHtml` setting says. An unregistered self-closing PascalCase tag alone on its line is an error ([[BEVELMD003]]), so a typo never ships as raw text.
 
-The allow-list controls **which** components and **which** parameters an author can use. It does not make parameter **values** safe. Components work when `AllowRawHtml = false` because they do not depend on raw HTML:
+The allow-list controls **which** components and **which** parameters an author can use. The allow-list does not sanitize parameter **values**. Components work when `AllowRawHtml = false` because they do not depend on raw HTML:
 
 ```csharp title="Data/SiteMarkdown.cs"
 using Bevel.Markdown;
@@ -178,8 +178,8 @@ Problems show up when the page renders and when a static export runs. A failing 
 
 `Render` and `RenderAsync` return a <xref:RenderedMarkdown>. For a page with components, it has:
 
-- `Html`: the HTML with every component **removed**. Use it for RSS and feeds, excerpts, search text and anything that cannot run a component.
-- `Segments`: the page cut into pieces, alternating HTML and component segments, in order. It is `null` when there are no components.
+- `Html`: the HTML with every component **removed**. Use it for RSS and feeds, excerpts, search text and any output target that cannot run Razor components.
+- `Segments`: the page cut into pieces, alternating HTML and component segments, in order. `Segments` is `null` when the Markdown contains no component tags.
 
 `<MarkdownContent>` renders `Segments`, so components appear in place. `PlainText`, `Excerpt`, `WordCount` and the other processors ignore component tags and never throw for one.
 
@@ -215,23 +215,7 @@ To render segments yourself, for example behind your own HTML handling, use `<Ma
 
 ## Per-segment prose styling
 
-`ProseClass` wraps each HTML segment in its own `div` and renders embedded components outside it, so a component can be full-bleed while the text keeps typographic styling and its width limit.
-
-```razor
-<MarkdownContent Content="@body" ProseClass="prose" />
-```
-
-```html
-<div class="prose"><p>before</p></div>
-<section class="hero">…component…</section>
-<div class="prose"><p>after</p></div>
-```
-
-With Tailwind Typography, `ProseClass="prose"` keeps `prose` (and its `max-width`) off your components. Whitespace-only segments are skipped.
-
-- `ProseClass` set, `Class` not passed: no outer `div`.
-- Both set (`Class="article-body" ProseClass="prose"`): an outer `<div class="article-body">` holds the prose divs and components as direct children.
-- `ProseClass` null or empty: unchanged, one `Class` wrapper.
+Set `ProseClass="prose"` on `<MarkdownContent>` to wrap each HTML segment in its own `div` while keeping embedded components full-bleed. See <xref:extensions/bevel-markdown/components#per-segment-prose-styling> for rendered HTML examples and options.
 
 ## Limits
 

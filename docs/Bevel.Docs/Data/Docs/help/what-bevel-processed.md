@@ -5,14 +5,13 @@ order: 4
 since: "0.1"
 ---
 
-Turn on `LogStats` when you want to confirm what a build or export actually produced: how many datasets, routes and files.
-
+Turn on `LogStats` when you want to confirm what a build or export produced in CI logs or automated checks. For interactive inspection while developing, use <xref:help/dev-tools> instead.
 
 ```csharp title="Program.cs"
 builder.AddBevel(options => options.LogStats = true);
 ```
 
-Set `LogStats` and Bevel logs one summary when the app starts and one after each export (`--bevel-build` or `ExportStaticSiteAsync()`). It is one `Information` message under the `Bevel` category.
+Set `LogStats` and Bevel logs one summary when the app starts and one after each export (`--bevel-build` or `ExportStaticSiteAsync()`). Each summary logs one `Information` message under the `Bevel` category.
 
 ## Read the summary
 
@@ -47,7 +46,9 @@ A group dataset is named `Posts.Tags`. The header describes the last time the pr
 
 ## Read it in code
 
-```csharp
+Call `GetBevelStatsAsync` on your host to inspect the summary programmatically:
+
+```csharp title="Program.cs"
 var stats = await app.GetBevelStatsAsync();
 stats.WriteTo(Console.Out); // or stats.ToString()
 ```

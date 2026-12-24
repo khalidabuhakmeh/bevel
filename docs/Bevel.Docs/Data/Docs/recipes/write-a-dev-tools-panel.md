@@ -7,8 +7,9 @@ label: Advanced
 labelTone: ink
 ---
 
-Add a panel to the dev tools when you want a site-specific number, such as a word count. You write one class and
-register it.
+Add a panel to the dev tools when you want a site-specific number, such as a word count. You write one class and register it.
+
+<Since Version="0.7" />
 
 ```csharp title="WordCountPanel.cs"
 public sealed class WordCountPanel : IBevelDevToolsPanel
@@ -38,9 +39,7 @@ public sealed class WordCountPanel : IBevelDevToolsPanel
 builder.Services.AddBevelDevToolsPanel<WordCountPanel>();
 ```
 
-<Since Version="0.7" />
-
-That is the whole job. The panel shows up in the toolbar, on the `/_bevel` page and in the JSON API
+With the interface implemented, the panel shows up in the toolbar, on the `/_bevel` page and in the JSON API
 (<xref:help/dev-tools>) with no other change. Panels are only created in the Development environment, never in
 production or during an export.
 
@@ -89,10 +88,8 @@ You return data, never markup. Bevel renders it the same way in the toolbar and 
 | Block       | `DevToolsKeyValueBlock`, `DevToolsTableBlock`, `DevToolsBadgeListBlock`, `DevToolsTextBlock`, `DevToolsLinkListBlock`, `DevToolsCodeBlock`, `DevToolsItemListBlock`, `DevToolsImageBlock`, `DevToolsImageGridBlock`. |
 | Tone        | `Neutral`, `Success`, `Info`, `Warning`, `Error` for badges and cells.                                                                                                                                               |
 | Table cell  | `DevToolsCell.Plain`, `Mono`, `Link(text, href)` and `Badge(text, tone)`.                                                                                                                                            |
-
 | Item list entry | `DevToolsItem(Title, Badge?, Code?, Text?, Meta?, Link?)`. |
-| Image | `DevToolsImageBlock(Src, Alt, Width?, Height?, Caption?)`, or `DevToolsImageGridBlock` for a grid of
-`DevToolsImage` thumbnails. |
+| Image | `DevToolsImageBlock(Src, Alt, Width?, Height?, Caption?)`, or `DevToolsImageGridBlock` for a grid of `DevToolsImage` thumbnails. |
 
 ### Stacked items
 
@@ -131,7 +128,7 @@ new DevToolsImageBlock(
 
 ### The head of the page
 
-`DevToolsPageHeadBlock` asks the toolbar to show something read from the page it is open on. It has a `Variant`: `Meta`
+`DevToolsPageHeadBlock` adds a value read from the active page to the toolbar header, using `Variant`: `Meta`
 shows the page's head tags with SEO checks, and `SocialImage` shows the card the page emits as `og:image`. The block
 carries no data. The toolbar reads the page's head in your browser, from the current DOM, and nothing it reads is sent
 to the server or the JSON API. The `/_bevel` page shows a short sentence in its place. Use it in a panel with page
@@ -152,11 +149,34 @@ return new DevToolsPanelResult
 
 ### The item of the page
 
-`DevToolsContext.Item` is the item the matched route renders, for example the blog post of `/posts/hello`. It is `null`
-for a site request and for a route without an item. Use it to ask your own services about this page. Bevel never
-serializes or renders it: copy out the plain values you want to show.
+`DevToolsContext.Item` is the item the matched route renders, for example the blog post of `/posts/hello`. `DevToolsContext.Item` is `null`
+for a site request and for a route without an item. Copy out the plain values you want to show — Bevel never serializes
+or renders the raw item directly:
 
-This panel lists a table with a warning badge and a link:
+```csharp title="ItemSummaryPanel.cs" nocompile
+public sealed class ItemSummaryPanel : IBevelDevToolsPanel
+{
+    public string Id => "mysite.item";
+    public string Title => "Item";
+    public int Order => 605;
+    public DevToolsPanelScope Scope => DevToolsPanelScope.Page;
+
+    public ValueTask<DevToolsPanelResult> GetAsync(
+        DevToolsContext context, CancellationToken ct)
+    {
+        var kind = DevToolsText.Safe(
+            context.Item?.GetType().Name ?? "none");
+        return ValueTask.FromResult(DevToolsPanelResult.Ok(
+            kind,
+            new DevToolsKeyValueBlock(
+                [new DevToolsKeyValueRow("Model type", kind)])));
+    }
+}
+```
+
+### Full site-scoped example
+
+This `Scope.Site` panel returns a table with a warning badge and a link:
 
 ```csharp title="LinksPanel.cs"
 public sealed class LinksPanel : IBevelDevToolsPanel
@@ -201,16 +221,12 @@ public sealed class LinksPanel : IBevelDevToolsPanel
   `http` or `https` URL without credentials, query or fragment. `DevToolsUrl.SanitizeLink(href)` also accepts a
   site-relative path. Links that are neither are dropped.
 - **Keep it fast.** Bevel cancels `GetAsync` after `PanelTimeout` (2 seconds by default) and shows the panel as failed
-  with [[BEVEL129]]. Pass the cancellation token to everything you call. Do the work in `GetAsync`, never in the
+  with [[BEVEL129]]. Pass the cancellation token to every async call. Do the work in `GetAsync`, never in the
   constructor.
-- **Read, never write.** A panel must not change state. Anything it reads should be cheap to read again.
+- **Read, never write.** A panel must not change state. Every value read by the panel should be cheap to read again.
 - **Use scoped services if you need them.** Bevel creates a fresh DI scope for each dev tools request and resolves your
   panel in it.
 - **A failing panel is safe.** If yours throws, only your panel shows an error.
-
-> [!NOTE]
-> **Why it works this way.** A panel returns data, not HTML, so the toolbar, the page and the API stay identical and a
-> panel cannot inject script into your page.
 
 ## Test a panel
 

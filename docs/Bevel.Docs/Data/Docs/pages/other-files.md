@@ -20,6 +20,16 @@ app.MapRobots();    // /robots.txt
 `MapStatic(pattern, handler)` takes a Minimal API handler that returns an `IResult`. Bevel exports the response as a
 file. Use it for XML, JSON, text, or any text format.
 
+## Pick the right approach
+
+| Output | Use |
+| --- | --- |
+| `sitemap.xml` / `robots.txt` | `app.MapSitemap()` / `app.MapRobots()` (built in) |
+| RSS, Atom, or JSON Feed | <xref:extensions/bevel-feeds> |
+| Full-text client-side search | <xref:extensions/bevel-pagefind> |
+| Custom JSON, XML, text, or `.ics` | `BevelResults.Text` / `Json` / `Xml` |
+| Structured template output (`llms.txt`) | `BevelResults.Razor<T>` |
+
 ## Return the right result
 
 `BevelResults` has these helpers:
@@ -32,19 +42,25 @@ file. Use it for XML, JSON, text, or any text format.
 | `Html(string)`              | `text/html; charset=utf-8`                          |
 | `Razor<TComponent>(...)`    | A rendered component                                |
 
-Handlers may also take `HttpContext`, `HttpRequest` and `HttpResponse`. The export runs each handler with its own `GET`
-request for the route's path. Anything written directly to the response body becomes the file. The status code and
-content type come from the response. Return nothing (or a `Task`) when you write directly.
+Handlers may also inject `HttpContext`, `HttpRequest`, and `HttpResponse`. Return `Task` (nothing) when writing straight to the response stream:
+
+```csharp title="Program.cs" nocompile
+app.MapStatic("/health.txt", async (HttpResponse response) =>
+{
+    response.ContentType = "text/plain; charset=utf-8";
+    await response.WriteAsync("ok\n");
+});
+```
 
 ## Add a sitemap and robots.txt
 
-:since[0.3] Set your public origin, then map both files:
+:since[0.3] Set `SiteUrl`, then map both files in `Program.cs`:
 
 ```csharp title="Program.cs"
 builder.AddBevel(o =>
 {
     o.SiteUrl = "https://you.github.io";   // origin only
-    o.PathBase = "/repo";                  // the sub-path, if any
+    o.PathBase = "/repo";                  // sub-path, if any
 });
 
 var app = builder.Build();
@@ -54,43 +70,53 @@ app.MapRobots(disallow: ["/private"]);
 app.MapStatic<PrivatePage>("/private").ExcludeFromSitemap();
 ```
 
-- `MapSitemap(route = "/sitemap.xml", lastModified = null)` lists HTML routes only: extensionless and `.html` routes,
-  shaped like `Links` (output style and path base applied) and made absolute with `SiteUrl`. `lastModified` receives the
-  route's item (`null` for single pages) and returns a `DateTimeOffset?` for `<lastmod>`.
-- The sitemap skips routes with other extensions (`/rss.xml`, `/calendar.ics`), `/404.html`, routes with
-  `ExcludeFromStaticExport()`, and routes with `ExcludeFromSitemap()`. An excluded route is still exported and served.
-- `MapRobots(route = "/robots.txt", sitemapRoute = "/sitemap.xml", disallow = null)` writes `User-agent: *`, one
-  `Disallow:` line per path (the path base is added), and a `Sitemap:` line when `SiteUrl` is set. Pass
-  `sitemapRoute: null` to omit it. No `disallow` entries means everything is allowed.
-- `MapRobots(robots => ...)` builds `robots.txt` with a fluent builder (route is an optional second argument). The
-  callback runs once when the route is mapped, and output follows call order:
+### Sitemap
 
-  ```csharp
-  app.MapRobots(robots => robots
-      .Comment("Crawl rules")
-      .Agent("Googlebot", a => a
-          .Disallow("/private")
-          .Allow("/private/ok")
-          .CrawlDelay(5))
-      .AllowAll("Bingbot")   // no agents means "*"
-      .DisallowAll("BadBot")
-      .Sitemap("/news.xml")  // or an absolute https:// URL
-      .DefaultSitemap("/sitemap.xml")); // or .NoDefaultSitemap()
-  ```
+`MapSitemap(route = "/sitemap.xml", lastModified = null)` lists HTML routes only, shaped like `Links` (output style and `PathBase` applied) and made absolute with `SiteUrl` (throws if `SiteUrl` is unset):
 
-  Paths get the path base. The default `/sitemap.xml` line and relative sitemaps need `SiteUrl`; absolute sitemap URLs
-  are always written. Duplicate sitemaps are written once. With no agent group, it writes `User-agent: *` / `Disallow:`.
-- `MapSitemap` throws if `SiteUrl` is not set.
-- For RSS, Atom and JSON Feed, use the optional Bevel.Feeds package instead of writing the XML yourself.
-  See <xref:extensions/bevel-feeds>.
+- `lastModified` receives the route's item (`null` for single pages) and returns `DateTimeOffset?` for `<lastmod>`.
+- Non-HTML routes (`/rss.xml`, `/calendar.ics`), `/404.html`, `ExcludeFromStaticExport()`, and `ExcludeFromSitemap()` are skipped.
+- Follows <xref:BevelOptions.TrailingSlash> :since[0.11]; override per call with `trailingSlash: true` or `false`.
 
-> [!NOTE]
-> The sitemap follows <xref:BevelOptions.TrailingSlash> :since[0.11]. With the default, URLs have no trailing slash and
-> match what `Links.To` returns. With `Always`, they end in `/`. The `trailingSlash:` parameter overrides the option:
-> `true` adds the slash for `DirectoryIndex` (ignored for `FlatHtml`), `false` never adds it.
-> See <xref:pages/links#choose-a-trailing-slash-policy>.
+### robots.txt
 
-If you need a different format, write your own handler. See <xref:pages/route-metadata> for a sitemap built by hand.
+`MapRobots(route = "/robots.txt", sitemapRoute = "/sitemap.xml", disallow = null)` writes `User-agent: *`, each `Disallow:` rule with `PathBase`, and a `Sitemap:` line when `SiteUrl` is set. Pass `sitemapRoute: null` to omit the sitemap line.
+
+For custom per-bot rules, use the fluent builder :since[0.11]:
+
+```csharp title="Program.cs" nocompile
+app.MapRobots(robots => robots
+    .Comment("Crawl rules")
+    .Agent("Googlebot", a => a
+        .Disallow("/private")
+        .Allow("/private/ok")
+        .CrawlDelay(5))
+    .AllowAll("Bingbot")
+    .DisallowAll("BadBot")
+    .Sitemap("/news.xml")
+    .DefaultSitemap("/sitemap.xml"));
+```
+
+The handler emits:
+
+```text
+# Crawl rules
+User-agent: Googlebot
+Disallow: /repo/private
+Allow: /repo/private/ok
+Crawl-delay: 5
+
+User-agent: Bingbot
+Disallow:
+
+User-agent: BadBot
+Disallow: /
+
+Sitemap: https://you.github.io/repo/news.xml
+Sitemap: https://you.github.io/repo/sitemap.xml
+```
+
+For RSS, Atom, and JSON Feed, use <xref:extensions/bevel-feeds> instead of hand-writing XML. For a custom sitemap format, see <xref:pages/route-metadata>.
 
 ## Structured data
 
@@ -123,39 +149,43 @@ The sample builds the calendar text itself. See `CalendarFeed.Build` in the Conf
 
 ## Search indexes
 
-Bevel does not ship a search index. Write one as a handler (a JSON file) or run an indexer after export.
-See <xref:deploy/exporting#run-steps-after-the-export>.
+Use the optional <xref:extensions/bevel-pagefind> package to generate a client-side full-text search index during export. To build a custom JSON index instead, write a route handler or run a step after export (<xref:recipes/search-index>).
 
 ## Render a Razor component as text or XML
 
 Pass a content type to `BevelResults.Razor` to render a component as a non-HTML file. Put the extension in the route so
 the export writes the right file name.
 
-```csharp
+```csharp title="Program.cs" nocompile
 app.MapStatic("/llms.txt", (ISiteData data) =>
     BevelResults.Razor<LlmsTxt>(
         new { Pages = data.Pages },
         "text/plain; charset=utf-8"));
+```
 
-app.MapStatic("/feed.xml", () =>
-    BevelResults.Razor<FeedXml>(
-        null,
-        "application/xml; charset=utf-8"));
+```razor title="Pages/LlmsTxt.razor"
+@inject ISiteData Data
+@inject ISiteLinks Links
+# @Data.Site.Title
+
+@foreach (var p in Pages)
+{
+@:- [@((MarkupString)p.Title)](@Links.AbsoluteUrl(Links.To(p)))
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DocPage> Pages { get; set; } = [];
+}
 ```
 
 For a non-HTML result Bevel skips <xref:BevelOptions.DefaultLayout>, the doctype, HTML link rewriting, and the DevTools
 toolbar, and leaves the route out of `MapSitemap`. An explicit `@layout` on the component still applies. Output is UTF-8
 without a BOM.
 
-Razor HTML-encodes everything it writes, so `&` becomes `&amp;` and `<` becomes `&lt;`:
-
-- **Plain text:** write raw values with `@((MarkupString)value)`.
-- **JSON:** serialize with `JsonSerializer.Serialize` and write the result as a `MarkupString`.
-- **XML:** the encoding is usually what you want for text nodes. Emit the XML declaration and any markup you build
-  yourself through a `MarkupString`, because Razor cannot parse `<?xml ... ?>`.
-
-Whitespace between Razor lines is output as written, so keep the component's text flush left and avoid trailing blank
-lines when the format is whitespace-sensitive. `IBevelPageContext.PageType` is set for these results as well.
+- Razor HTML-encodes output by default. Wrap unencoded plain text or serialized JSON in `@((MarkupString)value)`.
+- For XML, emit `<?xml version="1.0" encoding="utf-8"?>` through a `MarkupString` because Razor cannot parse XML declarations directly.
+- Keep text flush left to avoid unwanted leading whitespace.
 
 ## Related
 

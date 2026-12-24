@@ -7,10 +7,9 @@ label: Advanced
 labelTone: ink
 ---
 
-A loader is an escape hatch for data with no file, such as a computed count or a database query. It runs in the prebuild and shows up on `ISiteData` like any dataset.
+Use an `IBevelDataLoader<T>` when a dataset comes from an API, a database, or a combination of other datasets rather than a single file. The loader runs during `dotnet build` and exposes a property on `ISiteData` like any `[DataSource]`.
 
-
-```csharp
+```csharp title="Data/PostCountLoader.cs"
 [DependsOn("Posts")]
 public sealed class PostCountLoader : IBevelDataLoader<int>
 {
@@ -24,11 +23,14 @@ public sealed class PostCountLoader : IBevelDataLoader<int>
 }
 ```
 
-Write a loader when a dataset does not come from a file. If it does come from a file, but in a format Bevel does not read (TOML, CSV), write a format reader instead (<xref:content/custom-formats>). You combine datasets, compute values, or call a database. A loader implements `IBevelDataLoader<T>`. Use `[DependsOn]` to run it after other datasets. The output is `data.PostCount` on any page.
+If your data does live in a file using a format Bevel does not read yet, write a format reader instead (<xref:content/custom-formats>).
 
-## Build-time services
+## Build-time vs runtime isolation
 
-Loaders can take constructor dependencies. Put your registrations in one shared method:
+> [!IMPORTANT]
+> The prebuild compiles `Data/**/*.cs` on its own — separately from `Pages/`, `Components/`, and `Program.cs`. Types declared outside `Data/` are not visible inside loaders, processors, or groupers.
+
+Put any shared DI registrations in a single extension method under `Data/`:
 
 ```csharp title="Data/SiteServices.cs" nocompile
 public static class SiteServices
@@ -44,7 +46,7 @@ public static class SiteServices
 }
 ```
 
-Write a `DataStartup` that implements `IBevelDataStartup` and call it for the build-time step:
+Call it from `IBevelDataStartup` for build-time code and from `Program.cs` for the running site:
 
 ```csharp title="Data/DataStartup.cs" nocompile
 public sealed class DataStartup : IBevelDataStartup
@@ -56,34 +58,38 @@ public sealed class DataStartup : IBevelDataStartup
 }
 ```
 
-Call the same method from `Program.cs` for the running app:
-
 ```csharp title="Program.cs" nocompile
 builder.Services.AddSiteServices(builder.Configuration);
 ```
 
-The shared method is a convention. Bevel does not run `DataStartup` for the running app, and you may register different things in each place. For a real example, see `AddSiteMarkdown` in <xref:extensions/bevel-markdown/setup>.
-
-- Processors and groupers use the same services.
-- Built-in: `IConfiguration`, `IHostEnvironment`, `BevelLoadContext` and `ILogger<T>`.
-- Each loader runs in its own scope.
-- Configuration follows `WebApplication.CreateBuilder`. See <xref:content/build-environment>.
-- Prebuild compiles `Data/**/*.cs` on its own, using your project's global usings (including the SDK's implicit usings), `LangVersion`, `Nullable` and `DefineConstants`. Types from your other project folders are not visible there. A global using whose namespace prebuild cannot find is skipped and logged.
-- Packages used by `Data/**/*.cs` (EF Core, Microsoft.Data.Sqlite) load in an isolated context. A package that needs a newer `Microsoft.Extensions.*` assembly than the SDK ships will not work at build time.
+- Processors, groupers, and format readers share this same build-time service container.
+- Built-in services: `IConfiguration`, `IHostEnvironment`, `BevelLoadContext`, and `ILogger<T>`.
+- Each loader runs in its own DI scope.
+- Configuration follows `WebApplication.CreateBuilder` (<xref:content/build-environment>).
 
 > [!WARNING]
-> The build needs access to whatever the loaders use, such as a database, CI included. Secrets are read at build time, and loader output is embedded in generated code. Never put secrets into a dataset.
+> CI builds must reach any database or API your loaders call. Never return secrets from a loader — output is compiled into generated C# code and embedded in your assembly.
+
+<Screenshot Src="/img/content/build-vs-runtime-di-light.png" Dark="/img/content/build-vs-runtime-di-dark.png" Alt="Comparison diagram of the prebuild DI host configured in IBevelDataStartup versus the runtime ASP.NET Core DI host configured in Program.cs, highlighting which services each host can access." Caption="Data loaders and plugins run in the prebuild host, separate from Program.cs." />
+
+## Build-time services
+
+The prebuild uses your project's global usings, `LangVersion`, `Nullable`, and `DefineConstants`, and loads NuGet packages referenced by `Data/**/*.cs` in an isolated load context.
 
 ## Tell Bevel which files a loader reads
 
-The prebuild skips itself when no input has changed.
+The prebuild skips itself when no tracked input changes:
 
-- Files read through `context.Read*Async` helpers (`ReadJsonAsync`, `ReadYamlAsync`, `ReadMarkdownAsync`, `ReadXmlAsync` and their directory variants) are tracked automatically.
-- A file you read yourself needs `context.RegisterInputFile(path)`. Use `RegisterInputDirectory` for a folder whose listing you read, and `RegisterRecursiveInputDirectory` when you read it recursively, so added and removed files count too.
-- Databases and APIs cannot be tracked. Set `BevelPrebuildAlwaysRun` to `true` so the step runs every build. See <xref:MSBuild.BevelPrebuildAlwaysRun>.
-- Do not decide anything from the clock, such as `DateTime.Now`. The data is built once and frozen, and an incremental build reuses it, so a "supported until" check goes stale. Store the answer in the data instead.
+| Source | How to track it |
+| --- | --- |
+| `context.ReadJsonAsync` / `ReadYamlAsync` / `ReadMarkdownAsync` / `ReadXmlAsync` | Tracked automatically. |
+| Files read with `File.Read*` | Call `context.RegisterInputFile(path)`. |
+| Directory listings | Call `RegisterInputDirectory(path)` or `RegisterRecursiveInputDirectory(path)`. |
+| HTTP APIs or databases | Set `<BevelPrebuildAlwaysRun>true</BevelPrebuildAlwaysRun>` (<xref:MSBuild.BevelPrebuildAlwaysRun>). |
 
-```csharp
+Avoid clock checks such as `DateTime.Now` inside loaders: the data is frozen at build time and stays stale until the next prebuild runs.
+
+```csharp title="Data/CountriesLoader.cs"
 public sealed class CountriesLoader
     : IBevelDataLoader<IReadOnlyList<string>>
 {
@@ -95,7 +101,6 @@ public sealed class CountriesLoader
     {
         var path = context.ResolvePath(
             "Data/Countries/countries.txt");
-        // we read the file ourselves, so register it
         context.RegisterInputFile(path);
         return Task.FromResult<IReadOnlyList<string>>(
             File.ReadAllLines(path));
@@ -103,58 +108,44 @@ public sealed class CountriesLoader
 }
 ```
 
-## Incremental rebuilds
+## Force a rebuild
 
-The `BevelPrebuild` MSBuild target skips itself when no tracked input changed (`Data/**/*`, `appsettings*.json`, `bevel.json`, registered loader inputs, and build environment). Run `dotnet build --no-incremental` to force a run, and use `dotnet watch` while developing so edits under `Data/` and registered input files reload automatically in Development. See <xref:get-started/local-development> and <xref:reference/internals#incremental-prebuild-inputs>.
+While developing, run `dotnet watch` so edits under `Data/` and registered input files reload automatically in Development. To force a one-off rebuild from the terminal:
 
-## Example: a CSV loader
+```bash title="Terminal"
+dotnet build --no-incremental
+```
 
-A loader can read a CSV of .NET releases with [CsvHelper](https://joshclose.github.io/CsvHelper/). The loader registers the file because it reads it itself.
+## Example: an HTTP API loader
 
-```csharp
-using System.Globalization;
-using CsvHelper;
+This loader fetches releases from a JSON endpoint during the build and exposes them as `Data.Releases`:
 
-public sealed record DotNetRelease(
-    string Version,
-    DateOnly Released,
-    string SupportPhase)
-{
-    // From the recorded phase, not from DateTime.Now.
-    public bool IsSupported => SupportPhase == "active";
-}
+```csharp title="Data/Releases/ApiReleasesLoader.cs"
+using System.Net.Http.Json;
 
-public sealed class DotNetReleasesLoader
-    : IBevelDataLoader<IReadOnlyList<DotNetRelease>>
+public sealed record ApiRelease(
+    string TagName,
+    DateTimeOffset PublishedAt);
+
+public sealed class ApiReleasesLoader(HttpClient http)
+    : IBevelDataLoader<IReadOnlyList<ApiRelease>>
 {
     public string Name => "Releases";
 
-    public Task<IReadOnlyList<DotNetRelease>> LoadAsync(
+    public async Task<IReadOnlyList<ApiRelease>> LoadAsync(
         BevelLoadContext context,
         CancellationToken cancellationToken = default)
     {
-        var path = context.ResolvePath(
-            "Data/Releases/dotnet-releases.csv");
-        // we read the file ourselves, so register it
-        context.RegisterInputFile(path);
-
-        using var reader = CsvReader.FromFile(path);
-        var released = reader.GetFieldIndex("Released");
-        var releases = new List<DotNetRelease>();
-        while (reader.Read())
-            releases.Add(new DotNetRelease(
-                reader.GetString("Version"),
-                reader.Parse<DateOnly>(
-                    released,
-                    CultureInfo.InvariantCulture),
-                reader.GetString("SupportPhase")));
-        return Task.FromResult<IReadOnlyList<DotNetRelease>>(
-            releases);
+        var url = "https://api.example.com/releases";
+        var releases = await http
+            .GetFromJsonAsync<List<ApiRelease>>(
+                url, cancellationToken);
+        return releases ?? [];
     }
 }
 ```
 
-The output is `data.Releases` on any page. Types and packages the loader uses must be declared under `Data/` or be package references, because the prebuild compiles only `Data/**/*.cs`.
+Register `services.AddSingleton<HttpClient>();` in `DataStartup.ConfigureServices`, and set `<BevelPrebuildAlwaysRun>true</BevelPrebuildAlwaysRun>` in your `.csproj` so every build checks for new releases.
 
 ## Related
 

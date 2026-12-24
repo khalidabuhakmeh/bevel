@@ -46,12 +46,14 @@ builder.Services.AddBevelStructuredData(o =>
 ```
 
 Structured data is a block of JSON in your page that tells machines what the page is about: an article, an event, a
-product. `Bevel.StructuredData` writes that block for you. It is the schema.org vocabulary, written
+product. `Bevel.StructuredData` writes that block for you. The emitted block uses the schema.org vocabulary, written
 as [JSON-LD](https://www.w3.org/TR/json-ld11/) in a `<script type="application/ld+json">` element.
 
 You describe your content with typed C# records. The package serializes them with the escaping that keeps a `</script>`
 in your text from breaking the page, merges them into one `@graph` per page, and links them with stable `@id` values. At
 export, it re-reads every page it wrote and fails the build on invalid JSON-LD.
+
+<Screenshot Src="/img/bevel-structureddata/rich-results-light.png" Dark="/img/bevel-structureddata/rich-results-dark.png" Alt="Comparison of a plain HTML product listing versus a rich Google listing generated from typed ProductNode and OfferNode markup showing breadcrumb, price, stock status, and star rating, validated at render and export." Caption="Structured JSON-LD turns typed C# nodes such as ProductNode and OfferNode into rich search listings." />
 
 ## Should you use it?
 
@@ -67,51 +69,13 @@ type or when keeping the facts in sync is not worth the effort.
 > **Preview.** The package is new, and its API may change before 1.0. You can also write JSON-LD by hand without this
 > package.
 
-## Quick start
-
-Five steps to add JSON-LD to your site: install, configure, wrap your layout, describe a page, export.
-
-::: steps
-
-### Install the package
-
-You run `dotnet add package Bevel.StructuredData` in your site project.
-
-### Set the site URL and register the package
-
-JSON-LD needs absolute URLs, so you set `BevelOptions.SiteUrl`. Then you call `AddBevelStructuredData`. Without a
-`SiteUrl`, an export fails with [[BEVEL118]]. See [Set it up](xref:extensions/bevel-structureddata/setup).
-
-### Wrap your layout
-
-You wrap the layout in `<StructuredDataScope>` and put one `<StructuredData />` in the `<head>`. The scope hands one
-graph to everything inside the layout.
-
-### Add a node on a page
-
-You add `<StructuredDataNode Node="..."/>` to a page. Site nodes (WebSite, Organization) come from your options.
-See [Use it](xref:extensions/bevel-structureddata/usage).
-
-### Export
-
-You run your normal export. Bevel validates every JSON-LD block it wrote. Paste a page into
-the [Rich Results Test](https://search.google.com/test/rich-results) to see what Google reads.
-See [Check it](xref:extensions/bevel-structureddata/validation).
-:::
-
 ::: cards
-
-- [Set it up](/extensions/bevel-structureddata/setup/){icon=build} — Install, register, every option, SiteUrl and the
-  CSP nonce.
-- [Use it](/extensions/bevel-structureddata/usage/){icon=article} — JsonLd, the graph model, dates, and one section per
-  type.
-- [Commerce](/extensions/bevel-structureddata/commerce/){icon=sell} — Products, offers, brands, reviews and ratings, and
-  the policies behind them.
-- [Check it](/extensions/bevel-structureddata/validation/){icon=rule} — The export validator, the report files and
-  external testing tools.
-- [Troubleshooting](/extensions/bevel-structureddata/troubleshooting/){icon=bug_report} — [[BEVEL118]] to [[BEVEL124]],
-  and the usual surprises.
-  :::
+- [Set it up](xref:extensions/bevel-structureddata/setup){icon=build} — Install, register, every option, `SiteUrl`, and CSP nonce.
+- [Use it](xref:extensions/bevel-structureddata/usage){icon=article} — `JsonLd`, the graph model, dates, and one section per type.
+- [Commerce](xref:extensions/bevel-structureddata/commerce){icon=sell} — Products, offers, brands, reviews, and ratings.
+- [Check it](xref:extensions/bevel-structureddata/validation){icon=rule} — The export validator, report files, and external testing tools.
+- [Troubleshooting](xref:extensions/bevel-structureddata/troubleshooting){icon=bug_report} — [[BEVEL118]] to [[BEVEL124]], and common surprises.
+:::
 
 ## Further reading
 

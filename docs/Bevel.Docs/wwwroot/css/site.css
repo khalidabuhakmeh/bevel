@@ -1605,7 +1605,7 @@ a[aria-current="page"] > .nav-label--accent {
     display: none;
 }
 
-.drawer-head, .drawer-foot {
+.drawer-head, .drawer-foot, .nav-section--mobile {
     display: none;
 }
 
@@ -1728,6 +1728,10 @@ a[aria-current="page"] > .nav-label--accent {
         height: 68px;
         border-bottom: 1px solid var(--line);
         flex: none;
+    }
+
+    .nav-section--mobile {
+        display: block;
     }
 
     .drawer-search {

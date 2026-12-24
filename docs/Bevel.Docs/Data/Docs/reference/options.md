@@ -4,18 +4,7 @@ description: Every BevelOptions setting with its type, default and meaning.
 order: 3
 ---
 
-Most sites set a few of these in `AddBevel`, where the site is hosted and how exports behave. The example below
-shows the common ones, and the sections after it list every option.
-
-```csharp title="Program.cs"
-builder.AddBevel(options =>
-{
-    options.PathBase = "/repo";
-    options.SiteUrl = "https://me.github.io";
-});
-```
-
-The options most sites set, in one place:
+Most sites set a few of these in `AddBevel` to control hosting and export behavior:
 
 ```csharp title="Program.cs" nocompile
 using Bevel;
@@ -85,26 +74,27 @@ Speed, logging, and a hook that runs after the files are written.
 
 <OptionsTable For="BevelOptions" Only="ExportParallelism, LogStats, AfterExport" />
 
-> [!NOTE]
-> Dev tools options (`BevelDevToolsOptions`: `Enabled`, `Toolbar`, `Path`, `AllowRemote`, `AllowedHosts` and
-> `PanelTimeout`) are set on `options.DevTools` and are described on <xref:help/dev-tools#options>.
+## Extension options
 
-> [!NOTE]
-> Social card options (`BevelSocialCardOptions`) are on <xref:extensions/bevel-socialcards/reference#options>. They are
-> set in `AddBevelSocialCards`, not here.
+Optional packages configure their own options through separate registration calls:
 
-> [!NOTE]
-> Pagefind search options (`BevelPagefindOptions`) are on <xref:extensions/bevel-pagefind/options>. They are set in
-> `AddBevelPagefind`, not here.
-
-> [!NOTE]
-> Structured data options (`BevelStructuredDataOptions`) are on <xref:extensions/bevel-structureddata/setup#options>.
-> They are set in `AddBevelStructuredData`, not here.
+| Feature / Package | Options type | Where documented |
+| --- | --- | --- |
+| Dev tools | `BevelDevToolsOptions` (`options.DevTools`) | <xref:help/dev-tools#options> |
+| `Bevel.SocialCards` | `BevelSocialCardOptions` | <xref:extensions/bevel-socialcards/reference#options> |
+| `Bevel.Pagefind` | `BevelPagefindOptions` | <xref:extensions/bevel-pagefind/options> |
+| `Bevel.StructuredData` | `BevelStructuredDataOptions` | <xref:extensions/bevel-structureddata/setup#options> |
+| `Bevel.Images` | `BevelImageOptions` | <xref:extensions/bevel-images/setup> |
+| `Bevel.Markdown` | `BevelMarkdownOptions` | <xref:extensions/bevel-markdown/service#bevelmarkdownoptions> |
 
 ## Related
 
 - <xref:extensions/bevel-socialcards/reference>
 - <xref:extensions/bevel-pagefind/options>
+- <xref:extensions/bevel-structureddata/setup>
+- <xref:extensions/bevel-images/setup>
+- <xref:extensions/bevel-markdown/service#bevelmarkdownoptions>
+- <xref:extensions/bevel-feeds>
 - <xref:reference/msbuild-properties>
 - <xref:reference/cli-and-environment>
 - <xref:reference/attributes>

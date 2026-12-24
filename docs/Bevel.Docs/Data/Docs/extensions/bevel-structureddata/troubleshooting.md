@@ -5,7 +5,14 @@ order: 6
 since: "0.7"
 ---
 
-Every Bevel.StructuredData message has a `BEVEL1xx` code and a help link. Find the code below.
+Start with an export to trigger full JSON-LD validation and inspect every `BEVEL1xx` diagnostic:
+
+```bash title="Terminal"
+dotnet run -c Release -- --bevel-build \
+  --bevel-out obj/bevel/site-preview
+```
+
+Every Bevel.StructuredData message has a `BEVEL1xx` code and a help link:
 
 | Code         | Severity                              | Meaning                                        |
 |--------------|---------------------------------------|------------------------------------------------|
@@ -44,20 +51,18 @@ Fix: use `https://example.com/page/` or `/page/`. The message names the option.
 
 ## BEVEL120: malformed node
 
-A node cannot produce valid output. Typical causes:
+A node cannot produce valid output.
 
-- A breadcrumb with fewer than two items.
-- An Event with no `startDate` or `location`.
-- A `priceCurrency` that is not three uppercase letters, or a `Gtin` that is not 8, 12, 13 or 14 digits. The property is
-  left out.
-- A ProfilePage with no `mainEntity` name.
-- A merchant listing that breaks Google's merchant rules.
-- An `ImageResolver` that throws.
-- A `<StructuredDataNode>` with no scope around the layout (a warning), or an `@id` or `@type` key in `Extra` (a
-  warning; it is ignored).
+**Errors (fail the export):**
+- A breadcrumb with fewer than two items, or an `Event` missing `startDate` or `location`.
+- A `priceCurrency` that is not three uppercase letters, or a `Gtin` not 8, 12, 13, or 14 digits.
+- A `ProfilePage` missing `mainEntity` name, a `MerchantListing` breaking merchant rules, or an `ImageResolver` that throws.
 
-Fix: read the message. It names the node and the property and links Google's guide. In an export, this error fails the
-build. Under `dotnet watch`, the page still renders what it can.
+**Warnings (property or directive ignored):**
+- A `<StructuredDataNode>` rendered without `<StructuredDataScope>` around the layout.
+- An `@id` or `@type` key inside `Extra`.
+
+Fix: follow the node, property, and guide link in the message. Under `dotnet watch`, the page still renders what it can.
 
 ## BEVEL121: recommended property missing
 
@@ -73,8 +78,7 @@ Fix: add the property if you have the data, or ignore the advice. The full list 
 Two different nodes share one `@id` on a page, so a consumer cannot tell which is true. Bevel keeps the first. Identical
 duplicates and bare references are fine.
 
-Fix: give each node its own id. Do not reuse `StructuredDataIds.Article` for two articles on one page. If you meant one
-node, build it once and use `new NodeRef(id)` to point at it.
+Fix: give each node its own id. Do not reuse `StructuredDataIds.Article` for two articles on one page. If the same author appears on every post, reuse `StructuredDataIds.Person(links, "ada")` so identical nodes collapse into one, or point to an existing node with `new NodeRef(id)`.
 
 ## BEVEL123: invalid JSON-LD in an exported page
 
@@ -98,7 +102,7 @@ list.
 
 You see no `<script type="application/ld+json">` in the page source.
 
-- `BevelOptions.SiteUrl` is not set. Look for a [[BEVEL118]] warning in the log. This is the usual cause.
+- `BevelOptions.SiteUrl` is not set. Look for a [[BEVEL118]] warning in the log. A missing `SiteUrl` is the usual cause.
 - `<StructuredData />` is not in the layout `<head>`, or the layout is not wrapped in `<StructuredDataScope>`. Without a
   scope, nodes find no graph and a warning says so.
 - The page has no nodes and your options define no `SiteName` or `OrganizationName`.
@@ -121,15 +125,9 @@ and [MDN: nonce](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Glo
 
 ## Warnings about recommended properties
 
-A summary like `12 recommended properties missing across 4 pages` appears on every export. These are [[BEVEL121]]
+A summary like `12 recommended properties missing across 4 pages` appears on every export. Those warnings are [[BEVEL121]]
 suggestions, not failures. Open the report, add what you can, and ignore the rest. The text of each is Google's own
 guidance, pinned on [a known date](xref:extensions/bevel-structureddata/validation#pinned-google-guidance).
-
-## @id duplicates
-
-See [BEVEL122](#bevel122-duplicate-id). If the same author appears on every post, give the `PersonNode` the same id on
-each page, for example `StructuredDataIds.Person(links, "ada")`. Per page, the same content collapses to one node and
-nothing is reported.
 
 ## Further reading
 

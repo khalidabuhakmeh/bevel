@@ -5,66 +5,53 @@ order: 8
 since: "0.1"
 ---
 
-When you need your own sitemap or link check, ask Bevel which routes exist instead of keeping a second list.
-
-```csharp
-var routes = await registry.GetRoutesAsync(serviceProvider);
-var pages = routes.Where(r =>
-    r is { IsPage: true, IsExported: true });
-```
-
-Call `GetRoutesAsync` on `BevelEndpointRegistry` to see every route. Use it for a sitemap, a search index or a link
-check.
-
-> [!TIP]
-> For a standard sitemap, use `MapSitemap()`. See <xref:pages/other-files>. Read route metadata when you need your own
-> format.
-
-## Build a custom sitemap
-
-This sitemap keeps exported pages and skips the 404 page:
+When you need a custom manifest, sitemap, or link check, ask `BevelEndpointRegistry` which routes exist instead of maintaining a second list.
 
 ```csharp title="Program.cs"
-app.MapStatic("/sitemap.xml", async (
-    ISiteData data,
+app.MapStatic("/routes.json", async (
     BevelEndpointRegistry registry,
+    ISiteLinks links,
     IServiceProvider sp) =>
 {
     var routes = await registry.GetRoutesAsync(sp);
     var pages = routes
-        .Where(r =>
-            r is { IsPage: true, IsExported: true }
-            && r.Path != "/404.html")
-        .Select(r => data.Site.BaseUrl.TrimEnd('/') + r.Path);
-    return BevelResults.Xml(BuildSitemap(pages));
+        .Where(r => r is { IsPage: true, IsExported: true }
+                    && r.Path != "/404.html")
+        .Select(r => links.AbsoluteUrl(links.Route(r.Path)));
+    return BevelResults.Json(pages);
 });
 ```
 
+> [!TIP]
+> For a standard XML sitemap, use `app.MapSitemap()` (<xref:pages/other-files>). Use `BevelEndpointRegistry` when you need your own format.
+
 ## What a route holds
 
-```csharp nocompile
-public sealed record BevelRouteInfo(
-    string Path,
-    bool IsPage,
-    string? ContentType,
-    bool IsExported,
-    Type? PageType,
-    Type? ItemType,
-    object? Item);
+`GetRoutesAsync(IServiceProvider, CancellationToken = default)` returns `IReadOnlyList<BevelRouteInfo>`, one entry per logical route (`.html`/`index.html` aliases are omitted, and a paged root route appears once):
 
-Task<IReadOnlyList<BevelRouteInfo>>
-    BevelEndpointRegistry.GetRoutesAsync(
-    IServiceProvider,
-    CancellationToken = default)
-```
+| Member | Type | Meaning |
+| --- | --- | --- |
+| `Path` | `string` | Route-relative path without `PathBase`. |
+| `IsPage` | `bool` | `true` for `MapStatic<TPage>` and `MapStaticPaged` (including `/404.html`). |
+| `ContentType` | `string?` | `text/html` for pages; inferred from extension for handlers. |
+| `IsExported` | `bool` | `false` when marked with `ExcludeFromStaticExport()`. |
+| `PageType` | `Type?` | Razor component type for page routes. |
+| `ItemType` | `Type?` | Item type for per-item routes. |
+| `Item` | `object?` | Mapped item instance (or `null` for single pages). |
 
-- There is one entry per route. `.html` and `/index.html` aliases are not listed. A paged root route appears once.
-- `Path` is route-relative and never includes `PathBase`.
-- `IsPage` is true for `MapStatic<TPage>` and `MapStaticPaged`. `/404.html` is a page, so skip it yourself.
-- `ContentType` is `text/html` for pages. For handler routes it is inferred from the file extension (`/rss.xml`) and may
-  be `null`.
-- `IsExported` is false for routes with `ExcludeFromStaticExport()`. Those routes are still listed.
-- `GetAllRoutesAsync` returns the paths of exported routes only.
+`GetAllRoutesAsync` returns only the `string` paths of exported routes when you do not need full metadata.
+
+## Sample output
+
+On a small blog site, `GetRoutesAsync` returns entries like these:
+
+| `Path` | `IsPage` | `ContentType` | `IsExported` | `ItemType` |
+| --- | --- | --- | --- | --- |
+| `/` | `true` | `text/html` | `true` | `BevelPagedResult<BlogPost>` |
+| `/posts/hello` | `true` | `text/html` | `true` | `BlogPost` |
+| `/404.html` | `true` | `text/html` | `true` | `null` |
+| `/rss.xml` | `false` | `application/xml` | `true` | `null` |
+| `/admin` | `true` | `text/html` | `false` | `null` |
 
 ## Related
 

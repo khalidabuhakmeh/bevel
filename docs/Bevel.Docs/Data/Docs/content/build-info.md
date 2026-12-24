@@ -8,13 +8,23 @@ since: "0.7"
 Use `Data.Build` to put the version and commit in a footer, so anyone can tell which build they are looking at.
 
 
-```razor
+```razor title="Components/Footer.razor"
+@inject ISiteData Data
+
 Built v@Data.Build.Version
 (<a href="@Data.Build.Git.CommitUrl">@Data.Build.Git.ShortHash</a>)
 · @Data.Build.Git.CommitDate?.ToString("yyyy-MM-dd")
 ```
 
-Every build records where it came from: the version, the git commit, the toolchain and the CI run. You read it as `Data.Build` in any page, or inject `BevelBuildInfo`. The values are compiled into your assembly, so nothing is read from disk or from the environment when the site runs.
+For example, that renders as:
+
+```text
+Built v1.2.0 (a1b2c3d) · 2026-04-10
+```
+
+Every build records the version, git commit, toolchain, and CI run. Read it from `Data.Build` or inject `BevelBuildInfo`. Values are compiled into your assembly, so nothing reads disk or the environment at run time.
+
+<Screenshot Src="/img/dev-tools/page-light.png" Dark="/img/dev-tools/page-dark.png" Alt="Full /_bevel dev tools dashboard displaying Build, Routes, Data, Config, Last export, Diagnostics, and extension inspector panels." Caption="Inspect generated build metadata and site state inside the /_bevel dashboard during development." />
 
 ## What you get
 
@@ -46,22 +56,20 @@ Bevel runs `git` once per build, with a 5-second limit, and reads the CI environ
 - The CI commit hash fills a missing `Hash`.
 - The `SourceRevisionId` MSBuild property is a last resort for the hash, when it looks like a hash.
 
-Bevel reads only these variables: `CI`, the `GITHUB_*` run, ref and sha variables, `TF_BUILD` with the `BUILD_*` and `SYSTEM_*` variables Azure DevOps sets, and the `GITLAB_CI` and `CI_*` pipeline and commit variables. It does not read or record any other environment variable.
+Bevel reads only these variables: `CI`, the `GITHUB_*` run, ref and sha variables, `TF_BUILD` with the `BUILD_*` and `SYSTEM_*` variables Azure DevOps sets, and the `GITLAB_CI` and `CI_*` pipeline and commit variables. Bevel does not read or record any other environment variable.
 
-## It is compiled in
+## Compiled into your assembly
 
-Bevel writes the values to `obj/<configuration>/<framework>/Bevel/BevelBuildInfo.g.cs` as C# literals. Open it to see exactly what your site contains.
-
-The file has no clock in it. With the same git state, the same CI run, and the same properties, the bytes are identical; Bevel does not rewrite the file, and `CoreCompile` stays skipped. A new commit, a new tag, a branch switch, or a change in dirty state rewrites it and recompiles your project. That is expected.
+Bevel writes the values as C# literals to `obj/<configuration>/<framework>/Bevel/BevelBuildInfo.g.cs`. Because no wall-clock timestamp is recorded, identical git and CI state skips recompilation.
 
 > [!NOTE]
-> **There is no build time.** `Git.CommitDate` is the timestamp. A wall-clock value would change every build and force a recompile every time. See [Adding a build time yourself](#adding-a-build-time-yourself) if you want one.
+> **There is no build time.** `Git.CommitDate` is the commit timestamp. See [Adding a build time yourself](#adding-a-build-time-yourself) if you need the time of the build.
 
 ## Dependency injection
 
-`BevelBuildInfo` is registered as a singleton, and it is the same instance as `Data.Build`.
+`BevelBuildInfo` is registered as a singleton and returns the same instance as `Data.Build`:
 
-```razor
+```razor title="Components/Footer.razor"
 @inject Bevel.BevelBuildInfo Build
 
 <p>@Build.Git.ShortHash</p>
@@ -69,13 +77,17 @@ The file has no clock in it. With the same git state, the same CI run, and the s
 
 ## Content counts
 
-`ContentCounts` has one entry for each dataset that is a collection, such as `Posts`. Single-value datasets (a `Site` record, for example) are not counted, and neither are group datasets, which are views of their parent. The counts are computed once, the first time you read them, and that loads the datasets.
+`ContentCounts` contains the item count for each collection dataset (excluding single objects and groups). Counts are computed once on first access:
 
-```razor
+```razor title="Components/Stats.razor"
+@inject ISiteData Data
+
 @Data.Build.ContentCounts["Posts"] posts
 ```
 
 ## Turn it off
+
+Add `BevelBuildInfo` to your `.csproj` to disable git inspection and remove `Data.Build`:
 
 ```xml title="MySite.csproj"
 <PropertyGroup>
@@ -83,9 +95,9 @@ The file has no clock in it. With the same git state, the same CI run, and the s
 </PropertyGroup>
 ```
 
-Off means fully off. Bevel runs no `git`, writes no file, and removes an old `BevelBuildInfo.g.cs`. `ISiteData` has no `Build` member, and `BevelBuildInfo` is not registered. You can then name a dataset `Build`.
+With build info disabled, Bevel runs no `git`, removes any old `BevelBuildInfo.g.cs`, drops `Data.Build`, and lets you name a dataset `Build`.
 
-## When something is missing
+## When a build-info field is missing
 
 - **No git, or not a repository.** The build succeeds. The git members are `null`, and Bevel prints one `bevel: build info: git unavailable` line.
 - **The tool fails.** The build still succeeds. Bevel compiles a small fallback file where `Build.Enabled` is `false` and every other member is empty, even when an older `BevelBuildInfo.g.cs` exists, so old values are never compiled as current. A broken `git` never breaks your build.
@@ -104,10 +116,9 @@ CI systems often check out one commit and no tags. Then git has no tag to find, 
 
 ## Privacy
 
-- Credentials are removed from the repository URL before it is written anywhere, including logs. `https://user:token@github.com/o/r.git` and `git@github.com:o/r.git` both become `https://github.com/o/r`.
-- Bevel passes your project's values (version, `RepositoryUrl` and so on) to its tool through a small file under `obj/`, never on a command line, so they cannot reach a shell or the build log. The tool removes credentials from the repository URL, in every form (`https://user:token@host/...`, `ssh://token@host/...`, `token@host:owner/repo`), as soon as it reads it. The file holds the URL exactly as your project file has it, so keep credentials out of `RepositoryUrl`.
-- The author name is collected, and there is no option to turn that off. There is no email address field. Rendering the name is your choice, so leave it out of your pages if you do not want it published.
-- The commit subject and author name come from your repository. Bevel writes them through one escaping routine and never builds code from them, so a hostile commit message cannot change what compiles.
+- Credentials are stripped from `RepositoryUrl` before writing to generated code or logs (for example, `https://user:token@github.com/o/r.git` becomes `https://github.com/o/r`). Still avoid placing secrets in your project's `RepositoryUrl`.
+- Author emails are never collected. Author names are collected; omit `Git.AuthorName` from your templates if you prefer not to publish it.
+- Commit subjects and author names are safely escaped as C# string literals. For details on Bevel's build-time trust boundaries, see <xref:reference/security>.
 
 ## Adding a build time yourself
 
@@ -125,22 +136,18 @@ public sealed class BuiltAtLoader : IBevelDataLoader<DateTimeOffset>
 }
 ```
 
-It appears as `Data.BuiltAt`. Bevel finds loaders in `Data/` by their interface, as for any <xref:content/loaders>.
+The loader value appears as `Data.BuiltAt`. Bevel finds loaders in `Data/` by their interface, as for any <xref:content/loaders>.
 
 > [!WARNING]
 > Loaders run only when the prebuild runs, and the prebuild skips itself when no input changed. The value is the time of the last prebuild, not of every build. To refresh it on every build, set `BevelPrebuildAlwaysRun` (<xref:MSBuild.BevelPrebuildAlwaysRun>), which reruns every loader each time.
 
-For a value computed per item, use a processor (<xref:content/processors>). Do not name the dataset `Build` while build info is on. That is `BEVEL125`.
+For a value computed per item, use a processor (<xref:content/processors>). Do not name a dataset `Build` while build info is enabled, or the build fails with [[BEVEL125]].
 
 ## In dev tools
 
 <Since Version="0.7" />
 
-In Development, the dev tools toolbar shows a build line with the short commit, the branch, and a marker when the working tree has uncommitted changes. The **Build** panel on `/_bevel` lists the same values as this page, without author emails. See <xref:help/dev-tools>.
-
-## BEVEL125
-
-A dataset named `Build` collides with `Data.Build`. Rename the dataset, for example `[DataSource("Builds", ...)]`, or turn build information off. See [[BEVEL125]].
+In Development, the dev tools toolbar shows a build line with the short commit, the branch, and a dirty-tree marker. The **Build** panel on `/_bevel` lists the same fields as this page. See <xref:help/dev-tools>.
 
 ## Related
 

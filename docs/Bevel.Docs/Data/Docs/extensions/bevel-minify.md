@@ -18,13 +18,12 @@ using Bevel;
 builder.Services.AddBevelMinify();
 ```
 
-That is enough to minify the HTML your Bevel pages render. For CSS and JavaScript, map the files you want minified
+Those lines minify the HTML your Bevel pages render. For CSS and JavaScript, map the files you want minified
 (see [Minify a folder](#minify-a-folder) and [Map single files and bundles](#map-single-files-and-bundles)).
 
 ## What you save
 
-We exported a sample landing page (rendered Razor HTML, four stylesheets and four scripts) with and without
-Bevel.Minify, then loaded both cold in Playwright Chromium behind a gzip server.
+A sample landing page (rendered Razor HTML, four stylesheets, and four scripts) was exported with and without Bevel.Minify, then loaded cold in Playwright Chromium behind a gzip server:
 
 <Screenshot Src="/img/bevel-minify/payload-light.png" Dark="/img/bevel-minify/payload-dark.png" Alt="Chart comparing payload and transfer sizes on the sample landing page. Wire transfer drops 33 percent from 36 KB to 24 KB, JavaScript raw size drops 57 percent from 45 KB to 19 KB, and HTTP requests drop from 9 to 3. A breakdown compares JavaScript, CSS and HTML before and after Bevel.Minify." Caption="Payload and gzip transfer sizes on the sample landing page." />
 
@@ -101,7 +100,7 @@ app.MapMinifiedAssets(
 | `.js`, `.mjs`   | JavaScript |
 | `.html`, `.htm` | HTML       |
 
-Any other extension that a pattern matches throws `BEVEL147` when you map it.
+Any other extension that a pattern matches throws [[BEVEL147]] when you map it.
 
 The files are found when the app starts, so restart it to pick up a new file. Editing a mapped file needs no restart:
 Bevel notices the change and serves the new minified content.
@@ -120,17 +119,19 @@ app.MapMinifiedJs("/js/app.js",
     ["Scripts/vendor.js", "Scripts/app.js"]);
 ```
 
-For your own handlers, `BevelMinifyResults` returns minified content: `Css`, `Js`, `Html`, `Minified` (with a
-`BevelMinifyFormat`), `File` and `Files`. Each takes an optional `minify` flag to force or skip minification for that
-result. HTML cannot be bundled.
+For custom handlers, `BevelMinifyResults` returns minified content (`Css`, `Js`, `Html`, `Minified`, `File`, and `Files`):
 
-Per-file options (`Minify`, `ConfigureCss`, `ConfigureJavaScript` and `ConfigureHtml`) go in the optional `configure`
-callback.
+```csharp title="Program.cs" nocompile
+app.MapStatic("/theme.css", () =>
+    BevelMinifyResults.Css("body { margin: 0; }"));
+```
+
+Per-file options (`Minify`, `ConfigureCss`, `ConfigureJavaScript`, and `ConfigureHtml`) go in the optional `configure` callback. HTML cannot be bundled.
 
 ## Export into wwwroot or somewhere else
 
 If `OutputPath` is not set, an export writes into `wwwroot`. A mapped route that has the same path as its source file in
-`wwwroot` would overwrite the source with its minified copy, so Bevel stops with `BEVEL146`.
+`wwwroot` would overwrite the source with its minified copy, so Bevel stops with [[BEVEL146]].
 
 Keep your sources outside `wwwroot` (for example, in `Styles/`), map them to the URL you want, and let the export write
 the minified file into `wwwroot`. Or export to a separate folder:
@@ -139,7 +140,7 @@ the minified file into `wwwroot`. Or export to a separate folder:
 builder.AddBevel(o => o.OutputPath = "dist");
 ```
 
-See <xref:reference/diagnostics> for `BEVEL146`.
+See [[BEVEL146]] for details.
 
 ## Exclusions
 
@@ -159,8 +160,8 @@ builder.Services.AddBevelMinify(o => o.Exclude.Add("**/vendor/**"));
 | `Warn` (default) | Logs a warning and serves the original content. |
 | `Fail`           | Throws, so the request or export stops.         |
 
-The codes are `BEVEL143` for CSS, `BEVEL144` for JavaScript and `BEVEL145` for HTML. `BEVEL147` is always an error.
-Bevel never tries to repair invalid input. See <xref:reference/diagnostics>.
+The codes are [[BEVEL143]] for CSS, [[BEVEL144]] for JavaScript, and [[BEVEL145]] for HTML. [[BEVEL147]] is always an error.
+Bevel never tries to repair invalid input.
 
 ## Modern syntax and source maps
 
@@ -173,9 +174,9 @@ Bevel.Minify does not write source maps. The minified output replaces the source
 
 Bevel.Minify depends on [NUglify](https://github.com/trullock/NUglify), which is licensed under the BSD-2-Clause license
 and includes components under the Apache License 2.0 (see the NUglify NOTICE file). NUglify is not modified or
-redistributed by Bevel. It is referenced as a NuGet dependency.
+redistributed by Bevel. The minifier arrives as a NuGet dependency.
 
-## Next steps
+## Related
 
 - <xref:deploy/exporting>
 - <xref:pages/other-files>

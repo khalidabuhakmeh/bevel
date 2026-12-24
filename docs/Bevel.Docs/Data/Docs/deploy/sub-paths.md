@@ -22,7 +22,7 @@ Set <xref:BevelOptions.PathBase> when the site lives under a sub-path, such as `
 
 Setting `PathBase` prefixes generated links and assets, while exported files stay unprefixed on disk.
 
-<Screenshot Src="/img/deploy/pathbase-rewriting-light.png" Dark="/img/deploy/pathbase-rewriting-dark.png" Alt="Diagram showing how setting options.PathBase to /repo prefixes generated URLs for Links.To, Links.Asset, Links.Route, Bevel.SocialCards, and Bevel.Pagefind while keeping exported files unprefixed at the root of the dist output folder." Caption="Generated links pick up /repo; exported files stay at the root of dist/." />
+<Screenshot Src="/img/deploy/pathbase-rewriting-light.png" Dark="/img/deploy/pathbase-rewriting-dark.png" Alt="Diagram showing how setting options.PathBase to /repo prefixes generated URLs for Links.To, Links.Asset, Bevel.SocialCards, and Bevel.Pagefind while keeping exported files unprefixed at the root of the dist output folder." Caption="Generated links pick up /repo; exported files stay at the root of dist/." />
 
 - **Links change.** `Links.To(...)` returns `/repo/posts/x/`. `Links.Asset("/css/site.css")` returns `/repo/css/site.css`. `Links.Route(...)` also gets the prefix. Absolute URLs are not touched.
 - **Export layout does not change.** Files are written at unprefixed paths: `posts/x/index.html`, not `repo/posts/x/index.html`. You upload the output folder so the host serves it at `/repo/`.
@@ -50,7 +50,7 @@ builder.AddBevel(o =>
     o.PathBase = builder.Environment.IsDevelopment()
         ? ""
         : "/repo";
-    o.SiteUrl = "https://<user>.github.io";
+    o.SiteUrl = "https://you.github.io";
     o.RewriteHtmlLinks = true;
 });
 ```

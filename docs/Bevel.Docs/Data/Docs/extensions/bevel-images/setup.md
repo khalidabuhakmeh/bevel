@@ -69,7 +69,7 @@ Any other attribute, such as `id` or `data-*`, is passed to the `<img>`. The `<i
 `height` and `decoding="async"` so the layout does not shift while loading (any `width` or `height` you set yourself
 wins).
 
-```html
+```html title="Rendered HTML"
 <picture>
     <source type="image/webp" sizes="100vw"
             srcset="/images/hero.480w.1a2b3c4d.webp 480w,
@@ -172,13 +172,13 @@ When `Bevel.Markdown` is registered too, an image written as `![alt](url)` and r
 same treatment as `<BevelImage>`. There is nothing to add: it is on by default, and `AddBevelMarkdown` and
 `AddBevelImages` do not reference each other.
 
-```markdown
+```markdown title="Data/Posts/hello.md"
 ![A mountain at dawn](hero.jpg)
 ```
 
 A relative URL such as `hero.jpg` needs `AssetBase` on the component, like any Markdown image
 (see <xref:extensions/bevel-markdown/components>). Bevel then renders a `<picture>` with a WebP `<source>`, and the
-`<img>` keeps its alt text, title and any attributes. It adds `width`, `height`, `loading="lazy"` and
+`<img>` keeps its alt text, title and any attributes. Bevel.Images adds `width`, `height`, `loading="lazy"` and
 `decoding="async"`; a `loading` you set yourself wins. An image inside a link, `[![a](x.jpg)](page)`, works too.
 
 ### What is not processed
@@ -218,7 +218,7 @@ parse and their heading ids match. `<MarkdownContent Content>` calls the same re
 `<img data-bevel-image src="/img/a.png" alt="">` written in Markdown (an HTML block or inline) or produced by an
 extension is rewritten after the `![]()` pass, with the same variants and markup as `<BevelImage>`. The attributes you
 can put on the tag are listed in <xref:extensions/bevel-images/extending#marker-attributes>. Turn it off with
-`ProcessMarkedHtmlImages = false`; the marker attributes then stay in the output. It is also off when
+`ProcessMarkedHtmlImages = false`; the marker attributes then stay in the output. Marker rewriting is also off when
 `ProcessMarkdownImages` is `false` or `OptimizeImages="false"` is set on the component.
 
 ### Choose `sizes`
@@ -234,7 +234,7 @@ builder.Services.AddBevelImages(o =>
 });
 ```
 
-This reads: on a window at least `48rem` wide, the image is `48rem` wide; otherwise, it fills the window. Use the width of
+The `sizes` value means: on a viewport at least `48rem` wide, the image is `48rem` wide; otherwise, it fills the window. Use the width of
 your own text column.
 
 For a value that applies to one folder or one component, the most specific one wins, from highest to lowest:
@@ -247,14 +247,13 @@ For a value that applies to one folder or one component, the most specific one w
 
 ### Per-image `sizes`
 
-This is optional and you usually won't need it. If one image needs its own value, add Markdig's generic
-attributes after it:
+Per-image attributes are optional and usually unnecessary. If one image needs its own value, add Markdig's generic attributes after it:
 
-```markdown
+```markdown title="Data/Posts/hello.md"
 ![A mountain](hero.jpg){sizes="(min-width: 60rem) 40rem, 100vw"}
 ```
 
-A non-blank `sizes` goes on the `<source>` and wins over everything above. Other attributes in the braces, such as
+A non-blank `sizes` goes on the `<source>` and overrides all default `sizes` rules. Other attributes in the braces, such as
 `{.wide loading=eager}`, land on the `<img>`. If the image is not processed, the `sizes` attribute stays on the `<img>`
 as before. The default Bevel.Markdown pipeline supports this syntax. A site that sets `UseDefaults = false` must call
 `UseGenericAttributes()` itself.
@@ -287,7 +286,7 @@ builder.Services.AddBevelImages(o =>
 });
 ```
 
-```html
+```html title="Rendered HTML"
 <picture>
     <source type="image/avif" sizes="100vw"
             srcset="/images/hero.480w.9c8d7e6f.avif 480w, ...">
@@ -301,20 +300,15 @@ A browser uses the first `<source>` whose `type` it supports, so AVIF comes firs
 a [light and dark pair](xref:extensions/bevel-images/extending#light-and-dark-pairs) the dark AVIF and WebP sources come
 first, each AVIF before its WebP.
 
-- **Cost.** On the test photo (1600 px wide), AVIF took about 0.8 s against 0.13 s for WebP, around six times longer. A
-  site with hundreds of large images adds minutes to the first export. Results are cached by content hash in
-  `obj/bevel-images`, so later exports and `dotnet watch` reuse them; cache that folder in CI.
-- **Size.** On the same photo, AVIF at the default quality was 59 KB against 109 KB for WebP at quality 80. Gains depend
-  on the picture; small or flat images can gain little, and a width where AVIF is not smaller than your original gets no
-  AVIF source.
-- **Quality.** `AvifQuality = 60` looks roughly comparable to WebP at `80`. Output bytes are deterministic for the same
-  input, settings and package version.
-- **Lossless.** `Lossless` applies to AVIF too, but lossless AVIF is large and very slow to encode. For diagrams and
-  screenshots, prefer a rule that turns `Avif` off and keeps lossless WebP.
-- **Failures.** AVIF is added next to WebP only for an image that has WebP variants. If an AVIF cannot be encoded, Bevel
-  logs [[BEVEL133]] and that image keeps its WebP sources.
-- **Files.** AVIF variants are named like WebP ones with an `.avif` extension, are written by the export in the same
-  all-or-nothing step as the WebP ones, and are served in development as `image/avif`.
+| Format (1600 px test photo) | Default quality | Size | Encode time |
+| --- | --- | --- | --- |
+| WebP | `80` | 109 KB | 130 ms |
+| AVIF | `60` | 59 KB | 800 ms |
+
+- **Caching:** results are cached by content hash in `obj/bevel-images`, so later exports reuse them; cache that folder in CI.
+- **Lossless:** for diagrams and screenshots, prefer a rule that turns `Avif` off and keeps lossless WebP.
+- **Failures:** if AVIF encoding fails, Bevel logs [[BEVEL133]] and keeps the WebP sources.
+- **Files:** AVIF variants use `.avif` extensions and serve as `image/avif` in Development.
 
 ## Variant files
 
@@ -359,7 +353,7 @@ See [Deploy](xref:deploy/exporting).
 ### Name collisions
 
 Variants go through the same export checks as pages and assets. If a variant path matches a page route, an asset or
-another contributed file, the export fails before it writes anything ([[BEVEL135]]). If two different images or settings
+another contributed file, the export fails before writing output files ([[BEVEL135]]). If two different images or settings
 would produce the same variant path, it fails with [[BEVEL134]] (for a Markdown image, a warning and a plain `<img>`).
 The hash makes both rare.
 
@@ -381,7 +375,7 @@ Encoding is slow, so Bevel keeps every encoded variant under `obj/bevel-images` 
 by the source bytes and the settings, so a changed image is encoded again, and an unchanged one is not. A rebuild and an
 export reuse it.
 
-To clear it, delete the folder. The next run encodes everything again.
+To clear it, delete the folder. The next export re-encodes all variants.
 
 ```bash title="Terminal"
 rm -rf obj/bevel-images
