@@ -49,7 +49,7 @@ When your markup comes from a custom component, a Markdig extension, or an HTML 
 
 Markdown you render yourself, for an RSS feed or JSON, goes through [`IBevelMarkdownRenderer`](#render-markdown-for-feeds-and-json).
 
-<Screenshot Src="/img/bevel-images/marker-rewrite-light.png" Dark="/img/bevel-images/marker-rewrite-dark.png" Alt="Three-step diagram showing img elements carrying data-bevel-image markers, content-hash variant encoding to WebP or AVIF, and final responsive picture HTML." Caption="Components and Markdig emit data-bevel-image markers; Bevel.Images encodes variants and rewrites to &lt;picture&gt;." />
+<Screenshot Src="/img/bevel-images/marker-rewrite-light.png" Dark="/img/bevel-images/marker-rewrite-dark.png" Alt="Three-step diagram showing img elements carrying data-bevel-image markers, content-hash variant encoding to WebP or AVIF, and final responsive picture HTML." Caption="Components and Markdig emit data-bevel-image markers; Bevel.Images encodes variants and rewrites to picture elements." />
 
 ## Prepare an image in a component
 
