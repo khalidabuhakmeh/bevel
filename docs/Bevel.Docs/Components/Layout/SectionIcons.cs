@@ -13,6 +13,7 @@ public static class SectionIcons
         "reference" => "code",
         "help" => "help",
         "community" => "groups",
+        "blog" => "edit_note",
         _ => "article",
     };
 }

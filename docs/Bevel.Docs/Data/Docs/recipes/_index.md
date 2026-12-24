@@ -25,6 +25,7 @@ Drop-in patterns you can add to any Bevel site:
 - [Search your site](xref:recipes/search-index){icon=search} — A JSON search index, or full-text search with Pagefind.
 - [Highlight code](xref:recipes/syntax-highlighting){icon=code} — Use MicroLighter and add your own Razor grammar.
 - [Markdown extensions](xref:recipes/markdown-extensions){icon=extension} — Run Markdig in a processor, with alerts and custom containers.
+- [Generate API reference pages from XML docs](xref:recipes/xml-api-docs){icon=code} — Parse C# XML documentation comments with a custom loader and render static API pages.
 - [Load content from a headless CMS](xref:recipes/headless-cms){icon=cloud_download} — Fetch Contentful or Sanity content at build time with a data loader.
 - [Write a dev tools panel](xref:recipes/write-a-dev-tools-panel){icon=build} — Add your own panel to the dev tools toolbar, page, and JSON API.
 - [Social card recipes](xref:extensions/bevel-socialcards/usage#recipes){icon=image} — Cards for a blog, special pages, and your own backgrounds.
