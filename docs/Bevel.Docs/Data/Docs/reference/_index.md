@@ -4,7 +4,7 @@ description: Look up options, MSBuild properties, attributes, templates, the CLI
 order: 7
 ---
 
-You come here to look something up. Each page is a table or a list, in the same order as your code: settings, attributes, commands, then errors.
+Use the reference section to look up settings, attributes, commands, and diagnostics. Each page is a table or a list, in the same order as your code: settings, attributes, commands, then errors.
 
 ::: cards
 - [Templates](xref:reference/templates){icon=dashboard_customize} — The `bevel` and `bevel-blog` `dotnet new` templates.

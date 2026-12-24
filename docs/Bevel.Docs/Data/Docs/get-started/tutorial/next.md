@@ -6,7 +6,7 @@ order: 8
 since: "0.1"
 ---
 
-You built a whole site: data from YAML and Markdown, references, groups, a page for every item, a calendar feed and a deploy. That is the core of Bevel.
+You built a whole site: data from YAML and Markdown, references, groups, a page for every item, a calendar feed and a deploy. Those pieces form the core of Bevel.
 
 ## Make the conference site yours
 

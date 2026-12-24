@@ -13,7 +13,7 @@ Review this page when you configure CI exports, mount asset folders, enable remo
 dotnet run -c Release --no-launch-profile -- --bevel-build dist
 ```
 
-<Screenshot Src="/img/reference/security-boundaries-light.png" Dark="/img/reference/security-boundaries-dark.png" Alt="Boundary diagram showing path traversal, escaping symlinks, root --bevel-out paths, and raw script tags blocked before unsafe files reach dist/." Caption="Bevel blocks traversal paths, outside symlinks, and unsafe markup before export." />
+<Screenshot Src="/img/reference/security-boundaries-light.png" Dark="/img/reference/security-boundaries-dark.png" Alt="Boundary diagram showing path traversal, escaping symlinks, root --bevel-out paths, and script breakout in JSON-LD blocked, alongside opt-in raw HTML removal via AllowRawHtml = false." Caption="Bevel blocks traversal paths, outside symlinks, and unsafe export targets; raw HTML removal is opt-in." />
 
 ## Export trust boundary
 

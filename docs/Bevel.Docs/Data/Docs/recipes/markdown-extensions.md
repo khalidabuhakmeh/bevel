@@ -12,7 +12,7 @@ one-line setup for Bevel.Markdown.
 services.AddBevelMarkdown(o => o.Pipeline(b => b.UseAlertBlocks()));
 ```
 
-Bevel does not render Markdown. It gives you the body as `RawMarkdown`, and you choose the renderer. You have two
+Bevel does not render Markdown. Bevel gives you the body as `RawMarkdown`, and you choose the renderer. You have two
 choices:
 
 - **Use `Bevel.Markdown`.** It is optional and opinionated: Markdig, GitHub-style heading ids, processors and

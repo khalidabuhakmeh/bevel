@@ -23,7 +23,7 @@ app.MapStatic<PostPage>(
 Put a token such as `{Slug}` in the route. It must match a property on the item.
 
 ### Return the items
-Pass a delegate that returns a collection. It can inject services and a `CancellationToken`, and it can be async. An empty collection produces zero pages for that route without failing the build.
+Pass a delegate that returns a collection. The delegate can inject services and a `CancellationToken`, and can run asynchronously. An empty collection produces zero pages for that route without failing the build.
 
 ### Receive the item in the page
 Declare a typed `[Parameter]`:

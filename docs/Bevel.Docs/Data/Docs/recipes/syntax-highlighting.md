@@ -19,11 +19,11 @@ exported HTML clean.
 
 Bevel does not highlight code. You choose how. This site
 uses [MicroLighter](https://github.com/davatron5000/microlighter), which highlights in the browser with the CSS Custom
-Highlight API. It adds no `<span>` tags, so the exported HTML stays small and clean.
+Highlight API. MicroLighter adds no `<span>` tags, so the exported HTML stays small and clean.
 
-Where the browser does not support the API, the code stays plain text. It is still readable.
+Where the browser does not support the API, the code stays plain text. 
 
-<Screenshot Src="/img/recipes/syntax-highlighting-light.png" Dark="/img/recipes/syntax-highlighting-dark.png" Alt="Rendered Bevel documentation code block showing Razor syntax highlighting applied in the browser by MicroLighter with the Copy button in Light and Dark themes." Caption="MicroLighter highlights exported code blocks in the browser without bloating HTML." />
+<Screenshot Src="/img/recipes/syntax-highlighting-light.png" Dark="/img/recipes/syntax-highlighting-dark.png" Alt="Rendered Bevel documentation JavaScript code block showing syntax highlighting applied in the browser by MicroLighter with the Copy button." Caption="MicroLighter highlights exported code blocks in the browser without bloating HTML." />
 
 ## How this site does it
 
@@ -143,7 +143,7 @@ List other grammars in `dependencies`. Razor embeds C# and HTML, so it names `cs
 ### Write rules with JavaScript regular expressions
 
 Use `begin` and `end` for blocks, and `match` for single tokens. Each `name` becomes a highlight scope your theme can
-color. MicroLighter's tokenizer takes JavaScript regular expressions only. It has no injections and no patterns inside
+color. MicroLighter's tokenizer takes JavaScript regular expressions only. MicroLighter has no injections and no patterns inside
 captures. For matching braces, use a rule that includes itself.
 
 ### Register the aliases

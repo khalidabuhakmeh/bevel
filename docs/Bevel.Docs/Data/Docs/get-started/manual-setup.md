@@ -102,7 +102,7 @@ Start the site with `dotnet watch --no-hot-reload` so edits to `Data/` rebuild a
 dotnet watch --no-hot-reload
 ```
 
-Open the URL it prints. Edit `HomePage.razor` or `site.json` and save to see the page update.
+Open the URL dotnet watch prints. Edit `HomePage.razor` or `site.json` and save to see the page update.
 
 ### Export static HTML
 Run the app with `--bevel-build` to write plain HTML into `wwwroot/`:
@@ -114,7 +114,7 @@ dotnet run -c Release -- --bevel-build
 The app binds no port, writes `wwwroot/index.html`, and exits:
 
 ```text
-Exported 1 page to wwwroot/
+Bevel exported 1 static files and 0 assets to '<project>/wwwroot' in 12ms.
 ```
 
 Upload `wwwroot/` to any static host.

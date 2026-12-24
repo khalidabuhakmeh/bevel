@@ -108,7 +108,7 @@ dotnet new bevel-socialcard -n SocialCard
 dotnet new bevel-socialcard -n SocialCard --style blueprint
 ```
 
-This is an item template for a project that already uses `Bevel.SocialCards`. It adds an editable card to the project
+Use the `bevel-socialcard` item template inside a project that already uses `Bevel.SocialCards` to add an editable card to the project
 you run it in.
 
 | Option         | Default         | Meaning                                                                                             |
@@ -128,7 +128,7 @@ builder.Services.AddBevelSocialCards(o =>
 ```
 
 The stylesheet is plain CSS on purpose: scoped `.razor.css` does not apply to a card.
-See <xref:extensions/bevel-socialcards> for the reason and for everything a template can read.
+See <xref:extensions/bevel-socialcards> for the reason and for every field a social card template can read.
 
 ## Preview and export
 

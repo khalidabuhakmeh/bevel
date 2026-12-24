@@ -51,7 +51,7 @@ They ship no CSS. The class names below are stable, so you can style them.
 
 It renders `<div class="prose">…html…</div>`.
 
-When `Bevel.Images` is registered too, `![]()` images in `Content` become responsive WebP `<picture>` elements. A `Rendered` result is emitted as given, so render it with `IBevelMarkdownRenderer.RenderAsync` to get the same images. `OptimizeImages` and `ImageSizes` control it for one component (and are the `OptimizeImages` and `ImageSizes` options of `RenderAsync`). Everything else is explained in one place: <xref:extensions/bevel-images/setup#markdown-images>.
+When `Bevel.Images` is registered too, `![]()` images in `Content` become responsive WebP `<picture>` elements. A `Rendered` result is emitted as given, so render it with `IBevelMarkdownRenderer.RenderAsync` to get the same images. `OptimizeImages` and `ImageSizes` control it for one component (and are the `OptimizeImages` and `ImageSizes` options of `RenderAsync`). See the Markdown images guide for full options: <xref:extensions/bevel-images/setup#markdown-images>.
 
 When the Markdown has `[MarkdownComponent]` tags, `MarkdownContent` renders them in place, from `Rendered.Segments` or from `Content`. See <xref:extensions/bevel-markdown/markdown-components>.
 
@@ -94,7 +94,7 @@ Preview. Renders one `MarkdownSegment`: an HTML segment as markup, a component s
 }
 ```
 
-It needs `AddBevelMarkdown` in the app's services.
+The component requires `AddBevelMarkdown` in the app's services.
 
 ## TableOfContents
 
@@ -123,7 +123,7 @@ It renders this, and nothing at all when no heading is in range:
 
 ## Share one parse
 
-Call `IBevelMarkdownRenderer.RenderAsync` once and pass the result to both components, so the links match the ids in the HTML. The result already holds the final HTML, including responsive images when `Bevel.Images` is registered. This is the sample blog's post page:
+Call `IBevelMarkdownRenderer.RenderAsync` once and pass the result to both components, so the links match the ids in the HTML. The result already holds the final HTML, including responsive images when `Bevel.Images` is registered. The snippet below comes from the sample blog's post page:
 
 <<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor#render title="Pages/PostPage.razor"
 

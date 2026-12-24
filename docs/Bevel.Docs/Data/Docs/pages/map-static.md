@@ -42,7 +42,7 @@ Pages/
 ```
 
 ### Map it
-Map the component in `Program.cs`, after `builder.Build()`, as shown above.
+Map the component in `Program.cs`, after `builder.Build()`, using the `MapStatic` call at the top of this page.
 
 ### Export
 Render every mapped page to plain HTML files:

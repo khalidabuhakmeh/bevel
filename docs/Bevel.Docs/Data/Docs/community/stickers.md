@@ -30,7 +30,7 @@ There are seven designs. Each one lists its artwork size, so you can print it at
 
 <img src="/img/stickers/gem.png" width="236" height="286" alt="Gem sticker: The Bevel gem on its own, with a little glint">
 
-The Bevel gem on its own, with a little glint. It fits where a laptop logo would go. Artwork size: 47 × 57 mm.
+The Bevel gem on its own, with a little glint. The gem fits where a laptop logo would go. Artwork size: 47 × 57 mm.
 
 <a href="/img/stickers/gem.svg" download>SVG</a> · <a href="/img/stickers/gem.pdf" download>PDF</a> · <a href="/img/stickers/gem-print.png" download>Print PNG (30 px/mm)</a>
 
@@ -38,7 +38,7 @@ The Bevel gem on its own, with a little glint. It fits where a laptop logo would
 
 <img src="/img/stickers/wordmark.png" width="472" height="182" alt="Wordmark slab sticker: An ink panel with the 45° bevel cut corner and a citrine hard shadow">
 
-An ink panel with the 45° bevel-cut corner and a citrine hard shadow. It holds the gem, the "bevel" wordmark and "razor in. plain html out." Artwork size: 94 × 36 mm.
+An ink panel with the 45° bevel-cut corner and a citrine hard shadow. The sticker holds the gem, the "bevel" wordmark and "razor in. plain html out." Artwork size: 94 × 36 mm.
 
 <a href="/img/stickers/wordmark.svg" download>SVG</a> · <a href="/img/stickers/wordmark.pdf" download>PDF</a> · <a href="/img/stickers/wordmark-print.png" download>Print PNG (30 px/mm)</a>
 
@@ -70,7 +70,7 @@ A code window showing `Pages/Laptop.razor`, `@page "/laptop"` and `<Sticker Shin
 
 <img src="/img/stickers/never-under-construction.png" width="512" height="192" alt="Never under construction sticker: a hazard-striped banner that says it's static, finished at compile time">
 
-A hazard-striped banner: "it's static. finished at compile time." It echoes the never-under-construction badge. Artwork size: 102 × 38 mm.
+A hazard-striped banner: "it's static. finished at compile time." The banner echoes the never-under-construction badge. Artwork size: 102 × 38 mm.
 
 <a href="/img/stickers/never-under-construction.svg" download>SVG</a> · <a href="/img/stickers/never-under-construction.pdf" download>PDF</a> · <a href="/img/stickers/never-under-construction-print.png" download>Print PNG (30 px/mm)</a>
 

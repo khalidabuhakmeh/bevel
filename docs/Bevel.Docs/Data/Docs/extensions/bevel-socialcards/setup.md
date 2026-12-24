@@ -43,7 +43,7 @@ using Bevel.SocialCards;
 
 ## Common options
 
-Set options in `AddBevelSocialCards(o => ...)`. Every option has a default. These are the ones most sites touch; the full list is in <xref:extensions/bevel-socialcards/reference#options>.
+Set options in `AddBevelSocialCards(o => ...)`. Every option has a default. The table below covers the options most sites configure; the full list is in <xref:extensions/bevel-socialcards/reference#options>.
 
 ```csharp title="Program.cs" nocompile
 builder.Services.AddBevelSocialCards(o =>
@@ -155,7 +155,7 @@ Use the exact same pattern above with `Noto Sans JP` (`wwwroot/fonts/NotoSansJP.
 
 ### Emoji
 
-Color emoji need a color font. Bevel's examples use Twemoji Mozilla, a COLRv0 font. The engine draws COLRv0. It does not
+Color emoji need a color font. Bevel's examples use Twemoji Mozilla, a COLRv0 font. The engine draws COLRv0. The engine does not
 draw COLRv1 fonts such as Noto Color Emoji's COLRv1 build, so pick a COLRv0 font. The font covers about Emoji 13; newer
 emojis show as missing. ZWJ sequences (👩‍💻), flags (🇯🇵) and skin tones (👍🏽) work.
 
@@ -234,7 +234,7 @@ differ, and what to watch on a large site.
 ### Caching
 
 Bevel keeps a content-addressed cache in `obj/bevel/social-card-cache` (change it with `CachePath`; relative paths start
-at the content root). A stored image is reused when nothing it depends on has changed. The <xref:extensions/bevel-socialcards/reference#cache-key> covers everything the image depends on.
+at the content root). A stored image is reused when nothing it depends on has changed. The <xref:extensions/bevel-socialcards/reference#cache-key> covers every input that affects the rendered card.
 
 Edit a font, a background, or the template, and only the affected cards render again. Delete the folder at any time; Bevel
 rebuilds it. An unreadable cache never fails a build ([[BEVEL106]]).

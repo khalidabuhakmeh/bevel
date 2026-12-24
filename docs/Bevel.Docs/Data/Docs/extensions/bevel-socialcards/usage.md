@@ -99,7 +99,7 @@ in front matter.
 | `TitleMaxLines`                      | `3`                                                |
 | `DescriptionMaxLines`                | `2`                                                |
 
-`Title`, `Description`, `Date` and `Tags` are never defaulted. Everything else can be left unset. To see these layout
+`Title`, `Description`, `Date` and `Tags` are never defaulted. All other card fields can stay unset. To see these layout
 switches on a card as you flip them, use the <xref:extensions/bevel-socialcards/builder>.
 
 ## What wins: precedence
@@ -287,7 +287,7 @@ post => post.Card ?? new SocialCardData
 }
 ```
 
-Set only what you want to change. Everything you leave out comes from the mapping, the site and the built-in values, and
+Set only what you want to change. Omitted fields fall back to the mapping, the site and the built-in values, and
 each `layout` member merges on its own.
 
 ```yaml title="Data/Posts/launch.md (front matter)"
@@ -306,7 +306,7 @@ The same shape works in JSON (`"card": { "title": "...", "layout": { "showTags":
 case-insensitive.
 
 > [!NOTE]
-> The package never reads `Card` by itself. This is a convention you choose, and the selector is the one place that
+> The package never reads `Card` by itself. `Card` is a convention you choose, and the selector is the one place that
 > decides what a card shows.
 
 ### Hand-made images for some pages

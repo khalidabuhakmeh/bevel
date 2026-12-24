@@ -11,7 +11,7 @@ Register the package in two places, with one shared method. Create it under `Dat
 
 ## Set it up once
 
-The shared method holds the configuration. The sample blog's one is real, compiled source:
+The shared method holds the configuration. The sample blog uses this shared helper:
 
 <<< @/samples/Bevel.SampleBlog/Data/SiteMarkdown.cs#site-markdown title="Data/SiteMarkdown.cs"
 
@@ -48,7 +48,7 @@ Bevel runs your processors during `dotnet build`, in a service container built f
 in the app, in the container built in `Program.cs`. They are separate. The processors need `AddBevelMarkdown` at build
 time. The components need it at render time.
 
-Bevel does not run `DataStartup` for the running app, and you may register different things in each. A shared method is
+Bevel does not run `DataStartup` for the running app, and each host may register different services. A shared method is
 a convention that keeps the pipeline the same in both. You can change it. If a registration is missing, you
 get [[BEVELMD001]] at build time or [[BEVELMD002]] at render time.
 

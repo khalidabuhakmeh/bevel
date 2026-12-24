@@ -30,17 +30,17 @@ Export as usual. Bevel writes the search index to `pagefind/` inside the output 
 dotnet run -- --bevel-build
 ```
 
-[Pagefind](https://pagefind.app) is a search engine for static sites. It reads your exported HTML and writes a small
+[Pagefind](https://pagefind.app) is a search engine for static sites. Pagefind reads exported HTML and writes a small
 index next to it. The browser loads only the parts of the index it needs, so search works on any static host.
 
 <Screenshot Src="/img/bevel-pagefind/search-pipeline-light.png" Dark="/img/bevel-pagefind/search-pipeline-dark.png" Alt="Three-stage pipeline diagram for Bevel.Pagefind. At export, Pagefind indexes 220 pages and 8,575 words in 130 ms into a 2 MB static pagefind folder split into 48 KB JS, 60 KB WASM, 4 KB metadata, 448 KB chunked word index, and 968 KB result fragments. In the browser, typing a query fetches only matching chunks without a search server." Caption="From exported HTML to a chunked static index read in the browser." />
 
-`Bevel.Pagefind` is opt-in. Core Bevel never runs an indexer, never downloads anything and has no search dependency.
+`Bevel.Pagefind` is opt-in. Core Bevel never runs an indexer, never downloads binaries, and has no search dependency.
 When you add the package, it runs after each successful export, finds a Pagefind binary you can trust, and indexes the
 output. The binary is downloaded and verified, not shipped inside the package.
 
 > [!NOTE]
-> **Preview.** The package is young, and its API may change before 1.0. It is tested with Pagefind `1.6.0`.
+> **Preview.** The package is young, and its API may change before 1.0. The package is tested with Pagefind `1.6.0`.
 
 ## Add the search box
 
@@ -102,7 +102,7 @@ await pagefind.options({baseUrl: base});
 
 ## What happens at export
 
-Pagefind runs after Bevel writes your site. Four things happen, in this order.
+Pagefind runs after Bevel writes your site. Four steps run in order:
 
 ::: steps
 
@@ -112,13 +112,13 @@ The export finishes first. If it fails, Pagefind does not run.
 
 ### Bevel finds a binary
 
-It uses your explicit path, a verified cached copy, or downloads the pinned release and verifies its SHA-256.
+Lookup checks your explicit path first, then a verified cached copy, or downloads the pinned release and verifies its SHA-256.
 See [Binary](xref:extensions/bevel-pagefind/binary).
 
 ### Pagefind indexes the output
 
 Bevel starts it with the managed flags (`--site`, `--output-subdir` and your options) in an empty temporary folder with
-every `PAGEFIND_*` variable removed. A `pagefind.yml` file in your project is ignored on purpose. Everything is set
+every `PAGEFIND_*` variable removed. A `pagefind.yml` file in your project is ignored on purpose. All Pagefind settings come
 through [options](xref:extensions/bevel-pagefind/options).
 
 ### Bevel keeps a development copy

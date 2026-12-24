@@ -4,7 +4,7 @@ description: Fix build and export problems, read answers to common questions, tu
 order: 8
 ---
 
-Something broke, or you have a question. Start with the page that matches.
+Hit a build error, or have a question about Bevel? Start with the page that matches.
 
 ::: cards
 - [Troubleshooting](xref:help/troubleshooting){icon=build_circle} — Fix errors from the build, the export, and your host.

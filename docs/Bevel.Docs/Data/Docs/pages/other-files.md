@@ -97,7 +97,7 @@ app.MapRobots(robots => robots
     .DefaultSitemap("/sitemap.xml"));
 ```
 
-That emits:
+The handler emits:
 
 ```text
 # Crawl rules

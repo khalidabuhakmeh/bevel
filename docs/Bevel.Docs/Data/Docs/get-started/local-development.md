@@ -18,7 +18,7 @@ dotnet watch --no-hot-reload
 ## Why `--no-hot-reload` matters
 
 Plain `dotnet watch` hot-reloads C# and Razor changes, but skips the build step when you edit Markdown, JSON or YAML
-under `Data/`. It prints `No managed code changes to apply`, and your content does not update.
+under `Data/`. Plain `dotnet watch` prints `No managed code changes to apply`, and your content does not update.
 
 Adding `--no-hot-reload` rebuilds and restarts on both code and data edits:
 

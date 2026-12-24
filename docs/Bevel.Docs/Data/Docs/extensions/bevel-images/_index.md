@@ -30,7 +30,7 @@ A photo straight from a camera can be several megabytes, and a phone does not ne
 It only processes images you opt into: `<BevelImage>`, Markdown `![]()` images rendered by `<MarkdownContent>`, or HTML `<img>` tags with `data-bevel-image` (<xref:extensions/bevel-images/extending>). Images must live in `wwwroot` or an [asset folder](xref:pages/images); unmarked `<img>` tags stay untouched.
 
 > [!NOTE]
-> **Preview.** The package is new and its API may change before 1.0. It is not required: core Bevel serves and exports images without it.
+> **Preview.** The package is new and its API may change before 1.0. `Bevel.Images` is optional: core Bevel serves and exports unmodified images on its own.
 
 ## What it does not do
 

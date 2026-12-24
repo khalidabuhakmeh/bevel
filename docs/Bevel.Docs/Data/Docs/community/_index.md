@@ -4,7 +4,7 @@ description: Share your Bevel site, report issues, contribute, or grab badges an
 order: 9
 ---
 
-Built something with Bevel, found a bug, or want to share a badge on your site? Start here.
+Built a site with Bevel, found a bug, or want to share a badge on your site? Start here.
 
 ::: cards
 - [Badges](xref:community/badges){icon=new_releases} — Show off your site with "Built with Bevel" badges.

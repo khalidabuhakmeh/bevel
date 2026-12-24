@@ -16,7 +16,7 @@ fails the export.
 <a href="@Links.To(post)">Read</a>
 ```
 
-<Screenshot Src="/img/pages/url-shaping-light.png" Dark="/img/pages/url-shaping-dark.png" Alt="Diagram showing Links.To, Links.Asset, and Links.Canonical calls expanding to PathBase-prefixed, paged, and canonical URLs." Caption="Links shapes every route, asset, paged link, and canonical URL from one configuration." />
+<Screenshot Src="/img/pages/url-shaping-light.png" Dark="/img/pages/url-shaping-dark.png" Alt="Diagram showing ISiteLinks calls (Links.To, Links.Asset with leading slash, and Links.AbsoluteUrl) expanding to PathBase-prefixed, paged, and absolute URLs." Caption="ISiteLinks shapes every route, asset, paged link, and absolute URL from one configuration." />
 
 ## Choose the right method
 
@@ -140,7 +140,7 @@ builder.AddBevel(o =>
 
 Root-relative URLs get prefixed while external URLs and fragments stay untouched:
 
-```html diff
+```html diff title="Rendered HTML"
 - <a href="/content/intro/">Intro</a>
 + <a href="/repo/content/intro/">Intro</a>
   <a href="https://example.com">External</a>

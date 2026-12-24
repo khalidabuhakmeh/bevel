@@ -4,7 +4,7 @@ description: The --bevel-build flag, environment variables, build environment an
 order: 4
 ---
 
-The export is a flag on your own app, not a separate tool. These are the flags, variables and exit codes, starting with
+The export is a flag on your own app, not a separate tool. The tables below list the CLI flags, environment variables, and exit codes, starting with
 the commands you will use most.
 
 ```bash title="Terminal"
@@ -62,7 +62,7 @@ Bevel picks the first of these that is set:
 
 Bevel refuses unsafe folders: a filesystem root, your home directory, the content root or its ancestors, a symbolic
 link, or any folder holding a `.csproj`, `.sln`, `.slnx` or `.git` entry. `--bevel-build .` fails without touching
-anything.
+files on disk.
 
 ## Build environment
 
@@ -81,7 +81,7 @@ Changing the resolved environment reruns the prebuild.
 ## Publish export
 
 Set <xref:MSBuild.BevelExportOnPublish> and `dotnet publish` runs the export for you. Bevel starts the export child
-process with `DOTNET_gcServer=0` unless you already set it. It writes to <xref:MSBuild.BevelOutputPath>, which defaults
+process with `DOTNET_gcServer=0` unless you already set it. The target writes exported files to <xref:MSBuild.BevelOutputPath>, which defaults
 to `$(PublishDir)wwwroot`.
 
 ## Exit codes

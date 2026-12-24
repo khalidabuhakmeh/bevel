@@ -5,7 +5,7 @@ order: 2
 since: "0.1"
 ---
 
-This is the whole GitHub Actions workflow for publishing a Bevel site to GitHub Pages. Copy it, then switch on Pages.
+Copy the GitHub Actions workflow below into your repository, then enable GitHub Pages.
 
 
 ```yaml title=".github/workflows/pages.yml" nocompile

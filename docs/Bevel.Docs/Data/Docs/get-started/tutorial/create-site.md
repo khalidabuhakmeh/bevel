@@ -6,7 +6,7 @@ order: 1
 since: "0.1"
 ---
 
-By the end of this step, you have a home page that shows your conference name, date, city, and tagline. All of it comes
+By the end of this step, you have a home page that shows your conference name, date, city, and tagline. Every value comes
 from a settings file.
 
 ```bash title="Terminal"
@@ -39,7 +39,7 @@ setting you have.
 
 ### Add a layout
 
-Create `Components/MainLayout.razor`. It holds the `<html>` shell that every page shares:
+Create `Components/MainLayout.razor` to hold the `<html>` shell that every page shares:
 
 ```razor title="Components/MainLayout.razor"
 @inherits LayoutComponentBase
@@ -105,7 +105,7 @@ Create `_Imports.razor` in the project root so every component sees the same nam
 ### Add the styles
 
 Copy [`wwwroot/css/site.css`](https://github.com/khalidabuhakmeh/bevel/blob/main/samples/Bevel.Conference/wwwroot/css/site.css)
-from the sample into your `wwwroot/css/` folder. It is about 600 lines of plain CSS: design tokens, a type scale and a
+from the sample into your `wwwroot/css/` folder. The stylesheet is about 600 lines of plain CSS: design tokens, a type scale and a
 light and dark theme. You do not need to read it. The tutorial uses only its class names, such as `hero`, `speakers` and
 `session`.
 
@@ -115,7 +115,7 @@ like, and update the footer credit line accordingly.
 
 ### Write the home page
 
-Create `Pages/HomePage.razor`. It injects `ISiteLinks` because `Links.Asset` adds your path base to the photo, the same
+Create `Pages/HomePage.razor`. `HomePage` injects `ISiteLinks` because `Links.Asset` adds your path base to the photo, the same
 way it does for the stylesheet:
 
 ```razor title="Pages/HomePage.razor"

@@ -195,7 +195,7 @@ has a site-relative `src`, an `alt` and optional `width`, `height` and `caption`
 
 ### Version policy
 
-Every response carries `schemaVersion`. It is `1`. New fields can appear in version 1, so ignore fields you do not know.
+Every response carries `schemaVersion`, currently set to `1`. New fields can appear in version 1, so ignore fields you do not know.
 Renaming or removing a field, or changing its meaning, raises the version and the path (`/api/v2`). Check `schemaVersion` in scripts and fail loudly on a value you do not know.
 
 ### Use it in CI or with an agent

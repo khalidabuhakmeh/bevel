@@ -46,7 +46,7 @@ builder.Services.AddBevelStructuredData(o =>
 ```
 
 Structured data is a block of JSON in your page that tells machines what the page is about: an article, an event, a
-product. `Bevel.StructuredData` writes that block for you. It is the schema.org vocabulary, written
+product. `Bevel.StructuredData` writes that block for you. The emitted block uses the schema.org vocabulary, written
 as [JSON-LD](https://www.w3.org/TR/json-ld11/) in a `<script type="application/ld+json">` element.
 
 You describe your content with typed C# records. The package serializes them with the escaping that keeps a `</script>`

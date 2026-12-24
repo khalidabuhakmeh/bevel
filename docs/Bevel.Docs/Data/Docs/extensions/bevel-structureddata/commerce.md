@@ -75,7 +75,7 @@ page. The export validator always applies the product snippet rules, because it 
 ## Offers
 
 `OfferNode` writes `price` as a JSON number with a `.` decimal point and no currency symbol. `PriceCurrency` is an ISO
-4217 code of three uppercase letters. Anything else fails with [[BEVEL120]], and the property is left out.
+4217 code of three uppercase letters. Any other currency code fails with [[BEVEL120]], and the property is left out.
 
 | Property                    | Values                                                                                                                                                           |
 |-----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -93,8 +93,8 @@ so an invalid value cannot compile.
 
 ### AggregateOffer
 
-Use `AggregateOfferNode` for a price range across sellers. It needs `LowPrice` and `PriceCurrency`, and Google
-recommends `HighPrice` and `OfferCount`. It is for the product snippet only, and not for variants.
+Use `AggregateOfferNode` for a price range across sellers. `AggregateOfferNode` needs `LowPrice` and `PriceCurrency`, and Google
+recommends `HighPrice` and `OfferCount`. Use `AggregateOfferNode` for the product snippet only, and not for variants.
 
 ```csharp title="Pages/ProductPage.razor"
 var product = new ProductNode

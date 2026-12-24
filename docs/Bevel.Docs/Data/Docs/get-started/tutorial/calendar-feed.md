@@ -17,8 +17,7 @@ standard [iCalendar](https://en.wikipedia.org/wiki/ICalendar) format
 
 ### Write the feed
 
-An iCalendar file is plain text with a few strict rules. Create `CalendarFeed.cs` in the project root. This is the whole
-file, so you can copy it as it is:
+An iCalendar file is plain text with a few strict rules. Create `CalendarFeed.cs` in the project root with the complete file below:
 
 <<< @/samples/Bevel.Conference/CalendarFeed.cs title="CalendarFeed.cs"
 
@@ -77,7 +76,7 @@ app.Run();
 ### Link to the feed
 
 Add a link inside the `<nav>` of `Components/MainLayout.razor`. `Links.Route` links to a route that has no page behind
-it. This is the finished `<nav>`, with the schedule link from step 4:
+it. The finished `<nav>` keeps the schedule link from step 4:
 
 <<< @/samples/Bevel.Conference/Components/MainLayout.razor#nav title="Components/MainLayout.razor"
 
@@ -112,7 +111,7 @@ BEGIN:VEVENT
 UID:keynote-static-first@bevel-conf.example
 ```
 
-Your browser may download it instead of showing it. That is fine. Open the file and your calendar app offers to import
+Your browser may download `calendar.ics` instead of displaying text. Open the file and your calendar app offers to import
 eight events.
 
 <Screenshot Src="/img/tutorial/calendar-link-light.png" Dark="/img/tutorial/calendar-link-dark.png" Alt="The top of the home page. The header nav now has Schedule and Calendar links, and the hero has two buttons under the tagline: See the schedule and Add to your calendar." Caption="Step 6: the two places that link to calendar.ics. The feed itself is a text file, so it has no page to show." />

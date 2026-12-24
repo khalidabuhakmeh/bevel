@@ -7,7 +7,7 @@ label: Advanced
 labelTone: ink
 ---
 
-If your data uses a text format Bevel does not read, such as a `.kv` file, write a format reader. It is one small class, and your records and `[DataSource]` attributes work as usual.
+If your data uses a text format Bevel does not read, such as a `.kv` file, write a format reader. A format reader is one small class, and your records and `[DataSource]` attributes work as usual.
 
 ```csharp title="Data/KeyValueReader.cs"
 using System.Text.Json.Nodes;
@@ -54,7 +54,7 @@ public sealed record SiteConfig(string Title, string Tagline);
 
 Bevel handles binding, `[Required]`, `[Unique]`, `[Reference]`, processors, groups, globs, and incremental input tracking.
 
-<Screenshot Src="/img/content/custom-format-flow-light.png" Dark="/img/content/custom-format-flow-dark.png" Alt="Diagram showing custom .books files parsed by an IContentFormatReader registered in IDataPlugin.Configure and feeding straight into validation, references, and ISiteData." Caption="Custom format readers plug into the exact same validation and ISiteData pipeline." />
+<Screenshot Src="/img/content/custom-format-flow-light.png" Dark="/img/content/custom-format-flow-dark.png" Alt="Diagram showing custom .books files parsed by an IBevelFormatReader returning JsonNode? and feeding straight into validation, [Reference], [GroupBy], and ISiteData." Caption="Custom format readers plug into the exact same validation and ISiteData pipeline." />
 
 ## What a reader does
 

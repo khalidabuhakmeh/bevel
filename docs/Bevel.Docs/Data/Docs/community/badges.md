@@ -6,7 +6,7 @@ since: "0.5"
 ogImage: /img/badges-social-card.png
 ---
 
-Show where your site came from with a "Built with Bevel" badge. Copy the markup, point it at the image, and you are done. Want something for your laptop? See <xref:community/stickers>.
+Show where your site came from with a "Built with Bevel" badge. Copy the markup, point it at the image, and you are done. Want decals for your laptop? See <xref:community/stickers>.
 
 
 ```html title="Footer.html"
@@ -36,7 +36,7 @@ Larger and modern. Use `footer-light` on light pages and `footer-dark` on dark o
 <img src="/img/badges/footer-light@2x.png" width="232" height="64" alt="Built with Bevel, light footer badge">
 <img src="/img/badges/footer-dark@2x.png" width="232" height="64" alt="Built with Bevel, dark footer badge">
 
-### 88x31 buttons
+### 88×31 buttons
 
 The classic size. Put a few in a row.
 
@@ -76,7 +76,7 @@ Wide graphics for site headers, footers, or a group of linked Bevel sites.
 
 ### Navigator
 
-In memory of the Netscape Navigator throbber. A beveled **b** stands on a planet, the gem rises like a sun, and meteors fall while your page loads. It is already loaded, because it is static. The `bevel-now` button above uses it too, in memory of the Netscape Now! button.
+In memory of the Netscape Navigator throbber. A beveled **b** stands on a planet, the gem rises like a sun, and meteors fall while your page loads. A static page arrives already loaded. The `bevel-now` button above uses the same graphic, in memory of the Netscape Now! button.
 
 **Animated**
 
@@ -86,7 +86,7 @@ In memory of the Netscape Navigator throbber. A beveled **b** stands on a planet
 
 <img src="/img/badges/navigator@2x.png" width="88" height="88" alt="Bevel Navigator: a serif b on a planet, with the Bevel gem rising">
 
-Everything above sits in `img/badges/` on this site.
+All badge files above sit in `img/badges/` on this site.
 
 ## Copy a badge
 
@@ -116,7 +116,7 @@ An animated badge uses the GIF. The GIF is drawn at 2x pixel size, so always set
 
 ### Markdown
 
-Markdown images cannot set a size. Use the HTML above when the size matters, or this for a quick link:
+Markdown images cannot set a size. Use the HTML above when the size matters, or this Markdown snippet for a quick link:
 
 ```markdown title="README.md"
 [![Built with Bevel][badge]][bevel]

@@ -28,7 +28,7 @@ Data/Posts/my-post/diagram.svg   -> file at /posts/my-post/diagram.svg
 
 Put images in the post's folder and register the folder once. To serve responsive WebP versions of them, see <xref:extensions/bevel-images>.
 
-<Screenshot Src="/img/pages/relative-image-trap-light.png" Dark="/img/pages/relative-image-trap-dark.png" Alt="Side-by-side comparison showing a relative img/hero.png returning 404 on /posts/hi/ while Links.Asset resolves correctly on root, nested, and PathBase routes." Caption="Links.Asset avoids broken relative image paths on nested clean-URL routes." />
+<Screenshot Src="/img/pages/relative-image-trap-light.png" Dark="/img/pages/relative-image-trap-dark.png" Alt="Side-by-side comparison showing a relative diagram.svg returning 404 on /posts/my-post while Links.Asset with a leading slash resolves correctly on root, nested, and PathBase routes." Caption="Links.Asset avoids broken relative image paths on nested clean-URL routes." />
 
 ## How asset folders work
 
@@ -37,7 +37,7 @@ Put images in the post's folder and register the folder once. To serve responsiv
 - `Source` is relative to the content root (or absolute). `RequestPath` starts with `/` (a trailing `/` is dropped). Neither includes `PathBase`.
 - At least one pattern is required. There is no default, so `index.md` and `.cs` files are never published.
 - Patterns are file globs. They match at any depth (a pattern without `/` gets `**/`) and ignore case.
-- Only files that match are served. Everything else, hidden files and directory listings are `404`.
+- Only files that match are served. Unmatched paths, hidden files, and directory listings return `404`.
 - Asset folders are not data. The prebuild never reads them.
 
 ## Live and exported behavior

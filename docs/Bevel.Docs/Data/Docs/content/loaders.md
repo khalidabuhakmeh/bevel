@@ -7,7 +7,7 @@ label: Advanced
 labelTone: ink
 ---
 
-Use an `IBevelDataLoader<T>` when a dataset comes from an API, a database, or a combination of other datasets rather than a single file. It runs during `dotnet build` and appears on `ISiteData` like any `[DataSource]`.
+Use an `IBevelDataLoader<T>` when a dataset comes from an API, a database, or a combination of other datasets rather than a single file. The loader runs during `dotnet build` and exposes a property on `ISiteData` like any `[DataSource]`.
 
 ```csharp title="Data/PostCountLoader.cs"
 [DependsOn("Posts")]
@@ -70,11 +70,11 @@ builder.Services.AddSiteServices(builder.Configuration);
 > [!WARNING]
 > CI builds must reach any database or API your loaders call. Never return secrets from a loader — output is compiled into generated C# code and embedded in your assembly.
 
-<Screenshot Src="/img/content/build-vs-runtime-di-light.png" Dark="/img/content/build-vs-runtime-di-dark.png" Alt="Comparison diagram of the prebuild DI host configured in IDataPlugin versus the runtime ASP.NET Core DI host configured in Program.cs, highlighting what services each host can access." Caption="Data loaders and plugins run in the prebuild host, separate from Program.cs." />
+<Screenshot Src="/img/content/build-vs-runtime-di-light.png" Dark="/img/content/build-vs-runtime-di-dark.png" Alt="Comparison diagram of the prebuild DI host configured in IBevelDataStartup versus the runtime ASP.NET Core DI host configured in Program.cs, highlighting which services each host can access." Caption="Data loaders and plugins run in the prebuild host, separate from Program.cs." />
 
 ## Build-time services
 
-This anchor covers the shared registration pattern above. Prebuild uses your project's global usings, `LangVersion`, `Nullable`, and `DefineConstants`, and loads NuGet packages referenced by `Data/**/*.cs` in an isolated load context.
+The prebuild uses your project's global usings, `LangVersion`, `Nullable`, and `DefineConstants`, and loads NuGet packages referenced by `Data/**/*.cs` in an isolated load context.
 
 ## Tell Bevel which files a loader reads
 

@@ -91,11 +91,11 @@ Values are converted with the invariant culture. A parameter that is `[EditorReq
 
 ## Security model
 
-No type is ever looked up from text an author wrote. The tag name is a key in a dictionary built from `[MarkdownComponent]` classes, and only the declared parameters are set. Anything else fails, as shown below.
+No type is ever looked up from text an author wrote. The tag name is a key in a dictionary built from `[MarkdownComponent]` classes, and only the declared parameters are set. Any unregistered tag or parameter fails as shown below.
 
 An unregistered `<Foo>…</Foo>` pair is ordinary HTML, so it passes or is removed as your `AllowRawHtml` setting says. An unregistered self-closing PascalCase tag alone on its line is an error ([[BEVELMD003]]), so a typo never ships as raw text.
 
-The allow-list controls **which** components and **which** parameters an author can use. It does not make parameter **values** safe. Components work when `AllowRawHtml = false` because they do not depend on raw HTML:
+The allow-list controls **which** components and **which** parameters an author can use. The allow-list does not sanitize parameter **values**. Components work when `AllowRawHtml = false` because they do not depend on raw HTML:
 
 ```csharp title="Data/SiteMarkdown.cs"
 using Bevel.Markdown;
@@ -178,8 +178,8 @@ Problems show up when the page renders and when a static export runs. A failing 
 
 `Render` and `RenderAsync` return a <xref:RenderedMarkdown>. For a page with components, it has:
 
-- `Html`: the HTML with every component **removed**. Use it for RSS and feeds, excerpts, search text and anything that cannot run a component.
-- `Segments`: the page cut into pieces, alternating HTML and component segments, in order. It is `null` when there are no components.
+- `Html`: the HTML with every component **removed**. Use it for RSS and feeds, excerpts, search text and any output target that cannot run Razor components.
+- `Segments`: the page cut into pieces, alternating HTML and component segments, in order. `Segments` is `null` when the Markdown contains no component tags.
 
 `<MarkdownContent>` renders `Segments`, so components appear in place. `PlainText`, `Excerpt`, `WordCount` and the other processors ignore component tags and never throw for one.
 

@@ -69,7 +69,7 @@ Bevel makes the index depend on your options and nothing else.
 - Pagefind runs in an empty temporary folder, so it does not find a `pagefind.yml`, `pagefind.yaml`, `pagefind.toml` or
   `pagefind.json` in your project.
 
-Set everything through the options above. If you rely on a Pagefind config file, move its settings into
+Configure all Pagefind settings through `BevelPagefindOptions` above. If you rely on a Pagefind config file, move its settings into
 `AdditionalArguments`.
 
 ## AdditionalArguments

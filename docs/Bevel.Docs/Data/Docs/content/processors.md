@@ -82,9 +82,9 @@ public sealed class PostStats : IProcessor<BlogPost>
 
 Both `TItem` and `ProcessResult.Remove` convert implicitly to `ProcessResult<TItem>`. To hide drafts or remove items conditionally, see <xref:content/drafts>.
 
-## The order things run
+## Execution order
 
-<Screenshot Src="/img/content/data-pipeline-light.png" Dark="/img/content/data-pipeline-dark.png" Alt="Six-stage build pipeline diagram: discover Data/ folders, run IDataLoader implementations, validate attributes, execute ordered processors, resolve references and groups, and emit typed ISiteData." Caption="Build-time data pipeline order from folder discovery to typed ISiteData." />
+<Screenshot Src="/img/content/data-pipeline-light.png" Dark="/img/content/data-pipeline-dark.png" Alt="Six-stage build pipeline diagram: discover Data/ folders and IBevelDataLoader implementations, bind records with non-null checks, execute ordered processors, run OrderBy and [Unique], resolve [Reference] and [GroupBy], and emit typed ISiteData." Caption="Build-time data pipeline order from folder discovery to typed ISiteData." />
 
 1. Bevel binds the file.
 2. Member processors run.
@@ -157,7 +157,7 @@ public sealed class SampleLoader(BevelLoadContext ctx)
 
 ## Process a whole dataset :since[0.3]
 
-`[PostProcess<T>]` runs an `IDatasetProcessor<TItem>` once, after every item is bound and processed. Use it for previous and next links, navigation, cross-references and link checks. It returns the items, possibly replaced, filtered or reordered. It runs before `OrderBy`, `[Unique]` and groups.
+`[PostProcess<T>]` runs an `IDatasetProcessor<TItem>` once, after every item is bound and processed. Use it for previous and next links, navigation, cross-references and link checks. The processor returns the updated item sequence (replaced, filtered, or reordered) before `OrderBy`, `[Unique]`, and groups run.
 
 ```csharp title="Data/Docs/PageNav.cs"
 [DataSource("Pages", "Data/Docs/**/*.md")]
@@ -195,7 +195,7 @@ public sealed class PageNav(BevelLoadContext ctx)
 - A single-object dataset fails with [[BEVEL097]]. A processor that throws or returns `null` fails with [[BEVEL097]] too. An invalid processor type fails with [[BEVEL096]].
 
 > [!TIP]
-> **See it in the wild.** This docs site uses all of the above. `DocsBuild` is one `IDatasetProcessor<DocPage>`. It reads Markdown snippets from the repo with `ctx.ReadAllText`, reports `DOCS###` errors with file and line, and computes previous and next links. See [`DocsBuild.cs`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/Data/DocsBuild.cs) and the [`Markdown` folder](https://github.com/khalidabuhakmeh/bevel/tree/main/docs/Bevel.Docs/Data/Markdown).
+> **See it in the wild.** This docs site uses all of the above. `DocsBuild` is one `IDatasetProcessor<DocPage>` that reads Markdown snippets from the repo with `ctx.ReadAllText`, reports `DOCS###` errors with file and line, and computes previous and next links. See [`DocsBuild.cs`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/Data/DocsBuild.cs) and the [`Markdown` folder](https://github.com/khalidabuhakmeh/bevel/tree/main/docs/Bevel.Docs/Data/Markdown).
 
 ## Related
 

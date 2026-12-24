@@ -21,7 +21,7 @@ public sealed record BlogPost(
 Start here to declare datasets and pick the file format that fits each collection.
 
 
-<Screenshot Src="/img/content/dataset-to-page-light.png" Dark="/img/content/dataset-to-page-dark.png" Alt="Three-panel diagram showing Data/Products files bound to a C# Widget record marked [Content], generating ISiteData.Widgets for typed injection in a Razor page." Caption="Content files under Data/ compile into strongly typed ISiteData collections." />
+<Screenshot Src="/img/content/dataset-to-page-light.png" Dark="/img/content/dataset-to-page-dark.png" Alt="Three-panel diagram showing Data/Products Markdown files bound to a C# Widget record marked [DataSource], generating ISiteData.Products for typed injection in a Razor page." Caption="Content files under Data/ compile into strongly typed ISiteData collections." />
 
 ::: cards
 - [Datasets](xref:content/datasets){icon=database} — Declare a record, point it at files, pick an order.

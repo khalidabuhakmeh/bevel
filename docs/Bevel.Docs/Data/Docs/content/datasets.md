@@ -52,7 +52,7 @@ Inject `ISiteData` and iterate with full IntelliSense:
 ```
 :::
 
-<Screenshot Src="/img/content/dataset-to-page-light.png" Dark="/img/content/dataset-to-page-dark.png" Alt="Three-panel diagram showing Data/Products files bound to a C# Widget record marked [Content], generating ISiteData.Widgets for typed injection in a Razor page." Caption="A [Content] record turns a Data/ folder into a strongly typed ISiteData collection." />
+<Screenshot Src="/img/content/dataset-to-page-light.png" Dark="/img/content/dataset-to-page-dark.png" Alt="Three-panel diagram showing Data/Products Markdown files bound to a C# Widget record marked [DataSource], generating ISiteData.Products for typed injection in a Razor page." Caption="A [DataSource] record turns a Data/ folder into a strongly typed ISiteData collection." />
 
 ## Pick a format with the extension
 

@@ -85,7 +85,7 @@ Optional packages configure their own options through separate registration call
 | `Bevel.Pagefind` | `BevelPagefindOptions` | <xref:extensions/bevel-pagefind/options> |
 | `Bevel.StructuredData` | `BevelStructuredDataOptions` | <xref:extensions/bevel-structureddata/setup#options> |
 | `Bevel.Images` | `BevelImageOptions` | <xref:extensions/bevel-images/setup> |
-| `Bevel.Markdown` | `BevelMarkdownOptions` | <xref:extensions/bevel-markdown/processors> |
+| `Bevel.Markdown` | `BevelMarkdownOptions` | <xref:extensions/bevel-markdown/service#bevelmarkdownoptions> |
 
 ## Related
 
@@ -93,7 +93,7 @@ Optional packages configure their own options through separate registration call
 - <xref:extensions/bevel-pagefind/options>
 - <xref:extensions/bevel-structureddata/setup>
 - <xref:extensions/bevel-images/setup>
-- <xref:extensions/bevel-markdown/processors>
+- <xref:extensions/bevel-markdown/service#bevelmarkdownoptions>
 - <xref:extensions/bevel-feeds>
 - <xref:reference/msbuild-properties>
 - <xref:reference/cli-and-environment>

@@ -30,7 +30,7 @@ attributes live in the `Bevel` namespace. `using Bevel;` is added for you when `
 Bevel also emits `[BevelDataRegistration]` and `[BevelDataStats]` into your assembly. They are generated code. You never
 write them.
 
-<Screenshot Src="/img/content/data-pipeline-light.png" Dark="/img/content/data-pipeline-dark.png" Alt="Six-stage build pipeline diagram showing where attributes run during discovery, validation, processors, references, and grouping before ISiteData is emitted." Caption="Where content attributes execute inside the Bevel build-time data pipeline." />
+<Screenshot Src="/img/content/data-pipeline-light.png" Dark="/img/content/data-pipeline-dark.png" Alt="Six-stage build pipeline diagram: discover Data/ and IBevelDataLoader, bind with non-null checks, execute processors, run OrderBy and [Unique], resolve [Reference] and [GroupBy], and emit ISiteData." Caption="Where content attributes execute inside the Bevel build-time data pipeline." />
 
 ## DataSource
 
@@ -47,7 +47,7 @@ dataset.
 | Member        | Type      | Meaning                                                                                                                                                            |
 |---------------|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `Name` (ctor) | `string`  | Property name on `ISiteData`.                                                                                                                                      |
-| `Path` (ctor) | `string`  | File or folder. `./x` is relative to the `.cs` file. Anything else is relative to the project root. Wildcards such as `./**/*.md` are allowed in the last segment. |
+| `Path` (ctor) | `string`  | File or folder. `./x` is relative to the `.cs` file. Any other path is relative to the project root. Wildcards such as `./**/*.md` are allowed in the last segment. |
 | `Element`     | `string?` | XML only: the element name of each list item.                                                                                                                      |
 | `OrderBy`     | `string?` | List datasets: members to sort by, each optionally `asc` or `desc`, such as `"Date desc, Title"`.                                                                  |
 | `LoadOrder`   | `int`     | Tie-breaker among datasets that are ready to run. Lower runs first.                                                                                                |
@@ -88,7 +88,7 @@ Declares datasets that must load before the current dataset or loader.
 public sealed record Page(string Title /* ... */);
 ```
 
-Names datasets that must load first. You can repeat it or pass several names. It works on loaders and on `[DataSource]`
+Names datasets that must load first. Repeat `[DependsOn]` or pass multiple names. The attribute works on loaders and on `[DataSource]`
 item types, so a post-processor can read other datasets with `ctx.Get<T>("Name")`. Group datasets are named
 `Posts.Tags`.
 
@@ -127,7 +127,7 @@ own. Targets: property or constructor parameter.
 | `Key`            | `Id`                          | The key member on the referenced item.                       |
 | `Required`       | `true`                        | When `true`, a missing key or an unknown id fails the build. |
 
-It works on Markdown, JSON and YAML datasets. A reference to the member's own dataset fails with [[BEVEL094]]. Store the
+`[Reference]` works on Markdown, JSON, and YAML datasets. A reference to the member's own dataset fails with [[BEVEL094]]. Store the
 keys and look the items up when the page renders.
 
 Diagnostics: [[BEVEL013]], [[BEVEL052]], [[BEVEL078]], [[BEVEL088]], [[BEVEL094]].
@@ -182,7 +182,7 @@ All four share these properties.
 | `Source`   | none                                                              | Parent dataset name. Needed only when several datasets use the item type. |
 | `OrderBy`  | `"Count desc, Text"` for text; `"Value desc"` for dates and flags | Order of the groups. Use `Text`, `Slug`, `Value` or `Count`.              |
 
-`[GroupByDate]` also has `Format`, a .NET date format applied to `Value` for `Text`. It does not change the slug. Text
+`[GroupByDate]` also has `Format`, a .NET date format applied to `Value` for `Text`. `Format` does not change the slug. Text
 groups merge by slug, ignoring case, and keep the first spelling.
 
 Diagnostics: [[BEVEL060]] to [[BEVEL077]].

@@ -21,7 +21,7 @@ dotnet new bevel-socialcard -n SocialCard
 dotnet new bevel-socialcard -n SocialCard --style blueprint
 ```
 
-It adds `Components/SocialCard.razor` and `wwwroot/cards/social-card.css`, and prints the registration lines.
+The template adds `Components/SocialCard.razor` and `wwwroot/cards/social-card.css`, and prints the registration lines.
 See <xref:reference/templates>.
 
 A template inherits `SocialCardComponent` and gets `Card`, `Layout`, `Dir`, `Asset(...)`, `FormatDate(...)`, and `IncludeBaseStyles`:
@@ -143,7 +143,7 @@ presets improve with Bevel updates. You cannot edit one.
 dotnet new bevel-socialcard -n SocialCard --style blueprint
 ```
 
-It adds `Components/SocialCard.razor`, `wwwroot/cards/social-card.css`, `wwwroot/cards/style.css` and, for image styles,
+The command adds `Components/SocialCard.razor`, `wwwroot/cards/social-card.css`, `wwwroot/cards/style.css` and, for image styles,
 `wwwroot/cards/background.png` (plus `@2x` and SVG where the style has them). Register all three yourself:
 
 ```csharp title="Program.cs" nocompile
@@ -293,7 +293,7 @@ Draw detail in the margins and corners, not behind the text.
 | Footer      | x72 to 1128, y530 to 576                         | Site name, date, tag chips.     |
 | Logo slots  | 48 by 48 at the top corners or bottom-inline-end | Keep clear when you use a logo. |
 
-Treat x72 to 1128 and y96 to 576 as one text band. Avoid anything in the outer 24px too, because some platforms crop or
+Treat x72 to 1128 and y96 to 576 as one text band. Keep text and logos outside the outer 24px too, because some platforms crop or
 round the corners.
 
 ### Check the contrast

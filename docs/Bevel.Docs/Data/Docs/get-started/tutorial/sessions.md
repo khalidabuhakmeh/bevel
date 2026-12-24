@@ -22,7 +22,7 @@ Here is what Bevel does with it:
 - Front matter keys fill the matching members. `start`, `minutes`, `room` and `summary` are plain values.
 - `Slug` comes from the file name. `RawMarkdown` is the text below the front matter. Bevel fills both for you.
 - `[Reference("Speakers")] Speaker Speaker` links to the Speakers dataset. By convention, a reference property named `Speaker` reads its key from `speakerId` (`{PropertyName}Id`) in the front matter and matches it against the speaker's `Id`.
-- `End` is a plain C# property. Use ordinary C# for anything you can compute.
+- `End` is a plain C# property. Use ordinary C# for any derived value.
 - `[GroupByDate]` on `Start` precomputes the `Days` group you will render in <xref:get-started/tutorial/schedule>.
 
 ### Write your sessions

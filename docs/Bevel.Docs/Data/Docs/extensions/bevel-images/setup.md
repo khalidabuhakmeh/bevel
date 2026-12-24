@@ -178,7 +178,7 @@ same treatment as `<BevelImage>`. There is nothing to add: it is on by default, 
 
 A relative URL such as `hero.jpg` needs `AssetBase` on the component, like any Markdown image
 (see <xref:extensions/bevel-markdown/components>). Bevel then renders a `<picture>` with a WebP `<source>`, and the
-`<img>` keeps its alt text, title and any attributes. It adds `width`, `height`, `loading="lazy"` and
+`<img>` keeps its alt text, title and any attributes. Bevel.Images adds `width`, `height`, `loading="lazy"` and
 `decoding="async"`; a `loading` you set yourself wins. An image inside a link, `[![a](x.jpg)](page)`, works too.
 
 ### What is not processed
@@ -218,7 +218,7 @@ parse and their heading ids match. `<MarkdownContent Content>` calls the same re
 `<img data-bevel-image src="/img/a.png" alt="">` written in Markdown (an HTML block or inline) or produced by an
 extension is rewritten after the `![]()` pass, with the same variants and markup as `<BevelImage>`. The attributes you
 can put on the tag are listed in <xref:extensions/bevel-images/extending#marker-attributes>. Turn it off with
-`ProcessMarkedHtmlImages = false`; the marker attributes then stay in the output. It is also off when
+`ProcessMarkedHtmlImages = false`; the marker attributes then stay in the output. Marker rewriting is also off when
 `ProcessMarkdownImages` is `false` or `OptimizeImages="false"` is set on the component.
 
 ### Choose `sizes`
@@ -234,7 +234,7 @@ builder.Services.AddBevelImages(o =>
 });
 ```
 
-This reads: on a window at least `48rem` wide, the image is `48rem` wide; otherwise, it fills the window. Use the width of
+The `sizes` value means: on a viewport at least `48rem` wide, the image is `48rem` wide; otherwise, it fills the window. Use the width of
 your own text column.
 
 For a value that applies to one folder or one component, the most specific one wins, from highest to lowest:
@@ -247,13 +247,13 @@ For a value that applies to one folder or one component, the most specific one w
 
 ### Per-image `sizes`
 
-This is optional and usually unnecessary. If one image needs its own value, add Markdig's generic attributes after it:
+Per-image attributes are optional and usually unnecessary. If one image needs its own value, add Markdig's generic attributes after it:
 
 ```markdown title="Data/Posts/hello.md"
 ![A mountain](hero.jpg){sizes="(min-width: 60rem) 40rem, 100vw"}
 ```
 
-A non-blank `sizes` goes on the `<source>` and wins over everything above. Other attributes in the braces, such as
+A non-blank `sizes` goes on the `<source>` and overrides all default `sizes` rules. Other attributes in the braces, such as
 `{.wide loading=eager}`, land on the `<img>`. If the image is not processed, the `sizes` attribute stays on the `<img>`
 as before. The default Bevel.Markdown pipeline supports this syntax. A site that sets `UseDefaults = false` must call
 `UseGenericAttributes()` itself.
@@ -353,7 +353,7 @@ See [Deploy](xref:deploy/exporting).
 ### Name collisions
 
 Variants go through the same export checks as pages and assets. If a variant path matches a page route, an asset or
-another contributed file, the export fails before it writes anything ([[BEVEL135]]). If two different images or settings
+another contributed file, the export fails before writing output files ([[BEVEL135]]). If two different images or settings
 would produce the same variant path, it fails with [[BEVEL134]] (for a Markdown image, a warning and a plain `<img>`).
 The hash makes both rare.
 
@@ -375,7 +375,7 @@ Encoding is slow, so Bevel keeps every encoded variant under `obj/bevel-images` 
 by the source bytes and the settings, so a changed image is encoded again, and an unchanged one is not. A rebuild and an
 export reuse it.
 
-To clear it, delete the folder. The next run encodes everything again.
+To clear it, delete the folder. The next export re-encodes all variants.
 
 ```bash title="Terminal"
 rm -rf obj/bevel-images

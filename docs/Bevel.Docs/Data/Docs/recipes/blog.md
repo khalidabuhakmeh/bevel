@@ -14,7 +14,7 @@ cd MyBlog
 dotnet watch --no-hot-reload
 ```
 
-That gives you a blog to start from. This page walks through the bigger [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog) so you can see every part:
+The template gives you a starter blog. This page walks through the bigger [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog) so you can see every part:
 
 ```bash title="Terminal"
 dotnet watch --no-hot-reload --project samples/Bevel.SampleBlog
@@ -93,7 +93,7 @@ You declare every URL in `Program.cs`, once.
 
 ## Render the Markdown
 
-The post page calls `Render` once and gives the result to `<TableOfContents>` and `<MarkdownContent>`, so heading ids always match. Excerpt, word count and reading time are `Bevel.Markdown` processors on the record. This is the fast path. The package is optional, so you can bring your own pipeline instead (see <xref:recipes/markdown-extensions>).
+The post page calls `Render` once and gives the result to `<TableOfContents>` and `<MarkdownContent>`, so heading ids always match. Excerpt, word count and reading time are `Bevel.Markdown` processors on the record. Using `Bevel.Markdown` is the fast path. The package is optional, so you can bring your own pipeline instead (see <xref:recipes/markdown-extensions>).
 
 The processors sit on the post record. Each one reads `RawMarkdown` at build time:
 

@@ -12,13 +12,12 @@ the ones that do.
 DOTNET_gcServer=0 dotnet run -c Release -- --bevel-build
 ```
 
-Two things can be slow: the prebuild during `dotnet build`, and the export. Bevel makes both fast by default. This page
+Two stages can slow down a site: the prebuild during `dotnet build`, and the export. Bevel makes both fast by default. This page
 shows you what to change when you need more.
 
 ## Fast rebuilds and `dotnet watch`
 
-The prebuild skips itself when nothing has changed, so a second `dotnet build` is quick. It runs again when any of these
-change:
+The prebuild skips itself when nothing has changed, so a second `dotnet build` is quick. The prebuild runs again when any of these inputs change:
 
 - A file under `Data/`, such as `.cs`, `.md` or `.json`.
 - A file a data source reads, including files outside `Data/`, and a file added to or removed from a wildcard folder.
@@ -59,7 +58,7 @@ Files you read through `context.Read*Async`, `ReadAllText` and `FileExists` regi
 `ctx.ReadAllText("@/path")` also registers the file.
 
 > [!WARNING]
-> Do not use the clock (`DateTime.Now`) in a loader or processor to decide something that should change over time. The
+> Do not use the clock (`DateTime.Now`) in a loader or processor for time-dependent data. The
 > result is frozen in the generated data, and incremental builds reuse it, so it goes stale. Store the value in your
 > source data, or set `BevelPrebuildAlwaysRun`.
 
@@ -115,7 +114,7 @@ A stress site with 1,000 and 10,000 generated posts, on an Apple M4 Pro with 14 
 | Parallel (7 workers, default), Server GC | 0.74 s, 643 MB | 8.9–9.2 s, 3.4–3.6 GB |
 | Parallel (7 workers, default), `DOTNET_gcServer=0` | 0.84 s, 238 MB | 9.3–9.6 s, 1.4 GB |
 
-Parallel rendering uses more CPU in total, about 1.7 times the user time at 10,000 posts, and a larger heap. That is why
+Parallel rendering uses more CPU in total, about 1.7 times the user time at 10,000 posts, and a larger heap, which is why
 workstation GC matters more for parallel exports. If memory is tight, lower `ExportParallelism`.
 
 ### The prebuild

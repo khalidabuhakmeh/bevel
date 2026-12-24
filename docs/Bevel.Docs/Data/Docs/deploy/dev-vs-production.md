@@ -70,7 +70,7 @@ app.MapStatic<NotFoundPage>("/404.html");
 
 ## Data built for Development
 
-The generated data records the environment the build-time code ran under. If you export data built for `Development` (a Debug build is Development), Bevel logs a warning. Content meant only for Development, such as drafts, may be included. It is a warning, not an error.
+The generated data records the environment the build-time code ran under. If you export data built for `Development` (a Debug build is Development), Bevel logs a warning. Content meant only for Development, such as drafts, may be included. The mismatch logs a warning rather than failing the export.
 
 Build with `-c Release`, or set `ASPNETCORE_ENVIRONMENT=Production`, to export production data. See <xref:content/build-environment>.
 

@@ -84,7 +84,7 @@ Three sites, all built with Bevel and exported as plain HTML. Each one is a grea
 
 ## A peek at the code
 
-Follow one talk through the Bevel pipeline, step by step, from a Markdown file to the final page. This is real code from
+Follow one talk through the Bevel pipeline, step by step, from a Markdown file to the final page. Every snippet below comes directly from
 the conference site you build in the tutorial.
 
 ::: tabs

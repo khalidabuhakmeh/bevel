@@ -27,6 +27,6 @@ Drop-in patterns you can add to any Bevel site:
 - [Markdown extensions](xref:recipes/markdown-extensions){icon=extension} — Run Markdig in a processor, with alerts and custom containers.
 - [Load content from a headless CMS](xref:recipes/headless-cms){icon=cloud_download} — Fetch Contentful or Sanity content at build time with a data loader.
 - [Write a dev tools panel](xref:recipes/write-a-dev-tools-panel){icon=build} — Add your own panel to the dev tools toolbar, page, and JSON API.
-- [Social card recipes](/extensions/bevel-socialcards/usage/#recipes){icon=image} — Cards for a blog, special pages, and your own backgrounds.
+- [Social card recipes](xref:extensions/bevel-socialcards/usage#recipes){icon=image} — Cards for a blog, special pages, and your own backgrounds.
 - [Embed Razor components in Markdown](xref:extensions/bevel-markdown/markdown-components){icon=deployed_code} — Place live components with a checked, allow-listed tag.
 :::

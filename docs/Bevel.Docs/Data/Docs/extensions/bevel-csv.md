@@ -73,7 +73,7 @@ With `InferTypes` on, a field becomes:
 - a boolean for `true` or `false`;
 - `null` when the field is empty.
 
-Everything else stays a string. Values that look like numbers but could lose meaning are kept as text on purpose: `007`
+All remaining cell values stay strings. Values that look like numbers but could lose meaning are kept as text on purpose: `007`
 (leading zero), `+1`, `1e3` and dates such as `2027-05-12`. Bevel's binder converts those strings to `DateOnly`,
 `DateTime` and similar types when your record asks for them. Turn `InferTypes` off if a column mixes forms, then convert
 in the record.

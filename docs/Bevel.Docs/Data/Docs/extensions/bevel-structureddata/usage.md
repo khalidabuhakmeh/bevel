@@ -5,7 +5,7 @@ order: 3
 since: "0.7"
 ---
 
-This page shows how to describe the things most sites have: articles, authors, events and breadcrumbs. Start with the
+Use the nodes below to describe articles, authors, events, and breadcrumbs. Start with the
 Razor example, then read the sections for the nodes you need.
 
 ```razor title="Pages/PostPage.razor" nocompile
@@ -21,12 +21,12 @@ Razor example, then read the sections for the nodes you need.
 
 You have two tools. `<JsonLd />` writes any value you give it as one safe script. `<StructuredDataNode />` adds a typed
 node to the page's graph, and the single `<StructuredData />` in your layout writes the merged result. Use nodes for the
-common types. Use `<JsonLd />` for anything the nodes do not cover.
+common types. Use `<JsonLd />` for schema.org types the built-in nodes do not cover.
 
 ## JsonLd: write any value
 
 `<JsonLd />` serializes an object, a dictionary, a record, a `JsonNode` or a `JsonElement`, and writes it in a
-`<script type="application/ld+json">` element. It needs no `SiteUrl` and does not validate your content.
+`<script type="application/ld+json">` element. `<JsonLd />` needs no `SiteUrl` and does not validate payload fields.
 
 ```razor title="Pages/AboutPage.razor" nocompile
 <JsonLd Value="@(new
@@ -361,7 +361,7 @@ builder.Services.AddBevelStructuredData(o =>
 ```
 
 The resolver runs only for an `ArticleNode` or `EventNode` that has no `Images` of its own, and only when you set `Item`.
-It can return an absolute URL, a site-relative path or `null`. If it throws, an export fails with a message that names
+The callback can return an absolute URL, a site-relative path or `null`. If it throws, an export fails with a message that names
 the exception type, and live pages log a warning and skip the image.
 
 ## Extra: properties the nodes lack

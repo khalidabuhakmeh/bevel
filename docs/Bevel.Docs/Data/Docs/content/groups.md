@@ -34,7 +34,7 @@ app.MapStatic<CategoryPage>(
     (ISiteData data) => data.Posts.Categories);
 ```
 
-Each group has `Text`, `Slug`, `Count`, `Keys`, and `Items`. `Items` are the same instances as `data.Posts`. A page takes the generated type, such as `BlogPostGroups.Tag`. This is the blog sample's tag page, as compiled source:
+Each group has `Text`, `Slug`, `Count`, `Keys`, and `Items`. `Items` are the same instances as `data.Posts`. A page takes the generated type, such as `BlogPostGroups.Tag`. The example below shows the blog sample's tag page as compiled source:
 
 <<< @/samples/Bevel.SampleBlog/Pages/TagPage.razor title="Pages/TagPage.razor"
 
@@ -163,7 +163,7 @@ The data graph names a group dataset `Posts.Tags`. A loader that needs it declar
 
 ## Custom groupers
 
-For anything else, write a grouper. It returns zero or more keys for a value:
+For custom grouping rules, write a grouper that returns zero or more keys for a value:
 
 ```csharp title="IGrouper.cs" nocompile
 public interface IGrouper<in TValue, TGroupValue>

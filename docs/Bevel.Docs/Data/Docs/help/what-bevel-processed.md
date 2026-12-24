@@ -11,7 +11,7 @@ Turn on `LogStats` when you want to confirm what a build or export produced in C
 builder.AddBevel(options => options.LogStats = true);
 ```
 
-Set `LogStats` and Bevel logs one summary when the app starts and one after each export (`--bevel-build` or `ExportStaticSiteAsync()`). It is one `Information` message under the `Bevel` category.
+Set `LogStats` and Bevel logs one summary when the app starts and one after each export (`--bevel-build` or `ExportStaticSiteAsync()`). Each summary logs one `Information` message under the `Bevel` category.
 
 ## Read the summary
 

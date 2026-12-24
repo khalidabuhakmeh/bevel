@@ -49,7 +49,7 @@ When your markup comes from a custom component, a Markdig extension, or an HTML 
 
 Markdown you render yourself, for an RSS feed or JSON, goes through [`IBevelMarkdownRenderer`](#render-markdown-for-feeds-and-json).
 
-<Screenshot Src="/img/bevel-images/marker-rewrite-light.png" Dark="/img/bevel-images/marker-rewrite-dark.png" Alt="Three-pass diagram showing img tags rendered as markers during development, processed and resized once at export, and rewritten into responsive picture elements." Caption="Tag helpers emit markers during render; the export pass rewrites final HTML to &lt;picture&gt;." />
+<Screenshot Src="/img/bevel-images/marker-rewrite-light.png" Dark="/img/bevel-images/marker-rewrite-dark.png" Alt="Three-step diagram showing img elements carrying data-bevel-image markers, content-hash variant encoding to WebP or AVIF, and final responsive picture HTML." Caption="Components and Markdig emit data-bevel-image markers; Bevel.Images encodes variants and rewrites to &lt;picture&gt;." />
 
 ## Prepare an image in a component
 
@@ -159,9 +159,9 @@ You can also write the tag yourself, in an HTML block in Markdown or in a string
 
 What the pass leaves alone:
 
-- Anything inside a comment, `<script>`, `<style>`, `<pre>`, `<code>` or `<textarea>`. A code sample that shows a marker stays literal.
+- Any tag inside a comment, `<script>`, `<style>`, `<pre>`, `<code>` or `<textarea>`. A code sample that shows a marker stays literal.
 - An unmarked `<img>`. Add the marker to opt in.
-- A source that is external, `data:` or protocol-relative (`//cdn.example/a.png`). It keeps its `src` and loses only the marker attributes.
+- A source that is external, `data:` or protocol-relative (`//cdn.example/a.png`). The tag keeps its `src` and drops only the marker attributes.
 - Every byte outside a rewritten tag. When there is no marker, you get the same string back.
 
 ## Render marked HTML in a component
@@ -192,7 +192,7 @@ What the pass leaves alone:
 
 ## Rewrite HTML as a string
 
-`IBevelImages.RewriteHtmlAsync` is the same pass as `<BevelHtml>`, for code that needs a string. It takes an optional `BevelHtmlRewriteOptions` with `Sizes` and `Theme`.
+`IBevelImages.RewriteHtmlAsync` is the same pass as `<BevelHtml>`, for code that needs a string. The method takes an optional `BevelHtmlRewriteOptions` with `Sizes` and `Theme`.
 
 ```csharp title="Services/FeedHtml.cs" nocompile
 using Bevel.Images;
@@ -256,7 +256,7 @@ Give `<BevelImage>` a `DarkSrc` to render a light and dark pair. `Theme` chooses
 | `Media` (default) | One `<picture>`. Dark `<source media="(prefers-color-scheme: dark)">` elements come first. | No | The operating system setting only. |
 | `Attribute` | Two sibling pictures, `<picture data-bevel-theme="light">` and `<picture data-bevel-theme="dark">`. | Yes | Your own CSS, so a theme toggle works. |
 
-A browser cannot override `prefers-color-scheme` from a page, so under `Media` a site toggle never changes the image. That is the reason `Attribute` exists. The library ships no CSS and injects no `<style>`. Without your CSS, `Attribute` shows **both** images.
+A browser cannot override `prefers-color-scheme` from a page, so under `Media` a site toggle never changes the image. Theme toggles are the reason `Attribute` mode exists. The library ships no CSS and injects no `<style>`. Without your CSS, `Attribute` shows **both** images.
 
 ```css title="wwwroot/css/site.css"
 /* Light is the default. Hide the dark picture. */
@@ -285,7 +285,7 @@ A browser cannot override `prefers-color-scheme` from a page, so under `Media` a
 }
 ```
 
-Both modes keep the dark image even when it cannot be optimized: it is written as a plain `<img>` in the same structure. Two things to know:
+Both modes keep the dark image even when it cannot be optimized: it is written as a plain `<img>` in the same structure. Note two edge cases:
 
 - **Layout shift.** In `Media` mode, a light and dark image with different aspect ratios make the page jump when the color scheme changes. Use the same ratio. In development, Bevel logs a debug message when they differ.
 - **Loading.** Both pictures are in the page. With the default `loading="lazy"`, the browser skips the one that is `display: none` and fetches it when it is first shown. Avoid `Priority` with `Attribute`: `loading="eager"` fetches both images.

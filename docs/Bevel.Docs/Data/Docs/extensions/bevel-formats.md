@@ -34,7 +34,7 @@ public sealed record Sponsor(string Name, string Tier);
 `Bevel.Formats` is a meta-package. It depends on <xref:extensions/bevel-csv> and <xref:extensions/bevel-toml>, and
 `AddBevelFormats` calls `AddBevelCsv` and `AddBevelToml` for you. The optional argument configures the CSV reader.
 
-It is safe to mix. If you already called `AddBevelCsv(...)`, `AddBevelFormats()` keeps one CSV reader and applies every
+Mixing extension registrations is safe. If you already called `AddBevelCsv(...)`, `AddBevelFormats()` keeps one CSV reader and applies every
 callback in order.
 
 ## Every format at a glance

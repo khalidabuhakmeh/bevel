@@ -102,7 +102,7 @@ list.
 
 You see no `<script type="application/ld+json">` in the page source.
 
-- `BevelOptions.SiteUrl` is not set. Look for a [[BEVEL118]] warning in the log. This is the usual cause.
+- `BevelOptions.SiteUrl` is not set. Look for a [[BEVEL118]] warning in the log. A missing `SiteUrl` is the usual cause.
 - `<StructuredData />` is not in the layout `<head>`, or the layout is not wrapped in `<StructuredDataScope>`. Without a
   scope, nodes find no graph and a warning says so.
 - The page has no nodes and your options define no `SiteName` or `OrganizationName`.
@@ -125,7 +125,7 @@ and [MDN: nonce](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Glo
 
 ## Warnings about recommended properties
 
-A summary like `12 recommended properties missing across 4 pages` appears on every export. These are [[BEVEL121]]
+A summary like `12 recommended properties missing across 4 pages` appears on every export. Those warnings are [[BEVEL121]]
 suggestions, not failures. Open the report, add what you can, and ignore the rest. The text of each is Google's own
 guidance, pinned on [a known date](xref:extensions/bevel-structureddata/validation#pinned-google-guidance).
 

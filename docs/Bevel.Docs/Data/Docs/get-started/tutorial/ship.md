@@ -6,7 +6,7 @@ order: 7
 since: "0.1"
 ---
 
-This is the last step. You export the site as plain files and put them on GitHub Pages. You can host the same files
+In the last step, export the site as plain files and publish the output folder to GitHub Pages. You can host the same files
 anywhere that serves static files.
 
 ```bash title="Terminal"
@@ -34,7 +34,7 @@ See <xref:content/drafts>.
 
 A GitHub *project* site lives at `https://you.github.io/bevel-conf/`, not at the root. Every link has to start with
 `/bevel-conf`. The sample reads the prefix from an environment variable, so the same code works on your machine and in
-CI. It also sets `SiteUrl`, the origin of the published site, from `BEVEL_SITE_URL`. The calendar feed uses it to write
+CI. The sample also sets `SiteUrl`, the origin of the published site, from `BEVEL_SITE_URL`. The calendar feed uses it to write
 absolute session links:
 
 <<< @/samples/Bevel.Conference/Program.cs#pathbase {5-7} title="Program.cs"
@@ -47,13 +47,13 @@ BEVEL_SITE_URL=https://you.github.io \
     dotnet run -c Release -- --bevel-build
 ```
 
-Open `wwwroot/schedule/index.html` and look at the links. They start with `/bevel-conf/`. The files are not moved. Bevel
+Open `wwwroot/schedule/index.html` and look at the links. Each link starts with `/bevel-conf/`. The files are not moved. Bevel
 still writes `schedule/index.html`. You upload the folder to the `/bevel-conf/` location.
 
 ### Add a 404 page
 
 A host shows its own bland error page for a URL that does not exist. Give visitors one that matches your site. Create
-`Pages/NotFoundPage.razor`. It is an ordinary page with the shared layout:
+`Pages/NotFoundPage.razor`, an ordinary page with the shared layout:
 
 <<< @/samples/Bevel.Conference/Pages/NotFoundPage.razor title="Pages/NotFoundPage.razor"
 
@@ -144,7 +144,7 @@ calendar link that works. A made-up address such as `/nope` shows your 404 page.
 
 Check the symptom below if your deployed site behaves unexpectedly:
 
-- **Links go to the wrong place.** The path base is missing or has no leading slash. It must look like `/repo`.
+- **Links go to the wrong place.** The path base is missing or has no leading slash. The path base must look like `/repo`.
 - **Missing styles.** The stylesheet link did not use `Links.Asset`. Use `Links.Asset("/css/site.css")`.
 - **A hand-written `href="/about"` does not work.** Bevel does not rewrite hand-written links in your markup. Use
   `Links.To<AboutPage>()`, or `Links.Route("/about")` for a route without a page.

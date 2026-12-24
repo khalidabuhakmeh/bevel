@@ -20,7 +20,7 @@ public sealed record Post(
 
 This recipe walks through Contentful first, followed by a short Sanity variant.
 
-<Screenshot Src="/img/recipes/headless-cms-flow-light.png" Dark="/img/recipes/headless-cms-flow-dark.png" Alt="Three-stage pipeline showing a headless CMS API fetched once at build time by an IDataLoader into validated Article records and deployed as static HTML." Caption="Fetch headless CMS entries once during the build so visitors never hit the CMS API." />
+<Screenshot Src="/img/recipes/headless-cms-flow-light.png" Dark="/img/recipes/headless-cms-flow-dark.png" Alt="Three-stage pipeline showing a headless CMS API fetched once at build time by an IBevelDataLoader into validated Post records and deployed as static HTML." Caption="Fetch headless CMS entries once during the build so visitors never hit the CMS API." />
 
 ## When to use it
 
@@ -182,7 +182,7 @@ public sealed class ContentfulPostLoader
 }
 ```
 
-Some details:
+## Design notes
 
 - **No `skip`.** Contentful says not to use `skip` to walk a whole collection and to use cursor pagination instead. You
   send `cursor=true` on the first request, then follow `pages.next` until it is missing. Cursor responses have no
@@ -229,7 +229,7 @@ dotnet user-secrets set "Bevel:Contentful:DeliveryToken" "<token>"
 - **Release exports and CI:** set the environment variable `Bevel__Contentful__DeliveryToken` (Release builds run in Production and ignore user secrets). Environment variables win over user secrets.
 
 > [!WARNING]
-> Loader output is embedded in generated code. Never return the token, or anything derived from it, in a dataset.
+> Loader output is embedded in generated code. Never return the API token or values derived from the token in a dataset.
 
 ## Always refetch
 
@@ -246,7 +246,7 @@ project does not recompile. See <xref:MSBuild.BevelPrebuildAlwaysRun>.
 
 ## When the CMS fails
 
-A non-success response throws, and a thrown loader fails the build. That is on purpose: you never publish a site with
+A non-success response throws, and a thrown loader fails the build. Throwing on HTTP errors ensures you never publish a site with
 missing content.
 
 - `402` and `429` mean quota or rate limit. The loader says so in the message.
@@ -256,11 +256,11 @@ missing content.
 
 ## Render CMS content safely
 
-Treat everything from the CMS as untrusted input.
+Treat all CMS payloads as untrusted input.
 
 - **Plain fields** (title, summary): print them with Razor `@`. Razor encodes them.
 - **Markdown fields:** render with `Bevel.Markdown` and `AllowRawHtml = false`.
-  See <xref:extensions/bevel-markdown/usage#raw-html-and-untrusted-content>. That is not a full sanitizer, so run
+  See <xref:extensions/bevel-markdown/usage#raw-html-and-untrusted-content>. `DisableHtml` is not a full sanitizer, so run
   content from untrusted authors through one too.
 - **Rich Text (Contentful) and Portable Text (Sanity):** these are JSON trees, not HTML. Render them with your own Razor
   components, one per node type, rather than converting to a raw HTML string. This recipe does not cover that. Follow

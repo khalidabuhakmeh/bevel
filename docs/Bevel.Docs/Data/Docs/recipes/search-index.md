@@ -67,8 +67,7 @@ If you generate a sitemap with `MapSitemap()`, it skips non-HTML routes such as 
 :::
 
 > [!NOTE]
-> The sample also maps a live `GET /api/search`. It is a normal ASP.NET Core endpoint, so it only works when the app
-> runs. It is not exported and a static host cannot serve it. Use the JSON file for static hosting.
+> The sample also maps a live `GET /api/search`. Because `/api/search` is a standard ASP.NET Core endpoint, `/api/search` only works while the app runs live. Export skips the endpoint, so static hosts cannot serve live search queries. Use the JSON file for static hosting.
 
 ## Option 2: Pagefind
 
@@ -146,7 +145,7 @@ dotnet run -c Release -- --bevel-build --bevel-out artifacts/site
 pagefind --site artifacts/site
 ```
 
-You own the download and the version. This is the manual route that `Bevel.Pagefind` replaces.
+You own the download and the version. Those manual steps are the exact workflow `Bevel.Pagefind` replaces.
 :::
 
 ### Mark what to index

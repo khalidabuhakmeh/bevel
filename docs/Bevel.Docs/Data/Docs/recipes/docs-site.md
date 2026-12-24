@@ -20,6 +20,8 @@ You are reading a Bevel site. Its source is [`docs/Bevel.Docs`](https://github.c
 The whole site is a Bevel app with no special tooling. Markdown files are a dataset. One processor turns them into
 pages. A few routes show them.
 
+<Screenshot Src="/img/recipes/docs-site-pipeline-light.png" Dark="/img/recipes/docs-site-pipeline-dark.png" Alt="Three-step docs build pipeline showing Markdown files under Data/Docs/ processed by DocsBuild with Markdig extensions and DOCSxxx checks, exported with WebP images and Pagefind search, and checked by lychee." Caption="How Bevel.Docs builds from Markdown files to a checked static site." />
+
 ## The content model
 
 Every page is a Markdown file under `Data/Docs/`. One record describes it.
@@ -44,7 +46,7 @@ public sealed record DocPage(
     string BodyHtml = "");
 ```
 
-The front matter fills the first block of members. Everything after `Order` is derived at build time. The folder is the
+The front matter fills the first block of members. Every member after `Order` is derived at build time. The folder is the
 section, and the file name is the slug, so you never write either. [`CONTRIBUTING-DOCS.md`](https://github.com/khalidabuhakmeh/bevel/blob/main/docs/Bevel.Docs/CONTRIBUTING-DOCS.md) lists
 the front matter and every extension.
 
@@ -64,12 +66,12 @@ page can.
 
 ### Derive the structure
 
-It reads each `SourcePath` and sets the kind (home, section, folder, page), section, slug, URL and edit link. A page
+The processor reads each `SourcePath` and sets the kind (home, section, folder, page), section, slug, URL and edit link. A page
 outside a section, a duplicate URL, or a section with no `_index.md` is reported as an error.
 
 ### Add generated pages
 
-It adds one page for each diagnostic code, so `BEVEL012` lives at `/reference/diagnostics/bevel012/` with no `.md` file.
+The processor adds one page for each diagnostic code, so `BEVEL012` lives at `/reference/diagnostics/bevel012/` with no `.md` file.
 Bevel's own error messages link to those URLs.
 
 ### Render the Markdown
@@ -100,7 +102,7 @@ The same processor reads files outside `Data/`. A snippet include like `<<< @/sa
 ## Markdown extensions
 
 The pipeline is Markdig's advanced extensions, YAML front matter, alert blocks, and custom containers, plus one class for each site feature in [`Data/Markdown/Extensions`](https://github.com/khalidabuhakmeh/bevel/tree/main/docs/Bevel.Docs/Data/Markdown/Extensions).
-Bevel finds them by reflection, so adding one means adding a file.
+The Bevel.Docs app finds them by reflection, so adding one means adding a file.
 
 | Extension          | What it gives you                                                                                       |
 |--------------------|---------------------------------------------------------------------------------------------------------|

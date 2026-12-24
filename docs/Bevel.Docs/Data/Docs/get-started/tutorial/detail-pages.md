@@ -142,7 +142,7 @@ everywhere.
 
 ### Link to the new pages
 
-Now you can link to them. Replace `Components/SessionCard.razor` with this version. It adds `@inject ISiteLinks Links`
+Now you can link to them. Replace `Components/SessionCard.razor` with the updated version that adds `@inject ISiteLinks Links`
 and two links:
 
 <<< @/samples/Bevel.Conference/Components/SessionCard.razor title="Components/SessionCard.razor"
@@ -179,7 +179,7 @@ name, and the talk text. Click the speaker.
 <Screenshot Src="/img/tutorial/speaker-page-light.png" Dark="/img/tutorial/speaker-page-dark.png" Alt="A speaker page for Priya Raman with a back link to the home page, a large PR monogram tile beside her name, her role and handle, a short bio, and a Sessions heading above one card for her talk, From Forty Minutes to Forty Seconds." Caption="Step 5: a speaker page that lists the speaker's sessions." />
 
 > [!TRY]
-> Add a new session file, save, and open `/sessions/your-file-name`. It exists.
+> Add a new session file, save, and open `/sessions/your-file-name`. The new session page loads.
 
 Because `Links.To(session)` reads directly from your `MapStatic` routes, renaming a route updates every link and a
 broken internal link fails the export. See <xref:pages/page-per-item> and <xref:pages/links>.

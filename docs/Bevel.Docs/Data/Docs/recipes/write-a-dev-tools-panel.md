@@ -39,7 +39,7 @@ public sealed class WordCountPanel : IBevelDevToolsPanel
 builder.Services.AddBevelDevToolsPanel<WordCountPanel>();
 ```
 
-That is the whole job. The panel shows up in the toolbar, on the `/_bevel` page and in the JSON API
+With the interface implemented, the panel shows up in the toolbar, on the `/_bevel` page and in the JSON API
 (<xref:help/dev-tools>) with no other change. Panels are only created in the Development environment, never in
 production or during an export.
 
@@ -128,7 +128,7 @@ new DevToolsImageBlock(
 
 ### The head of the page
 
-`DevToolsPageHeadBlock` asks the toolbar to show something read from the page it is open on. It has a `Variant`: `Meta`
+`DevToolsPageHeadBlock` adds a value read from the active page to the toolbar header, using `Variant`: `Meta`
 shows the page's head tags with SEO checks, and `SocialImage` shows the card the page emits as `og:image`. The block
 carries no data. The toolbar reads the page's head in your browser, from the current DOM, and nothing it reads is sent
 to the server or the JSON API. The `/_bevel` page shows a short sentence in its place. Use it in a panel with page
@@ -149,7 +149,7 @@ return new DevToolsPanelResult
 
 ### The item of the page
 
-`DevToolsContext.Item` is the item the matched route renders, for example the blog post of `/posts/hello`. It is `null`
+`DevToolsContext.Item` is the item the matched route renders, for example the blog post of `/posts/hello`. `DevToolsContext.Item` is `null`
 for a site request and for a route without an item. Copy out the plain values you want to show — Bevel never serializes
 or renders the raw item directly:
 
@@ -221,9 +221,9 @@ public sealed class LinksPanel : IBevelDevToolsPanel
   `http` or `https` URL without credentials, query or fragment. `DevToolsUrl.SanitizeLink(href)` also accepts a
   site-relative path. Links that are neither are dropped.
 - **Keep it fast.** Bevel cancels `GetAsync` after `PanelTimeout` (2 seconds by default) and shows the panel as failed
-  with [[BEVEL129]]. Pass the cancellation token to everything you call. Do the work in `GetAsync`, never in the
+  with [[BEVEL129]]. Pass the cancellation token to every async call. Do the work in `GetAsync`, never in the
   constructor.
-- **Read, never write.** A panel must not change state. Anything it reads should be cheap to read again.
+- **Read, never write.** A panel must not change state. Every value read by the panel should be cheap to read again.
 - **Use scoped services if you need them.** Bevel creates a fresh DI scope for each dev tools request and resolves your
   panel in it.
 - **A failing panel is safe.** If yours throws, only your panel shows an error.

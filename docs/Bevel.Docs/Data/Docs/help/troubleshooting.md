@@ -52,7 +52,7 @@ Under `dotnet watch`, check the terminal. `No managed code changes to apply` mea
 dotnet watch --no-hot-reload
 ```
 
-The prebuild skips itself when no input changed. It tracks everything under `Data/`, files a data source read, `appsettings*.json` and `bevel.json`. If a loader reads a database, an API or a file it did not register, force the run:
+The prebuild skips itself when no input changed. The prebuild tracks every file under `Data/`, files a data source read, `appsettings*.json` and `bevel.json`. If a loader reads a database, an API or a file it did not register, force the run:
 
 ```xml title="MySite.csproj"
 <PropertyGroup>
@@ -129,7 +129,7 @@ These problems show up when you run the export or when the exported files aren't
 
 ### The export refuses to run
 
-Bevel stops before it writes anything when it finds a route that needs authorization: static files cannot enforce it. Serve the route live only, or allow it into the export if you really want it public:
+Bevel stops before writing output files when a route requires authorization, because static files cannot enforce auth. Serve the route live only, or explicitly include the route in export if you intend public access:
 
 ```csharp title="Program.cs" nocompile
 app.MapStatic<AdminPage>("/admin")

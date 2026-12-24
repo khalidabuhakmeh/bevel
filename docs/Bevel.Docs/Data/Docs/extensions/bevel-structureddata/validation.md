@@ -30,7 +30,7 @@ After the export finishes, the package walks the output folder and scans every `
 It looks for:
 
 - Valid JSON that is no deeper than 64 levels.
-- No raw `<` inside the block. The package escapes it as `\u003C`, so a raw one means something else wrote the block.
+- No raw `<` inside the block. The package escapes it as `\u003C`, so a raw `<` means another tool or script wrote the block.
 - At most 64 blocks per file, and 1 MB per block. Files over 16 MB are not validated and fail.
 - Malformed or unterminated `<script>` tags, or a tag too large to read.
 - The same `@id` used with different content on one page ([[BEVEL122]]).
@@ -40,7 +40,7 @@ It looks for:
 graph fails the export check ([[BEVEL123]]). A `<JsonLd />` without that mark, or a hand-written block, is still
 validated like any other block.
 
-It never edits your output. It does not follow symbolic links and stays inside the export folder.
+The validator never edits exported HTML, never follows symbolic links, and stays inside the export folder.
 
 To bypass the export scanner and handle validation yourself:
 
@@ -121,7 +121,7 @@ The panel ID is `structureddata.report`. See <xref:help/dev-tools>.
 ## Pinned Google guidance
 
 Which properties are "required" or "recommended" comes from Google's documentation, and Google changes it. Bevel keeps
-those rules in one table inside the package, with the date it last compared them to Google's pages. It is **2026-12-03**
+those rules in one table inside the package, with the date it last compared them to Google's pages. The last checked date is **2026-12-03**
 for this release.
 
 - **Required** properties (an error) come from the "required" lists in Google's guides.

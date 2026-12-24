@@ -16,7 +16,7 @@ project.
 ## About the builder
 
 Pick a style, change colors, fonts, and layout, and watch the card update. The builder writes the template, the
-stylesheet, the font registration and the `Program.cs` lines for you. It runs in your browser, makes no network calls
+stylesheet, the font registration and the `Program.cs` lines for you. The builder runs in your browser, makes no network calls
 beyond loading its own preview and font files from this site, and never uploads a background image you choose. Options and setup details are in <xref:extensions/bevel-socialcards> and <xref:extensions/bevel-socialcards/usage>.
 
 ## How to use the result
@@ -25,11 +25,11 @@ The builder gives you a zip, not a hosted service. Three steps put its output in
 
 ::: steps
 
-### Download everything
+### Download the bundle
 
 Choose **Download all (.zip)** above the settings. The zip holds a `social-card/` folder laid out like a Bevel project:
 the Razor template, the stylesheet, your uploaded background and the font files and licenses of the font you picked,
-plus a `README.md` with the steps, every code snippet and a link that reopens your design. It is built in your browser,
+plus a `README.md` with the steps, every code snippet and a link that reopens your design. The archive is built in your browser,
 and nothing is uploaded. Copy the folder's contents into your project.
 
 ```tree

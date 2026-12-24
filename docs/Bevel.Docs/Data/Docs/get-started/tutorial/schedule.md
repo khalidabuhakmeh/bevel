@@ -7,7 +7,7 @@ since: "0.1"
 ---
 
 You never wrote code to split sessions by day. The `[GroupByDate]` attribute on `Session.Start` made Bevel build a
-`Days` group for you. This step renders it on a new `/schedule` page.
+`Days` group for you. In this step, you render `Days` on a new `/schedule` page.
 
 <<< @/samples/Bevel.Conference/Pages/SchedulePage.razor#schedule-days title="Pages/SchedulePage.razor"
 
@@ -15,7 +15,7 @@ You never wrote code to split sessions by day. The `[GroupByDate]` attribute on 
 
 ### Build a card
 
-Create `Components/SessionCard.razor`. One card shows one session. It takes a `Session` as a parameter:
+Create `Components/SessionCard.razor`. One card shows one session and takes a `Session` as a parameter:
 
 ```razor title="Components/SessionCard.razor"
 <article class="session">
@@ -41,7 +41,7 @@ The card shows the speaker's avatar next to the name. You turn the title and the
 
 ### Write the schedule page
 
-Create `Pages/SchedulePage.razor`. This is the whole file.
+Create `Pages/SchedulePage.razor` with the complete file below.
 
 <<< @/samples/Bevel.Conference/Pages/SchedulePage.razor title="Pages/SchedulePage.razor"
 
@@ -138,6 +138,6 @@ each.
 <Screenshot Src="/img/tutorial/schedule-light.png" Dark="/img/tutorial/schedule-dark.png" Alt="The Schedule page. The header has a Schedule link marked as the current page. Two day headings, Wednesday, May 12 and Thursday, May 13, each sit above four session cards showing time range, room, title, the speaker with a small monogram avatar, and summary. The footer carries the photo credit." Caption="Step 4: the schedule, grouped by day without a line of grouping code." />
 
 > [!TRY]
-> Move one session to another date in its front matter. It jumps to the right day. Give a session a third date and a third day appears.
+> Move one session to another date in its front matter. The session jumps to the right day. Give a session a third date and a third day appears.
 
 Next: <xref:get-started/tutorial/detail-pages>.

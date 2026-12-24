@@ -12,7 +12,7 @@ You rarely need this page. Read it when you debug a build, inspect `obj/`, or wa
 data graph: [Authors, Site] -> [Posts] -> [Posts.Tags] -> [Metrics]
 ```
 
-<Screenshot Src="/img/deploy/export-pipeline-light.png" Dark="/img/deploy/export-pipeline-dark.png" Alt="Five-step export pipeline showing staging, asset copying, post-processing plugins, fail-fast validation, and atomic swap into dist/." Caption="Staging and atomic swap protect the previous dist/ folder if validation fails." />
+<Screenshot Src="/img/deploy/export-pipeline-light.png" Dark="/img/deploy/export-pipeline-dark.png" Alt="Six-step export pipeline matching Bevel staging: probe and lock, stage and validate, journal moves, move and prune, commit manifest and clean up, then run AfterExport hooks." Caption="Staging and journaling protect the previous output folder if validation fails." />
 
 ## Layers and load order
 

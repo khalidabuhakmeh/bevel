@@ -35,7 +35,7 @@ authorId: ada
 
 References work on Markdown, JSON, and YAML datasets.
 
-<Screenshot Src="/img/content/references-resolution-light.png" Dark="/img/content/references-resolution-dark.png" Alt="Three-stage diagram showing a speakerId string in session.yaml resolved via [References(typeof(Speaker))] into a typed session.Speaker object and Links.To URL in Razor." Caption="[References] validates foreign IDs at build time and resolves typed object links." />
+<Screenshot Src="/img/content/references-resolution-light.png" Dark="/img/content/references-resolution-dark.png" Alt="Three-stage diagram showing a speaker ID in session.yaml resolved via [Reference(&quot;Speakers&quot;)] into a typed session.Speaker object and Links.To URL in Razor." Caption="[Reference] validates foreign IDs at build time and resolves typed object links." />
 
 ## Options
 
@@ -64,7 +64,7 @@ The snapshot stores only the keys, so single and list references always point at
 
 ## Related items in the same dataset
 
-A dataset cannot reference itself (`[Reference("Posts")]` on a `Posts` item type) because items would need to exist before they are built. That fails with [[BEVEL094]]. Store the slugs instead and look them up when rendering:
+A dataset cannot reference itself (`[Reference("Posts")]` on a `Posts` item type) because items would need to exist before they are built. Self-reference fails with [[BEVEL094]]. Store the slugs instead and look them up when rendering:
 
 ```csharp title="Data/Posts/BlogPost.cs"
 [DataSource("Posts", "./*.md")]

@@ -5,7 +5,7 @@ order: 1
 since: "0.1"
 ---
 
-Run this when you are ready to publish. It writes the finished HTML, and you upload the folder.
+Run the export command when you are ready to publish, then upload the generated folder.
 
 
 ```bash title="Terminal"
@@ -14,7 +14,7 @@ dotnet run -c Release -- --bevel-build dist
 
 An export renders every mapped page and writes plain files.
 
-<Screenshot Src="/img/deploy/export-pipeline-light.png" Dark="/img/deploy/export-pipeline-dark.png" Alt="Five-step export diagram: stage rendered HTML, copy static assets, run export plugins, execute fail-fast validators, and atomically swap into dist/." Caption="Bevel stages the export, runs plugins and validators, then replaces dist/ atomically." />
+<Screenshot Src="/img/deploy/export-pipeline-light.png" Dark="/img/deploy/export-pipeline-dark.png" Alt="Six-step export diagram: probe and lock target, stage HTML and assets with fail-fast checks, journal moves, move and prune into the target folder, commit manifest and clean up, then run AfterExport hooks such as Pagefind." Caption="Bevel stages and journals every move before modifying the target folder, then runs AfterExport hooks." />
 
 ## Choose where files go
 
@@ -107,7 +107,7 @@ For full-text search indexing after export, install the ready-made <xref:extensi
 
 <Since Version="0.3" />
 
-The export copies everything in `wwwroot` (and your asset folders). To keep a file out of the exported site, add a glob to <xref:BevelOptions.ExcludeAssets>:
+The export copies every file in `wwwroot` (and your asset folders). To keep a file out of the exported site, add a glob to <xref:BevelOptions.ExcludeAssets>:
 
 ```csharp title="Program.cs" nocompile
 builder.AddBevel(options =>
@@ -130,7 +130,7 @@ Excluded files are not copied and are not listed in `.bevel-output.json`. If an 
 Bevel protects your project files and avoids half-written deploys:
 
 - **Tracks only what it writes.** Bevel records exported files in `.bevel-output.json` inside the output directory. On the next export, stale Bevel files are removed (unless `CleanOutputDirectory` is `false`), while files Bevel never created stay untouched.
-- **Refuses overwrites.** If a route would overwrite a hand-written file or a file you manually edited after an export, Bevel stops before writing anything and lists the conflicts.
+- **Refuses overwrites.** If a route would overwrite a hand-written file or a file you manually edited after an export, Bevel stops before writing output files and lists the conflicts.
 - **Refuses unsafe output folders.** Bevel rejects filesystem roots, your home directory, your project directory (`.`), symlinks, or any directory containing `.csproj`, `.sln`, `.slnx` or `.git`.
 - **Checks route conflicts before writing.** Duplicate output paths, unsafe route segments (`..`, `:`, `*`, `?`, Windows device names), and case-only route collisions on case-insensitive filesystems fail the export up front. Put `[Unique(IgnoreCase = true)]` on slugs to catch case collisions at build time.
 - **Atomic staging.** Pages render to a temporary staging directory first. If rendering fails or you cancel, your previous output directory is left intact.

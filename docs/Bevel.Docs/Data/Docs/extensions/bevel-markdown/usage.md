@@ -9,7 +9,7 @@ Once the package is registered (see <xref:extensions/bevel-markdown/setup>), use
 
 ## Compute values at build time
 
-Put a processor on a record member. It reads `RawMarkdown` and fills the member.
+Put a processor on a record member. Each processor reads `RawMarkdown` and populates the member.
 
 <<< @/samples/Bevel.SampleBlog/Data/Posts/BlogPost.cs#post-record
 
@@ -24,7 +24,7 @@ namespace once:
 @using Bevel.Markdown
 ```
 
-This is the markup from `PostPage.razor` in the sample blog:
+The markup below comes from `PostPage.razor` in the sample blog:
 
 <<< @/samples/Bevel.SampleBlog/Pages/PostPage.razor#render title="Pages/PostPage.razor"
 
@@ -58,7 +58,7 @@ public static class SiteMarkdown
 ```
 
 `AllowRawHtml = false` removes raw HTML and replaces `javascript:`, `vbscript:` and unsafe `data:` URLs in links, images
-and autolinks with `#` (`data:image/*` stays for images, except SVG). It is **not** a full HTML sanitizer. For content
+and autolinks with `#` (`data:image/*` stays for images, except SVG). `AllowRawHtml = false` is **not** a full HTML sanitizer. For content
 from untrusted people, also run the output through a dedicated HTML sanitizer with a URL-scheme allowlist (for example
 HtmlSanitizer or Ganss.Xss) before you emit it.
 

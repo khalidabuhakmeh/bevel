@@ -10,9 +10,9 @@ card:
   template: hero
 ---
 
-Files go in. Typed C# comes out. Your Razor pages render it live while you work, and one command writes the finished site to disk as plain HTML.
+Files go in. Typed C# comes out. Your Razor pages render that data live while you work, and one command writes the finished site to disk as plain HTML.
 
-<Screenshot Src="/img/get-started/how-bevel-works-light.png" Dark="/img/get-started/how-bevel-works-dark.png" Alt="Three-step diagram showing files under Data/ and Pages/ compiled at build time into typed ISiteData and rendered to static HTML, CSS, and feed files inside dist/." Caption="Source files in Data/ and Pages/ compile into ISiteData and export to plain files in dist/." />
+<Screenshot Src="/img/get-started/how-bevel-works-light.png" Dark="/img/get-started/how-bevel-works-dark.png" Alt="Three-step diagram showing files under Data/ and Pages/ compiled at build time into typed ISiteData with non-null, [Unique], and [Reference] checks, then exported to static HTML, CSS, and feed files inside wwwroot/." Caption="Source files in Data/ and Pages/ compile into ISiteData and export to wwwroot/ by default." />
 
 ## The four ideas
 
@@ -28,7 +28,7 @@ Each Markdown file under `Data/Sessions/` becomes one `Session`. The front matte
 <<< @/samples/Bevel.Conference/Data/Sessions/keynote-static-first.md {1-8} title="Data/Sessions/keynote-static-first.md"
 
 ### Prebuild
-The **prebuild** runs automatically during `dotnet build`, before your project compiles. It reads every dataset, checks `[Unique]` keys and `[Reference]` links, computes groups such as `[GroupByDate]`, and generates [`ISiteData`](xref:content/datasets):
+The **prebuild** runs automatically during `dotnet build`, before your project compiles. The prebuild reads every dataset, checks `[Unique]` keys and `[Reference]` links, computes groups such as `[GroupByDate]`, and generates [`ISiteData`](xref:content/datasets):
 
 <<< @/samples/Bevel.Conference/Data/Sessions/Session.cs#schedule-group title="Data/Sessions/Session.cs"
 

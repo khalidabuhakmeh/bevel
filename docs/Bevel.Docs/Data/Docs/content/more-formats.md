@@ -5,7 +5,7 @@ order: 4
 since: "0.5"
 ---
 
-Use JSON Lines, `.env`, and INI for logs, announcements, and flat settings files. All three work out of the box with no extra package, and support `[Required]`, `[Unique]`, references, and processors just like JSON and YAML.
+Use JSON Lines, `.env`, and INI for logs, announcements, and flat settings files. All three are built in with no extra package, and support `[Required]`, `[Unique]`, references, and processors just like JSON and YAML.
 
 ```csharp title="Data/Announcements/Announcement.cs"
 [DataSource(
@@ -49,7 +49,7 @@ public sealed record AppEnv(
     string REGION);
 ```
 
-Note that `[property: Required]` checks for a non-empty value even if a JSON/YAML/env key is present as `""` (in addition to non-nullable binding).
+`[property: Required]` checks for a non-empty value even if a JSON/YAML/env key is present as `""` (in addition to non-nullable binding).
 
 - Lines that start with `#` are comments. A ` #` after an unquoted value starts a comment too.
 - Values can be unquoted, `"double"` (with `\n`, `\"` and `\\` escapes), or `'single'` (literal).
@@ -59,7 +59,7 @@ Note that `[property: Required]` checks for a non-empty value even if a JSON/YAM
 - A repeated key reports the warning `ENV001`, and the last value wins.
 
 > [!WARNING]
-> A `.env` file often holds secrets, and Bevel writes everything it reads into your site. Never load a file with passwords, tokens, or API keys: they would end up in the generated data and in the exported HTML. Use `.env` for public settings only. For secrets, use user secrets or environment variables at run time (see <xref:content/build-environment>).
+> A `.env` file often holds secrets, and Bevel writes every key-value pair from the file into generated code and your site. Never load a file with passwords, tokens, or API keys: they would end up in the generated data and in the exported HTML. Use `.env` for public settings only. For secrets, use user secrets or environment variables at run time (see <xref:content/build-environment>).
 
 ### INI
 An `.ini` file becomes one object (`T`). Every value is a string.

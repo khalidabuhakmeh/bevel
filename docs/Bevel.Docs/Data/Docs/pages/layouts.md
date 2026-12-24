@@ -16,7 +16,7 @@ A layout holds the HTML every page shares: the head, the header and the footer. 
 
 A layout is a Razor component that inherits `LayoutComponentBase` and renders `@Body`. Bevel wraps the page in it.
 
-<Screenshot Src="/img/pages/layout-composition-light.png" Dark="/img/pages/layout-composition-dark.png" Alt="Nested box diagram showing App.razor wrapping MainLayout.razor, which wraps PostPage.razor inside @Body, alongside a sidebar summarizing Default, Override, and Nested layouts." Caption="App.razor provides the HTML shell, layouts wrap shared chrome, and pages fill @Body." />
+<Screenshot Src="/img/pages/layout-composition-light.png" Dark="/img/pages/layout-composition-dark.png" Alt="Nested box diagram showing MainLayout.razor owning the HTML shell and SectionOutlet head region while wrapping PostPage.razor inside @Body, alongside site default, per-folder, and per-page layout options." Caption="MainLayout.razor provides the HTML shell and shared chrome while pages render inside @Body." />
 
 ## Write the layout
 
@@ -52,7 +52,7 @@ builder.AddBevel(options =>
 });
 ```
 
-== Per page
+### Per page
 Add `@layout` to the top of each page, as the samples do.
 
 ```razor title="Pages/AboutPage.razor" nocompile
@@ -61,7 +61,7 @@ Add `@layout` to the top of each page, as the samples do.
 <h1>About</h1>
 ```
 
-== Per folder
+### Per folder
 Put `@layout` in a `_Imports.razor` file. Razor applies it to every component in that folder and below.
 
 ```razor title="Pages/_Imports.razor" nocompile
@@ -100,14 +100,14 @@ The sections namespace must be imported once, in `_Imports.razor`:
 
 ## Use data and links in a layout
 
-The layout above injects `ISiteData` and `ISiteLinks` like any page. It uses `Links.Asset` for CSS and `Links.To` and `Links.Route` for navigation, so URLs follow your <xref:BevelOptions.PathBase>.
+The layout above injects `ISiteData` and `ISiteLinks` like any page. The layout uses `Links.Asset` for CSS and `Links.To` and `Links.Route` for navigation, so URLs follow your <xref:BevelOptions.PathBase>.
 
 > [!TIP]
 > A layout cannot receive the page's mapped record as a parameter. If a layout needs the page's item, wrap the page content in a shared component that takes it as a parameter (or read `IBevelPageContext.Item`).
 
 ## Know which page is rendering
 
-Inject `IBevelPageContext` in a layout or page to read the current page. It is filled in before the layout renders, in live requests and during export, so the first render is already correct and you do not need `StateHasChanged`.
+Inject `IBevelPageContext` in a layout or page to read the current page. Bevel populates `IBevelPageContext` before the layout renders, in live requests and during export, so the first render is already correct and you do not need `StateHasChanged`.
 
 ```razor title="Components/MainLayout.razor"
 @inject IBevelPageContext Page

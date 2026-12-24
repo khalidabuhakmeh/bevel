@@ -32,7 +32,7 @@ public sealed record Venue(
     IReadOnlyList<string> Transit);
 ```
 
-Read it in any Razor page via `ISiteData`:
+Read the loaded venue in any Razor page via `ISiteData`:
 
 ```razor title="Pages/VenuePage.razor"
 @inject ISiteData Data

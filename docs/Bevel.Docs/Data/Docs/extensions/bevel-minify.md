@@ -18,7 +18,7 @@ using Bevel;
 builder.Services.AddBevelMinify();
 ```
 
-That is enough to minify the HTML your Bevel pages render. For CSS and JavaScript, map the files you want minified
+Those lines minify the HTML your Bevel pages render. For CSS and JavaScript, map the files you want minified
 (see [Minify a folder](#minify-a-folder) and [Map single files and bundles](#map-single-files-and-bundles)).
 
 ## What you save
@@ -174,7 +174,7 @@ Bevel.Minify does not write source maps. The minified output replaces the source
 
 Bevel.Minify depends on [NUglify](https://github.com/trullock/NUglify), which is licensed under the BSD-2-Clause license
 and includes components under the Apache License 2.0 (see the NUglify NOTICE file). NUglify is not modified or
-redistributed by Bevel. It is referenced as a NuGet dependency.
+redistributed by Bevel. The minifier arrives as a NuGet dependency.
 
 ## Related
 

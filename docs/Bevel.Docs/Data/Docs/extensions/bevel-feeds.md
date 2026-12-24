@@ -15,7 +15,7 @@ dotnet add package Bevel.Feeds
 Feeds need absolute URLs, so set `BevelOptions.SiteUrl` (and `PathBase` for a project site), the same as for
 `MapSitemap`. See <xref:pages/other-files>.
 
-<Screenshot Src="/img/bevel-feeds/feeds-fanout-light.png" Dark="/img/bevel-feeds/feeds-fanout-dark.png" Alt="Diagram showing one BuildFeed definition emitting /feed.xml as RSS 2.0, /atom.xml as Atom 1.0, and /feed.json as JSON Feed." Caption="One FeedDefinition generates RSS 2.0, Atom 1.0, and JSON Feed from the same data." />
+<Screenshot Src="/img/bevel-feeds/feeds-fanout-light.png" Dark="/img/bevel-feeds/feeds-fanout-dark.png" Alt="Diagram showing one BevelFeed instance with MaxItems emitting /rss.xml as RSS 2.0, /atom.xml as Atom 1.0, and /feed.json as JSON Feed." Caption="One BevelFeed generates RSS 2.0, Atom 1.0, and JSON Feed from the same data." />
 
 ## Map a feed
 
@@ -92,7 +92,7 @@ Use a route with an extension so the export writes a file with that name. The me
 
 ## How URLs are resolved
 
-Item URLs, `Link`, `ImageUrl`, author URLs and enclosure URLs are one of two things:
+Item URLs, `Link`, `ImageUrl`, author URLs and enclosure URLs accept two forms:
 
 - An absolute `http(s)` URL. Bevel uses it as is.
 - A root-relative URL. Bevel treats it as the output of `links.To(...)`, `links.Route(...)` or `links.Asset(...)`. The
@@ -203,7 +203,7 @@ The request, or the export, throws an `InvalidOperationException` that names the
 - `MaxItems` is below 1, an enclosure length is negative, or two items share an id.
 - An Atom feed has no `Updated` and no dated item. Atom requires `updated`, and Bevel never makes up a date.
 
-An RSS author without a plausible email is left out of the item. It is not an error. An Atom feed with no authors uses
+An RSS author without a plausible email is left out of the item. Omitting the author is not an error. An Atom feed with no authors uses
 the feed title as its author, as RFC 4287 requires. Calling a Map method with a null delegate or an empty route throws
 when you map it. Bevel.Feeds adds no `BEVEL` diagnostic codes.
 

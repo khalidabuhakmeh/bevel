@@ -56,9 +56,9 @@ Bevel runs `git` once per build, with a 5-second limit, and reads the CI environ
 - The CI commit hash fills a missing `Hash`.
 - The `SourceRevisionId` MSBuild property is a last resort for the hash, when it looks like a hash.
 
-Bevel reads only these variables: `CI`, the `GITHUB_*` run, ref and sha variables, `TF_BUILD` with the `BUILD_*` and `SYSTEM_*` variables Azure DevOps sets, and the `GITLAB_CI` and `CI_*` pipeline and commit variables. It does not read or record any other environment variable.
+Bevel reads only these variables: `CI`, the `GITHUB_*` run, ref and sha variables, `TF_BUILD` with the `BUILD_*` and `SYSTEM_*` variables Azure DevOps sets, and the `GITLAB_CI` and `CI_*` pipeline and commit variables. Bevel does not read or record any other environment variable.
 
-## It is compiled in
+## Compiled into your assembly
 
 Bevel writes the values as C# literals to `obj/<configuration>/<framework>/Bevel/BevelBuildInfo.g.cs`. Because no wall-clock timestamp is recorded, identical git and CI state skips recompilation.
 
@@ -97,7 +97,7 @@ Add `BevelBuildInfo` to your `.csproj` to disable git inspection and remove `Dat
 
 With build info disabled, Bevel runs no `git`, removes any old `BevelBuildInfo.g.cs`, drops `Data.Build`, and lets you name a dataset `Build`.
 
-## When something is missing
+## When a build-info field is missing
 
 - **No git, or not a repository.** The build succeeds. The git members are `null`, and Bevel prints one `bevel: build info: git unavailable` line.
 - **The tool fails.** The build still succeeds. Bevel compiles a small fallback file where `Build.Enabled` is `false` and every other member is empty, even when an older `BevelBuildInfo.g.cs` exists, so old values are never compiled as current. A broken `git` never breaks your build.
@@ -117,7 +117,7 @@ CI systems often check out one commit and no tags. Then git has no tag to find, 
 ## Privacy
 
 - Credentials are stripped from `RepositoryUrl` before writing to generated code or logs (for example, `https://user:token@github.com/o/r.git` becomes `https://github.com/o/r`). Still avoid placing secrets in your project's `RepositoryUrl`.
-- Author emails are never collected. Author names are collected; simply omit `Git.AuthorName` from your templates if you prefer not to publish it.
+- Author emails are never collected. Author names are collected; omit `Git.AuthorName` from your templates if you prefer not to publish it.
 - Commit subjects and author names are safely escaped as C# string literals. For details on Bevel's build-time trust boundaries, see <xref:reference/security>.
 
 ## Adding a build time yourself
@@ -136,7 +136,7 @@ public sealed class BuiltAtLoader : IBevelDataLoader<DateTimeOffset>
 }
 ```
 
-It appears as `Data.BuiltAt`. Bevel finds loaders in `Data/` by their interface, as for any <xref:content/loaders>.
+The loader value appears as `Data.BuiltAt`. Bevel finds loaders in `Data/` by their interface, as for any <xref:content/loaders>.
 
 > [!WARNING]
 > Loaders run only when the prebuild runs, and the prebuild skips itself when no input changed. The value is the time of the last prebuild, not of every build. To refresh it on every build, set `BevelPrebuildAlwaysRun` (<xref:MSBuild.BevelPrebuildAlwaysRun>), which reruns every loader each time.

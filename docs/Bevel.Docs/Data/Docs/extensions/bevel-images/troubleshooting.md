@@ -65,7 +65,7 @@ image.
 
 ## BEVEL135: variant path collision
 
-A variant path matches a route, an asset, or another contributed file. The export stops before it writes anything. Rename
+A variant path matches a route, an asset, or another contributed file. The export stops before writing output files. Rename
 the colliding file, or the source image. See [Name collisions](xref:extensions/bevel-images/setup#name-collisions).
 
 ## BEVEL136: image marker is malformed
@@ -116,7 +116,7 @@ The page registered a variant, and then the source image changed. Reload the pag
 
 ## Variants look stale
 
-The cache is keyed by file content, so it should not be. If something is wrong, delete `obj/bevel-images`.
+The cache is keyed by file content, so variants should not go stale. If a stale variant appears, delete `obj/bevel-images`.
 
 ## Related
 

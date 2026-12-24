@@ -64,7 +64,7 @@ public sealed record NavItem(
 ```
 :::
 
-## Read it in a page
+## Read a dataset in a page
 
 Inject `ISiteData` to access single objects as `T` and collections as `IReadOnlyList<T>`:
 
