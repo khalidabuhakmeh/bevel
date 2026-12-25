@@ -439,6 +439,7 @@ artifacts/
 bin/
 obj/
 .weave/
+.impeccable/
 
 # Docs tooling (pinned Pagefind/lychee binaries) and export
 .tools/
