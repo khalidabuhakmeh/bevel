@@ -22,7 +22,7 @@ builder.AddBevel(options => options.IsDevelopment = null);
 
 The default is production-first. A forgotten setting never deploys development behavior.
 
-<Screenshot Src="/img/deploy/serving-flow-light.png" Dark="/img/deploy/serving-flow-dark.png" Alt="Diagram comparing development with dotnet watch --no-hot-reload, Option A static export to dist/ for static hosts, and Option B live ASP.NET Core hosting with dotnet publish." Caption="One Bevel project supports live development, static export, and ASP.NET Core hosting." />
+<Screenshot Src="/img/deploy/serving-flow-light.png" Dark="/img/deploy/serving-flow-dark.png" Alt="Diagram comparing development with dotnet watch, Option A static export to dist/ for static hosts, and Option B live ASP.NET Core hosting with dotnet publish." Caption="One Bevel project supports live development, static export, and ASP.NET Core hosting." />
 
 ## Dev tools
 
