@@ -63,6 +63,7 @@ When creating or updating documentation graphics in `design.sketch` (via Sketch 
 - **Frames, exports, and screenshots**:
   - **One clear idea per graphic.** Avoid stacking KPI cards that repeat the chart right below them, decorative top-right pills, or heavy boxed footer banners. Aim for compact, airy canvases (`960 × 400–530 px`) with generous breathing room.
   - Design Light and Dark pairs at `960 px` wide on a dedicated page per extension/topic in `design.sketch`. Visually verify every frame with `get_screenshot` before exporting.
+  - Include the top-right `Brand/Diagram Colophon/Light` or `Brand/Diagram Colophon/Dark` symbol (`[Gem] Bevel | getbevel.dev`, flush right at `x = 924 - width`, aligned with the title row) on blog and documentation diagrams for subtle source attribution and Google Image SEO.
   - Export at `2x` (`1920 px` wide) into `docs/Bevel.Docs/wwwroot/img/<folder>/<name>-{light,dark}.png` and strip metadata chunks with `magick <file> -strip <file>` so `Bevel.Images` generates responsive WebP variants without `BEVEL133`.
   - For live UI captures (such as search modals), prefer clean raw Playwright captures at `1920 px` wide (`960 px` viewport at `deviceScaleFactor: 2`) in Light and Dark themes rather than wrapping them in decorative frames.
   - Embed with `<Screenshot Src="/img/..." Dark="/img/..." Alt="..." Caption="..." />` on its own line outside code fences, following `docs/Bevel.Docs/CONTRIBUTING-DOCS.md` (second-person voice, American English, no stacked headings).
