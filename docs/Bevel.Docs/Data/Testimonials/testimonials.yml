@@ -17,7 +17,7 @@
 # Verbatim except the typo "trough" -> "through" was corrected.
 # TODO: add `url` (source post); not provided.
 - quote: "Went through the tutorial, that is a well thought through example. Shows so many things in a very approachable way!"
-  highlight: "a very approachable way"
+  highlight: "a very approachable way!"
   name: "Maarten Balliauw"
   role: "Head of Customer Success at Duende Software"
   site: "https://blog.maartenballiauw.be"

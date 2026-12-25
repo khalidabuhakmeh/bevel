@@ -15,7 +15,7 @@
 }
 
 .badge--error {
-    background: var(--brick-tint);
+    --fill: var(--brick-tint);
 }
 
 .badge--error .icon {
@@ -23,11 +23,11 @@
 }
 
 .badge--info {
-    background: var(--accent-tint);
+    --fill: var(--accent-tint);
 }
 
 .badge--warning {
-    background: var(--accent-tint);
+    --fill: var(--accent-tint);
 }
 
 .badge--warning .icon {

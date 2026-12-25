@@ -125,6 +125,11 @@
     inset: 0;
 }
 
+.blog-card__link:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
 .blog-card__link:hover {
     text-decoration: underline;
     text-decoration-color: var(--accent);

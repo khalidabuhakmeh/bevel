@@ -34,7 +34,7 @@ Here is what the parts do:
 Add `using Bevel.Conference;`, set `SiteUrl` (which you wire up for CI in <xref:get-started/tutorial/ship>), and map
 `/calendar.ics` once:
 
-```csharp title="Program.cs" nocompile {1,9-13,27-30}
+```csharp title="Program.cs" nocompile {1,9-14,28-31}
 using Bevel.Conference;
 using Bevel.Conference.Data;
 using Bevel.Conference.Pages;

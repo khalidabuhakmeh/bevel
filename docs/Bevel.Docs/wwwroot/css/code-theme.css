@@ -246,7 +246,7 @@
 }
 
 .code-block__copy:focus-visible {
-    outline: 3px solid var(--cb-accent);
+    outline: 3px solid var(--focus, var(--cb-edge));
     outline-offset: 2px;
 }
 
@@ -294,7 +294,7 @@
 }
 
 .code-block__pre:focus-visible {
-    outline: 3px solid var(--cb-accent);
+    outline: 3px solid var(--focus, var(--cb-edge));
     outline-offset: -3px;
 }
 

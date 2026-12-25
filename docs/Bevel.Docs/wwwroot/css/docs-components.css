@@ -576,7 +576,7 @@
 }
 
 .scb :is(button, summary, input, select, textarea):focus-visible {
-    outline: 3px solid var(--text);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
 }
 
@@ -633,7 +633,7 @@
 }
 
 .scb__tab:focus-visible {
-    outline: 3px solid var(--cb-accent);
+    outline: 3px solid var(--focus, var(--cb-edge));
     outline-offset: -3px;
 }
 
@@ -681,7 +681,7 @@
 }
 
 .scb__code:focus-visible {
-    outline: 3px solid var(--cb-accent);
+    outline: 3px solid var(--focus, var(--cb-edge));
     outline-offset: -3px;
 }
 

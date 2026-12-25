@@ -707,14 +707,18 @@ public abstract class BuilderControlsThemeBase(DocsSiteFixture site) : BuilderUi
     }
 
     [Fact]
-    public async Task Header_tab_order_puts_the_sponsor_link_between_search_and_the_theme_toggle()
+    public async Task Header_tab_order_walks_search_rss_sponsor_and_theme_toggle()
     {
         await OpenAsync(openSections: false);
         var search = Page.Locator("header .search-trigger[data-search]");
+        var rss = Page.GetByRole(AriaRole.Link, new() { Name = "Blog RSS feed" }).First;
         var sponsor = Page.GetByRole(AriaRole.Link, new() { Name = "Sponsor Bevel on GitHub" }).First;
         var theme = Page.Locator("header .theme-toggle");
+        await Assertions.Expect(rss).ToHaveAttributeAsync("href", new Regex("/blog/rss\\.xml$"));
         await Assertions.Expect(sponsor).ToHaveAttributeAsync("href", "https://github.com/sponsors/khalidabuhakmeh");
         await search.FocusAsync();
+        await Page.Keyboard.PressAsync("Tab");
+        await Assertions.Expect(rss).ToBeFocusedAsync();
         await Page.Keyboard.PressAsync("Tab");
         await Assertions.Expect(sponsor).ToBeFocusedAsync();
         await Page.Keyboard.PressAsync("Tab");

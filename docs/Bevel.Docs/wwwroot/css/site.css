@@ -65,6 +65,9 @@
     --alert-note-body: #F2EADC;
     --alert-warn-body: #FFFFFF;
     --alert-caution-icon: #FBF6EE;
+    --focus: #16161D;
+    --focus-bevel-edge: var(--edge);
+    --focus-bevel-shade: var(--edge);
 
     --s-1: 4px;
     --s-2: 8px;
@@ -111,6 +114,9 @@
     --alert-note-body: #22222B;
     --alert-warn-body: #22222B;
     --alert-caution-icon: #16161D;
+    --focus: var(--accent);
+    --focus-bevel-edge: var(--accent);
+    --focus-bevel-shade: var(--accent);
     color-scheme: dark;
 }
 
@@ -137,6 +143,9 @@
         --alert-note-body: #22222B;
         --alert-warn-body: #22222B;
         --alert-caution-icon: #16161D;
+        --focus: var(--accent);
+        --focus-bevel-edge: var(--accent);
+        --focus-bevel-shade: var(--accent);
         color-scheme: dark;
     }
 }
@@ -210,9 +219,8 @@ a:hover {
 }
 
 :focus-visible {
-    outline: 3px solid var(--text);
-    outline-offset: 3px;
-    box-shadow: 0 0 0 3px var(--accent);
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
 }
 
 .skip-link {
@@ -276,38 +284,76 @@ a:hover {
 
 /* ---------- The bevel ----------
  * One shared recipe. A 45-degree cut top-right, a border, a hard shadow, no blur.
- * Inputs: --cut (cut size), --bw (border width), --sh (shadow offset), --fill, --edge, --shade.
+ * Inputs: --cut (cut size), --bw (border width), --sh (shadow offset), --fill, --edge, --shade, --ring, --ring-color.
  * How it works: clip-path draws ONE silhouette that includes the shadow. Its diagonal is the cut line; because the
  * shadow offset runs along that same 45-degree line, the shadow, border and fill all share one bevelled outline, on
- * any background and in dark mode. No page-colored patches. The diagonal border is a gradient tile in the corner. */
+ * any background and in dark mode. No page-colored patches. An ::after corner overlay draws the diagonal border edge
+ * (and any inner focus ring) on top of child header strips so nothing can cut off the bevel line. */
 :where(.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block, .badge) {
     --cut: 24px;
     --bw: 3px;
     --sh: 6px;
     --fill: var(--bg);
     --shade: var(--shadow);
+    --ring: 0px;
+    --ring-color: transparent;
 }
 
 .bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block, .badge {
     position: relative;
     border: var(--bw) solid var(--edge);
-    background-image: linear-gradient(to bottom left, transparent calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071 + var(--bw)), transparent calc(var(--cut) * 0.7071 + var(--bw))),
-    linear-gradient(var(--fill), var(--fill));
-    background-size: calc(var(--cut) + var(--bw) * 2) calc(var(--cut) + var(--bw) * 2), auto;
-    background-position: top right, 0 0;
-    background-repeat: no-repeat;
-    background-origin: border-box, padding-box;
-    background-clip: border-box, padding-box;
-    box-shadow: var(--sh) var(--sh) 0 var(--shade);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 var(--ring) var(--ring-color), var(--sh) var(--sh) 0 var(--shade);
     clip-path: polygon(0 0, calc(100% - var(--cut)) 0, calc(100% + var(--sh)) calc(var(--cut) + var(--sh)), calc(100% + var(--sh)) calc(100% + var(--sh)), var(--sh) calc(100% + var(--sh)), var(--sh) 100%, 0 100%);
     border-radius: 0;
 }
 
-.bevel:focus-visible, .bevel:has(:focus-visible), .prev-next__link:focus-visible, .btn:focus-visible, .search-trigger:focus-visible, .icon-btn:focus-visible {
-    clip-path: none;
-    outline: 3px solid var(--text);
-    outline-offset: 3px;
-    box-shadow: var(--sh) var(--sh) 0 var(--shade), 0 0 0 3px var(--accent);
+:is(.bevel, .alert, .card, .prev-next__link, .file-tree, .tldr, .btn, .search-trigger, .icon-btn, .code-block, .badge)::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: calc(var(--cut) + var(--ring) * 2);
+    height: calc(var(--cut) + var(--ring) * 2);
+    pointer-events: none;
+    z-index: 2;
+    --bevel-edge-end: calc((var(--cut) - var(--bw) * 2) * 0.7071 + var(--bw));
+    background: linear-gradient(
+        to bottom left,
+        var(--edge) 0,
+        var(--edge) var(--bevel-edge-end),
+        var(--ring-color) var(--bevel-edge-end),
+        var(--ring-color) calc(var(--bevel-edge-end) + var(--ring)),
+        transparent calc(var(--bevel-edge-end) + var(--ring))
+    );
+}
+
+/* Full-bevel focus: preserve the 45-degree clip-path and draw a seamless 5-sided inner ring + bevel shadow. */
+.bevel:focus-visible, .search-trigger:focus-visible, .icon-btn:focus-visible:not(.icon-btn--flat) {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    --edge: var(--focus-bevel-edge);
+    --ring: 3px;
+    --ring-color: var(--accent);
+    --shade: var(--focus-bevel-shade);
+}
+
+/* Primary Citrine buttons and CTA cards use an inset paper/bg ring so the highlight stays distinct on the Citrine fill. */
+.btn:focus-visible:not(.btn--plain):not(.btn--ink), .cards--cta > .card:has(:focus-visible) {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    --fill: var(--accent);
+    --ring: 3px;
+    --ring-color: var(--bg);
+    --shade: var(--edge);
+}
+
+/* Flat icon buttons keep a clean square focus ring. */
+.icon-btn--flat:focus-visible {
+    --ring: 0px;
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    box-shadow: none;
 }
 
 /* ---------- Buttons ---------- */
@@ -360,17 +406,21 @@ a:hover {
     height: 44px;
 }
 
+.icon-btn--flat::after {
+    content: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .btn, .icon-btn, .card, .prev-next__link, .search-trigger {
         transition: translate 0.18s cubic-bezier(0.16, 1, 0.3, 1), --sh 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .btn:hover, .icon-btn:hover:not(.icon-btn--flat), .card:hover, .prev-next__link:hover {
+    .btn:hover, .icon-btn:hover:not(.icon-btn--flat), .card:hover, .prev-next__link:hover, .search-trigger:hover {
         translate: -2px -2px;
         --sh: 8px;
     }
 
-    .btn:active, .icon-btn:active {
+    .btn:active, .icon-btn:active, .search-trigger:active {
         translate: 3px 3px;
         --sh: 2px;
     }
@@ -453,36 +503,34 @@ a:hover {
 }
 
 .search-trigger {
-    --cut: 12px;
+    --cut: 10px;
     --bw: 2px;
     --sh: 4px;
     --fill: var(--surface-raised);
-    width: 260px;
+    width: auto;
     height: 48px;
-    padding: 0 12px;
-    display: flex;
+    padding: 0 14px;
+    display: inline-flex;
     align-items: center;
-    gap: var(--s-3);
-    color: var(--muted);
-    font: 400 15px/1 var(--sans);
+    gap: var(--s-2);
+    color: var(--text);
+    font: 700 14px/1 var(--sans);
     cursor: pointer;
-    text-align: left;
-}
-
-.search-trigger span:nth-child(2) {
-    flex: 1;
+    white-space: nowrap;
 }
 
 .search-trigger kbd {
-    font: 700 12px/1 var(--mono);
-    background: var(--surface);
+    font: 700 11px/1 var(--mono);
+    background: var(--bg);
     color: var(--muted);
-    padding: 6px 8px;
+    border: 1px solid var(--line);
+    padding: 4px 6px;
+    margin-left: var(--s-1);
 }
 
 .search-trigger .icon {
     color: var(--text);
-    font-size: 22px;
+    font-size: 20px;
 }
 
 .site-header__end {
@@ -491,18 +539,22 @@ a:hover {
     align-items: center;
 }
 
-/* Sponsor heart: an outline in --muted at rest (it stays quiet), --brick once the reader reaches for it (hover, focus). */
-.sponsor-btn .icon {
+/* Header utility icons: quiet in --muted at rest, tinted once the reader reaches for them (hover, focus). */
+.rss-btn .icon, .sponsor-btn .icon {
     color: var(--muted);
+}
+
+.rss-btn:hover .icon, .rss-btn:focus-visible .icon {
+    color: var(--warning);
 }
 
 .sponsor-btn:hover .icon, .sponsor-btn:focus-visible .icon {
     color: var(--brick);
 }
 
-/* Phones: the header has no room for a fifth button; the footer keeps the Sponsor link. */
+/* Phones: the header has no room for the extra utility buttons; the footer keeps both RSS and Sponsor links. */
 @media (max-width: 767px) {
-    .sponsor-btn {
+    .rss-btn, .sponsor-btn {
         display: none;
     }
 }
@@ -1058,7 +1110,7 @@ a[aria-current="page"] > .nav-label--accent {
 }
 
 .table-frame__btn:focus-visible {
-    outline: 2px solid var(--text);
+    outline: 2px solid var(--focus);
     outline-offset: 1px;
 }
 
@@ -1122,7 +1174,7 @@ a[aria-current="page"] > .nav-label--accent {
 }
 
 .table-scroll:focus-visible {
-    outline: 3px solid var(--text);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
 }
 
@@ -1416,9 +1468,9 @@ a[aria-current="page"] > .nav-label--accent {
 }
 
 .otp__edit:focus-visible {
-    outline: 3px solid var(--text);
-    outline-offset: 3px;
-    box-shadow: 0 0 0 3px var(--accent);
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    box-shadow: none;
 }
 
 .otp__title {
@@ -1522,6 +1574,7 @@ a[aria-current="page"] > .nav-label--accent {
 
 /* ---------- Footer ---------- */
 .site-footer {
+    --focus: var(--accent);
     background: var(--snippet-bg);
     color: var(--snippet-text);
     margin-top: auto;
@@ -1596,10 +1649,6 @@ a[aria-current="page"] > .nav-label--accent {
     color: #FF8F7D;
 }
 
-.site-footer :focus-visible {
-    outline-color: var(--snippet-text);
-}
-
 /* ---------- Mobile drawer ---------- */
 .scrim {
     display: none;
@@ -1631,18 +1680,6 @@ a[aria-current="page"] > .nav-label--accent {
 
     .sidebar {
         padding-right: var(--s-6);
-    }
-}
-
-/* Five top-nav links plus the 260px search box don't fit below ~1150px, so the search box becomes its icon button
-   before the top nav itself hides at 1023px. */
-@media (min-width: 1024px) and (max-width: 1199px) {
-    .search-trigger {
-        display: none;
-    }
-
-    .icon-btn.site-header__mobile {
-        display: inline-grid;
     }
 }
 
@@ -1873,11 +1910,13 @@ a[aria-current="page"] > .nav-label--accent {
 }
 
 /* Cards: keyboard focus only (a mouse click focuses the stretched link but must not light up the card), and keep the
-   bevel. The shadow turns accent, the fill tints and an inner ring marks the card, all inside the clip-path silhouette. */
-.cards > .card:has(:focus-visible), .card:has(:focus-visible) {
+   bevel. The shadow turns accent, the fill tints and a 5-sided inner ring marks the card, all inside the clip-path silhouette. */
+.cards > .card:has(:focus-visible), .card:has(:focus-visible), .blog-card:has(:focus-visible) {
     --fill: var(--accent-tint);
-    --shade: var(--accent);
-    box-shadow: inset 0 0 0 3px var(--accent), var(--sh) var(--sh) 0 var(--shade);
+    --edge: var(--focus-bevel-edge);
+    --ring: 3px;
+    --ring-color: var(--accent);
+    --shade: var(--focus-bevel-shade);
 }
 
 .card__icon {
@@ -1949,6 +1988,10 @@ a[aria-current="page"] > .nav-label--accent {
     column-gap: var(--s-3);
     padding: var(--s-3) var(--s-4);
     clip-path: none;
+}
+
+.cards--compact > .card::after {
+    content: none;
 }
 
 .cards--compact > .card:hover {
@@ -2446,6 +2489,7 @@ a[aria-current="page"] > .nav-label--accent {
     --mint-tint: #123A2B;
     --brick: #FF8F7D;
     --brick-tint: #3F1E19;
+    --focus: var(--accent);
     background: var(--ink);
     color: var(--text);
 }
@@ -2593,7 +2637,7 @@ a[aria-current="page"] > .nav-label--accent {
 }
 
 .showcase__item:has(:focus-visible) {
-    outline: 3px solid var(--text);
+    outline: 3px solid var(--focus);
     outline-offset: 3px;
 }
 
@@ -3099,7 +3143,7 @@ a[aria-current="page"] > .nav-label--accent {
 
 /* ---------- Diagram scroll region (DiagramScroll in TableScrollExtension): focusable so a keyboard can scroll it ---------- */
 .diagram-scroll:focus-visible {
-    outline: 3px solid var(--text);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
 }
 
@@ -3115,11 +3159,11 @@ a[aria-current="page"] > .nav-label--accent {
     --edge: var(--line);
     clip-path: none;
     box-shadow: none;
-    background-image: linear-gradient(var(--fill), var(--fill));
-    background-size: auto;
-    background-position: 0 0;
-    background-origin: padding-box;
-    background-clip: padding-box;
+    background: var(--fill);
+}
+
+:is(.bevel.bevel--quiet, .alert.alert, .file-tree.file-tree, .code-block.code-block, .scb__viewer.scb__viewer, .prev-next__link.prev-next__link, .doc--article .cards > .card, .btn.btn--plain, .btn.btn--ink)::after {
+    content: none;
 }
 
 .doc--article .cards > .card {
@@ -3161,8 +3205,19 @@ a[aria-current="page"] > .nav-label--accent {
     --edge: var(--muted);
 }
 
-.bevel--quiet:focus-visible, .btn.btn--plain:focus-visible, .btn.btn--ink:focus-visible {
-    box-shadow: 0 0 0 3px var(--accent);
+.bevel--quiet:focus-visible, .prev-next__link:focus-visible, .btn.btn--plain:focus-visible, .btn.btn--ink:focus-visible {
+    --ring: 0px;
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.cards--compact > .card:has(:focus-visible), .doc--article .cards > .card:has(:focus-visible) {
+    --fill: var(--accent-tint);
+    --ring: 0px;
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    box-shadow: none;
 }
 
 /* The quiet file tree marks its highlighted row with a tint and weight, not a side stripe. */
@@ -3189,9 +3244,7 @@ a[aria-current="page"] > .nav-label--accent {
     height: 40px;
     padding: 0 var(--s-4);
     color: var(--snippet-text);
-    /* repeats the recipe's diagonal edge tile on top of the ink, so the cut keeps its border in dark mode */
-    background: linear-gradient(to bottom left, transparent calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071), var(--edge) calc(var(--cut) * 0.7071 + var(--bw)), transparent calc(var(--cut) * 0.7071 + var(--bw))) right calc(var(--bw) * -1) top calc(var(--bw) * -1) / calc(var(--cut) + var(--bw) * 2) calc(var(--cut) + var(--bw) * 2) no-repeat,
-    var(--snippet-bg);
+    background: var(--snippet-bg);
 }
 
 .sponsor-card__gem {
@@ -3342,7 +3395,7 @@ a[aria-current="page"] > .nav-label--accent {
 }
 
 .home-section--ink .showcase__item:has(:focus-visible) {
-    outline-color: #FBF6EE;
+    outline-color: var(--accent);
 }
 
 :root[data-theme="dark"] .home-section--ink :is(.testimonial, .showcase__item) {
@@ -3556,7 +3609,7 @@ a[aria-current="page"] > .nav-label--accent {
     transition: color 120ms ease;
 }
 
-.link-row:hover, .link-row:has(:focus-visible) {
+.link-row:hover {
     border-color: var(--accent);
 }
 
@@ -3565,7 +3618,8 @@ a[aria-current="page"] > .nav-label--accent {
 }
 
 .link-row:has(:focus-visible) {
-    box-shadow: inset 0 0 0 2px var(--accent);
+    border-color: var(--focus);
+    box-shadow: inset 0 0 0 2px var(--focus);
 }
 
 @media (max-width: 640px) {

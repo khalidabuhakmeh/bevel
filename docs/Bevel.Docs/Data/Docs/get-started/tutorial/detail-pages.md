@@ -49,7 +49,7 @@ Add the package namespace to the end of `_Imports.razor`, so every component can
 
 Update `Program.cs` once to register `AddBevelMarkdown()`, import `Bevel.Conference.Data`, and map both per-item routes:
 
-```csharp title="Program.cs" nocompile {2,4,8,16-23}
+```csharp title="Program.cs" nocompile {1,3,7,17-25}
 using Bevel.Conference.Data;
 using Bevel.Conference.Pages;
 using Bevel.Markdown;

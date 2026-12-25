@@ -151,15 +151,15 @@ The mocks show `xl` (1440) and `sm` (390).
 
 A bevel is a 45-degree cut on the **top-right corner only**. All other corners are square. A hard, un-blurred offset shadow sits behind it. There is **one shared recipe** in `wwwroot/css/site.css` ("The bevel"). It covers `.bevel`, alerts, cards, prev/next links, file trees, the TL;DR box, buttons, the search trigger, icon buttons and code blocks (`.code-block`).
 
-Inputs (custom properties): `--cut` (cut size), `--bw` (border width), `--sh` (shadow offset), `--fill`, `--edge`, `--shade`. Set them on the component; defaults sit in a zero-specificity `:where()` rule.
+Inputs (custom properties): `--cut` (cut size), `--bw` (border width), `--sh` (shadow offset), `--fill`, `--edge`, `--shade`, `--ring`, `--ring-color`. Set them on the component; defaults sit in a zero-specificity `:where()` rule.
 
 How it works:
 
 1. A `clip-path` polygon draws one silhouette that includes the shadow: `(0 0) (100%-cut 0) (100%+sh, cut+sh) (100%+sh, 100%+sh) (sh, 100%+sh) (sh, 100%) (0 100%)`.
-2. The shadow is a plain `box-shadow: sh sh 0 shade`. Because the shadow offset runs along the same 45-degree line as the cut, the clip's diagonal is the cut edge of the box and of its shadow. Border, fill and shadow therefore share one bevelled outline.
-3. The diagonal border is a corner gradient tile (`--edge`, `--bw` wide) at the cut line.
+2. The shadow is a plain `box-shadow: inset 0 0 0 ring ring-color, sh sh 0 shade`. Because the shadow offset runs along the same 45-degree line as the cut, the clip's diagonal is the cut edge of the box and of its shadow. Border, fill and shadow therefore share one bevelled outline.
+3. The diagonal border (and any inner focus ring) is drawn by an `::after` corner overlay above child strips so no child background ever cuts off the bevel line.
 
-Do not paint a page-colored triangle over the corner. It breaks on other backgrounds and in dark mode, and the shadow shows as a bar beside the cut. While keyboard-focused, drop the clip so the focus ring is visible.
+Do not paint a page-colored triangle over the corner. It breaks on other backgrounds and in dark mode, and the shadow shows as a bar beside the cut. While keyboard-focused, full-bevel items keep the `clip-path` silhouette and draw a 5-sided inner focus ring (`--ring`) with an accented bevel shadow (primary Citrine buttons use `--bg` for contrast on the fill). Quiet-tier and flat elements keep the square outline.
 
 | Element | Cut | Border | Hard shadow | Fill |
 |---|---|---|---|---|
@@ -182,7 +182,7 @@ Do not paint a page-colored triangle over the corner. It breaks on other backgro
 
 Border and edge color is `--edge` (ink in light, paper in dark). Shadow color is `--shadow`.
 
-Interaction (production, `prefers-reduced-motion: no-preference` only): hover lifts -2px/-2px and grows the shadow by 1-2px. Press moves +3px/+3px and shrinks the shadow to 2px. Focus: 3px `--text` outline, 3px offset, plus an `--accent` ring (the search input in the sheet shows the focused state).
+Interaction (production, `prefers-reduced-motion: no-preference` only): hover lifts -2px/-2px and grows the shadow by 1-2px. Press moves +3px/+3px and shrinks the shadow to 2px. Focus uses the unified `--focus` token: a single `3px` Citrine ring in Dark mode (and on dark/ink bands) or Ink in Light mode (and on Citrine bands like the deploy bar). Full-bevel items keep their 45-degree silhouette and show a 5-sided beveled focus frame (pure Citrine in Dark mode, Ink border + `3px` Citrine inner ring in Light mode; primary Citrine CTAs use a `--bg` inset ring).
 
 No blur shadows, no gradients, no rounded corners. The only radius in the system is none.
 
@@ -222,7 +222,7 @@ Rules:
 
 ## Components
 
-- **Header**: gem + `Bevel` wordmark (Inter 900 24) + `DOCS` citrine chip, nav (`Guides`, `Recipes`, `Reference`, `GitHub`; active link has a 3px citrine underline), search input (260 wide, shows a `⌘ K` key hint), a sponsor icon button (`favorite` heart, outline (FILL 0) in `--muted` at rest and `--brick` on hover and focus, so it stays quiet until the reader reaches for it; links to GitHub Sponsors, accessible name "Sponsor Bevel on GitHub"; hidden below 768 where the footer link remains), theme toggle button. 1px `--line` bottom rule. Dark mode: the gem's ink outline disappears on `--bg`, so the production site should use `Logo/Gem Line` or put the gem on a small paper chip.
+- **Header**: gem + `Bevel` wordmark (Inter 900 24) + `DOCS` citrine chip, nav (`Docs`, `Blog`, `GitHub`; active link has a 3px citrine underline), a compact bevel search button (`Search` label + `⌘K` keycap, `--surface-raised` fill with `--bg` keycap and hover/press bevel motion), an RSS icon button (`rss_feed` in `--muted` at rest and `--warning` on hover and focus; links to `/blog/rss.xml`, accessible name "Blog RSS feed"; hidden below 768 where the footer link remains), a sponsor icon button (`favorite` heart, outline (FILL 0) in `--muted` at rest and `--brick` on hover and focus, so it stays quiet until the reader reaches for it; links to GitHub Sponsors, accessible name "Sponsor Bevel on GitHub"; hidden below 768 where the footer link remains), theme toggle button. 1px `--line` bottom rule. Dark mode: the gem's ink outline disappears on `--bg`, so the production site should use `Logo/Gem Line` or put the gem on a small paper chip.
 - **Sidebar**: 9 sections in this order: Get started, Content & data, Pages & routing, Build & deploy, Extensions, Recipes, Reference, Help, Community. Each has an icon and a chevron. The open section gets a `--surface` row, a 2px `--line` guide for its children, and the active child has a 4px `--accent` bar plus an `--accent-tint` row with weight 700.
 - **Label pill** (front matter `label`, `labelTone`: `neutral`, `accent`, `new`, `caution`, `ink`; Data/DocsBuild.cs validates, DOCS034 and DOCS035): square, uppercase mono 10 (sidebar `.nav-label`, extends `.badge-mini`), inline-flex and nowrap, 1px border in the fill color (`--line` for neutral). Tones: neutral `--surface` + `--muted`, accent `--accent-tint` + `--text`, new `--mint` + `--on-accent`, caution `--brick-tint` + `--text`, ink `--text` + `--bg` (inverted, flips with the theme; about 17:1; used by Advanced). On the active row an accent pill fills solid `--accent` + `--on-accent` so it does not vanish into the `--accent-tint` row. The pill sits at the right edge of the row (`.nav-title` takes the rest), aligned to the title's first line. The same label shows as a full-size `.badge.badge--label-*` in the meta row under the H1. In the sidebar a visually hidden ", " precedes the pill, so the link name reads "Build a conference site, Tutorial". Breadcrumb and prev/next keep the plain title.
 - **Article**: quiet mono breadcrumb, h1 (reading scale, no underline bar), lead, meta row only when meaningful (label, Since > 0.1, Experimental, and a muted "Updated Dec 8, 2026" `<time>` from the last git commit of the source; diagnostics: severity · code · Since), **TL;DR panel** first, then content, then `## Related`/`## Next` link lists as compact outlined rows (`.link-rows`: leading `article` page icon, no arrow, deduplicated against prev/next; arrows belong only to the pager), then prev/next (the first page has no Previous and the last has no Next; each empty column gets a flat **start/end panel**: 1px dashed `--muted` border, transparent fill, no bevel, no arrow, so it never reads as a link. Gem on a small paper chip (`--snippet-text` with a `--line` border, so the ink outline shows in dark mode), mono label "Press start" or "Level complete", title 18/24 700, muted text; the end panel carries one underlined "Star Bevel on GitHub" link with a leading `star` icon. Below 768 the real card comes first and the start panel moves after it. The gem tilts on hover under `no-preference` only), then a single muted footer row ("Edit this page on GitHub", "Report a problem"), then footer.
@@ -259,7 +259,7 @@ Google Material Symbols **Rounded** (Apache 2.0), unfilled (`FILL` 0), weight 40
 
 | Area | Icons |
 |---|---|
-| Header | `search`, `dark_mode`, `light_mode`, `menu`, `close` |
+| Header | `search`, `rss_feed`, `favorite`, `dark_mode`, `light_mode`, `menu`, `close` |
 | Sidebar sections | Get started `rocket_launch`, Content & data `dataset`, Pages & routing `alt_route`, Build & deploy `construction`, Recipes `menu_book`, Reference `code`, Help `help`, Community `groups` |
 | Sidebar state | `expand_more`, `chevron_right` |
 | Article | `home` (breadcrumb), `edit` (edit on GitHub), `arrow_back`, `arrow_forward`, `history` (since), `science` (experimental), `new_releases`, `block` |
@@ -277,6 +277,6 @@ All gated by `prefers-reduced-motion: no-preference`. Hover lift on cards and bu
 
 - Body text and labels meet 4.5:1 in both themes (table above).
 - Alerts carry an icon and a text label, diffs carry `+` / `-` characters, active nav carries a bar and weight, never color alone.
-- Focus is a 3px outline with a 3px offset plus the citrine ring. The bevel clip is removed while focused.
+- Focus uses one `--focus` token everywhere: `3px` Citrine in Dark mode / dark bands, Ink in Light mode / Citrine bands. Full-bevel items preserve their 45-degree `clip-path` with a 5-sided beveled focus frame.
 - Icon-only buttons (`menu`, `search`, theme toggle, `close`, copy) need an accessible name.
 - The theme toggle works without JS: the OS scheme applies and the button stays hidden.

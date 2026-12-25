@@ -18,12 +18,18 @@
     </nav>
     <div class="site-header__end">
       <button type="button" class="search-trigger" data-search
-              aria-keyshortcuts="Meta+K Control+K">
-        <span class="icon" aria-hidden="true">search</span><span>Search the docs</span><kbd aria-hidden="true">⌘ K</kbd>
+              aria-label="Search the docs" aria-keyshortcuts="Meta+K Control+K">
+        <span class="icon" aria-hidden="true">search</span>
+        <span class="search-trigger__label">Search</span>
+        <kbd aria-hidden="true">⌘K</kbd>
       </button>
       <button type="button" class="icon-btn site-header__mobile" data-search aria-label="Search the docs">
         <span class="icon" aria-hidden="true">search</span>
       </button>
+      <a class="icon-btn rss-btn" href="@Links.Asset("/blog/rss.xml")"
+         aria-label="Blog RSS feed" title="Blog RSS feed">
+        <span class="icon" aria-hidden="true">rss_feed</span>
+      </a>
       <a class="icon-btn sponsor-btn" href="https://github.com/sponsors/khalidabuhakmeh" rel="noopener"
          aria-label="Sponsor Bevel on GitHub" title="Sponsor Bevel on GitHub">
         <span class="icon" aria-hidden="true">favorite</span>

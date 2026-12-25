@@ -68,7 +68,6 @@
     --bw: 3px;
     --sh: 8px;
     --fill: var(--surface);
-    background: var(--surface);
     color: var(--text);
 }
 
@@ -114,9 +113,9 @@
 }
 
 .hh__tab:focus-visible {
-    outline: 2px solid var(--text);
-    outline-offset: -3px;
-    box-shadow: inset 0 0 0 4px var(--accent);
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+    box-shadow: none;
 }
 
 /* Line-numbered source panels (white-space: normal prevents double-spacing between row divs) */
@@ -256,7 +255,7 @@
 }
 
 .hh__seg-btn:focus-visible {
-    outline: 2px solid #FBF6EE;
+    outline: 2px solid var(--accent);
     outline-offset: -2px;
 }
 
@@ -579,6 +578,7 @@
 
 /* ---------- Deploy anywhere marketing bar ---------- */
 .deploy-bar {
+    --focus: #16161D;
     background: var(--accent);
     color: var(--on-accent);
     padding: var(--s-10) 0;
@@ -625,11 +625,18 @@
     transition: translate 100ms ease, box-shadow 100ms ease, background-color 100ms ease;
 }
 
-.deploy-bar__cta:hover,
-.deploy-bar__cta:focus-visible {
+.deploy-bar__cta:hover {
     background: #23232E;
     translate: -1px -1px;
     box-shadow: 3px 3px 0 rgba(22, 22, 29, 0.35);
+}
+
+.deploy-bar__cta:focus-visible {
+    background: #23232E;
+    translate: -1px -1px;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: inset 0 0 0 2px #FFC21A, 3px 3px 0 rgba(22, 22, 29, 0.35);
 }
 
 .deploy-bar__cta:active {
@@ -669,11 +676,24 @@
     color: #16161D;
 }
 
-.deploy-bar__item:hover,
-.deploy-bar__item:focus-visible {
+.deploy-bar__item:hover {
     background: #FFFFFF;
     translate: -1px -1px;
     box-shadow: 3px 3px 0 #16161D;
+}
+
+.deploy-bar__item:focus-visible {
+    background: #16161D;
+    color: #FBF6EE;
+    border-color: #16161D;
+    translate: -1px -1px;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: inset 0 0 0 2px #FFC21A, 3px 3px 0 rgba(22, 22, 29, 0.35);
+}
+
+.deploy-bar__item:focus-visible svg {
+    color: #FBF6EE;
 }
 
 .deploy-bar__item:active {
