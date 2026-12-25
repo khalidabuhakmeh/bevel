@@ -128,6 +128,59 @@ app.MapStatic("/theme.css", () =>
 
 Per-file options (`Minify`, `ConfigureCss`, `ConfigureJavaScript`, and `ConfigureHtml`) go in the optional `configure` callback. HTML cannot be bundled.
 
+## Fingerprint minified assets
+
+:since[0.17] Enable <xref:BevelOptions.Fingerprinting> to append a content hash (`{name}.{hash}.{ext}`) to exported CSS and JavaScript assets. Browsers and CDNs can cache hashed files for a long time and still pick up edits right away.
+
+```csharp title="Program.cs" nocompile
+builder.AddBevel(o => o.Fingerprinting.Enabled = true);
+builder.Services.AddBevelMinify();
+
+app.MapMinifiedCss("/css/all.css",
+    ["Styles/reset.css", "Styles/site.css"]);
+app.MapMinifiedAssets("Scripts", "/js", "**/*.js");
+```
+
+Reference those routes through `Links.Asset(...)` in your Razor pages and layouts.
+
+```razor title="Components/Layout.razor" nocompile
+@inject ISiteLinks Links
+
+<link rel="stylesheet" href="@Links.Asset("/css/all.css")" />
+<script src="@Links.Asset("/js/app.js")" defer></script>
+```
+
+In Development, URLs stay unhashed (`/css/all.css`). On export and in Production, `Links.Asset(...)` resolves to the hashed path (for example `/css/all.a1b2c3d4.css`).
+
+### What gets fingerprinted
+
+The `Bevel.Minify` mapping methods opt into fingerprinting automatically while still respecting your `Include` and `Exclude` globs.
+
+- `MapMinifiedAssets`, `MapMinifiedFile`, `MapMinifiedCss`, and `MapMinifiedJs` register `BevelFingerprintAssetMetadata(respectInclude: true)`, so you do not need to call `.FingerprintAsset()` on them.
+- CSS (`.css`) and JavaScript (`.js`, `.mjs`) match the default `Fingerprinting.Include` globs and are fingerprinted.
+- Mapped HTML files (`.html`, `.htm`) are not in `Fingerprinting.Include` by default, so their URLs stay unchanged.
+- Files matching `Fingerprinting.Exclude` (default: `sw.js`, `service-worker.js`, `pagefind/**`, and `.well-known/**`) stay unhashed even when minified.
+- Copied assets from `wwwroot` or `AssetFolders` follow the same `Include` and `Exclude` rules.
+
+Custom `MapStatic` routes that return `BevelMinifyResults` do not opt in automatically. Chain `.FingerprintAsset()` on those routes if you want them hashed. They still honor `Fingerprinting.Exclude`.
+
+```csharp title="Program.cs" nocompile
+app.MapStatic("/theme.css", () =>
+    BevelMinifyResults.Css("body { margin: 0; }"))
+    .FingerprintAsset();
+```
+
+### How minification and fingerprinting run together
+
+On export, Bevel runs minification before hashing in four steps:
+
+1. **Minify first.** Copied assets (when `MinifyAssetsOnExport` is `true`) and fingerprinted minified routes are minified before any hash is calculated, so every hash reflects the minified bytes.
+2. **Hash non-CSS assets.** JavaScript files, fonts (`.woff2`, `.woff`), and any other matched non-CSS assets are hashed first.
+3. **Rewrite CSS `url(...)` and hash CSS.** When `RewriteCssUrls` is `true` (default), Bevel rewrites local `url(...)` references inside minified CSS to the hashed paths from step 2, then hashes the CSS afterward. Updating a font or other referenced asset automatically updates the stylesheet's hash too.
+4. **Render pages and write the manifest.** Razor pages render with the finished fingerprint map, so `Links.Asset(...)` (and raw HTML links when `RewriteHtmlLinks` is enabled) emit hashed URLs. Bevel records the map under `fingerprints` in `.bevel-output.json` for stale-hash cleanup on later exports and Production caching with `app.UseBevelAssetCaching()`.
+
+See [Fingerprint static assets](xref:pages/links#fingerprint-static-assets) for options such as `HashLength`, `KeepUnfingerprinted`, `Include`, and `Exclude`. For cache headers, see [Cache headers for fingerprinted assets](xref:deploy/dev-vs-production#cache-headers-for-fingerprinted-assets) and [Cache fingerprinted assets](xref:deploy/other-hosts#cache-fingerprinted-assets).
+
 ## Export into wwwroot or somewhere else
 
 If `OutputPath` is not set, an export writes into `wwwroot`. A mapped route that has the same path as its source file in
@@ -150,6 +203,8 @@ because those files are already minified. They are still served and exported, by
 ```csharp title="Program.cs" nocompile
 builder.Services.AddBevelMinify(o => o.Exclude.Add("**/vendor/**"));
 ```
+
+`BevelMinifyOptions.Exclude` skips minification only. Excluded files such as `.min.css` and `.min.js` are still fingerprinted if they match `Fingerprinting.Include`. Conversely, `Fingerprinting.Exclude` skips fingerprinting only: excluded files such as `sw.js` are still minified if mapped.
 
 ## When minification fails
 
@@ -178,5 +233,6 @@ redistributed by Bevel. The minifier arrives as a NuGet dependency.
 
 ## Related
 
+- [Fingerprint static assets](xref:pages/links#fingerprint-static-assets) — Configure content-hash fingerprinting options and asset links.
 - <xref:deploy/exporting>
 - <xref:pages/other-files>

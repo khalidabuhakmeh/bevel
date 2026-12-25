@@ -53,10 +53,10 @@ over `/_bevel/live`. Check these first:
 - **`DevTools.LiveReload` is disabled.** Re-enable it, or restart with `dotnet watch --no-hot-reload`.
 - **A custom singleton service caches `ISiteData`.** Register it as Scoped, or invalidate it with
   `IBevelDataChangeNotifier`. See <xref:get-started/local-development>.
-- **You edited `Data/**/*.cs` schema code.** Rebuild and restart via `dotnet watch --no-hot-reload`:
+- **You edited `Data/**/*.cs` schema code.** Set `DOTNET_WATCH_RESTART_ON_RUDE_EDIT=true` so `dotnet watch` restarts automatically on schema edits, or restart `dotnet watch` manually (pass `--no-hot-reload` only if you prefer a full rebuild on every code edit).
 
 ```bash title="Terminal"
-dotnet watch --no-hot-reload
+DOTNET_WATCH_RESTART_ON_RUDE_EDIT=true dotnet watch
 ```
 
 The prebuild skips itself when no input changed. The prebuild tracks every file under `Data/`, files a data source read, `appsettings*.json` and `bevel.json`. If a loader reads a database, an API or a file it did not register, force the run:

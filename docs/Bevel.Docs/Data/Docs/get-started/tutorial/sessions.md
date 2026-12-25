@@ -81,11 +81,11 @@ Add a sessions list to the bottom of `Pages/HomePage.razor`. The schedule page r
 
 ## Run the site
 
-Save and refresh. You should see a list of sessions in time order. Each line shows the speaker's name, and you never wrote a lookup.
+Save and let the page reload. You should see a list of sessions in time order. Each line shows the speaker's name, and you never wrote a lookup.
 
 <Screenshot Src="/img/tutorial/sessions-light.png" Dark="/img/tutorial/sessions-dark.png" Alt="The home page with the hero, audience photo and the speakers list with monogram avatars, then a Sessions heading above a plain bulleted list of eight lines. Each line shows a day and time, the session title in bold, and the speaker name, from Wed 09:30 Keynote: Static First to Thu 15:00 Closing Panel." Caption="Step 3: sessions from Markdown, each with its speaker." />
 
 > [!TRY]
-> Change `speakerId: priya` to `speakerId: nobody` and save. The build fails and names the file and the missing key. A broken link in your data cannot reach your readers.
+> Change `speakerId: priya` to `speakerId: nobody` and save. Bevel shows the error in the dev toolbar (and fails `dotnet build`), naming the file and the missing key. A broken link in your data cannot reach your readers.
 
 Next: <xref:get-started/tutorial/schedule>.

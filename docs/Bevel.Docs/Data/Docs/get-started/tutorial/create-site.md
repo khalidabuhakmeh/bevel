@@ -191,7 +191,7 @@ Bevel.Conference/
 
 ## Run the site
 
-Start the development server with `--no-hot-reload`:
+Start the development server:
 
 ```bash title="Terminal"
 dotnet watch
@@ -212,6 +212,6 @@ Open that URL. You should see the page below: the conference name, a tagline and
 <Screenshot Src="/img/tutorial/create-site-light.png" Dark="/img/tutorial/create-site-dark.png" Alt="The home page in the Bevel Conf 2027 design: the logo in the header, a date and city line, the title Bevel Conf 2027, the tagline Two days of static sites, written in C#, and a wide photo of a darkened audience facing a lit screen. The footer carries the photo credit." Caption="Step 1: a home page driven by site.yaml." />
 
 > [!TRY]
-> Change `tagline` in `site.yaml` and save. The page updates. Delete `tagline` or misspell `Data.Site.Tagline` to see the build fail and name the file.
+> Change `tagline` in `site.yaml` and save. The page updates without restarting the server. Delete `tagline` to see the diagnostic banner in the browser, or misspell `Data.Site.Tagline` in `HomePage.razor` to see the compiler catch the typo.
 
 Next: <xref:get-started/tutorial/speakers>.

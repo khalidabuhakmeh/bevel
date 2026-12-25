@@ -96,13 +96,13 @@ MySite/
 ```
 
 ### Run it live
-Start the site with `dotnet watch --no-hot-reload` so edits to `Data/` rebuild and refresh the browser automatically:
+Start the site with `dotnet watch`. In Development, Bevel reloads edits to `Data/`, CSS, images, and Razor automatically without restarting the server for content or CSS changes:
 
 ```bash title="Terminal"
-dotnet watch --no-hot-reload
+dotnet watch
 ```
 
-Open the URL dotnet watch prints. Edit `HomePage.razor` or `site.json` and save to see the page update.
+Open the URL `dotnet watch` prints. Edit `HomePage.razor` or `site.json` and save to see the page update.
 
 ### Export static HTML
 Run the app with `--bevel-build` to write plain HTML into `wwwroot/`:

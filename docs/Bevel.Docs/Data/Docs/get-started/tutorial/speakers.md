@@ -74,11 +74,11 @@ Add the speakers list under the banner. `Pages/HomePage.razor` now reads:
 
 ## Run the site
 
-If `dotnet watch` is still running, save and refresh. If not, start it again with `dotnet watch --no-hot-reload`. You should see five speakers under the banner, each with a monogram avatar, sorted by name: Ada, Jonas, Mateo, Priya, Sam.
+If `dotnet watch` is still running, save and let it reload (new `Data/` C# records restart the app automatically when `DOTNET_WATCH_RESTART_ON_RUDE_EDIT` is set). If not, start it again with `dotnet watch`. You should see five speakers under the banner, each with a monogram avatar, sorted by name: Ada, Jonas, Mateo, Priya, Sam.
 
 <Screenshot Src="/img/tutorial/speakers-light.png" Dark="/img/tutorial/speakers-dark.png" Alt="The home page with the hero and audience photo, then a Speakers heading above a ruled list of five speakers. Each row has a colored monogram tile, the name and the role: Ada Okafor, Jonas Lindqvist, Mateo Ribeiro, Priya Raman and Sam Carter." Caption="Step 2: five speakers with monogram avatars, loaded from speakers.yaml." />
 
 > [!TRY]
-> Add a sixth speaker to the YAML and save. A card appears. Now copy an `id` so two speakers share it. The build fails and the error points at the duplicate. Remove the copy.
+> Add a sixth speaker to the YAML and save. A card appears. Now copy an `id` so two speakers share it. Bevel shows the duplicate error in the dev toolbar (and fails `dotnet build`). Remove the copy.
 
 Next: <xref:get-started/tutorial/sessions>.

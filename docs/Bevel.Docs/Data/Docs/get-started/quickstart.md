@@ -13,7 +13,7 @@ the [.NET 10 SDK](https://dotnet.microsoft.com/download) or later.
 dotnet new install Bevel.Templates
 dotnet new bevel -n MySite
 cd MySite
-dotnet watch --no-hot-reload
+dotnet watch
 ```
 
 > [!NOTE]

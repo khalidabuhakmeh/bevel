@@ -13,7 +13,7 @@
     "SampleBlog (watch)": {
       "commandName": "Executable",
       "executablePath": "dotnet",
-      "commandLineArgs": "watch --no-hot-reload --launch-profile \"SampleBlog (run)\"",
+      "commandLineArgs": "watch --launch-profile \"SampleBlog (run)\"",
       "workingDirectory": "$(ProjectDir)",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",

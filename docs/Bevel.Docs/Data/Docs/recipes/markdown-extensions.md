@@ -99,7 +99,7 @@ You write an alert in Markdown like this:
 
 ```markdown title="Data/Docs/example.md"
 > [!TIP]
-> Run `dotnet watch --no-hot-reload` to see edits as you type.
+> Run `dotnet watch` to see edits as you type.
 ```
 
 The six kinds used on this site are `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`, and `TRY` (rendered as "Try it"). Any other kind fails the build (`DOCS010`).

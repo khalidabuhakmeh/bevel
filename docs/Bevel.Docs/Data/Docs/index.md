@@ -15,7 +15,7 @@ Bevel adds static pages to the ASP.NET Core app you already know. You write Razo
 dotnet new install Bevel.Templates
 dotnet new bevel -n MySite
 cd MySite
-dotnet watch --no-hot-reload
+dotnet watch
 ```
 
 ---
