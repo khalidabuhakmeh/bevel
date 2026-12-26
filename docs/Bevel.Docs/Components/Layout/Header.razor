@@ -45,5 +45,5 @@
   [Parameter]
   public string Section { get; set; } = "";
 
-  private string Active => Section switch { "" => "", "blog" => "blog", _ => "docs" };
+  private string Active => Section switch { "" or "services" => "", "blog" => "blog", _ => "docs" };
 }

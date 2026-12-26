@@ -325,6 +325,16 @@
             return;
         }
 
+        var servicesLink = target.closest("[data-services-contact], a[href^='https://khalidabuhakmeh.com/work-with-me']");
+        if (servicesLink) {
+            pushEvent("services_contact_click", {
+                page_path: window.location.pathname,
+                cta_location: servicesLink.getAttribute("data-services-contact") || "link",
+                link_url: servicesLink.getAttribute("href") || ""
+            });
+            return;
+        }
+
         var ghLink = target.closest("a[href^='https://github.com/khalidabuhakmeh/bevel']");
         if (ghLink) {
             pushEvent("github_click", {link_url: ghLink.getAttribute("href") || ""});

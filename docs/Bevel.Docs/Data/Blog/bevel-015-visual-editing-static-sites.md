@@ -85,4 +85,4 @@ Read the full [0.15.0 Changelog](xref:help/changelog) for every detail, then try
 
 - Walk through [Bevel.Editor](xref:extensions/bevel-editor) to add visual editing to your site.
 - Start a new project in five minutes with the [Bevel quickstart](xref:get-started/quickstart).
-- Evaluating static-first architecture for a .NET docs portal, marketing site, or headless CMS front end? Join [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions) or reach out to [Khalid Abuhakmeh](https://khalidabuhakmeh.com).
+- Evaluating static-first architecture for a .NET docs portal, marketing site, or headless CMS front end? See [Bevel services](/services/) or join [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions).

@@ -59,6 +59,18 @@ public static class DocsSocialCards
             FooterLabel = "Bevel blog",
         });
 
+        app.MapSocialCard("/cards/services.png", static _ => new DocsCardData
+        {
+            Title = ".NET Consulting Services",
+            Description = "Static website development, ASP.NET Core docs portals, and DocFX or CMS migrations for .NET teams.",
+            Tags = ["Consulting", "ASP.NET Core"],
+            Kind = "SERVICES",
+            Section = "STATIC-FIRST .NET",
+            StatusBadge = "FIXED SCOPE",
+            FooterSlab = "/services/",
+            FooterLabel = "Bevel",
+        });
+
         var includeUpcoming = app.Environment.IsDevelopment();
         app.MapSocialCards<BlogPost>("/cards/blog/{Slug}.png",
             (ISiteData data) => BlogVisibility.Visible(data.Blog, includeUpcoming),

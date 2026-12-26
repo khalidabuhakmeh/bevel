@@ -116,3 +116,5 @@ Run `dotnet run -c Release -- --bevel-build` in [GitHub Actions](https://docs.gi
 :::
 
 Follow the [Bevel quickstart](xref:get-started/quickstart), read the [documentation site recipe](xref:recipes/docs-site), learn how to [generate API reference pages from XML docs](xref:recipes/xml-api-docs), or see [Static vs. dynamic websites for .NET teams](/blog/static-vs-dynamic-website-dotnet/) for when static-first hosting makes sense across your stack.
+
+Planning a DocFX migration or a custom .NET docs portal? See [Bevel services](/services/) or start a thread in [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions).

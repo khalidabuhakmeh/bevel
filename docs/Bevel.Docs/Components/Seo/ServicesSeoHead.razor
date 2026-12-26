@@ -1,0 +1,87 @@
+@using Bevel.StructuredData
+@using Bevel.StructuredData.Components
+@using Bevel.SocialCards
+@inject ISiteLinks Links
+
+<title>@PageTitle</title>
+<meta name="description" content="@PageDescription"/>
+<link rel="canonical" href="@Canonical"/>
+<meta property="og:site_name" content="Bevel"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="@PageTitle"/>
+<meta property="og:description" content="@PageDescription"/>
+<meta property="og:url" content="@Canonical"/>
+<SocialCardMeta Route="/cards/services.png" Alt="Bevel .NET Consulting Services"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="@PageTitle"/>
+<meta name="twitter:description" content="@PageDescription"/>
+<StructuredDataNode Node="Breadcrumb"/>
+<StructuredDataNode Node="ServiceNode"/>
+<StructuredDataNode Node="FaqNode"/>
+
+@code {
+  [Parameter]
+  public IReadOnlyList<(string Question, string Answer)> Faqs { get; set; } = [];
+
+  private const string PageTitle = ".NET Consulting Services & Static Website Development — Bevel";
+  private const string PageDescription = ".NET consulting services for teams building fast ASP.NET Core docs portals, static websites, and DocFX or CMS migrations. Fixed scope, your Git repo.";
+
+  private string Canonical => Links.AbsoluteUrl(Links.Asset("/services/"));
+
+  private BreadcrumbNode Breadcrumb => new()
+  {
+    Id = StructuredDataIds.Breadcrumb(Links, "/services/"),
+    Items =
+    [
+      new("Bevel", Abs("/")),
+      new("Services", Abs("/services/")),
+    ],
+  };
+
+  private RawStructuredDataNode ServiceNode => new()
+  {
+    Type = "ProfessionalService",
+    Id = $"{Canonical}#service",
+    Properties = new Dictionary<string, object?>
+    {
+      ["name"] = "Bevel .NET Consulting Services",
+      ["url"] = Canonical,
+      ["description"] = PageDescription,
+      ["areaServed"] = "Worldwide",
+      ["serviceType"] = new[]
+      {
+        ".NET consulting services",
+        "ASP.NET Core development services",
+        "CMS migration services",
+        "Static website development",
+        "Documentation portal builds",
+      },
+      ["provider"] = new PersonNode
+      {
+        Name = "Khalid Abuhakmeh",
+        Url = "https://khalidabuhakmeh.com",
+      },
+    },
+  };
+
+  private RawStructuredDataNode FaqNode => new()
+  {
+    Type = "FAQPage",
+    Id = $"{Canonical}#faq",
+    Properties = new Dictionary<string, object?>
+    {
+      ["mainEntity"] = Faqs.Select(f => new Dictionary<string, object?>
+      {
+        ["@type"] = "Question",
+        ["name"] = f.Question,
+        ["acceptedAnswer"] = new Dictionary<string, object?>
+        {
+          ["@type"] = "Answer",
+          ["text"] = f.Answer,
+        },
+      }).ToArray(),
+    },
+  };
+
+  private string Abs(string url) => Links.AbsoluteUrl(Links.Asset(url));
+}

@@ -123,4 +123,4 @@ Host your checkout, customer portal, or authenticated Blazor app under `/app` or
 - Create a site in five minutes with the [Bevel quickstart](xref:get-started/quickstart).
 - Add validated schema.org JSON-LD with [Bevel.StructuredData](xref:extensions/bevel-structureddata).
 - Comparing .NET static site tools? Read [DocFX alternatives and C# static site generators in 2027](/blog/docfx-alternatives-dotnet-static-sites/).
-- Moving a Blazor marketing or docs site to static-first ASP.NET Core? Open a thread in [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions) or reach out to [Khalid Abuhakmeh](https://khalidabuhakmeh.com).
+- Moving a Blazor marketing or docs site to static-first ASP.NET Core? See [Bevel services](/services/) or open a thread in [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions).

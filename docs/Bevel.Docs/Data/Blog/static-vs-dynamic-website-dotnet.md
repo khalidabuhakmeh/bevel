@@ -86,4 +86,4 @@ Your site stays in the same solution, CI pipeline, and language as the rest of y
 - See real hosting math and a zero-Node GitHub Actions workflow in [Azure Static Web Apps pricing and zero-Node .NET deployment](/blog/azure-static-web-apps-pricing-dotnet/).
 - Evaluating .NET generators? Compare your options in [DocFX alternatives and C# static site generators in 2027](/blog/docfx-alternatives-dotnet-static-sites/).
 - Browse working recipes for a [static blog](xref:recipes/blog), [documentation site](xref:recipes/docs-site), or [product catalog](xref:recipes/ecommerce).
-- Planning a static-first architecture for your .NET team? Start a thread in [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions) or reach out to [Khalid Abuhakmeh](https://khalidabuhakmeh.com).
+- Planning a static-first architecture for your .NET team? See [Bevel services](/services/) or start a thread in [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions).

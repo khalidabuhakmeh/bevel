@@ -1,0 +1,339 @@
+@using Bevel.Images
+@layout App
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <Bevel.Docs.Components.Seo.ServicesSeoHead Faqs="FaqSchemaItems"/>
+  <link rel="stylesheet" href="@Links.Asset("/css/services.css")"/>
+</SectionContent>
+
+<a class="skip-link" href="#content" data-pagefind-ignore>Skip to content</a>
+<div data-pagefind-ignore>
+  <Header Section="services"/>
+</div>
+<div class="services-nav" data-pagefind-ignore>
+  <Sidebar Section="services" Url="/services/"/>
+</div>
+
+<main class="services-page" id="content" tabindex="-1" data-pagefind-body>
+  <span hidden data-pagefind-filter="section[data-v]" data-v="Services"></span>
+  <span hidden data-pagefind-meta="section[data-v]" data-v="Services"></span>
+
+  <section class="services-hero">
+    <div class="home-wrap">
+      <nav class="breadcrumb" aria-label="Breadcrumb" data-pagefind-ignore>
+        <a href="@Links.Asset("/")"><span class="icon" aria-hidden="true">home</span><span class="visually-hidden">Bevel home</span></a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Services</span>
+      </nav>
+      <div class="services-hero__grid">
+        <div class="services-hero__body">
+          <h1 class="services-hero__title">.NET consulting services for your static site</h1>
+          <p class="lede services-hero__lede">
+            Ship a fast ASP.NET Core docs site, move off DocFX or an old CMS, or fix your build pipeline without leaving
+            C# and Razor. You bring your repo and goals, and your team owns every line of code that ships.
+          </p>
+          <div class="services-hero__actions">
+            <a class="btn" href="@ContactUrl" rel="noopener" data-services-contact="hero">
+              Send a message <span class="icon" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a class="btn btn--plain" href="#engagements">Explore services</a>
+          </div>
+        </div>
+
+        <div class="services-hero__visual">
+          <figure class="bevel services-hero__art">
+            <BevelImage Src="/img/services/hero-light.png"
+                        DarkSrc="/img/services/hero-dark.png"
+                        Theme="BevelImageTheme.Attribute"
+                        Alt="Layered geometric Bevel plates and faceted golden gem."/>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-section home-section--alt" id="engagements" aria-labelledby="engagements-heading">
+    <div class="home-wrap">
+      <h2 id="engagements-heading" class="services-h2">ASP.NET Core services</h2>
+      <p class="services-intro">
+        Fixed-scope engagements priced upfront before work starts.
+      </p>
+      <ul class="services-grid" role="list">
+        @foreach (var pkg in Engagements)
+        {
+          <li class="bevel services-card">
+            <span class="services-card__icon" aria-hidden="true">
+              <span class="icon">@pkg.Icon</span>
+            </span>
+            <h3 class="services-card__title">@pkg.Title</h3>
+            <p class="services-card__desc">@pkg.Description</p>
+            <a class="services-card__link" href="@ContactUrl" rel="noopener" data-services-contact="@($"package-{pkg.Slug}")">
+              @pkg.CtaLabel <span class="icon" aria-hidden="true">arrow_forward</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="home-section" aria-labelledby="process-heading">
+    <div class="home-wrap">
+      <h2 id="process-heading" class="services-h2">How your project works</h2>
+      <p class="services-intro">
+        Most projects start with one email and a fixed quote.
+      </p>
+      <ol class="steps services-steps">
+        <li class="step">
+          <span class="step__num" aria-hidden="true">01</span>
+          <div class="step__body">
+            <h3>Share your goal</h3>
+            <p>Send a short note about what you want to build or migrate and when you need it live.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step__num" aria-hidden="true">02</span>
+          <div class="step__body">
+            <h3>Confirm scope and price</h3>
+            <p>You get a direct email reply with deliverables, timeline, and a fixed price before work starts.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step__num" aria-hidden="true">03</span>
+          <div class="step__body">
+            <h3>Own the finished repo</h3>
+            <p>Everything ships to your Git repository as standard ASP.NET Core and Razor code your team maintains.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="home-section home-section--ink" aria-labelledby="proof-heading">
+    <div class="home-wrap">
+      <h2 id="proof-heading" class="services-h2">Sites built with Bevel</h2>
+      <p class="services-intro">
+        Live production sites running Bevel today, plus the open-source starter builds in the repository.
+      </p>
+
+      <h3 class="services-subhead">Live sites in production</h3>
+      <ul class="showcase" role="list">
+        <li class="showcase__item">
+          <span class="showcase__shot">
+            <BevelImage Src="/img/services/getbevel-light.png"
+                        DarkSrc="/img/services/getbevel-dark.png"
+                        Theme="BevelImageTheme.Attribute"
+                        Alt="Bevel documentation homepage at getbevel.dev"/>
+          </span>
+          <div class="showcase__body">
+            <a class="showcase__title" href="@Links.Asset("/")">getbevel.dev</a>
+            <span class="showcase__desc">The documentation site you are reading, hosted on GitHub Pages.</span>
+            <ul class="services-tags" aria-label="Capabilities">
+              <li class="services-tag">Docs</li>
+              <li class="services-tag">Pagefind</li>
+              <li class="services-tag">SocialCards</li>
+            </ul>
+          </div>
+        </li>
+        <li class="showcase__item">
+          <span class="showcase__shot">
+            <BevelImage Src="/img/services/athomeledfacial.png"
+                        Alt="At Home LED Facial static product site built with Bevel"/>
+          </span>
+          <div class="showcase__body">
+            <a class="showcase__title" href="https://athomeledfacial.com" rel="noopener">At Home LED Facial<span class="services-ext" aria-hidden="true">&#8599;</span></a>
+            <span class="showcase__desc">Product pages and skincare guides exported as plain HTML.</span>
+            <ul class="services-tags" aria-label="Capabilities">
+              <li class="services-tag">Storefront</li>
+              <li class="services-tag">WebP</li>
+              <li class="services-tag">JSON-LD</li>
+            </ul>
+          </div>
+        </li>
+        <li class="showcase__item">
+          <span class="showcase__shot">
+            <BevelImage Src="/img/services/ownerdatavalue.png"
+                        Alt="Owner Data Value B2B advisory site built with Bevel"/>
+          </span>
+          <div class="showcase__body">
+            <a class="showcase__title" href="https://ownerdatavalue.com" rel="noopener">Owner Data Value<span class="services-ext" aria-hidden="true">&#8599;</span></a>
+            <span class="showcase__desc">B2B advisory site with interactive valuation guides and zero server runtime.</span>
+            <ul class="services-tags" aria-label="Capabilities">
+              <li class="services-tag">B2B</li>
+              <li class="services-tag">SEO</li>
+              <li class="services-tag">Static HTML</li>
+            </ul>
+          </div>
+        </li>
+      </ul>
+
+      <h3 class="services-subhead">Open-source reference builds</h3>
+      <ul class="showcase" role="list">
+        <li class="showcase__item">
+          <span class="showcase__shot">
+            <BevelImage Src="/img/samples/conference-home-thumb-light.png"
+                        DarkSrc="/img/samples/conference-home-thumb-dark.png"
+                        Theme="BevelImageTheme.Attribute"
+                        Alt="Bevel Conf sample conference website"/>
+          </span>
+          <div class="showcase__body">
+            <a class="showcase__title" href="@Links.Asset("/get-started/tutorial/")">Bevel Conf</a>
+            <span class="showcase__desc">Conference site from the tutorial with a schedule and speaker pages.</span>
+            <ul class="services-tags" aria-label="Capabilities">
+              <li class="services-tag">Events</li>
+              <li class="services-tag">Tutorial</li>
+              <li class="services-tag">iCal</li>
+            </ul>
+          </div>
+        </li>
+        <li class="showcase__item">
+          <span class="showcase__shot">
+            <BevelImage Src="/img/samples/blog-home-thumb-light.png"
+                        DarkSrc="/img/samples/blog-home-thumb-dark.png"
+                        Theme="BevelImageTheme.Attribute"
+                        Alt="Bevel Dispatch sample blog website"/>
+          </span>
+          <div class="showcase__body">
+            <a class="showcase__title" href="@Links.Asset("/recipes/blog/")">Bevel Dispatch</a>
+            <span class="showcase__desc">Engineering blog starter with Markdown posts and tag archives.</span>
+            <ul class="services-tags" aria-label="Capabilities">
+              <li class="services-tag">Blog</li>
+              <li class="services-tag">RSS/Atom</li>
+              <li class="services-tag">CSV</li>
+            </ul>
+          </div>
+        </li>
+        <li class="showcase__item">
+          <span class="showcase__shot">
+            <BevelImage Src="/img/samples/ecommerce-home-thumb-light.png"
+                        DarkSrc="/img/samples/ecommerce-home-thumb-dark.png"
+                        Theme="BevelImageTheme.Attribute"
+                        Alt="Bevel &amp; Bottle sample product catalog website"/>
+          </span>
+          <div class="showcase__body">
+            <a class="showcase__title" href="@Links.Asset("/recipes/ecommerce/")">Bevel &amp; Bottle</a>
+            <span class="showcase__desc">Static storefront sample with product collections and item pages.</span>
+            <ul class="services-tags" aria-label="Capabilities">
+              <li class="services-tag">Catalog</li>
+              <li class="services-tag">JSON-LD</li>
+              <li class="services-tag">Collections</li>
+            </ul>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="home-section" aria-labelledby="faq-heading">
+    <div class="home-wrap">
+      <h2 id="faq-heading" class="services-h2">Frequently asked questions</h2>
+      <dl class="services-faq">
+        <div class="services-faq__item">
+          <dt>How are .NET consulting services priced?</dt>
+          <dd>Every project is scoped and priced upfront. Share your goals and timeline, and you will get a fixed quote before any work starts.</dd>
+        </div>
+        <div class="services-faq__item">
+          <dt>Does your team own the code and hosting?</dt>
+          <dd>Yes. Everything lives in your Git repository using standard ASP.NET Core, Razor, and MIT-licensed Bevel packages.</dd>
+        </div>
+        <div class="services-faq__item">
+          <dt>What if a static site isn't the right fit for your project?</dt>
+          <dd>You will hear that upfront. If a dynamic CMS or server-rendered app fits your requirements better, you get an honest recommendation before spending anything.</dd>
+        </div>
+        <div class="services-faq__item">
+          <dt>Where can you get free open-source support?</dt>
+          <dd>
+            Use <a href="https://github.com/khalidabuhakmeh/bevel/discussions" rel="noopener">GitHub Discussions</a> or
+            <a href="https://github.com/khalidabuhakmeh/bevel/issues" rel="noopener">GitHub Issues</a> for free community support.
+            If you want to support Bevel another way, check out the sponsorship tiers on
+            <a href="https://github.com/sponsors/khalidabuhakmeh" rel="noopener">GitHub Sponsors</a>.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="home-section home-section--alt" aria-labelledby="closing-heading">
+    <div class="home-wrap">
+      <div class="bevel services-cta">
+        <div class="services-cta__copy">
+          <h2 id="closing-heading" class="services-cta__title">Ready to ship your site?</h2>
+          <p class="services-cta__desc">
+            Share what you're building and your target timeline. You'll get a direct reply by email.
+          </p>
+        </div>
+        <div class="services-cta__actions">
+          <a class="btn" href="@ContactUrl" rel="noopener" data-services-contact="closing">
+            Send a message <span class="icon" aria-hidden="true">arrow_forward</span>
+          </a>
+          <a class="services-cta__secondary" href="https://github.com/khalidabuhakmeh/bevel/discussions" rel="noopener">
+            Or ask in GitHub Discussions
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div data-pagefind-ignore>
+  <Footer/>
+</div>
+
+@code {
+  private const string ContactUrl = "https://khalidabuhakmeh.com/work-with-me/#contact";
+
+  private sealed record Engagement(
+    string Slug,
+    string Icon,
+    string Title,
+    string CtaLabel,
+    string Description);
+
+  private static readonly IReadOnlyList<Engagement> Engagements =
+  [
+    new(
+      Slug: "docs-portal",
+      Icon: "menu_book",
+      Title: "Documentation portals",
+      CtaLabel: "Ask about a docs build",
+      Description: "Custom ASP.NET Core docs with search, XML API pages, social cards, and CI deploy."),
+    new(
+      Slug: "migration",
+      Icon: "alt_route",
+      Title: "DocFX & CMS migrations",
+      CtaLabel: "Ask about a migration",
+      Description: "Move off DocFX, Umbraco, Optimizely, or Sitecore to static Razor HTML with redirect parity."),
+    new(
+      Slug: "review",
+      Icon: "analytics",
+      Title: "Architecture & SEO audits",
+      CtaLabel: "Ask about an audit",
+      Description: "Prioritized review of your build pipeline, structured data, Core Web Vitals, and hosting costs."),
+    new(
+      Slug: "advisory",
+      Icon: "groups",
+      Title: "Team advisory & support",
+      CtaLabel: "Ask about team support",
+      Description: "Pairing, PR reviews, and custom loader or Markdown extension help while your team ships."),
+  ];
+
+  private static readonly IReadOnlyList<(string Question, string Answer)> FaqSchemaItems =
+  [
+    (
+      "How are .NET consulting services priced?",
+      "Every project is scoped and priced upfront. Share your goals and timeline, and you will get a fixed quote before any work starts."
+    ),
+    (
+      "Does your team own the code and hosting?",
+      "Yes. Everything lives in your Git repository using standard ASP.NET Core, Razor, and MIT-licensed Bevel packages."
+    ),
+    (
+      "What if a static site isn't the right fit for your project?",
+      "You will hear that upfront. If a dynamic CMS or server-rendered app fits your requirements better, you get an honest recommendation before spending anything."
+    ),
+    (
+      "Where can you get free open-source support?",
+      "Use GitHub Discussions or GitHub Issues for free community support. If you want to support Bevel another way, check out the sponsorship tiers on GitHub Sponsors."
+    ),
+  ];
+}

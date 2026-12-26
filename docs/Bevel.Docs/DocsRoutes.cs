@@ -14,6 +14,9 @@ public static class DocsRoutes
         // Home: Data/Docs/index.md
         app.MapStatic<HomePage>("/");
 
+        // Services & consulting landing page.
+        app.MapStatic<ServicesPage>("/services");
+
         // Blog: Data/Blog/*.md (future-dated and draft posts are hidden in Production/export, visible in Development).
         var includeUpcoming = app.Environment.IsDevelopment();
         app.MapStatic<BlogIndexPage>("/blog");

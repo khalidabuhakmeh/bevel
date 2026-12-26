@@ -138,4 +138,4 @@ With Bevel, you stay in C#, Razor, and ASP.NET Core, compile your content into t
 - Build your first site with the [Bevel quickstart](xref:get-started/quickstart).
 - Read how [exporting static files](xref:deploy/exporting) works.
 - Comparing .NET static site tools? Read [DocFX alternatives and C# static site generators in 2027](/blog/docfx-alternatives-dotnet-static-sites/).
-- Planning a static-first migration for an ASP.NET Core docs or marketing site on Azure? Open a thread in [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions) or reach out to [Khalid Abuhakmeh](https://khalidabuhakmeh.com).
+- Planning a static-first migration for an ASP.NET Core docs or marketing site on Azure? See [Bevel services](/services/) or open a thread in [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions).
