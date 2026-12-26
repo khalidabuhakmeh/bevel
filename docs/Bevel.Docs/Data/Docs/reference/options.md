@@ -1,5 +1,6 @@
 ---
 title: Options
+seoTitle: "BevelOptions reference"
 description: Every BevelOptions setting with its type, default and meaning.
 order: 3
 ---

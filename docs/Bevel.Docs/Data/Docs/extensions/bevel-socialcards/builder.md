@@ -1,6 +1,7 @@
 ---
-title: Builder
-description: Design a Bevel.SocialCards card in your browser, then download one zip or copy the Razor template, CSS, fonts and Program.cs. Nothing leaves your machine.
+title: Open Graph image generator
+seoTitle: "Free Open Graph & OG Image Generator for Razor | Bevel"
+description: Design a 1200x630 Open Graph social card in your browser with no sign-up or watermark, then download the Razor template, CSS, fonts, and Program.cs.
 order: 4
 layout: tool
 since: "0.6"
@@ -8,8 +9,11 @@ label: Tool
 labelTone: neutral
 ---
 
-Use the builder to design a social card without writing the template by hand. You get the files to paste into your
-project.
+Design a 1200 by 630 Open Graph preview card in your browser with no sign-up or watermark. Download one zip with your
+Razor template, CSS, fonts, and `Program.cs` setup code.
+
+Built for .NET teams who want repeatable build-time social cards. Nothing is uploaded, and you own the generated Razor
+template and stylesheet.
 
 <SocialCardBuilder />
 

@@ -6,8 +6,8 @@ description: Build static sites with ASP.NET Core. Bevel turns your files into t
 
 # Razor in.<br> Plain HTML out.
 
-Bevel adds static pages to the ASP.NET Core app you already know. You write Razor components and drop your content in
-`Data/`. Bevel builds plain HTML you can host anywhere.
+Bevel is an ASP.NET Core static site generator that adds static pages to the app you already know. You write Razor
+components and drop your content in `Data/`. Bevel builds plain HTML you can host anywhere.
 
 [Get started](/get-started/quickstart/) [Follow the tutorial](/get-started/tutorial/)
 
@@ -62,7 +62,12 @@ Already working with a Bevel site, or adding Bevel to an existing ASP.NET Core a
 - [Extensions](/extensions/){icon=extension} — Optional packages that save you time and energy on common static site
   features.
 - [Content and data](/content/){icon=menu_book} — Learn to load any data, including Markdown, JSON and YAML.
+- [Open Graph image generator](/extensions/bevel-socialcards/builder/){icon=image} — Design 1200×630 preview cards in
+  your browser and export Razor and CSS.
   :::
+
+Featured guides: [Azure Static Web Apps pricing for .NET teams](/blog/azure-static-web-apps-pricing-dotnet/) and
+[DocFX alternatives and C# static site generators](/blog/docfx-alternatives-dotnet-static-sites/).
 
 ---
 

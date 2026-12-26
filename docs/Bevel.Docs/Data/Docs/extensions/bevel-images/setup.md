@@ -1,5 +1,6 @@
 ---
 title: Set it up
+seoTitle: "Set up Bevel.Images for responsive WebP"
 description: Register Bevel.Images, use the BevelImage component, tune options and rules, and see where variants, the dev behavior and the cache live.
 order: 2
 since: "0.8"

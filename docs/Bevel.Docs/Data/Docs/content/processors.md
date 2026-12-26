@@ -1,5 +1,6 @@
 ---
 title: Processors
+seoTitle: "Build-time data processors in Bevel"
 description: Compute values at build time with member, record, and whole-dataset processors, and report warnings and errors with file and line.
 order: 9
 since: "0.1"

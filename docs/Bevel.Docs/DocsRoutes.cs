@@ -22,11 +22,19 @@ public static class DocsRoutes
         // Section landings (_index.md).
         app.MapStatic<SectionLanding>("/{Section}", (ISiteData data) => data.Docs.Where(static p => p.Kind == DocKind.Section));
 
+        // Moved stub pages stay exported and reachable (noindex, follow), but are excluded from sitemap.xml.
+        app.MapStatic("/get-started/install", (ISiteData data) =>
+                BevelResults.Razor<DocRoute>(new { Doc = data.Docs.First(static p => p.Url == "/get-started/install/") }))
+            .ExcludeFromSitemap();
+        app.MapStatic("/extensions/bevel-structureddata/why", (ISiteData data) =>
+                BevelResults.Razor<DocArticle>(new { Doc = data.Docs.First(static p => p.Url == "/extensions/bevel-structureddata/why/") }))
+            .ExcludeFromSitemap();
+
         // /section/page and /section/folder-landing share one template (a folder landing's Slug is its folder name), hence one routed component.
-        app.MapStatic<DocRoute>("/{Section}/{Slug}", (ISiteData data) => data.Docs.Where(IsTopLevelPageOrFolder));
+        app.MapStatic<DocRoute>("/{Section}/{Slug}", (ISiteData data) => data.Docs.Where(static p => IsTopLevelPageOrFolder(p) && !p.NoIndex));
 
         // /section/folder/page
-        app.MapStatic<DocArticle>("/{Section}/{Folder}/{Slug}", (ISiteData data) => data.Docs.Where(IsNestedPage));
+        app.MapStatic<DocArticle>("/{Section}/{Folder}/{Slug}", (ISiteData data) => data.Docs.Where(static p => IsNestedPage(p) && !p.NoIndex));
 
         // #endregion pages-docs-routes
         return app;
@@ -44,8 +52,33 @@ public static class DocsRoutes
         app.MapAtomFeed("/blog/atom.xml", sp => BuildBlogFeed(sp, includeUpcoming));
 
         // Directory pages are served (and canonical) at "/content/" on GitHub Pages, and the sitemap follows BevelOptions.TrailingSlash.
-        app.MapSitemap();
-        app.MapRobots();
+        var defaultLastModified = new Lazy<DateTimeOffset?>(() =>
+        {
+            var data = app.Services.GetRequiredService<ISiteData>();
+            var homeDate = data.Docs.FirstOrDefault(static p => p.Kind == DocKind.Home) is { } home
+                ? home.Modified ?? home.Published
+                : null;
+            var latestPostDate = BlogVisibility.Visible(data.Blog, includeUpcoming)
+                .Select(static p => (DateTimeOffset?)p.ModifiedUtc)
+                .DefaultIfEmpty()
+                .Max();
+            return homeDate is not null && latestPostDate is not null
+                ? (homeDate >= latestPostDate ? homeDate : latestPostDate)
+                : homeDate ?? latestPostDate;
+        });
+        app.MapSitemap(lastModified: item => item switch
+        {
+            DocPage doc => doc.Modified ?? doc.Published,
+            BlogPost post => post.ModifiedUtc,
+            _ => defaultLastModified.Value,
+        });
+        app.MapRobots(robots => robots
+            .Comment("General search engines and crawlers")
+            .AllowAll()
+            .Comment("AI search and assistant crawlers (allowed so docs stay discoverable in AI answers)")
+            .AllowAll("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User")
+            .Comment("AI model training crawlers")
+            .DisallowAll("GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot"));
         return app;
     }
 

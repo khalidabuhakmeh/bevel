@@ -1,5 +1,6 @@
 ---
 title: Set it up
+seoTitle: "Set up Bevel.SocialCards"
 description: Install Bevel.SocialCards, register it, choose options, add fonts for Arabic, Japanese, Chinese and emoji, and tune caching and performance.
 order: 1
 since: "0.6"

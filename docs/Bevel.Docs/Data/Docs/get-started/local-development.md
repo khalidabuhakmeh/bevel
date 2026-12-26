@@ -1,6 +1,6 @@
 ---
 title: Develop locally
-seoTitle: "Run and reload a Bevel site locally with live reload and dotnet watch"
+seoTitle: "Local development and live reload in Bevel"
 description: Run your Bevel site with in-process live reload for Data/ and CSS edits, configure IDE profiles, invalidate singleton caches, and compare Debug vs. Release.
 order: 3
 since: "0.4.1"

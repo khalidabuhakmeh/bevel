@@ -1,5 +1,6 @@
 ---
 title: Use it
+seoTitle: "Using Bevel.StructuredData JSON-LD nodes"
 description: Emit JSON-LD with JsonLd, build a linked graph with typed nodes, handle dates and time zones, and describe articles, people, events and breadcrumbs.
 order: 3
 since: "0.7"

@@ -49,4 +49,39 @@ public sealed class SeoTitleTests
         Assert.Contains("private string Title => Doc.HeadTitle;", head);
         Assert.Contains("<h1 class=\"doc-title\">@Doc.Title</h1>", File.ReadAllText(Path.Combine(docs, "DocArticle.razor")));
     }
+
+    [Fact]
+    public void All_docs_pages_have_unique_head_titles()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "docs", "Bevel.Docs"))) root = root.Parent;
+        var docsRoot = Path.Combine(root!.FullName, "docs", "Bevel.Docs", "Data", "Docs");
+
+        var seen = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in Directory.EnumerateFiles(docsRoot, "*.md", SearchOption.AllDirectories).OrderBy(static f => f, StringComparer.Ordinal))
+        {
+            var rel = Path.GetRelativePath(docsRoot, file).Replace('\\', '/');
+            var text = File.ReadAllText(file).Replace("\r\n", "\n");
+            if (!text.StartsWith("---\n", StringComparison.Ordinal)) continue;
+            var end = text.IndexOf("\n---\n", 4, StringComparison.Ordinal);
+            if (end < 0) continue;
+            var fm = text[4..end].Split('\n');
+            string? Field(string key) => fm
+                .Where(l => l.StartsWith(key + ":", StringComparison.OrdinalIgnoreCase))
+                .Select(l => l[(key.Length + 1)..].Trim().Trim('"', '\''))
+                .FirstOrDefault();
+
+            var title = Field("title") ?? "";
+            var seo = Field("seoTitle");
+            var kind = rel.Equals("index.md", StringComparison.OrdinalIgnoreCase) ? DocKind.Home : DocKind.Page;
+            var head = (Pages.Make(rel, title) with { SeoTitle = seo, Kind = kind }).HeadTitle;
+            if (!seen.TryGetValue(head, out var list)) seen[head] = list = [];
+            list.Add(rel);
+        }
+
+        var duplicates = seen.Where(static kv => kv.Value.Count > 1)
+            .Select(static kv => $"{kv.Key}: {string.Join(", ", kv.Value)}")
+            .ToList();
+        Assert.Empty(duplicates);
+    }
 }

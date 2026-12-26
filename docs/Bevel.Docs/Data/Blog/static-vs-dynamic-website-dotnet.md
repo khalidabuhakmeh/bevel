@@ -1,7 +1,7 @@
 ---
 title: Static vs. dynamic websites for .NET teams
 description: Learn the real difference between static and dynamic websites, when to use a static site generator with ASP.NET Core, and how headless CMS fits in.
-seoTitle: Static vs. Dynamic Websites for .NET Teams — Bevel
+seoTitle: "Static vs. Dynamic Websites for .NET Teams | Bevel"
 date: 2026-12-22
 tags:
   - Architecture

@@ -1,5 +1,6 @@
 ---
 title: Troubleshooting
+seoTitle: "Bevel.Images troubleshooting"
 description: Fix BEVEL130 to BEVEL136 from Bevel.Images, and the usual surprises, such as a plain img, a missing srcset entry or a stale cache.
 order: 4
 since: "0.8"

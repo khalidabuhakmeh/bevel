@@ -296,4 +296,38 @@
             });
         }
     }
+
+    // ---- Analytics events (pushed only when GTM dataLayer is active in production) ----
+    function pushEvent(name, extra) {
+        if (!Array.isArray(window.dataLayer)) return;
+        var payload = {event: name};
+        if (extra) {
+            Object.keys(extra).forEach(function (k) { payload[k] = extra[k]; });
+        }
+        window.dataLayer.push(payload);
+    }
+
+    document.addEventListener("click", function (e) {
+        var target = e.target;
+        if (!target || typeof target.closest !== "function") return;
+
+        var copyBtn = target.closest(".code-block__copy");
+        if (copyBtn) {
+            var path = window.location.pathname;
+            if (path === "/" || path === "/get-started/quickstart/" || path === "/get-started/quickstart") {
+                pushEvent("quickstart_copy", {page_path: path});
+            }
+            return;
+        }
+
+        if (target.closest("[data-download-all]")) {
+            pushEvent("builder_zip_download", {page_path: window.location.pathname});
+            return;
+        }
+
+        var ghLink = target.closest("a[href^='https://github.com/khalidabuhakmeh/bevel']");
+        if (ghLink) {
+            pushEvent("github_click", {link_url: ghLink.getAttribute("href") || ""});
+        }
+    });
 })();

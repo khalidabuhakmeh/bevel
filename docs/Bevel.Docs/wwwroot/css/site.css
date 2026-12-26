@@ -3506,6 +3506,12 @@ a[aria-current="page"] > .nav-label--accent {
     color: var(--muted);
 }
 
+.testimonial__by picture {
+    flex: none;
+    display: block;
+    line-height: 0;
+}
+
 .testimonial__avatar {
     flex: none;
     display: grid;

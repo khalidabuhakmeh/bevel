@@ -1,5 +1,6 @@
 ---
 title: Reference
+seoTitle: "Bevel reference"
 description: Look up options, MSBuild properties, attributes, templates, the CLI and every diagnostic code.
 order: 7
 ---

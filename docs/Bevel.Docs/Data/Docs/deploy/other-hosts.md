@@ -34,6 +34,7 @@ On a static host, Bevel does not run. The host serves the files as they are, so 
 
 == Azure Static Web Apps
 - App location: your project folder. Output location: `dist`. Skip the host's own build, or give it a build step that runs the export.
+- Compare Free vs. Standard tiers and see a zero-Node GitHub Actions workflow in the [Azure Static Web Apps pricing guide](/blog/azure-static-web-apps-pricing-dotnet/).
 - Add a `staticwebapp.config.json` file for the 404 page:
 
 ```json title="wwwroot/staticwebapp.config.json"
@@ -164,3 +165,5 @@ How the app answers requests is covered in <xref:deploy/dev-vs-production>.
 - <xref:deploy/exporting>
 - <xref:deploy/sub-paths>
 - <xref:deploy/github-pages>
+- [Azure Static Web Apps pricing for .NET teams](/blog/azure-static-web-apps-pricing-dotnet/)
+- [How to host a static website for free](/blog/how-to-host-a-static-website-for-free/)

@@ -385,4 +385,67 @@ public sealed class MinifierTests
         Assert.NotEqual(on, off);
         Assert.DoesNotContain(_logs.Entries, e => e.Level >= LogLevel.Warning);
     }
+
+    // ---- JSON script preservation ----
+
+    [Fact]
+    public void Html_PreservesJsonLdEscapesVerbatim_WhileMinifyingSurroundingHtmlAndJs()
+    {
+        const string jsonLd =
+            """<script type="application/ld+json" data-bevel-structured-data>{"@context":"https://schema.org","description":"GitMetadata\u003CT\u003E \u0026 \u003C/script\u003E"}</script>""";
+        var html = $$"""
+            <!doctype html>
+            <html>
+              <head>
+                <!-- remove me -->
+                <script>
+                  var x = 1;
+                  console.log( x + 2 );
+                </script>
+                {{jsonLd}}
+              </head>
+              <body>  <p>  Hello   world  </p>  </body>
+            </html>
+            """;
+
+        var r = Create().Minify(html, BevelMinifyFormat.Html, "diag.html");
+
+        Assert.True(r.Minified);
+        Assert.Contains(jsonLd, r.Code);
+        Assert.DoesNotContain("GitMetadata<T>", r.Code);
+        Assert.DoesNotContain("remove me", r.Code);
+        Assert.Contains("console.log(x+2)", r.Code);
+        Assert.Contains("<p>Hello world</p>", r.Code);
+        Assert.DoesNotContain(_logs.Entries, e => e.Level >= LogLevel.Warning);
+    }
+
+    [Fact]
+    public void Html_PreservesMultipleJsonScriptsInHeadAndBody()
+    {
+        const string ldJson = """<script type="application/ld+json">{"name":"A\u003CB\u003E"}</script>""";
+        const string appJson = """<script type="application/json; charset=utf-8" id="state">{"html":"\u003Cdiv\u003E\u003C/div\u003E"}</script>""";
+        const string customJson = """<script type="application/vnd.test+json">{"amp":"x\u0026y"}</script>""";
+        var html = $$"""
+            <html>
+              <head>
+                {{ldJson}}
+                <script>const s = '<script type="application/json">ignored<\/script>'; console.log(s);</script>
+              </head>
+              <body>
+                {{appJson}}
+                {{customJson}}
+              </body>
+            </html>
+            """;
+
+        var r = Create().Minify(html, BevelMinifyFormat.Html, "multi.html");
+
+        Assert.True(r.Minified);
+        Assert.Contains(ldJson, r.Code);
+        Assert.Contains(appJson, r.Code);
+        Assert.Contains(customJson, r.Code);
+        Assert.DoesNotContain("bevel-json-", r.Code);
+        Assert.True(r.Code.IndexOf(ldJson, StringComparison.Ordinal) < r.Code.IndexOf(appJson, StringComparison.Ordinal));
+        Assert.True(r.Code.IndexOf(appJson, StringComparison.Ordinal) < r.Code.IndexOf(customJson, StringComparison.Ordinal));
+    }
 }

@@ -1,7 +1,7 @@
 ---
 title: Sub-second live reload in Bevel without fighting dotnet watch
 description: Why dotnet watch felt sluggish on Bevel sites, and how in-process data reload, CSS hot-swap, and no-store dev headers cut edits from 3.8s to 277ms.
-seoTitle: Sub-Second Live Reload in Bevel Without Fighting dotnet watch
+seoTitle: "Sub-Second Live Reload Without dotnet watch | Bevel"
 date: 2026-12-24
 tags:
   - Developer Experience

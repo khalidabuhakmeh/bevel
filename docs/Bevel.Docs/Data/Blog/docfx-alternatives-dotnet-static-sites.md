@@ -1,7 +1,7 @@
 ---
 title: DocFX alternatives and C# static site generators in 2027
 description: Compare DocFX, Statiq, Blazor Static SSR, and Bevel to pick the best C# static site generator for .NET documentation, blogs, and product sites.
-seoTitle: DocFX Alternatives & C# Static Site Generators (2027) — Bevel
+seoTitle: "DocFX Alternatives & C# Static Site Generators | Bevel"
 date: 2026-12-22
 tags:
   - DocFX
@@ -80,7 +80,7 @@ Instead of forcing one monolithic theme or asking you to bolt on npm scripts, Be
 - [Bevel.Markdown](xref:extensions/bevel-markdown): Markdig rendering with syntax highlighting, callouts, custom Razor components inside Markdown, and heading outlines.
 - [Bevel.Pagefind](xref:extensions/bevel-pagefind): Static full-text search indexed at export time with no backend.
 - [Bevel.Images](xref:extensions/bevel-images): Build-time responsive WebP variants with automatic `<picture>` markup.
-- [Bevel.SocialCards](xref:extensions/bevel-socialcards): Headless Open Graph PNG cards authored as Razor components.
+- [Bevel.SocialCards](xref:extensions/bevel-socialcards): Headless Open Graph PNG cards authored as Razor components. Try the [Open Graph image generator](xref:extensions/bevel-socialcards/builder) in your browser.
 - [Bevel.StructuredData](xref:extensions/bevel-structureddata): Typed schema.org JSON-LD (`WebSite`, `Article`, `BlogPosting`, `BreadcrumbList`).
 - [Bevel.Feeds](xref:extensions/bevel-feeds): Static RSS, Atom, and JSON feeds.
 

@@ -2,6 +2,7 @@ using Bevel.Docs;
 using Bevel.Editor;
 using Bevel.Images;
 using Bevel.Markdown;
+using Bevel.Minify;
 using Bevel.Pagefind;
 using Bevel.StructuredData;
 
@@ -17,13 +18,15 @@ builder.Services.AddBevelStructuredData(o =>
   // Same text as the home page's front-matter description (Data/Docs/index.md), plain text as SeoHead.Description renders it.
   o.SiteDescription = "Build static sites with ASP.NET Core. Bevel turns your files into typed data and renders Razor pages at build time.";
   o.OrganizationName = "Bevel";
-  o.OrganizationUrl = "https://github.com/khalidabuhakmeh/bevel";
+  o.OrganizationUrl = "https://getbevel.dev/";
+  o.OrganizationSameAs = ["https://github.com/khalidabuhakmeh/bevel"];
   // Google wants a crawlable raster logo of at least 112x112; rendered from img/bevel-gem.svg.
   o.OrganizationLogo = "/img/bevel-logo-512.png";
   o.Language = "en";
   // No ImageResolver: the home/section pages share a card route that SocialCardUrls.ForItem can't express, so SeoHead sets ArticleNode.Images itself.
 });
 builder.Services.AddBevelPagefind(o => o.ForceLanguage = "en");
+builder.Services.AddBevelMinify();
 builder.Services.AddBevelEditor();
 // Images: <Screenshot>, the Showcase extension and the social-card builder preview render their PNG sources as responsive WebP. Variants are
 // encoded into obj/bevel-images and written only to the export (artifacts/docs-site); in Development a middleware serves them. The PNGs in

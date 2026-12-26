@@ -4,6 +4,7 @@ seoTitle: "Install Bevel for .NET 10 and ASP.NET Core"
 description: Moved. Install the Bevel templates in the Quickstart, or add the Bevel package to an existing app in Set up a site by hand.
 order: 99
 nav: false
+noIndex: true
 since: "0.1"
 ---
 

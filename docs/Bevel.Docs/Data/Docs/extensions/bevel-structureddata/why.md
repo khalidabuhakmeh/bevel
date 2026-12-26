@@ -3,6 +3,7 @@ title: Why structured data
 description: Moved. Guidance on when to use schema.org JSON-LD now lives on the Bevel.StructuredData overview page.
 order: 99
 nav: false
+noIndex: true
 since: "0.7"
 ---
 

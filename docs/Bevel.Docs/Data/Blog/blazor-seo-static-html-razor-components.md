@@ -1,7 +1,7 @@
 ---
 title: Why Blazor SEO struggles and how static Razor fixes it
 description: Compare Blazor WebAssembly, Blazor Server, Blazor Static SSR, Razor Pages, and Bevel to fix .NET SEO, cut bundle size, and export plain HTML.
-seoTitle: Blazor SEO vs. Static Razor Sites in ASP.NET Core — Bevel
+seoTitle: "Blazor SEO vs. Static Razor in ASP.NET Core | Bevel"
 date: 2026-12-22
 tags:
   - Blazor
@@ -101,7 +101,7 @@ Exporting renders every route once and writes plain HTML to disk:
 dotnet run -c Release -- --bevel-build ./dist
 ```
 
-Every crawler, browser, and social preview bot gets finished HTML, canonical tags, generated Open Graph cards ([Bevel.SocialCards](xref:extensions/bevel-socialcards)), and validated schema.org JSON-LD straight from a CDN.
+Every crawler, browser, and social preview bot gets finished HTML, canonical tags, generated Open Graph cards ([Bevel.SocialCards](xref:extensions/bevel-socialcards) and the browser [Open Graph image generator](xref:extensions/bevel-socialcards/builder)), and validated schema.org JSON-LD straight from a CDN.
 
 ## Keep interactivity where it belongs
 

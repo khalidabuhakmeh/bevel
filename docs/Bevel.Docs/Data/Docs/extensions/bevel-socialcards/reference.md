@@ -1,5 +1,6 @@
 ---
 title: Reference
+seoTitle: "Bevel.SocialCards options and diagnostics"
 description: Every Bevel.SocialCards option, the BEVEL101 to BEVEL110 diagnostic codes, and how the cache key is made.
 order: 5
 since: "0.6"

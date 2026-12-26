@@ -1,7 +1,7 @@
 ---
 title: Azure Static Web Apps pricing and zero-Node .NET deployment
 description: Understand Azure Static Web Apps Free vs. Standard pricing, avoid the App Service billing trap, and deploy ASP.NET Core static sites with zero Node.js.
-seoTitle: Azure Static Web Apps Pricing & Zero-Node .NET Deployment — Bevel
+seoTitle: "Azure Static Web Apps Pricing for .NET Teams | Bevel"
 date: 2026-12-22
 tags:
   - Azure
@@ -10,7 +10,7 @@ tags:
   - Pricing
 ---
 
-If you run a .NET docs site, marketing site, or internal portal on [Azure App Service](https://learn.microsoft.com/en-us/azure/app-service/overview), you are paying for idle compute around the clock. [Azure Static Web Apps](https://learn.microsoft.com/en-us/azure/static-web-apps/overview) replaces that server bill with globally distributed static hosting for \$0 or \$9 a month, and you do not need [Node.js](https://nodejs.org/) or JavaScript in your build pipeline to use it.
+Azure Static Web Apps costs \$0/month on Free and \$9/app/month on Standard, compared to roughly \$55–\$75/month for a typical [Azure App Service](https://learn.microsoft.com/en-us/azure/app-service/overview) plan. You can deploy ASP.NET Core static sites to either tier with zero [Node.js](https://nodejs.org/) or JavaScript in your build pipeline.
 
 ## What is Azure Static Web Apps?
 

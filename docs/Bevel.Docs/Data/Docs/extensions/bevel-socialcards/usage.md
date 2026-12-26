@@ -1,5 +1,6 @@
 ---
 title: Use it
+seoTitle: "Mapping social cards with Bevel.SocialCards"
 description: Map social cards, understand card data and precedence, add the meta tags, and follow recipes for a blog, per-page overrides, and special pages.
 order: 2
 since: "0.6"

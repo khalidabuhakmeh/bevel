@@ -1,5 +1,6 @@
 ---
 title: Troubleshooting
+seoTitle: "Troubleshooting Bevel builds and exports"
 description: Fix Bevel build errors, export failures, broken links under a sub-path, and missing or stale pages.
 order: 1
 since: "0.1"

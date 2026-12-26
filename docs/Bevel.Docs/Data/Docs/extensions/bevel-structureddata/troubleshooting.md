@@ -1,5 +1,6 @@
 ---
 title: Troubleshooting
+seoTitle: "Bevel.StructuredData troubleshooting"
 description: Fix BEVEL118 to BEVEL124 from Bevel.StructuredData, and the usual surprises, such as no JSON-LD in development, two scripts or a CSP that blocks the script.
 order: 6
 since: "0.7"

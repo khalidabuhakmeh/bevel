@@ -1,5 +1,6 @@
 ---
 title: Set it up
+seoTitle: "Set up Bevel.StructuredData"
 description: Install Bevel.StructuredData, register it, set SiteUrl, wire the layout, and look up every option and its default.
 order: 2
 since: "0.7"

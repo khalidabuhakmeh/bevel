@@ -1,5 +1,6 @@
 ---
 title: Set it up
+seoTitle: "Set up Bevel.Markdown"
 description: Register Bevel.Markdown once for the build-time step and the running app, and configure its options.
 order: 2
 since: "0.4"

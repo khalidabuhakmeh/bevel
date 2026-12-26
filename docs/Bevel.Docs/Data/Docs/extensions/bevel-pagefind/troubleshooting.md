@@ -1,5 +1,6 @@
 ---
 title: Troubleshooting
+seoTitle: "Bevel.Pagefind troubleshooting"
 description: Fix Bevel.Pagefind errors BEVEL111 to BEVEL117, and the common problems with missing search, broken links under a subpath, and strict CSP.
 order: 4
 since: "0.7"

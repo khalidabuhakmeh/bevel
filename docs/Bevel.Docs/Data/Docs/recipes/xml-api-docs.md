@@ -503,3 +503,4 @@ Bevel writes `dist/api/index.html`, one `index.html` per documented type under `
 - <xref:recipes/docs-site>
 - <xref:extensions/bevel-pagefind>
 - <xref:pages/other-files>
+- [DocFX alternatives and C# static site generators](/blog/docfx-alternatives-dotnet-static-sites/)

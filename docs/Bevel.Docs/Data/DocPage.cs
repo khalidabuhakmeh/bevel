@@ -50,6 +50,7 @@ public sealed record DocPage(
     bool Expanded = false,
     string? SeoTitle = null,
     bool Nav = true,
+    bool NoIndex = false,
     string? Sponsor = null,
     string? Label = null,
     string? LabelTone = null,

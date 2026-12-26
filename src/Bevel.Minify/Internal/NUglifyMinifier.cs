@@ -45,18 +45,24 @@ internal sealed class NUglifyMinifier(IOptions<BevelMinifyOptions> options, ILog
         // NUglify's HTML parser rejects attribute names that start with '@' (Alpine/Vue "@click"). Swap them for a
         // placeholder prefix before parsing and restore afterwards so such pages minify instead of falling back.
         var protectedAt = false;
+        List<string>? protectedJsonScripts = null;
+        string? jsonToken = null;
         var original = input;
-        if (format == BevelMinifyFormat.Html && input.Contains('@') && !input.Contains(AtPlaceholder, StringComparison.Ordinal))
+        if (format == BevelMinifyFormat.Html)
         {
-            try
+            input = ProtectJsonScripts(input, out protectedJsonScripts, out jsonToken);
+            if (input.Contains('@') && !input.Contains(AtPlaceholder, StringComparison.Ordinal))
             {
-                var swapped = AtAttribute.Replace(input, AtPlaceholder);
-                protectedAt = swapped != input;
-                input = swapped;
-            }
-            catch (RegexMatchTimeoutException)
-            {
-                // Leave the input as-is; the parser then reports the '@' and the error policy applies.
+                try
+                {
+                    var swapped = AtAttribute.Replace(input, AtPlaceholder);
+                    protectedAt = swapped != input;
+                    input = swapped;
+                }
+                catch (RegexMatchTimeoutException)
+                {
+                    // Leave the input as-is; the parser then reports the '@' and the error policy applies.
+                }
             }
         }
 
@@ -84,7 +90,153 @@ internal sealed class NUglifyMinifier(IOptions<BevelMinifyOptions> options, ILog
         var warnings = result.Errors.Where(static e => !e.IsError).Select(static e => e.ToString() ?? e.Message)
             .ToList();
         var code = protectedAt ? result.Code.Replace(AtPlaceholder, "@", StringComparison.Ordinal) : result.Code;
+        if (protectedJsonScripts is { Count: > 0 } && jsonToken is not null)
+            code = RestoreJsonScripts(code, protectedJsonScripts, jsonToken);
         return new BevelMinifyResult(code, true, warnings);
+    }
+
+    private static string ProtectJsonScripts(string input, out List<string>? saved, out string? token)
+    {
+        saved = null;
+        token = null;
+        if (!input.Contains("<script", StringComparison.OrdinalIgnoreCase) ||
+            !input.Contains("json", StringComparison.OrdinalIgnoreCase))
+            return input;
+
+        StringBuilder? sb = null;
+        var copied = 0;
+        var pos = 0;
+        while (pos < input.Length)
+        {
+            var open = input.IndexOf("<script", pos, StringComparison.OrdinalIgnoreCase);
+            if (open < 0) break;
+
+            var afterName = open + 7;
+            if (afterName >= input.Length) break;
+            var next = input[afterName];
+            if (!(char.IsWhiteSpace(next) || next is '>' or '/'))
+            {
+                pos = afterName;
+                continue;
+            }
+
+            if (!TryParseScriptTag(input, afterName, out var tagEnd, out var type))
+                break;
+
+            var bodyStart = tagEnd + 1;
+            var closeStart = input.IndexOf("</script", bodyStart, StringComparison.OrdinalIgnoreCase);
+            if (closeStart < 0) break;
+            var closeEnd = input.IndexOf('>', closeStart + 8);
+            if (closeEnd < 0) break;
+            var scriptEnd = closeEnd + 1;
+
+            if (IsJsonScriptType(type))
+            {
+                if (saved is null)
+                {
+                    saved = [];
+                    token = input.Contains("bevel-json-", StringComparison.Ordinal)
+                        ? $"bevel-json-{Guid.NewGuid():N}-"
+                        : "bevel-json-";
+                    sb = new StringBuilder(input.Length);
+                }
+
+                sb!.Append(input, copied, open - copied);
+                sb.Append("<!--#").Append(token).Append(saved.Count).Append("-->");
+                saved.Add(input.Substring(open, scriptEnd - open));
+                copied = scriptEnd;
+            }
+
+            pos = scriptEnd;
+        }
+
+        if (saved is null) return input;
+        sb!.Append(input, copied, input.Length - copied);
+        return sb.ToString();
+    }
+
+    private static string RestoreJsonScripts(string code, List<string> saved, string token)
+    {
+        var sb = new StringBuilder(code.Length);
+        var pos = 0;
+        for (var i = 0; i < saved.Count; i++)
+        {
+            var marker = $"<!--#{token}{i}-->";
+            var idx = code.IndexOf(marker, pos, StringComparison.Ordinal);
+            if (idx < 0)
+            {
+                idx = code.IndexOf(marker, StringComparison.Ordinal);
+                if (idx < 0) continue;
+            }
+
+            sb.Append(code, pos, idx - pos);
+            sb.Append(saved[i]);
+            pos = idx + marker.Length;
+        }
+
+        sb.Append(code, pos, code.Length - pos);
+        return sb.ToString();
+    }
+
+    private static bool TryParseScriptTag(string input, int p, out int tagEnd, out string? type)
+    {
+        tagEnd = -1;
+        type = null;
+        while (p < input.Length)
+        {
+            while (p < input.Length && (char.IsWhiteSpace(input[p]) || input[p] == '/')) p++;
+            if (p >= input.Length) return false;
+            if (input[p] == '>')
+            {
+                tagEnd = p;
+                return true;
+            }
+
+            var nameStart = p;
+            while (p < input.Length && !char.IsWhiteSpace(input[p]) && input[p] is not ('=' or '>' or '/')) p++;
+            if (p == nameStart) p++;
+            var attrName = input.AsSpan(nameStart, p - nameStart);
+
+            while (p < input.Length && char.IsWhiteSpace(input[p])) p++;
+            string? value = null;
+            if (p < input.Length && input[p] == '=')
+            {
+                p++;
+                while (p < input.Length && char.IsWhiteSpace(input[p])) p++;
+                if (p >= input.Length) return false;
+                if (input[p] is '"' or '\'')
+                {
+                    var quote = input[p++];
+                    var valStart = p;
+                    while (p < input.Length && input[p] != quote) p++;
+                    if (p >= input.Length) return false;
+                    value = input.Substring(valStart, p - valStart);
+                    p++;
+                }
+                else
+                {
+                    var valStart = p;
+                    while (p < input.Length && !char.IsWhiteSpace(input[p]) && input[p] != '>') p++;
+                    value = input.Substring(valStart, p - valStart);
+                }
+            }
+
+            if (type is null && value is not null && attrName.Equals("type", StringComparison.OrdinalIgnoreCase))
+                type = value;
+        }
+
+        return false;
+    }
+
+    private static bool IsJsonScriptType(string? type)
+    {
+        if (string.IsNullOrWhiteSpace(type)) return false;
+        var span = type.AsSpan().Trim();
+        var semi = span.IndexOf(';');
+        if (semi >= 0) span = span[..semi].Trim();
+        return span.Equals("application/ld+json", StringComparison.OrdinalIgnoreCase)
+               || span.Equals("application/json", StringComparison.OrdinalIgnoreCase)
+               || span.EndsWith("+json", StringComparison.OrdinalIgnoreCase);
     }
 
     private BevelMinifyResult Fail(string input, BevelMinifyFormat format, string name, List<string> errors)

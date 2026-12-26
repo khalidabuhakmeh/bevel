@@ -1,5 +1,6 @@
 ---
 title: Use it
+seoTitle: "Using Bevel.Markdown in Razor pages"
 description: Compute excerpts and reading time at build time, render a page with a table of contents, and treat untrusted HTML safely.
 order: 3
 since: "0.4"

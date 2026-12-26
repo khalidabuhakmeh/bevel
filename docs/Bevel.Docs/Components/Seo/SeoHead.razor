@@ -9,6 +9,10 @@
 @* Per-page <head>: title, description, canonical, Open Graph/Twitter, JSON-LD (via Bevel.StructuredData). Rendered into the layout's "head" section by DocArticle. *@
 <title>@Title</title>
 <meta name="description" content="@Description"/>
+@if (Doc.NoIndex)
+{
+  <meta name="robots" content="noindex, follow"/>
+}
 <link rel="canonical" href="@Canonical"/>
 <meta property="og:site_name" content="Bevel docs"/>
 <meta property="og:type" content="@(Doc.Kind == DocKind.Home ? "website" : "article")"/>

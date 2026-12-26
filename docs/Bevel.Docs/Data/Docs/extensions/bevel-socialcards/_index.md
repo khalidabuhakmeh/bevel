@@ -47,7 +47,7 @@ Pick where to go next:
 - [Set it up](xref:extensions/bevel-socialcards/setup){icon=build} — Install, register, fonts for other scripts and emoji, caching, and performance.
 - [Use it](xref:extensions/bevel-socialcards/usage){icon=article} — Map cards, card data, meta tags, and recipes for a blog and special pages.
 - [Design](xref:extensions/bevel-socialcards/design){icon=dashboard_customize} — Templates, seven ready-made styles, and your own background.
-- [Builder](xref:extensions/bevel-socialcards/builder){icon=image} — Design a card in your browser and copy the code.
+- [Open Graph image generator](xref:extensions/bevel-socialcards/builder){icon=image} — Design a card in your browser and copy the code.
 - [Reference](xref:extensions/bevel-socialcards/reference){icon=list} — Every option, [[BEVEL101]] to [[BEVEL110]], and the cache key.
 :::
 
