@@ -1,0 +1,51 @@
+@layout MainLayout
+@inject OpenApiDocs Api
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <title>@(Api.Document.Info?.Title ?? "API Reference") | Bevel</title>
+</SectionContent>
+
+<SectionContent SectionName="sidebar">
+  <ApiSidebar />
+</SectionContent>
+
+<div class="breadcrumb">
+  <span>API Reference</span>
+</div>
+
+<h1>@(Api.Document.Info?.Title ?? "API Reference")</h1>
+
+<div class="meta-pills">
+  <span class="meta-pill">v@(Api.Document.Info?.Version ?? "1.0.0")</span>
+  <span class="meta-pill">@Api.ServerUrl</span>
+  <span class="meta-pill">@Data.OpenApi.Tags.Count groups</span>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Api.Document.Info?.Description))
+{
+  <p class="lead">@Api.Document.Info.Description</p>
+}
+
+<p class="overview-actions">
+  <a class="btn-link" href="@Links.Asset("/openapi.json")">Download openapi.json</a>
+</p>
+
+<h2 class="section-heading">Endpoints by group</h2>
+
+<div class="group-grid">
+  @foreach (var tag in Data.OpenApi.Tags)
+  {
+    <a class="group-card" href="@Links.To(tag)">
+      <div class="group-card-head">
+        <span class="group-name">@tag.Name</span>
+        <span class="meta-pill">@Api.OperationCount(tag.Name) endpoints</span>
+      </div>
+      @if (!string.IsNullOrWhiteSpace(tag.Description))
+      {
+        <p class="group-desc">@tag.Description</p>
+      }
+    </a>
+  }
+</div>

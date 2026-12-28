@@ -109,3 +109,4 @@ card:
 - <xref:extensions/bevel-socialcards/usage>
 - <xref:extensions/bevel-socialcards/design>
 - <xref:extensions/bevel-socialcards/reference>
+- [Open Graph image size, meta tags, and testing guide](/blog/open-graph-image-size-and-testing-guide/)

@@ -68,3 +68,11 @@ When creating or updating documentation graphics in `design.sketch` (via Sketch 
   - For live UI captures (such as search modals), prefer clean raw Playwright captures at `1920 px` wide (`960 px` viewport at `deviceScaleFactor: 2`) in Light and Dark themes rather than wrapping them in decorative frames.
   - Embed with `<Screenshot Src="/img/..." Dark="/img/..." Alt="..." Caption="..." />` on its own line outside code fences, following `docs/Bevel.Docs/CONTRIBUTING-DOCS.md` (second-person voice, American English, no stacked headings).
   - Save `design.sketch` after completing each page/phase, then verify with `eng/test.sh tests/Bevel.Docs.Tests` and `./eng/docs-build.sh`.
+
+## Writing and editing (`no-ai-slop`)
+
+For every new or edited blog post, documentation page, and user-facing copy, apply the `no-ai-slop` skill (`/Users/khalidabuhakmeh/.agents/skills/no-ai-slop/SKILL.md` and `eval.md`):
+
+- Preserve Bevel's direct, second-person, American English developer voice (matching `docs/Bevel.Docs/CONTRIBUTING-DOCS.md`).
+- Cut banned filler words, empty adverbs, negative listings, binary contrasts, decorative mid-sentence bold, and em-dash crutches.
+- Make the minimum effective edit and verify every line against `eval.md` before finishing.

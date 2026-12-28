@@ -1,0 +1,30 @@
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject OpenApiDocs Api
+
+<div class="sidebar-card">
+  <div class="sidebar-label">API Tags</div>
+  <ul class="tag-list">
+    @foreach (var tag in Data.OpenApi.Tags)
+    {
+      var href = Links.To(tag);
+      var isActive = string.Equals(ActiveSlug, tag.Slug, StringComparison.OrdinalIgnoreCase);
+      <li>
+        <a class="tag-link @(isActive ? "is-active" : "")" href="@href">
+          <span>@tag.Name</span>
+          <span class="tag-count">@Api.OperationCount(tag.Name)</span>
+        </a>
+      </li>
+    }
+  </ul>
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-label">Server</div>
+  <div class="sidebar-server">
+    <code>@Api.ServerUrl</code>
+  </div>
+</div>
+
+@code {
+    [Parameter]
+    public string? ActiveSlug { get; set; }
+}

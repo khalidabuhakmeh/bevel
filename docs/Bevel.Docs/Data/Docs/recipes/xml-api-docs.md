@@ -498,6 +498,7 @@ Bevel writes `dist/api/index.html`, one `index.html` per documented type under `
 
 ## Related
 
+- <xref:recipes/openapi-docs>
 - <xref:content/loaders>
 - <xref:pages/page-per-item>
 - <xref:recipes/docs-site>

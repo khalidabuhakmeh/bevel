@@ -26,6 +26,8 @@ Drop-in patterns you can add to any Bevel site:
 - [Highlight code](xref:recipes/syntax-highlighting){icon=code} — Use MicroLighter and add your own Razor grammar.
 - [Markdown extensions](xref:recipes/markdown-extensions){icon=extension} — Run Markdig in a processor, with alerts and custom containers.
 - [Generate API reference pages from XML docs](xref:recipes/xml-api-docs){icon=code} — Parse C# XML documentation comments with a custom loader and render static API pages.
+- [Generate static REST API docs from OpenAPI](xref:recipes/openapi-docs){icon=data_object} — Parse an OpenAPI JSON spec with Microsoft.OpenApi and export static API pages.
+- [Technical SEO for Bevel sites](xref:recipes/seo){icon=analytics} — Wire canonicals, sitemaps, JSON-LD, social cards, and host redirects.
 - [Load content from a headless CMS](xref:recipes/headless-cms){icon=cloud_download} — Fetch Contentful or Sanity content at build time with a data loader.
 - [Write a dev tools panel](xref:recipes/write-a-dev-tools-panel){icon=build} — Add your own panel to the dev tools toolbar, page, and JSON API.
 - [Social card recipes](xref:extensions/bevel-socialcards/usage#recipes){icon=image} — Cards for a blog, special pages, and your own backgrounds.

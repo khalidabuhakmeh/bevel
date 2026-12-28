@@ -1,0 +1,50 @@
+@inherits LayoutComponentBase
+@inject ISiteLinks Links
+@inject OpenApiDocs Api
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preload" href="@Links.Asset("/fonts/InterVariable.woff2")" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="@Links.Asset("/fonts/JetBrainsMono-Regular.woff2")" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="@Links.Asset("/fonts/JetBrainsMono-Bold.woff2")" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="@Links.Asset("/css/site.css")" />
+  <SectionOutlet SectionName="head" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="@Links.Asset("/api/")">
+        <span class="brand-name">@(Api.Document.Info?.Title ?? "API Reference")</span>
+        <span class="brand-badge">OPENAPI 3.0</span>
+      </a>
+      <nav class="topnav" aria-label="Primary">
+        <a href="@Links.Asset("/")">Overview</a>
+        <a href="@Links.Asset("/api/")">API Reference</a>
+        <a href="@Links.Asset("/openapi.json")">openapi.json</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" aria-label="API tags">
+      <SectionOutlet SectionName="sidebar" />
+    </aside>
+
+    <main class="content" data-pagefind-body>
+      @Body
+    </main>
+  </div>
+</body>
+</html>

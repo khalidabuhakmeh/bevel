@@ -1,0 +1,175 @@
+@layout MainLayout
+@inject OpenApiDocs Api
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+  <title>@Item.Name — @(Api.Document.Info?.Title ?? "API Reference") | Bevel</title>
+</SectionContent>
+
+<SectionContent SectionName="sidebar">
+  <ApiSidebar ActiveSlug="@Item.Slug" />
+</SectionContent>
+
+@{
+    var operations = Api.OperationsFor(Item.Name).ToList();
+}
+
+<div class="breadcrumb">
+  <a href="@Links.Asset("/api/")">API Reference</a>
+  <span class="breadcrumb-sep">/</span>
+  <span>@Item.Name</span>
+</div>
+
+<h1>@Item.Name</h1>
+
+<div class="meta-pills">
+  <span class="meta-pill">v@(Api.Document.Info?.Version ?? "1.0.0")</span>
+  <span class="meta-pill">@Api.ServerUrl</span>
+  <span class="meta-pill">@operations.Count @(operations.Count == 1 ? "endpoint" : "endpoints")</span>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Item.Description))
+{
+  <p class="lead">@Item.Description</p>
+}
+
+<div class="endpoint-list">
+    @foreach (var (path, method, op) in operations)
+    {
+      var verb = method.Method.ToUpperInvariant();
+      var verbClass = verb switch
+      {
+          "GET" => "method-get",
+          "POST" => "method-post",
+          "PUT" => "method-put",
+          "PATCH" => "method-patch",
+          "DELETE" => "method-delete",
+          _ => "method-other"
+      };
+
+      <section class="endpoint-card" id="@AnchorFor(verb, path)">
+        <div class="endpoint-head">
+          <div class="endpoint-sig">
+            <span class="method-pill @verbClass">@verb</span>
+            <code class="endpoint-path">@path</code>
+          </div>
+          @if (!string.IsNullOrWhiteSpace(op.Summary))
+          {
+            <span class="endpoint-summary">@op.Summary</span>
+          }
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(op.Description))
+        {
+          <p class="endpoint-desc">@op.Description</p>
+        }
+
+        <pre class="curl-block"><code>curl -X @verb "@Api.ServerUrl@path"</code></pre>
+
+        @if (op.Parameters is { Count: > 0 } parameters)
+        {
+          <div class="sub-block">
+            <div class="sub-label">Parameters</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>In</th>
+                    <th>Type</th>
+                    <th>Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @foreach (var p in parameters)
+                  {
+                    <tr>
+                      <td class="col-name">
+                        <code class="token">@p.Name</code>@if (p.Required)
+                        {
+                          <span class="req" title="Required">*</span>
+                        }
+                      </td>
+                      <td class="col-in"><span class="in-badge">@p.In?.ToString().ToLowerInvariant()</span></td>
+                      <td class="col-type"><code class="type-pill">@OpenApiDocs.FormatSchemaType(p.Schema)</code></td>
+                      <td class="col-desc">@p.Description</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        @if (op.RequestBody?.Content is { Count: > 0 } content)
+        {
+          var entry = content.First();
+          var schema = entry.Value.Schema;
+          if (schema?.Properties is { Count: > 0 } props)
+          {
+            <div class="sub-block">
+              <div class="sub-label">
+                <span>Request body</span>
+                <code class="content-type-pill">@entry.Key</code>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Field</th>
+                      <th>Type</th>
+                      <th>Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @foreach (var (name, field) in props)
+                    {
+                      var required = schema.Required?.Contains(name) == true;
+                      <tr>
+                        <td class="col-name">
+                          <code class="token">@name</code>@if (required)
+                          {
+                            <span class="req" title="Required">*</span>
+                          }
+                        </td>
+                        <td class="col-type"><code class="type-pill">@OpenApiDocs.FormatSchemaType(field)</code></td>
+                        <td class="col-desc">@field.Description</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        }
+
+        @if (op.Responses is { Count: > 0 } responses)
+        {
+          <div class="sub-block">
+            <div class="sub-label">Responses</div>
+            <ul class="response-list">
+              @foreach (var (statusCode, res) in responses)
+              {
+                var statusClass = statusCode.StartsWith('2') ? "status-2xx"
+                    : statusCode.StartsWith('4') ? "status-4xx"
+                    : statusCode.StartsWith('5') ? "status-5xx"
+                    : "status-other";
+                <li class="response-item">
+                  <code class="status-pill @statusClass">@statusCode</code>
+                  <span class="response-desc">@res.Description</span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+    }
+  </div>
+
+@code {
+    [Parameter, EditorRequired]
+    public ApiTag Item { get; set; } = default!;
+
+    private static string AnchorFor(string verb, string path)
+        => $"{verb.ToLowerInvariant()}-{path.Trim('/').Replace('/', '-').Replace('{', '-').Replace('}', '-')}";
+}

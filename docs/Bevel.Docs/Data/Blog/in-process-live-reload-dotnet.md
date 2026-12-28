@@ -130,3 +130,5 @@ All new defaults are on in Development and off in Production and exports. Turn i
 - Set `<BevelBuildInfoInWatch>true</BevelBuildInfoInWatch>` if you want `git` to refresh `Data.Build` on every watch rebuild.
 
 Read more in <xref:get-started/local-development>, <xref:extensions/bevel-editor>, <xref:help/dev-tools>, and <xref:reference/options>.
+
+Need help migrating a .NET docs site or speeding up your build pipeline? See [Bevel services](/services/) or start a thread in [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions).

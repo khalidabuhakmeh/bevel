@@ -139,6 +139,12 @@
     display: block;
 }
 
+.shot--checker img {
+    background-color: var(--surface-raised);
+    background-image: repeating-conic-gradient(var(--line) 0% 25%, transparent 0% 50%);
+    background-size: 16px 16px;
+}
+
 .shot video {
     width: 100%;
     max-width: 100%;

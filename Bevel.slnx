@@ -40,6 +40,7 @@
     <Project Path="samples/Bevel.SampleBlog/Bevel.SampleBlog.csproj" />
     <Project Path="samples/Bevel.Conference/Bevel.Conference.csproj" />
     <Project Path="samples/Bevel.Ecommerce/Bevel.Ecommerce.csproj" />
+    <Project Path="samples/Bevel.OpenApiDocs/Bevel.OpenApiDocs.csproj" />
   </Folder>
   <Folder Name="/docs/">
     <Project Path="docs/Bevel.Docs/Bevel.Docs.csproj" />
