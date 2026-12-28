@@ -20,7 +20,7 @@ You can publish a Bevel site two ways:
 - **Your ASP.NET Core app.** Deploy the app with its exported `wwwroot`. Bevel answers its own routes alongside live
   endpoints such as APIs or sign-in pages.
 
-Comparing cloud costs on Azure? Read [Azure Static Web Apps pricing for .NET teams](/blog/azure-static-web-apps-pricing-dotnet/).
+Comparing cloud costs on Azure? Read [Azure Static Web Apps pricing for .NET teams](/blog/azure-static-web-apps-pricing-dotnet/). For a pre-wired example with GitHub Pages, GitLab Pages, Netlify, and Cloudflare configs, see [`bevel-blog-starter`](https://github.com/khalidabuhakmeh/bevel-blog-starter).
 
 ::: cards
 - [Export your site](xref:deploy/exporting){icon=output} — Write static files, and run steps after the export.

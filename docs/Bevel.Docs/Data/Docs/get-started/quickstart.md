@@ -101,6 +101,10 @@ Customize the scaffolded site with the flags below, or build the command interac
 
 <TemplatePicker />
 
+## Start from GitHub or GitLab
+
+Want a live blog without running `dotnet new` first? Use the [`bevel-blog-starter`](https://github.com/khalidabuhakmeh/bevel-blog-starter) template repository. It includes GitHub Pages, GitLab Pages, Netlify, and Cloudflare configs, four light and dark themes configured in `Data/Site/site.yaml`, search, social cards, structured data, and local browser editing.
+
 ## Add Markdown rendering
 
 The `bevel-blog` template comes preconfigured with <xref:extensions/bevel-markdown> to render Markdown, generate tables

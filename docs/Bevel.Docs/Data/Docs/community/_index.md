@@ -1,6 +1,6 @@
 ---
 title: Community
-description: Share your Bevel site, report issues, contribute, or grab badges and laptop stickers.
+description: Share your Bevel site, grab a starter kit, report issues, contribute, or download badges and stickers.
 order: 9
 ---
 
@@ -9,6 +9,7 @@ Built a site with Bevel, found a bug, or want to share a badge on your site? Sta
 ::: cards
 - [Badges](xref:community/badges){icon=new_releases} — Show off your site with "Built with Bevel" badges.
 - [Stickers](xref:community/stickers){icon=image} — Download print-ready sticker artwork for your laptop.
+- [Starter kits](xref:community/starters){icon=rocket_launch} — Fork a ready-to-deploy Bevel repository and publish in minutes.
 :::
 
 ## Get involved

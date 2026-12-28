@@ -14,6 +14,9 @@ cd MyBlog
 dotnet watch
 ```
 
+> [!TIP]
+> Want one-click deploy? Fork or generate a repository from [`bevel-blog-starter`](https://github.com/khalidabuhakmeh/bevel-blog-starter). It ships pre-configured for GitHub Pages, GitLab Pages, Netlify, and Cloudflare with theme and color settings in `Data/Site/site.yaml`.
+
 The template gives you a starter blog. This page walks through the bigger [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog), which also includes <xref:extensions/bevel-editor> for editing posts and data right from the browser:
 
 ```bash title="Terminal"
