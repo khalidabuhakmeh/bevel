@@ -2,6 +2,8 @@
 # Ignore everything in wwwroot except the hand-written assets.
 wwwroot/*
 !wwwroot/audio/
+!wwwroot/cards/
+wwwroot/cards/**/*.png
 !wwwroot/fonts/
 !wwwroot/img/
 !wwwroot/js/

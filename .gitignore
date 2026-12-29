@@ -22,8 +22,10 @@ mono_crash.*
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
-# The sample's release-history data lives in a folder named Releases.
+# The samples' release data and album covers live in folders named Releases/releases.
 !samples/Bevel.SampleBlog/Data/Releases/
+!samples/Bevel.Band/Data/Releases/
+!samples/Bevel.Band/wwwroot/img/releases/
 
 [Dd]ebug/x64/
 [Dd]ebugPublic/x64/

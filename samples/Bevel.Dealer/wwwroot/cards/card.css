@@ -1,0 +1,58 @@
+/* Bevel.Dealer social card (1200x630): British Racing Green & antique brass + classic car photo split. */
+:root {
+  --card-bg: #123128;
+  --card-text: #f6f4ef;
+  --card-muted: #c9d5ce;
+  --card-accent: #d6a54b;
+  --card-accent-bar: 12px;
+  --card-chip-bg: #1e4438;
+  --card-chip-text: #f3d38c;
+  --card-chip-border: #d6a54b;
+  --card-chip-radius: 3px;
+  --card-font-weight-title: 600;
+  --card-title-size: 56px;
+  --card-title-line-height: 1.08;
+  --card-desc-size: 25px;
+}
+
+.social-card {
+  background-color: #123128;
+  background-image: linear-gradient(90deg, #123128 0, #123128 570px, rgba(18, 49, 40, 0) 570px), var(--card-bg-image);
+  background-repeat: no-repeat;
+  background-size: 100% 100%, auto 100%;
+  background-position: 0 0, right center;
+}
+.social-card__title {
+  font-family: "Fraunces", Georgia, serif;
+  width: 458px;
+  letter-spacing: -0.015em;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__description {
+  font-family: Inter, sans-serif;
+  width: 458px;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+.social-card__footer {
+  height: auto;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: visible;
+}
+.social-card__site {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 600;
+  color: #f3d38c;
+}
+.social-card__tags {
+  margin-inline-start: 0;
+  margin-bottom: 18px;
+}
+.social-card__tag {
+  margin-inline-start: 0;
+  margin-inline-end: 10px;
+  font-size: 20px;
+}

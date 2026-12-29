@@ -1,0 +1,34 @@
+/* Per-card override for /cards/home.png: warm Paper left column + Citrine show-cover mic on right. */
+.social-card {
+  padding-inline: 72px;
+  background-color: #fbf6ee;
+  background-image: linear-gradient(90deg, #fbf6ee 0, #fbf6ee 590px, rgba(251, 246, 238, 0) 590px), var(--card-bg-image);
+  background-repeat: no-repeat;
+  background-size: 100% 100%, auto 100%;
+  background-position: 0 0, right center;
+}
+.social-card__title {
+  width: 480px;
+  font-size: 58px;
+}
+.social-card__description {
+  width: 470px;
+  font-size: 26px;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__footer {
+  height: auto;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: visible;
+}
+.social-card__tags {
+  margin-inline-start: 0;
+  margin-bottom: 16px;
+}
+.social-card__tag {
+  margin-inline-start: 0;
+  margin-inline-end: 10px;
+}

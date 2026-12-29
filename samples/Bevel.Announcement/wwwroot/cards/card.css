@@ -1,0 +1,60 @@
+/* Bevel.Announcement social card (1200x630): sunlit botanical estate linen & forest sage + Sonoma photo split. */
+:root {
+  --card-bg: #fbf9f4;
+  --card-text: #1f2a22;
+  --card-muted: #56635a;
+  --card-accent: #355641;
+  --card-accent-bar: 10px;
+  --card-chip-bg: #e8efe9;
+  --card-chip-text: #264230;
+  --card-chip-border: #bfd1c2;
+  --card-chip-radius: 3px;
+  --card-font-weight-title: 600;
+  --card-title-size: 60px;
+  --card-title-line-height: 1.08;
+  --card-desc-size: 25px;
+}
+
+.social-card {
+  background-color: #fbf9f4;
+  background-image: linear-gradient(90deg, #fbf9f4 0, #fbf9f4 570px, rgba(251, 249, 244, 0) 570px), var(--card-bg-image);
+  background-repeat: no-repeat;
+  background-size: 100% 100%, auto 100%;
+  background-position: 0 0, right center;
+}
+.social-card__title {
+  font-family: "Playfair Display", Georgia, serif;
+  width: 458px;
+  letter-spacing: -0.015em;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__description {
+  font-family: "Source Sans 3", Inter, sans-serif;
+  width: 458px;
+  color: #8f5b3c;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__footer {
+  height: auto;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: visible;
+}
+.social-card__site {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 600;
+  color: #355641;
+}
+.social-card__tags {
+  margin-inline-start: 0;
+  margin-bottom: 16px;
+}
+.social-card__tag {
+  font-family: "Source Sans 3", Inter, sans-serif;
+  margin-inline-start: 0;
+  margin-inline-end: 10px;
+  font-size: 20px;
+}

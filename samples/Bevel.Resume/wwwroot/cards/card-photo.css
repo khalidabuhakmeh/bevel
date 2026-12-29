@@ -1,0 +1,35 @@
+/* Per-card override for /cards/home.png: 640px left Swiss paper column + sapphire avatar portrait on right. */
+.social-card {
+  background-color: #faf9f7;
+  background-image: linear-gradient(90deg, #faf9f7 0, #faf9f7 610px, rgba(250, 249, 247, 0) 610px), var(--card-bg-image);
+  background-repeat: no-repeat;
+  background-size: 100% 100%, auto 100%;
+  background-position: 0 0, right center;
+}
+.social-card__title {
+  width: 500px;
+  font-size: 56px;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__description {
+  width: 490px;
+  font-size: 25px;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__footer {
+  height: auto;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: visible;
+}
+.social-card__tags {
+  margin-inline-start: 0;
+  margin-bottom: 16px;
+}
+.social-card__tag {
+  margin-inline-start: 0;
+  margin-inline-end: 10px;
+}
