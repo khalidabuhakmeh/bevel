@@ -1,0 +1,12 @@
+@attribute [MarkdownComponent]
+
+@* Usable directly in release Markdown: <LinerNote Label="Session notes" Detail="..." /> *@
+<aside class="liner-note">
+    <span class="liner-note__label">@Label</span>
+    <p class="liner-note__detail">@Detail</p>
+</aside>
+
+@code {
+    [Parameter] [EditorRequired] public string Label { get; set; } = "";
+    [Parameter] [EditorRequired] public string Detail { get; set; } = "";
+}

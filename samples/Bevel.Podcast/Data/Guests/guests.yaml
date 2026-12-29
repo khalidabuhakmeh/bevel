@@ -1,0 +1,35 @@
+- id: grace-cho
+  name: Grace Cho
+  role: Search Infrastructure Engineer
+  company: IndexLab
+  bio: Builds compact client-side inverted indexes and WASM query engines for documentation sites.
+  handle: "@gracecho-example"
+  website: https://facet-frequency.example/guests/grace-cho
+- id: daniel-reed
+  name: Daniel Reed
+  role: Design Systems Lead
+  company: Gridline Studio
+  bio: Specializes in typographic contrast, semantic color tokens, and zero-runtime CSS architecture.
+  handle: "@danielreed-example"
+  website: https://facet-frequency.example/guests/daniel-reed
+- id: kavita-desai
+  name: Kavita Desai
+  role: Principal Build Engineer
+  company: Cedar CI
+  bio: Works on reproducible asset pipelines, WebP encoding caches, and monorepo caching graphs.
+  handle: "@kavitadesai-example"
+  website: https://facet-frequency.example/guests/kavita-desai
+- id: tomas-berg
+  name: Tomas Berg
+  role: Independent Publisher
+  company: Signal Press
+  bio: Runs three long-running RSS newsletters and audio zines on static hosting for under $5 a month.
+  handle: "@tomasberg-example"
+  website: https://facet-frequency.example/guests/tomas-berg
+- id: june-castillo
+  name: June Castillo
+  role: Accessibility Auditor
+  company: ClearPath Web
+  bio: Tests screen reader semantics, keyboard focus traps, and low-bandwidth resilience across public sites.
+  handle: "@junecastillo-example"
+  website: https://facet-frequency.example/guests/june-castillo

@@ -1,0 +1,33 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Guests — @Data.Show.Title</title>
+    <PageDescription Text="@($"Meet the engineers, designers, and publishers interviewed on {Data.Show.Title}.")"/>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="16"/> Show home</a></p>
+        <h1>Guests</h1>
+        <p class="lead">People who joined Nadia and Devon to share practical notes from real systems.</p>
+
+        <ul class="guest-directory">
+            @foreach (var guest in Data.Guests)
+            {
+                var count = Data.Episodes.Count(e => e.Guests?.Any(g => g.Id == guest.Id) == true);
+                <li>
+                    <a class="guest-directory__row" href="@Links.To(guest)">
+                        <GuestAvatar Id="@guest.Id" Name="@guest.Name" Size="52"/>
+                        <div>
+                            <h2>@guest.Name</h2>
+                            <p class="mono-meta">@guest.Role · @guest.Company · @count @(count == 1 ? "episode" : "episodes")</p>
+                            <p class="guest-directory__bio">@guest.Bio</p>
+                        </div>
+                    </a>
+                </li>
+            }
+        </ul>
+    </div>
+</section>

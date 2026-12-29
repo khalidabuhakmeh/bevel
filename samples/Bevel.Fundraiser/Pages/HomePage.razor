@@ -1,0 +1,224 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Data.Campaign.Title — @Data.Campaign.Tagline</title>
+    <PageDescription Text="@Data.Campaign.Summary"/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@Data.Campaign.Title"/>
+</SectionContent>
+
+@{
+    var meterPct = Math.Min(100, Data.Totals.PercentFunded);
+}
+
+<section class="hero-campaign">
+    <div class="wrap hero-campaign__grid">
+        <div class="hero-campaign__media">
+            <BevelImage Src="/img/hero-woodshop.jpg" Alt="Woodworker smoothing a walnut slab surrounded by fresh shavings" Sizes="(max-width: 960px) 100vw, 56vw"/>
+        </div>
+
+        <aside class="thermometer" aria-label="Campaign funding status">
+            <h1>@Data.Campaign.Title</h1>
+            <p class="thermometer__summary">@Data.Campaign.Summary</p>
+
+            <div class="meter">
+                <div class="meter__top">
+                    <strong class="meter__raised mono">$@Data.Totals.TotalRaisedDollars.ToString("N0")</strong>
+                    <span class="meter__goal mono">of $@Data.Totals.GoalDollars.ToString("N0")</span>
+                </div>
+                <progress class="meter__native" value="@Data.Totals.TotalRaisedDollars" max="@Data.Totals.GoalDollars">@(Data.Totals.PercentFunded)%</progress>
+                <div class="meter__visual" aria-hidden="true">
+                    <span class="meter__fill" style="width: @(meterPct)%"></span>
+                </div>
+                <dl class="meter__stats mono">
+                    <div><dt>Funded</dt><dd>@(Data.Totals.PercentFunded)%</dd></div>
+                    <div><dt>Backers</dt><dd>@Data.Totals.BackerCount</dd></div>
+                    <div><dt>Days left</dt><dd>@Data.Totals.DaysRemaining</dd></div>
+                </dl>
+            </div>
+
+            <div class="thermometer__actions">
+                <a class="btn btn--cta" href="#rewards">Back this project</a>
+                <button type="button" class="btn-quiet" data-share-btn data-share-url="https://alderandiron.example/">
+                    <SvgIcon Name="copy" Size="15"/>
+                    <span data-share-label>Copy link</span>
+                </button>
+            </div>
+            <p class="thermometer__meta">@Data.Campaign.CityState · Ends @Data.Campaign.EndDate.ToString("MMMM d, yyyy")</p>
+        </aside>
+    </div>
+</section>
+
+<section id="story" class="section section--band">
+    <div class="wrap story-grid">
+        <div class="story-copy">
+            <h2>A shared shop beats ten crowded garages</h2>
+            <p>Good stationary saws, a quiet 5HP cyclone collector, and six maple workbenches cost too much for one home shop, yet sit idle most of the week. Sharing Bay B in the Lincoln District gives members 24/7 machine access and safe dust collection for a flat monthly fee.</p>
+
+            <h3>Build milestones</h3>
+            <ol class="milestone-list">
+                @foreach (var m in Data.Milestones)
+                {
+                    var funded = Data.Totals.TotalRaisedDollars >= m.ThresholdDollars;
+                    var stretch = m.ThresholdDollars > Data.Totals.GoalDollars;
+                    <li class="milestone-item @(funded ? "is-funded" : null)">
+                        <span class="mono milestone-item__amt">$@m.ThresholdDollars.ToString("N0")</span>
+                        <div>
+                            <strong>@m.Title</strong>
+                            <p>@m.Description</p>
+                        </div>
+                        <span class="mono milestone-item__state">@(funded ? "Funded" : stretch ? "Stretch" : "Next")</span>
+                    </li>
+                }
+            </ol>
+        </div>
+
+        <div class="story-photos">
+            <figure class="photo-box">
+                <BevelImage Src="/img/shop-tools.jpg" Alt="Bench tools laid out during workshop buildout" Sizes="(max-width: 900px) 100vw, 40vw"/>
+            </figure>
+            <div class="story-photos__pair">
+                <figure class="photo-box">
+                    <BevelImage Src="/img/shop-wall.jpg" Alt="Donated box wrenches hanging on a timber wall" Sizes="(max-width: 900px) 100vw, 20vw"/>
+                </figure>
+                <figure class="photo-box">
+                    <BevelImage Src="/img/shop-lumber.jpg" Alt="Stacked hardwood boards curing for bench tops" Sizes="(max-width: 900px) 100vw, 20vw"/>
+                </figure>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="rewards" class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <div>
+                <h2>Choose a backing tier</h2>
+                <p class="section-lead">Select a reward below to prepare a pledge email with your reserved tier code.</p>
+            </div>
+        </div>
+
+        <div class="pledge-banner" data-pledge-banner hidden>
+            <p><strong data-pledge-title></strong> · <span class="mono" data-pledge-amount></span></p>
+            <a class="btn btn--cta" data-pledge-cta href="mailto:@Data.Campaign.ContactEmail">Reserve this tier by email</a>
+        </div>
+
+        <div class="tier-grid">
+            @foreach (var tier in Data.Tiers)
+            {
+                var claimed = Data.Totals.ClaimedByTier.TryGetValue(tier.Slug, out var c) ? c : 0;
+                var left = Math.Max(0, tier.Limit - claimed);
+                <article class="tier-card" data-tier-card data-tier-slug="@tier.Slug" data-tier-title="@tier.Title" data-tier-amount="$@tier.AmountDollars.ToString("N0")">
+                    <div class="tier-card__head">
+                        <strong class="tier-card__price mono">$@tier.AmountDollars.ToString("N0")</strong>
+                        <span class="mono tier-card__left">@left of @tier.Limit left</span>
+                    </div>
+                    <h3>@tier.Title</h3>
+                    <ul class="tier-card__includes">
+                        @foreach (var inc in tier.Includes)
+                        {
+                            <li><SvgIcon Name="check" Size="14"/><span>@inc</span></li>
+                        }
+                    </ul>
+                    <p class="tier-card__delivery mono">Est. @tier.DeliveryMonth</p>
+                    <button type="button" class="btn-quiet tier-card__btn" data-select-tier>Select tier</button>
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section--band">
+    <div class="wrap split-budget-updates">
+        <div>
+            <h2>Where the $@Data.Campaign.GoalDollars.ToString("N0") goes</h2>
+            <p class="section-lead">Equipment, electrical, and buildout costs before opening day.</p>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th class="num">Amount</th>
+                        <th class="num">Share</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var b in Data.Budget)
+                    {
+                        var share = (int)Math.Round(b.AmountDollars * 100.0 / Data.Campaign.GoalDollars);
+                        <tr>
+                            <td>
+                                <strong>@b.Category</strong>
+                                <span class="td-sub">@b.Notes</span>
+                            </td>
+                            <td class="num mono">$@b.AmountDollars.ToString("N0")</td>
+                            <td class="num mono">@(share)%</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="updates">
+            <h2>Build updates</h2>
+            <p class="section-lead">Follow via <a href="@Links.Route("/rss.xml")">RSS</a> or <a href="@Links.Route("/feed.json")">JSON Feed</a>.</p>
+            <ul class="update-list">
+                @foreach (var u in Data.Updates)
+                {
+                    <li class="update-row">
+                        <span class="mono update-row__meta">Update #@u.Number · @u.PostedDate.ToString("MMM d, yyyy")</span>
+                        <a class="update-row__title" href="@Links.To(u)">@u.Title</a>
+                        <p>@u.Summary</p>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section id="backers" class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <div>
+                <h2>Community backers (@Data.Totals.BackerCount)</h2>
+                <p class="section-lead">Recent pledges and notes from Tacoma neighbors and local shops.</p>
+            </div>
+            <div class="backer-filters" role="group" aria-label="Filter pledges">
+                <button type="button" class="chip-btn is-active" data-backer-filter="all">All</button>
+                <button type="button" class="chip-btn" data-backer-filter="1000">$1,000+</button>
+                <button type="button" class="chip-btn" data-backer-filter="2500">$2,500+</button>
+            </div>
+        </div>
+
+        <ul class="backer-wall">
+            @foreach (var b in Data.Backers)
+            {
+                <li class="backer-item" data-backer-amount="@b.AmountDollars">
+                    <div class="backer-item__top">
+                        <strong>@b.Name</strong>
+                        <span class="mono backer-item__amt">$@b.AmountDollars.ToString("N0")</span>
+                    </div>
+                    <p>@b.Note</p>
+                    <span class="mono backer-item__date">@b.DateIso</span>
+                </li>
+            }
+        </ul>
+    </div>
+</section>
+
+<section id="faq" class="section section--band">
+    <div class="wrap faq-wrap">
+        <h2>Questions about the campaign</h2>
+        <div class="faq-list">
+            @foreach (var item in Data.Faq)
+            {
+                <details class="faq-item">
+                    <summary>@item.Question</summary>
+                    <p>@item.Answer</p>
+                </details>
+            }
+        </div>
+    </div>
+</section>

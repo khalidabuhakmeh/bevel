@@ -1,0 +1,163 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Data.Wedding.CoupleShort — @Data.Wedding.DateDisplay</title>
+    <PageDescription Text="@Data.Wedding.HeroCaption"/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@Data.Wedding.CoupleFull"/>
+</SectionContent>
+
+@{
+    var w = Data.Wedding;
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+}
+
+<StructuredDataNode Node="@(new EventNode
+{
+    Id = homeAbs + "#wedding",
+    Name = $"{w.CoupleFull} Wedding",
+    StartDate = new DateTimeOffset(w.WeddingDate.ToDateTime(new TimeOnly(16, 0)), TimeSpan.FromHours(-7)),
+    EndDate = new DateTimeOffset(w.WeddingDate.ToDateTime(new TimeOnly(23, 0)), TimeSpan.FromHours(-7)),
+    Description = w.HeroCaption,
+    AttendanceMode = EventAttendanceMode.Offline,
+    Status = EventStatus.Scheduled,
+    Location = new PlaceNode
+    {
+        Name = w.VenueName,
+        Address = new PostalAddressNode
+        {
+            StreetAddress = w.VenueStreet,
+            AddressLocality = w.VenueCity,
+            AddressRegion = w.VenueRegion,
+            PostalCode = w.VenuePostal,
+            AddressCountry = "US"
+        }
+    }
+})"/>
+
+<section class="hero-invite">
+    <div class="wrap">
+        <div class="invite-copy">
+            <h1 class="display">Clara <em>&amp;</em> Mateo</h1>
+            <p class="invite-date">@w.DateDisplay · @w.VenueName · @w.CityState</p>
+            <p class="lead invite-lead">@w.HeroCaption</p>
+            <div class="invite-actions">
+                <a class="btn" href="@Links.Route("/wedding.ics")"><SvgIcon Name="calendar" Size="16"/> Save the date (.ics)</a>
+                <a class="btn-quiet" href="#rsvp">RSVP details</a>
+            </div>
+        </div>
+        <figure class="hero-photo">
+            <BevelImage Src="/img/photos/conservatory-hero.jpg" Alt="Sunlit botanical glass conservatory surrounded by greenery and pink blossoms" Sizes="(max-width: 900px) 100vw, 1060px"/>
+        </figure>
+    </div>
+</section>
+
+<section id="schedule" class="section section--alt">
+    <div class="wrap wrap--narrow">
+        <h2 class="centered-head">Weekend schedule</h2>
+        <div class="days-stack">
+            @foreach (var day in Data.Schedule.Days.OrderBy(d => d.Items.Min(i => i.Order)))
+            {
+                <div class="day-group">
+                    <h3 class="day-heading">@day.Text</h3>
+                    <div class="schedule-list">
+                        @foreach (var item in day.Items.OrderBy(i => i.Order))
+                        {
+                            <div class="schedule-row">
+                                <span class="mono-time">@item.Time</span>
+                                <div>
+                                    <strong>@item.Title</strong>
+                                    <p class="schedule-loc">@item.Location · @item.Attire</p>
+                                    <p class="schedule-note">@item.Notes</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <h2 class="centered-head">The story &amp; the valley</h2>
+        <div class="story-grid">
+            @foreach (var ch in Data.Stories)
+            {
+                <a class="story-card" href="@Links.To(ch)">
+                    <div class="story-card__img">
+                        <BevelImage Src="@ch.Photo" Alt="@ch.Title" Sizes="(max-width: 760px) 100vw, 33vw"/>
+                    </div>
+                    <h3>@ch.Title</h3>
+                    <p>@ch.Summary</p>
+                    <span class="story-card__more">Read note <SvgIcon Name="arrow-right" Size="14"/></span>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section--alt">
+    <div class="wrap">
+        <div class="section__head">
+            <h2>Travel &amp; lodging</h2>
+            <a class="section__more" href="@(Links.To<TravelPage>())">Airports &amp; shuttles <SvgIcon Name="arrow-right" Size="15"/></a>
+        </div>
+        <div class="lodging-grid">
+            @foreach (var inn in Data.Lodging.Items)
+            {
+                <article class="lodging-card" data-copy-scope>
+                    <div class="lodging-card__top">
+                        <h3>@inn.Name</h3>
+                        <span class="mono-meta">@inn.Distance</span>
+                    </div>
+                    <p class="lodging-card__rate">@inn.RateRange</p>
+                    <p class="lodging-card__note">@inn.BookingNote</p>
+                    <div class="lodging-card__code">
+                        <span class="mono-meta">Block code: <strong>@inn.GroupCode</strong></span>
+                        <button type="button" class="btn-quiet btn-quiet--sm" data-copy-value="@inn.GroupCode">
+                            <SvgIcon Name="copy" Size="14"/> <span data-copy-label>Copy</span>
+                        </button>
+                    </div>
+                    <p class="sr-only" role="status" aria-live="polite" data-copy-status></p>
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap wrap--narrow">
+        <h2 class="centered-head">Guest questions</h2>
+        <div class="faq-list">
+            @foreach (var item in Data.Faq)
+            {
+                <details class="faq-item">
+                    <summary>@item.Question</summary>
+                    <p>@item.Answer</p>
+                </details>
+            }
+        </div>
+    </div>
+</section>
+
+<section id="rsvp" class="section section--alt">
+    <div class="wrap wrap--narrow">
+        <div class="rsvp-card" data-copy-scope>
+            <h2>Kindly reply by @w.RsvpDeadline</h2>
+            <p class="rsvp-lead">Send us your names, whether you will join Friday drinks, Saturday dinner, or Sunday coffee, and any dietary notes.</p>
+            <p class="rsvp-email">@w.RsvpEmail</p>
+            <div class="rsvp-actions">
+                <a class="btn" href="mailto:@w.RsvpEmail?subject=@Uri.EscapeDataString($"RSVP: {w.CoupleShort} Wedding")">Email your RSVP</a>
+                <button type="button" class="btn-quiet" data-copy-value="@w.RsvpEmail">
+                    <SvgIcon Name="copy" Size="15"/> <span data-copy-label>Copy email</span>
+                </button>
+                <a class="btn-quiet" href="@(Links.To<RegistryPage>())">View registry</a>
+            </div>
+            <p class="mono-meta rsvp-note">@w.DressCode</p>
+            <p class="sr-only" role="status" aria-live="polite" data-copy-status></p>
+        </div>
+    </div>
+</section>

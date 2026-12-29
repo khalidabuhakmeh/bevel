@@ -1,0 +1,49 @@
+name = "Plumb"
+tagline = "Predictable deploys for small engineering teams."
+headline = "Verify every release before traffic moves."
+subhead = "Plumb builds signed artifacts, runs migration and smoke checks, and shifts production traffic from one config file."
+currentVersion = "2.14.0"
+releaseDate = "2026-12-12"
+installCommand = "curl -fsSL https://plumb.example/install.sh | sh"
+docsUrl = "#pricing"
+repoUrl = "https://plumb.example/releases"
+contactEmail = "hello@plumb.example"
+primaryCta = "Start free with Solo"
+secondaryCta = "View pricing"
+disclaimer = "Plumb is a fictional product sample built with Bevel. Pricing, benchmarks, and quotes are placeholder data."
+
+[[ledgerSteps]]
+stage = "artifact"
+detail = "sha256:9f42c1a8e01d · linux/amd64"
+duration = "410 ms"
+status = "verified"
+
+[[ledgerSteps]]
+stage = "migrations"
+detail = "dry-run 0041_drop_legacy_idx.sql"
+duration = "280 ms"
+status = "verified"
+
+[[ledgerSteps]]
+stage = "smoke"
+detail = "14 routes · p99 38 ms · 0 errors"
+duration = "540 ms"
+status = "verified"
+
+[[ledgerSteps]]
+stage = "promote"
+detail = "weighted shift 0% -> 100% (rev 894a)"
+duration = "170 ms"
+status = "live"
+
+[[quotes]]
+quote = "We replaced four hundred lines of deploy scripts with a single plumb.toml. Rollbacks went from a ten-minute scramble to one command."
+author = "Denise Grant"
+role = "Staff Infrastructure Engineer"
+company = "Northrail Logistics"
+
+[[quotes]]
+quote = "During an incident, any engineer on call can read the promotion log and see which commit is live."
+author = "Tomasz Zielinski"
+role = "VP of Engineering"
+company = "Kestrel Billing"

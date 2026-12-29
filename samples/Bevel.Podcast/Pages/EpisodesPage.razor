@@ -1,0 +1,57 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Episodes (Page @Page.PageNumber) — @Data.Show.Title</title>
+    <PageDescription Text="@($"Browse page {Page.PageNumber} of {Data.Show.Title} episodes.")"/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@($"Episodes — {Data.Show.Title}")"/>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="16"/> Show home</a></p>
+        <h1>All episodes</h1>
+        <p class="lead">@Data.Stats.EpisodeCount episodes totaling @Data.Stats.TotalMinutes minutes across @Data.Stats.SeasonCount seasons.</p>
+
+        <ul class="topic-inline topic-inline--archive" aria-label="Filter by topic">
+            @foreach (var topic in Data.Episodes.Topics)
+            {
+                <li>
+                    <a href="@Links.To(topic)">@topic.Text</a>
+                    <span class="mono-meta">@topic.Count</span>
+                </li>
+            }
+        </ul>
+
+        <div class="ep-list">
+            @foreach (var ep in Page.Items)
+            {
+                <EpisodeCard Episode="@ep" UseH2="true"/>
+            }
+        </div>
+
+        @if (Page.TotalPages > 1)
+        {
+            <nav class="pager" aria-label="Episode pages">
+                @if (Page.PreviousPage is { } prev)
+                {
+                    <a class="btn-quiet" rel="prev" href="@(Links.To<EpisodesPage>(new { PageNumber = prev }))">
+                        <SvgIcon Name="arrow-left" Size="15"/> Newer episodes
+                    </a>
+                }
+                <span class="mono-meta">Page @Page.PageNumber of @Page.TotalPages</span>
+                @if (Page.NextPage is { } next)
+                {
+                    <a class="btn btn--sm" rel="next" href="@(Links.To<EpisodesPage>(new { PageNumber = next }))">
+                        Older episodes <SvgIcon Name="arrow-right" Size="15"/>
+                    </a>
+                }
+            </nav>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter] [EditorRequired] public BevelPagedResult<Episode> Page { get; set; } = default!;
+}

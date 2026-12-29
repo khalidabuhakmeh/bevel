@@ -1,0 +1,175 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Data.Band.Name — @Data.Band.Genre</title>
+    <PageDescription Text="@Data.Band.Tagline"/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@Data.Band.Name"/>
+</SectionContent>
+
+@{
+    var b = Data.Band;
+    var featured = Data.Releases.First(r => r.Featured);
+    var shows = Data.Tour.Take(6).ToList();
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+}
+
+<StructuredDataNode Node="@(new RawStructuredDataNode
+{
+    Id = homeAbs + "#band",
+    Type = "MusicGroup",
+    Properties = new Dictionary<string, object?>
+    {
+        ["name"] = b.Name,
+        ["genre"] = b.Genre,
+        ["description"] = b.ShortBio,
+        ["url"] = homeAbs
+    }
+})"/>
+
+<section class="hero">
+    <div class="wrap hero__grid">
+        <div>
+            <h1 class="display">@b.Name</h1>
+            <p class="hero__sub">@featured.Title out now on @featured.Label</p>
+            <p class="lead">@b.Tagline</p>
+            <p class="mono-meta hero__meta">@b.Origin · @b.Genre</p>
+
+            <div class="preview-deck" data-preview-deck>
+                <audio preload="none" controls src="@Links.Asset(featured.AudioPreview)"></audio>
+                <div class="preview-deck__controls" data-deck-controls hidden>
+                    <button type="button" class="btn btn--sm" data-deck-toggle aria-pressed="false" aria-label="Play preview">
+                        <SvgIcon Name="play" Size="14" Class="deck-icon-play"/>
+                        <SvgIcon Name="pause" Size="14" Class="deck-icon-pause"/>
+                        <span>Preview</span>
+                    </button>
+                    <input type="range" min="0" max="100" value="0" aria-label="Preview playback position" data-deck-progress/>
+                    <span class="mono-meta" data-deck-time>0:00 / 0:04</span>
+                </div>
+            </div>
+
+            <div class="hero__actions">
+                <a class="btn-quiet" href="@Links.To(featured)">Listen to @featured.Title</a>
+                <a class="btn-quiet" href="@Links.Route("/tour.ics")"><SvgIcon Name="calendar" Size="15"/> Save tour (.ics)</a>
+            </div>
+        </div>
+        <figure class="hero-photo">
+            <BevelImage Src="/img/hero-live.jpg" Alt="Glass Harbor performing live under red club stage lights" Sizes="(max-width: 960px) 100vw, 560px"/>
+            <figcaption class="hero-photo__cap">
+                <span>Live under red stage lights · Winter Tour warm-up</span>
+                <span class="mono-meta">Portland, OR</span>
+            </figcaption>
+        </figure>
+    </div>
+</section>
+
+<section class="section section--alt">
+    <div class="wrap">
+        <div class="section__head">
+            <h2>Winter 2027 tour</h2>
+            <div class="head-actions">
+                <a class="section__more" href="@Links.Route("/tour.ics")"><SvgIcon Name="calendar" Size="14"/> Add .ics</a>
+                <a class="section__more" href="@(Links.To<TourPage>())">All @Data.Tour.Count dates <SvgIcon Name="arrow-right" Size="15"/></a>
+            </div>
+        </div>
+        <div class="tour-ledger">
+            @foreach (var show in shows)
+            {
+                var statusClass = show.Status.Contains("Sold", StringComparison.OrdinalIgnoreCase) ? "status-sold"
+                    : show.Status.Contains("Low", StringComparison.OrdinalIgnoreCase) ? "status-low" : "status-on";
+                <div class="tour-row">
+                    <span class="mono-date">@show.Date.ToString("MMM dd")</span>
+                    <div class="tour-row__city">
+                        <strong>@show.City</strong>
+                        <span class="tour-row__venue">@show.Venue · w/ @show.Support</span>
+                    </div>
+                    <span class="mono-meta">@show.PriceDisplay</span>
+                    <span class="tour-badge @statusClass">@show.Status</span>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <div class="section__head">
+            <h2>Discography</h2>
+            <a class="section__more" href="@(Links.To<MusicPage>())">Browse catalog <SvgIcon Name="arrow-right" Size="15"/></a>
+        </div>
+        <div class="sleeve-grid">
+            @foreach (var rel in Data.Releases)
+            {
+                <a class="sleeve-card" href="@Links.To(rel)">
+                    <div class="sleeve-card__art">
+                        <BevelImage Src="@rel.CoverImage" Alt="@($"{rel.Title} album cover")" Sizes="(max-width: 700px) 100vw, 25vw"/>
+                    </div>
+                    <div class="sleeve-card__meta">
+                        <strong>@rel.Title</strong>
+                        <span class="mono-meta">@rel.CatalogNumber · @rel.Format · @rel.Year</span>
+                    </div>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section--alt">
+    <div class="wrap band-feature">
+        <figure class="band-feature__photo">
+            <BevelImage Src="/img/press-live.jpg" Alt="Crowd with raised hands silhouetted against warm amber stage lights" Sizes="(max-width: 960px) 100vw, 560px"/>
+        </figure>
+        <div>
+            <h2 class="col-head">The band</h2>
+            <p class="band-bio">@b.ShortBio</p>
+            <div class="lineup-list">
+                @foreach (var m in b.Members)
+                {
+                    <div class="lineup-row">
+                        <strong>@m.Name</strong>
+                        <span class="mono-meta">@m.Instrument</span>
+                    </div>
+                }
+            </div>
+            <div class="section-gap-sm">
+                <a class="btn-quiet" href="@(Links.To<PressPage>())">Full press kit &amp; stage plot <SvgIcon Name="arrow-right" Size="15"/></a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap two-col">
+        <div>
+            <h2 class="col-head">Records &amp; merch</h2>
+            <div class="merch-list">
+                @foreach (var item in Data.Merch)
+                {
+                    <div class="merch-row">
+                        <div>
+                            <strong>@item.Title</strong>
+                            <p class="merch-row__spec">@item.Spec</p>
+                        </div>
+                        <div class="merch-row__right">
+                            <span class="mono-price">@item.PriceDisplay</span>
+                            <span class="mono-meta">@item.Status</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+        <div>
+            <h2 class="col-head">Press</h2>
+            <div class="quotes-list">
+                @foreach (var q in Data.Press.Take(3))
+                {
+                    <blockquote class="press-quote">
+                        <p>“@q.Quote”</p>
+                        <cite class="mono-meta">@q.Publication · @q.Rating (@q.Year)</cite>
+                    </blockquote>
+                }
+            </div>
+        </div>
+    </div>
+</section>

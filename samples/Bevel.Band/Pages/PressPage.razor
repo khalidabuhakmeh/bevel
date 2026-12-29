@@ -1,0 +1,86 @@
+@layout MainLayout
+@inject ISiteData Data
+
+<SectionContent SectionName="head">
+    <title>Press Kit — @Data.Band.Name</title>
+    <PageDescription Text="Electronic press kit, band lineup, booking contacts, and stage plot."/>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <h1>Press kit</h1>
+        <figure class="press-hero">
+            <BevelImage Src="/img/press-live.jpg" Alt="Packed room watching Glass Harbor under warm amber stage lights" Sizes="(max-width: 960px) 100vw, 1120px"/>
+        </figure>
+        <p class="lead">@Data.Band.ShortBio</p>
+        <div class="section-gap-sm">
+            <button type="button" class="btn-quiet" data-copy-text="@Data.Band.ShortBio">
+                <SvgIcon Name="copy" Size="15"/> <span data-copy-label>Copy short bio</span>
+            </button>
+            <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
+        </div>
+
+        <div class="two-col section-gap">
+            <div>
+                <h2 class="col-head">Lineup</h2>
+                <div class="merch-list">
+                    @foreach (var m in Data.Band.Members)
+                    {
+                        <div class="merch-row">
+                            <strong>@m.Name</strong>
+                            <span class="mono-meta">@m.Instrument</span>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div>
+                <h2 class="col-head">Contacts</h2>
+                <div class="merch-list">
+                    <div class="merch-row">
+                        <strong>Booking</strong>
+                        <a href="mailto:@Data.Band.BookingEmail">@Data.Band.BookingEmail</a>
+                    </div>
+                    <div class="merch-row">
+                        <strong>Press &amp; radio</strong>
+                        <a href="mailto:@Data.Band.PressEmail">@Data.Band.PressEmail</a>
+                    </div>
+                    <div class="merch-row">
+                        <strong>Label</strong>
+                        <span>@Data.Band.Label</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="subhead">Stage plot &amp; backline</h2>
+        <div class="table-wrap">
+            <table class="spec-table">
+                <thead>
+                    <tr>
+                        <th>Position</th>
+                        <th>Player</th>
+                        <th>Primary gear</th>
+                        <th>Inputs</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Stage left</td><td>Nora Halvorsen</td><td>Fender Jazzmaster, Vox AC30, vocal mic</td><td>2 XLR</td></tr>
+                    <tr><td>Stage right</td><td>Theo Ramos</td><td>Telecaster Deluxe, Twin Reverb, fuzz board</td><td>1 XLR</td></tr>
+                    <tr><td>Upstage</td><td>Kieran Patel</td><td>4-piece Ludwig kit, 20" ride, crash</td><td>7 drum mics</td></tr>
+                    <tr><td>Center</td><td>Mina Oshiro</td><td>Precision Bass, Ampeg SVT-CL, vocal mic</td><td>1 DI · 1 XLR</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="subhead">Selected press</h2>
+        <div class="quotes-grid">
+            @foreach (var q in Data.Press)
+            {
+                <blockquote class="press-quote">
+                    <p>“@q.Quote”</p>
+                    <cite class="mono-meta">@q.Publication · @q.Rating (@q.Year)</cite>
+                </blockquote>
+            }
+        </div>
+    </div>
+</section>

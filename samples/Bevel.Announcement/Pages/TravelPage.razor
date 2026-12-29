@@ -1,0 +1,49 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Travel &amp; Lodging — @Data.Wedding.CoupleShort</title>
+    <PageDescription Text="Airports, shuttle pickups, and hotel room blocks for Healdsburg, California."/>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="15"/> Back to invitation</a></p>
+        <h1>Travel &amp; lodging</h1>
+        <p class="lead">Everything you need for reaching Healdsburg and getting to Alder Creek Conservatory smoothly.</p>
+
+        <div class="travel-notes section-gap">
+            <article class="info-tile">
+                <h2>Airports</h2>
+                <p>Charles M. Schulz–Sonoma County (STS) sits 20 minutes south of Healdsburg with daily regional flights. San Francisco (SFO) and Oakland (OAK) are roughly 90 minutes south by car.</p>
+            </article>
+            <article class="info-tile">
+                <h2>Wedding day shuttles</h2>
+                <p>Complimentary coaches depart outside Hotel Healdsburg at 15:05 and 15:20 on Saturday. Return loops run continuously from 21:30 until 23:30.</p>
+            </article>
+        </div>
+
+        <h2 class="subhead">Reserved room blocks</h2>
+        <div class="lodging-grid">
+            @foreach (var inn in Data.Lodging.Items)
+            {
+                <article class="lodging-card" data-copy-scope>
+                    <div class="lodging-card__top">
+                        <h3>@inn.Name</h3>
+                        <span class="mono-meta">@inn.Distance</span>
+                    </div>
+                    <p class="lodging-card__rate">@inn.RateRange</p>
+                    <p class="lodging-card__note">@inn.BookingNote</p>
+                    <div class="lodging-card__code">
+                        <span class="mono-meta">Block code: <strong>@inn.GroupCode</strong></span>
+                        <button type="button" class="btn-quiet btn-quiet--sm" data-copy-value="@inn.GroupCode">
+                            <SvgIcon Name="copy" Size="14"/> <span data-copy-label>Copy</span>
+                        </button>
+                    </div>
+                    <p class="sr-only" role="status" aria-live="polite" data-copy-status></p>
+                </article>
+            }
+        </div>
+    </div>
+</section>

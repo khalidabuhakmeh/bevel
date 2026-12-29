@@ -1,0 +1,98 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IBevelMarkdownRenderer Md
+
+<SectionContent SectionName="head">
+    <title>@Release.Title — @Data.Band.Name</title>
+    <PageDescription Text="@Release.Summary"/>
+    <SocialCardMeta Item="Release" Alt="@Release.Title"/>
+</SectionContent>
+
+@{
+    var absUrl = Links.AbsoluteUrl(Links.To(Release));
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+    var musicAbs = Links.AbsoluteUrl(Links.To<MusicPage>());
+    var fmtGroup = Data.Releases.Formats.FirstOrDefault(f => string.Equals(f.Text, Release.Format, StringComparison.OrdinalIgnoreCase));
+}
+
+<StructuredDataNode Item="Release" Node="@(new RawStructuredDataNode
+{
+    Id = absUrl + "#album",
+    Type = "MusicAlbum",
+    Properties = new Dictionary<string, object?>
+    {
+        ["name"] = Release.Title,
+        ["datePublished"] = Release.ReleaseDate.ToString("yyyy-MM-dd"),
+        ["albumReleaseType"] = Release.Format,
+        ["byArtist"] = new NodeRef(homeAbs + "#band"),
+        ["image"] = Links.AbsoluteUrl(Links.Asset(Release.CoverImage)),
+        ["numTracks"] = Release.Tracks.Count
+    }
+})"/>
+<StructuredDataNode Node="@(new BreadcrumbNode
+{
+    Id = StructuredDataIds.Breadcrumb(Links, absUrl),
+    Items = [new("Home", homeAbs), new("Music", musicAbs), new(Release.Title, absUrl)]
+})"/>
+
+<Editable Model="@Release" Context="r" Label="@Release.Title">
+<article class="section" data-pagefind-body>
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<MusicPage>())"><SvgIcon Name="arrow-left" Size="15"/> All music</a></p>
+
+        <div class="release-hero">
+            <div class="release-hero__sleeve">
+                <BevelImage Src="@Release.CoverImage" Alt="@($"{Release.Title} sleeve")" Sizes="(max-width: 900px) 100vw, 440px"/>
+            </div>
+            <div>
+                <h1 data-pagefind-meta="title">@Release.Title</h1>
+                <p class="mono-meta page-meta" data-pagefind-filter="Format:@Release.Format">@Release.CatalogNumber · @if (fmtGroup is not null) { <a href="@Links.To(fmtGroup)">@Release.Format</a> } else { @Release.Format } · @Release.ReleaseDate.ToString("MMMM d, yyyy") · @Release.RuntimeDisplay</p>
+                <p class="lead">@Release.Summary</p>
+
+                <div class="preview-deck section-gap-sm" data-preview-deck>
+                    <audio preload="none" controls src="@Links.Asset(Release.AudioPreview)"></audio>
+                    <div class="preview-deck__controls" data-deck-controls hidden>
+                        <button type="button" class="btn btn--sm" data-deck-toggle aria-pressed="false" aria-label="Play preview">
+                            <SvgIcon Name="play" Size="14" Class="deck-icon-play"/>
+                            <SvgIcon Name="pause" Size="14" Class="deck-icon-pause"/>
+                            <span>Play preview</span>
+                        </button>
+                        <input type="range" min="0" max="100" value="0" aria-label="Preview playback position" data-deck-progress/>
+                        <span class="mono-meta" data-deck-time>0:00 / 0:04</span>
+                    </div>
+                    <p class="mono-meta deck-note">4-second offline chord preview · full runtime @Release.RuntimeDisplay</p>
+                </div>
+
+                <h2 class="subhead-sm">Tracklist</h2>
+                <ol class="tracklist">
+                    @foreach (var t in Release.Tracks)
+                    {
+                        <li>
+                            <span class="mono-meta">@t.Number.ToString("00")</span>
+                            <span class="tracklist__title">@t.Title</span>
+                            <span class="mono-meta">@t.Duration</span>
+                        </li>
+                    }
+                </ol>
+            </div>
+        </div>
+
+        <div class="prose-wrap">
+            <h2>Release notes</h2>
+            <div class="prose">
+                <MarkdownContent Rendered="_rendered"/>
+            </div>
+        </div>
+    </div>
+</article>
+</Editable>
+
+@code {
+    [Parameter] [EditorRequired] public Release Release { get; set; } = default!;
+
+    private RenderedMarkdown? _rendered;
+
+    protected override async Task OnParametersSetAsync() =>
+        _rendered = await Md.RenderAsync(Release.RawMarkdown);
+}

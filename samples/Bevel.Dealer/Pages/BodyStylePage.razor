@@ -1,0 +1,18 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head"><title>@BodyStyle.Text — @Data.Showroom.Name</title></SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<InventoryPage>())"><SvgIcon Name="arrow-left" Size="16"/> Full inventory</a></p>
+        <h1>@BodyStyle.Text</h1>
+        <p class="lead">@BodyStyle.Count @(BodyStyle.Count == 1 ? "vehicle" : "vehicles") in the @BodyStyle.Text category.</p>
+        <div class="card-grid card-grid--3">
+            @foreach (var car in BodyStyle.Items) { <VehicleCard Vehicle="@car" Featured="false" UseH2="true"/> }
+        </div>
+    </div>
+</section>
+
+@code { [Parameter] [EditorRequired] public VehicleGroups.BodyStyle BodyStyle { get; set; } = default!; }

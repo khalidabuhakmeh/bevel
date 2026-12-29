@@ -1,0 +1,59 @@
+/* Bevel.Charity social card (1200x630): warm newsprint left column + river photo right split. */
+:root {
+  --card-bg: #faf7f0;
+  --card-text: #14262b;
+  --card-muted: #475a5f;
+  --card-accent: #0f4c5c;
+  --card-accent-bar: 12px;
+  --card-chip-bg: #f6e7dc;
+  --card-chip-text: #853808;
+  --card-chip-border: #d9b89c;
+  --card-chip-radius: 3px;
+  --card-font-weight-title: 600;
+  --card-title-size: 56px;
+  --card-title-line-height: 1.08;
+  --card-desc-size: 25px;
+}
+
+.social-card {
+  background-color: #faf7f0;
+  background-image: linear-gradient(90deg, #faf7f0 0, #faf7f0 570px, rgba(250, 247, 240, 0) 570px), var(--card-bg-image);
+  background-repeat: no-repeat;
+  background-size: 100% 100%, auto 100%;
+  background-position: 0 0, right center;
+}
+.social-card__title {
+  font-family: "Newsreader", Georgia, serif;
+  width: 458px;
+  letter-spacing: -0.015em;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__description {
+  font-family: "Work Sans", Inter, sans-serif;
+  width: 458px;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+.social-card__footer {
+  height: auto;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: visible;
+}
+.social-card__site {
+  font-family: "Newsreader", Georgia, serif;
+  font-weight: 600;
+  color: #0f4c5c;
+}
+.social-card__tags {
+  margin-inline-start: 0;
+  margin-bottom: 18px;
+}
+.social-card__tag {
+  font-family: "Work Sans", Inter, sans-serif;
+  margin-inline-start: 0;
+  margin-inline-end: 10px;
+  font-size: 20px;
+}

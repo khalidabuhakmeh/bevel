@@ -1,0 +1,21 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head"><title>@Series.Title — @Data.Artist.Name</title></SectionContent>
+
+@{ var items = Data.Works.Where(w => w.Series.Slug == Series.Slug).ToList(); }
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<WorksPage>())"><SvgIcon Name="arrow-left" Size="15"/> All works</a></p>
+        <h1>@Series.Title</h1>
+        <p class="mono-meta page-meta">@Series.Years · @items.Count works</p>
+        <p class="lead">@Series.Summary</p>
+        <div class="works-grid works-grid--2 section-gap">
+            @foreach (var w in items) { <WorkCard Work="@w" UseH2="true"/> }
+        </div>
+    </div>
+</section>
+
+@code { [Parameter] [EditorRequired] public ArtSeries Series { get; set; } = default!; }

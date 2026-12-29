@@ -1,0 +1,17 @@
+@* Heritage British Racing Green and brass classic 3-spoke steering-wheel roundel for Bevel Motors.
+   Matching standalone asset lives at wwwroot/img/logo.svg and wwwroot/img/favicon.svg. *@
+<svg class="brand-mark @Class" width="@Size" height="@Size" viewBox="0 0 36 36" fill="none" aria-hidden="true" focusable="false">
+    <circle cx="18" cy="18" r="16.75" fill="var(--crest-bg)" stroke="var(--crest-brass)" stroke-width="1.5"/>
+    <circle cx="18" cy="18" r="13.75" stroke="var(--crest-brass)" stroke-width="0.75" opacity="0.45"/>
+    <circle cx="18" cy="18" r="9.75" stroke="var(--crest-brass)" stroke-width="2.1"/>
+    <line x1="8.75" y1="18" x2="15" y2="18" stroke="var(--crest-brass)" stroke-width="2.1"/>
+    <line x1="21" y1="18" x2="27.25" y2="18" stroke="var(--crest-brass)" stroke-width="2.1"/>
+    <line x1="18" y1="21" x2="18" y2="27.25" stroke="var(--crest-brass)" stroke-width="2.1"/>
+    <circle cx="18" cy="18" r="3" fill="var(--crest-brass)"/>
+    <circle cx="18" cy="18" r="1.15" fill="var(--crest-bg)"/>
+</svg>
+
+@code {
+    [Parameter] public int Size { get; set; } = 36;
+    [Parameter] public string? Class { get; set; }
+}

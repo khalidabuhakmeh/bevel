@@ -1,0 +1,30 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Registry — @Data.Wedding.CoupleShort</title>
+    <PageDescription Text="Honeymoon, home, and conservation funds in lieu of traditional gifts."/>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap wrap--narrow">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="15"/> Back to invitation</a></p>
+        <h1>Registry</h1>
+        <p class="lead">Celebrating together in Sonoma is more than enough. If you would still like to mark the occasion, here are a few causes and plans close to our hearts.</p>
+
+        <div class="registry-list section-gap">
+            @foreach (var item in Data.Registry)
+            {
+                <article class="registry-row">
+                    <div>
+                        <span class="registry-cat">@item.Category</span>
+                        <h2>@item.Title</h2>
+                        <p>@item.Note</p>
+                    </div>
+                    <span class="mono-meta registry-amt">@item.SuggestedAmount</span>
+                </article>
+            }
+        </div>
+    </div>
+</section>

@@ -1,0 +1,33 @@
+@inject ISiteLinks Links
+
+<article class="case-card @(Featured ? "case-card--featured" : "case-card--quiet")">
+    <div class="case-card__top">
+        <span class="mono-meta">@Study.Year</span>
+        <span class="metric-chip">@Study.Metric</span>
+    </div>
+    @if (UseH2)
+    {
+        <h2 class="case-card__title">
+            <a href="@Links.To(Study)">@Study.Title</a>
+        </h2>
+    }
+    else
+    {
+        <h3 class="case-card__title">
+            <a href="@Links.To(Study)">@Study.Title</a>
+        </h3>
+    }
+    <p class="case-card__summary">@Study.Summary</p>
+    <ul class="tag-list" aria-label="Skills used">
+        @foreach (var skill in Study.Skills.Take(2))
+        {
+            <li class="tag">@skill</li>
+        }
+    </ul>
+</article>
+
+@code {
+    [Parameter] [EditorRequired] public CaseStudy Study { get; set; } = default!;
+    [Parameter] public bool Featured { get; set; }
+    [Parameter] public bool UseH2 { get; set; }
+}

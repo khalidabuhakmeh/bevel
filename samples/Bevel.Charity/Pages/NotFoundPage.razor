@@ -1,0 +1,15 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Page not found — @Data.Org.ShortName</title>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap article-wrap">
+        <h1>Page not found</h1>
+        <p class="section-lead">That program or report could not be found.</p>
+        <a class="btn" href="@(Links.To<HomePage>())">Return home</a>
+    </div>
+</section>

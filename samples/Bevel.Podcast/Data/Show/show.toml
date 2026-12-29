@@ -1,0 +1,33 @@
+title = "The Facet Frequency"
+tagline = "Practical conversations on static web engineering, tooling, and plain files."
+description = "Every other Tuesday, Naomi Park and Ben Carter sit down with engineers building fast websites, reliable compilers, and tools you can inspect with a text editor."
+cadence = "Biweekly · Tuesdays"
+language = "en-US"
+email = "hello@facet-frequency.example"
+coverImage = "/img/show-cover.png"
+coverAlt = "Studio condenser microphone on a warm cream background"
+disclaimer = "Fictional podcast sample built with Bevel. Audio is a short 4-second synthesized theme chime for offline testing."
+
+[[hosts]]
+name = "Naomi Park"
+role = "Co-host, Frontend Architecture"
+bio = "Staff frontend architect focused on accessibility, CSS layout systems, and offline-first web apps."
+handle = "@naomipark-example"
+
+[[hosts]]
+name = "Ben Carter"
+role = "Co-host & Build Systems"
+bio = "Runtime engineer who builds CLI compilers, incremental caches, and static publishing pipelines."
+handle = "@bencarter-example"
+
+[[subscribeLinks]]
+label = "RSS 2.0"
+url = "/rss.xml"
+
+[[subscribeLinks]]
+label = "Atom 1.0"
+url = "/atom.xml"
+
+[[subscribeLinks]]
+label = "JSON Feed"
+url = "/feed.json"

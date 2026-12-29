@@ -1,0 +1,9 @@
+Date,City,Venue,Support,Status,DoorsTime,PriceDisplay,TicketUrl
+2027-01-15,"Portland, OR",Revolution Hall,Saltwater Radio,Sold Out,19:30,$28,https://tickets.glassharbor.example/pdx
+2027-01-16,"Seattle, WA",Neumos,Saltwater Radio,Low Tickets,20:00,$26,https://tickets.glassharbor.example/sea
+2027-01-18,"Vancouver, BC",Rickshaw Theatre,Cold Signal,On Sale,19:30,$32 CAD,https://tickets.glassharbor.example/van
+2027-01-22,"San Francisco, CA",The Independent,Velvet Static,On Sale,20:00,$30,https://tickets.glassharbor.example/sfo
+2027-01-24,"Los Angeles, CA",Lodge Room,Velvet Static,Low Tickets,19:00,$30,https://tickets.glassharbor.example/lax
+2027-01-28,"Denver, CO",Bluebird Theater,Night Ferry,On Sale,19:30,$25,https://tickets.glassharbor.example/den
+2027-01-31,"Chicago, IL",Empty Bottle,Iron Meridian,On Sale,20:30,$24,https://tickets.glassharbor.example/chi
+2027-02-04,"Brooklyn, NY",Baby's All Right,Paper Harbour,On Sale,20:00,$28,https://tickets.glassharbor.example/nyc

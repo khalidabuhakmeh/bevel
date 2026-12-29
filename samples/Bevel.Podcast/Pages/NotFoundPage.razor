@@ -1,0 +1,18 @@
+@layout MainLayout
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Page not found</title>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap not-found bevel">
+        <p class="mono-meta">404</p>
+        <h1>Off the air.</h1>
+        <p class="lead">That episode or page could not be found.</p>
+        <div class="subscribe-row">
+            <a class="btn" href="@(Links.To<HomePage>())">Show home</a>
+            <a class="btn btn--plain" href="@(Links.To<EpisodesPage>(new { PageNumber = 1 }))">All episodes</a>
+        </div>
+    </div>
+</section>

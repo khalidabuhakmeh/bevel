@@ -1,0 +1,16 @@
+@attribute [MarkdownComponent]
+
+@* Usable inside update Markdown: <MilestoneCallout Amount="$30,000" Status="Funded" Detail="..." /> *@
+<aside class="milestone-callout">
+    <div class="milestone-callout__top">
+        <strong class="mono">@Amount</strong>
+        <span class="milestone-callout__status">@Status</span>
+    </div>
+    <p>@Detail</p>
+</aside>
+
+@code {
+    [Parameter] [EditorRequired] public string Amount { get; set; } = "";
+    [Parameter] [EditorRequired] public string Status { get; set; } = "";
+    [Parameter] [EditorRequired] public string Detail { get; set; } = "";
+}

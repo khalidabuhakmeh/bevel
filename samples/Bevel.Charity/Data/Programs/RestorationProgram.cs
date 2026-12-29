@@ -1,0 +1,23 @@
+using Bevel.Markdown;
+
+namespace Bevel.Charity.Data;
+
+[DataSource("Programs", "./*.md", OrderBy = "Order asc")]
+[Process<ValidateProgram>]
+public sealed record RestorationProgram(
+    [Unique(IgnoreCase = true)] string Slug,
+    int Order,
+    string Title,
+    [GroupBy("Regions")] string Region,
+    string Status,
+    int AcresTarget,
+    int AnnualBudgetDollars,
+    DateOnly UpdatedDate,
+    string Summary,
+    string PhotoCredit,
+    string RawMarkdown,
+    [Process<ExcerptProcessor>(nameof(RawMarkdown))] string Excerpt = "")
+{
+    public string Image => $"/img/programs/{Slug}.jpg";
+    public string CardBackground => $"img/programs/{Slug}.jpg";
+}

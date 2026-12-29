@@ -1,0 +1,78 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IBevelMarkdownRenderer Md
+
+<SectionContent SectionName="head">
+    <title>@StoryChapter.Title — @Data.Wedding.CoupleShort</title>
+    <PageDescription Text="@StoryChapter.Summary"/>
+    <SocialCardMeta Item="StoryChapter" Alt="@StoryChapter.Title"/>
+</SectionContent>
+
+@{
+    var absUrl = Links.AbsoluteUrl(Links.To(StoryChapter));
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+    var idx = Data.Stories.ToList().FindIndex(s => s.Slug == StoryChapter.Slug);
+    var prev = idx > 0 ? Data.Stories[idx - 1] : null;
+    var next = idx >= 0 && idx < Data.Stories.Count - 1 ? Data.Stories[idx + 1] : null;
+}
+
+<StructuredDataNode Node="@(new ArticleNode
+{
+    Id = absUrl + "#story",
+    Headline = StoryChapter.Title,
+    Description = StoryChapter.Summary,
+    Images = [Links.AbsoluteUrl(Links.Asset(StoryChapter.Photo))],
+    Url = absUrl
+})"/>
+<StructuredDataNode Node="@(new BreadcrumbNode
+{
+    Id = StructuredDataIds.Breadcrumb(Links, absUrl),
+    Items = [new("Home", homeAbs), new(StoryChapter.Title, absUrl)]
+})"/>
+
+<Editable Model="@StoryChapter" Context="s" Label="@StoryChapter.Title">
+<article class="section">
+    <div class="wrap wrap--narrow">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="15"/> Back to invitation</a></p>
+        <h1>@StoryChapter.Title</h1>
+        <p class="lead">@StoryChapter.Summary</p>
+
+        <figure class="story-hero">
+            <BevelImage Src="@StoryChapter.Photo" Alt="@StoryChapter.Title" Sizes="(max-width: 820px) 100vw, 760px"/>
+            <figcaption class="mono-meta">@StoryChapter.PhotoCaption</figcaption>
+        </figure>
+
+        <div class="prose">
+            <MarkdownContent Rendered="_rendered"/>
+        </div>
+
+        <nav class="prev-next" aria-label="Story chapters">
+            @if (prev is not null)
+            {
+                <a class="prev-next__card" href="@Links.To(prev)">
+                    <span class="mono-meta">Previous</span>
+                    <strong>@prev.Title</strong>
+                </a>
+            }
+            else { <div></div> }
+            @if (next is not null)
+            {
+                <a class="prev-next__card prev-next__card--right" href="@Links.To(next)">
+                    <span class="mono-meta">Next</span>
+                    <strong>@next.Title</strong>
+                </a>
+            }
+        </nav>
+    </div>
+</article>
+</Editable>
+
+@code {
+    [Parameter] [EditorRequired] public StoryChapter StoryChapter { get; set; } = default!;
+
+    private RenderedMarkdown? _rendered;
+
+    protected override async Task OnParametersSetAsync() =>
+        _rendered = await Md.RenderAsync(StoryChapter.RawMarkdown);
+}

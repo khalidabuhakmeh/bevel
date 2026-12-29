@@ -1,0 +1,13 @@
+@* Terracotta Kiln Hanko Chop Seal matching Bevel.Portfolio's ceramic atelier aesthetic.
+   Matching standalone assets live at wwwroot/img/logo.svg and wwwroot/img/favicon.svg. *@
+<svg class="brand-mark @Class" width="@Size" height="@Size" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+    <rect width="32" height="32" rx="1.5" fill="var(--mark-bg)"/>
+    <rect x="3" y="3" width="26" height="26" stroke="var(--mark-fg)" stroke-width="1.25" opacity="0.55"/>
+    <path d="M9 10.5 H16 V15.5 H9 V21.5 H16" stroke="var(--mark-fg)" stroke-width="2" stroke-linecap="square"/>
+    <path d="M18.5 10.5 H24 M21.25 10.5 V21.5" stroke="var(--mark-fg)" stroke-width="2" stroke-linecap="square"/>
+</svg>
+
+@code {
+    [Parameter] public int Size { get; set; } = 32;
+    [Parameter] public string? Class { get; set; }
+}

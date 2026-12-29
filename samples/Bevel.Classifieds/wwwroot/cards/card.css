@@ -1,0 +1,60 @@
+/* Bevel.Classifieds social card (1200x630): civic newsprint plum + mustard stamp + right item photo. */
+:root {
+  --card-bg: #faf9f5;
+  --card-text: #151515;
+  --card-muted: #52504b;
+  --card-accent: #6e1f46;
+  --card-accent-bar: 12px;
+  --card-chip-bg: #f5d547;
+  --card-chip-text: #151515;
+  --card-chip-border: #c9aa24;
+  --card-chip-radius: 2px;
+  --card-font-weight-title: 700;
+  --card-title-size: 52px;
+  --card-title-line-height: 1.08;
+  --card-desc-size: 24px;
+}
+
+.social-card {
+  background-color: #faf9f5;
+  background-image: linear-gradient(90deg, #faf9f5 0, #faf9f5 570px, rgba(250, 249, 245, 0) 570px), var(--card-bg-image);
+  background-repeat: no-repeat;
+  background-size: 100% 100%, auto 100%;
+  background-position: 0 0, right center;
+}
+.social-card__title {
+  font-family: "Archivo", Inter, sans-serif;
+  width: 458px;
+  letter-spacing: -0.02em;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__description {
+  font-family: "Figtree", Inter, sans-serif;
+  width: 458px;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__footer {
+  height: auto;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: visible;
+}
+.social-card__site {
+  font-family: "Archivo", Inter, sans-serif;
+  font-weight: 700;
+  color: #6e1f46;
+}
+.social-card__tags {
+  margin-inline-start: 0;
+  margin-bottom: 16px;
+}
+.social-card__tag {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  margin-inline-start: 0;
+  margin-inline-end: 10px;
+  font-size: 21px;
+}

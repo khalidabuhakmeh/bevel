@@ -1,0 +1,57 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IBevelMarkdownRenderer Md
+
+<SectionContent SectionName="head">
+    <title>@Entry.FullTitle — @Data.Product.Name</title>
+    <PageDescription Text="@Entry.Summary"/>
+    <SocialCardMeta Item="Entry" Alt="@Entry.FullTitle"/>
+</SectionContent>
+
+@{
+    var absUrl = Links.AbsoluteUrl(Links.To(Entry));
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+}
+
+<StructuredDataNode Item="Entry" Node="@(new ArticleNode
+{
+    Id = absUrl + "#article",
+    Headline = Entry.FullTitle,
+    Description = Entry.Summary,
+    DatePublished = Entry.ReleaseDate,
+    Url = absUrl,
+    Authors = [new OrganizationNode { Name = Data.Product.Name, Url = homeAbs }]
+})"/>
+<StructuredDataNode Node="@(new BreadcrumbNode
+{
+    Id = StructuredDataIds.Breadcrumb(Links, absUrl),
+    Items = [new("Home", homeAbs), new("Changelog", homeAbs + "#changelog"), new(Entry.Version, absUrl)]
+})"/>
+
+<Editable Model="@Entry" Context="e" Label="@Entry.FullTitle">
+<article class="section">
+    <div class="wrap article-wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())#changelog"><SvgIcon Name="arrow-left" Size="15"/> Back to changelog</a></p>
+
+        <header class="article-head">
+            <p class="article-meta mono">@Entry.ReleaseDate.ToString("yyyy-MM-dd") · @Entry.Area</p>
+            <h1>@Entry.FullTitle</h1>
+            <p class="article-summary">@Entry.Summary</p>
+        </header>
+
+        <div class="prose">
+            <MarkdownContent Rendered="_rendered"/>
+        </div>
+    </div>
+</article>
+</Editable>
+
+@code {
+    [Parameter] [EditorRequired] public ChangelogEntry Entry { get; set; } = default!;
+
+    private RenderedMarkdown? _rendered;
+
+    protected override async Task OnParametersSetAsync() =>
+        _rendered = await Md.RenderAsync(Entry.RawMarkdown);
+}

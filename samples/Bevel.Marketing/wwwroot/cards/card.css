@@ -1,0 +1,141 @@
+/* Custom engine-safe stylesheet for MarketingSocialCard (1200x630). */
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #0c1116;
+}
+
+.mk-card {
+  position: relative;
+  width: 1200px;
+  height: 630px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 58px 72px 54px 72px;
+  background-color: #0c1116;
+  background-image: linear-gradient(180deg, #131a22 0%, #0c1116 42%);
+  color: #f0f4f8;
+  font-family: "IBM Plex Sans", Inter, sans-serif;
+  overflow: hidden;
+}
+
+.mk-card__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1200px;
+  height: 10px;
+  background-color: #b8f135;
+}
+
+.mk-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #24303d;
+}
+
+.mk-card__brand {
+  display: flex;
+  align-items: center;
+}
+
+.mk-card__logo {
+  width: 40px;
+  height: 40px;
+  margin-right: 16px;
+}
+
+.mk-card__wordmark {
+  font-family: "Bricolage Grotesque", Inter, sans-serif;
+  font-weight: 700;
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  color: #f0f4f8;
+}
+
+.mk-card__status {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  font-size: 18px;
+  color: #0c1116;
+  background-color: #b8f135;
+  padding: 8px 16px;
+  border-radius: 3px;
+}
+
+.mk-card__body {
+  display: flex;
+  flex-direction: column;
+  margin-top: 28px;
+  margin-bottom: auto;
+}
+
+.mk-card__title {
+  margin: 0;
+  font-family: "Bricolage Grotesque", Inter, sans-serif;
+  font-weight: 700;
+  font-size: 64px;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: #f0f4f8;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.mk-card__desc {
+  margin: 22px 0 0 0;
+  font-family: "IBM Plex Sans", Inter, sans-serif;
+  font-weight: 400;
+  font-size: 27px;
+  line-height: 1.38;
+  color: #9fb0c2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.mk-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  background-color: #131a22;
+  border: 1px solid #24303d;
+  border-radius: 4px;
+}
+
+.mk-card__cmd {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  font-size: 20px;
+  color: #67d4f5;
+  white-space: nowrap;
+}
+
+.mk-card__tags {
+  display: flex;
+  align-items: center;
+}
+
+.mk-card__tag {
+  margin-left: 10px;
+  padding: 5px 12px;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  font-size: 16px;
+  color: #f0f4f8;
+  background-color: #1d2835;
+  border: 1px solid #304152;
+  border-radius: 3px;
+  white-space: nowrap;
+}

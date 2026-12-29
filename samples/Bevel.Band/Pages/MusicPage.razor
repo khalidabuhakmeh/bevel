@@ -1,0 +1,38 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Music — @Data.Band.Name</title>
+    <PageDescription Text="Complete discography of LPs, EPs, and live recordings by Glass Harbor."/>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <h1>Music</h1>
+        <p class="lead">Studio LPs, cassette-era EPs, and live room recordings pressed by Signal Pier Records.</p>
+
+        <div class="format-strip">
+            @foreach (var fmt in Data.Releases.Formats)
+            {
+                <a class="format-link" href="@Links.To(fmt)">@fmt.Text <span class="mono-meta">@fmt.Count</span></a>
+            }
+        </div>
+
+        <div class="sleeve-grid sleeve-grid--2">
+            @foreach (var rel in Data.Releases)
+            {
+                <a class="sleeve-card" href="@Links.To(rel)">
+                    <div class="sleeve-card__art">
+                        <BevelImage Src="@rel.CoverImage" Alt="@($"{rel.Title} sleeve")" Sizes="(max-width: 700px) 100vw, 45vw"/>
+                    </div>
+                    <div class="sleeve-card__meta">
+                        <h2>@rel.Title</h2>
+                        <p class="sleeve-card__desc">@rel.Summary</p>
+                        <span class="mono-meta">@rel.CatalogNumber · @rel.Format · @rel.Year · @rel.RuntimeDisplay</span>
+                    </div>
+                </a>
+            }
+        </div>
+    </div>
+</section>

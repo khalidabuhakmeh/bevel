@@ -1,0 +1,45 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Works — @Data.Artist.Name</title>
+    <PageDescription Text="Complete catalog of stoneware, celadon, porcelain, and carved slipware works."/>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <div class="page-head">
+            <h1>Works</h1>
+            <p class="lead">Filter by clay body or availability, or open any plate to inspect glaze surface and dimensions at full scale.</p>
+        </div>
+
+        <div class="filter-bar" role="region" aria-label="Filter catalog">
+            <div class="filter-group">
+                <button type="button" class="chip" data-filter-medium="all" aria-pressed="true">All mediums</button>
+                @foreach (var m in Data.Works.Mediums)
+                {
+                    <button type="button" class="chip" data-filter-medium="@m.Text" aria-pressed="false">@m.Text</button>
+                }
+            </div>
+            <div class="filter-group">
+                <button type="button" class="chip" data-filter-avail="all" aria-pressed="true">All status</button>
+                <button type="button" class="chip" data-filter-avail="true" aria-pressed="false">Available</button>
+                <button type="button" class="chip" data-filter-avail="false" aria-pressed="false">Collected</button>
+            </div>
+            <span class="mono-meta filter-count" role="status" aria-live="polite" data-filter-status>@Data.Works.Count works shown</span>
+        </div>
+
+        <div class="works-grid works-grid--2" data-works-grid>
+            @foreach (var work in Data.Works)
+            {
+                <WorkCard Work="@work" UseH2="true"/>
+            }
+        </div>
+
+        <div class="empty-state" data-filter-empty hidden>
+            <p>No works match those filters.</p>
+            <button type="button" class="btn-quiet" data-filter-reset>Reset filters</button>
+        </div>
+    </div>
+</section>

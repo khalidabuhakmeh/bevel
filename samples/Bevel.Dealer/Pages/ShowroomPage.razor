@@ -1,0 +1,58 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head"><title>Showroom — @Data.Showroom.Name</title></SectionContent>
+
+@{
+    var s = Data.Showroom;
+    var telHref = "tel:" + string.Concat(s.Phone.Where(c => char.IsDigit(c) || c == '+'));
+}
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="16"/> Showroom home</a></p>
+        <h1>Visit @s.Name</h1>
+        <p class="lead">@s.Summary</p>
+
+        <div class="card-grid card-grid--3">
+            <div class="quiet-card">
+                <h2>Location</h2>
+                <p><strong>@s.City</strong></p>
+                <p>@s.Address</p>
+            </div>
+            <div class="quiet-card">
+                <h2>Book a lift viewing</h2>
+                <p>@s.Hours</p>
+                <p>
+                    <a href="@telHref">@s.Phone</a><br/>
+                    <a href="mailto:@s.Email?subject=Lift%20viewing%20request">@s.Email</a>
+                </p>
+            </div>
+            <div class="quiet-card">
+                <h2>Financing defaults</h2>
+                <p><strong>@s.AprPercent% APR illustrative rate</strong></p>
+                <p>@s.DefaultDownPercent% default down payment and @s.TermMonths-month term used in vehicle estimators. Not a loan offer.</p>
+            </div>
+        </div>
+
+        <section class="inspection-section" aria-labelledby="rubric-heading">
+            <h2 id="rubric-heading">100-point inspection standard</h2>
+            <p class="lead">Every vehicle is evaluated on a lift across five 20-point categories before listing. Categories scoring 18 or higher earn a Pass badge; scores below 18 are flagged Advisory with documented notes.</p>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Category</th><th>Points</th><th>What we check</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Engine &amp; Compression</strong></td><td class="mono-cell">20 pts</td><td>Cold start, cylinder compression/leakdown, fueling calibration, and fluid condition.</td></tr>
+                        <tr><td><strong>Drivetrain &amp; Gearbox</strong></td><td class="mono-cell">20 pts</td><td>Clutch uptake, synchro health, differential play, driveshaft balance, and seal seepage.</td></tr>
+                        <tr><td><strong>Suspension &amp; Brakes</strong></td><td class="mono-cell">20 pts</td><td>Bushings, dampers, caliper piston seals, rotor thickness, and road-test tracking.</td></tr>
+                        <tr><td><strong>Chassis &amp; Paint</strong></td><td class="mono-cell">20 pts</td><td>Lift inspection of rockers, floorpans, shock towers, and ultrasonic paint-depth readings.</td></tr>
+                        <tr><td><strong>Electrical &amp; Cabin</strong></td><td class="mono-cell">20 pts</td><td>Charging voltage, lighting, gauge calibration, HVAC operation, and interior wear.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>

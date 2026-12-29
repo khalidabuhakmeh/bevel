@@ -1,0 +1,38 @@
+@inject ISiteLinks Links
+
+<article class="work-card"
+         data-medium="@Work.Medium"
+         data-available="@(Work.Available ? "true" : "false")"
+         data-lightbox-title="@Work.Title"
+         data-lightbox-meta="@($"{Work.CatalogNumber} · {Work.Year} · {Work.Medium} · {Work.Dimensions}")"
+         data-lightbox-src="@Links.Asset(Work.Image)"
+         data-lightbox-url="@Links.To(Work)">
+    <div class="work-card__mat">
+        <BevelImage Src="@Work.Image" Alt="@($"{Work.Title} — {Work.Medium}")" Sizes="(max-width: 760px) 100vw, 50vw"/>
+        <button type="button" class="work-card__zoom" data-lightbox-open aria-label="@($"Inspect {Work.Title} larger")">
+            <SvgIcon Name="expand" Size="16"/>
+        </button>
+    </div>
+    <div class="work-card__placard">
+        <div>
+            @if (UseH2)
+            {
+                <h2 class="work-card__title"><a class="work-card__link" href="@Links.To(Work)">@Work.Title</a></h2>
+            }
+            else
+            {
+                <h3 class="work-card__title"><a class="work-card__link" href="@Links.To(Work)">@Work.Title</a></h3>
+            }
+            <p class="work-card__sub">@Work.Medium · @Work.Dimensions</p>
+        </div>
+        <div class="work-card__right">
+            <span class="mono-meta">@Work.Year</span>
+            <span class="work-card__status @(Work.Available ? "is-available" : "is-collected")">@(Work.Available ? Work.PriceDisplay : "Collected")</span>
+        </div>
+    </div>
+</article>
+
+@code {
+    [Parameter] [EditorRequired] public Artwork Work { get; set; } = default!;
+    [Parameter] public bool UseH2 { get; set; }
+}

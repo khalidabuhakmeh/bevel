@@ -1,0 +1,137 @@
+/* Engine-safe stylesheet for FundraiserSocialCard (1200x630). Uses two-layer CSS background split (no object-fit). */
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #fbf8f2;
+}
+
+.fr-card {
+  position: relative;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  background-color: #fbf8f2;
+  background-image: linear-gradient(90deg, #fbf8f2 0, #fbf8f2 590px, rgba(251, 248, 242, 0) 590px), var(--card-bg-image);
+  background-repeat: no-repeat;
+  background-size: 100% 100%, auto 100%;
+  background-position: 0 0, right center;
+  font-family: "Public Sans", Inter, sans-serif;
+}
+
+.fr-card__panel {
+  position: relative;
+  width: 590px;
+  height: 630px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 46px 60px 48px 66px;
+  background-color: #fbf8f2;
+  border-right: 4px solid #1d3557;
+}
+
+.fr-card__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1200px;
+  height: 12px;
+  background-color: #1d3557;
+}
+
+.fr-card__brand {
+  display: flex;
+  align-items: center;
+  font-family: "Zilla Slab", Georgia, serif;
+  font-weight: 700;
+  font-size: 23px;
+  color: #1d3557;
+  margin-bottom: 30px;
+}
+
+.fr-card__logo {
+  width: 34px;
+  height: 34px;
+  margin-right: 12px;
+}
+
+.fr-card__title {
+  margin: 0;
+  font-family: "Zilla Slab", Georgia, serif;
+  font-weight: 700;
+  font-size: 50px;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: #1b2430;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.fr-card__desc {
+  margin: 18px 0 0 0;
+  font-family: "Public Sans", Inter, sans-serif;
+  font-weight: 400;
+  font-size: 23px;
+  line-height: 1.38;
+  color: #505c6b;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.fr-card__meter-box {
+  margin-top: auto;
+  padding: 20px 22px;
+  background-color: #efe7da;
+  border: 1px solid #d8cebf;
+  border-radius: 4px;
+}
+
+.fr-card__meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.fr-card__raised {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  font-size: 30px;
+  color: #1b2430;
+}
+
+.fr-card__pct {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  font-size: 19px;
+  color: #a13414;
+}
+
+.fr-card__track {
+  width: 416px;
+  height: 16px;
+  background-color: #d8cebf;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.fr-card__fill {
+  height: 16px;
+  background-color: #c2411d;
+}
+
+.fr-card__meter-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 16px;
+  color: #505c6b;
+}

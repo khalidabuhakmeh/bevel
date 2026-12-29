@@ -1,0 +1,12 @@
+@attribute [MarkdownComponent]
+
+@* Usable inside listing Markdown: <SafetyNote Spot="..." Note="..." /> *@
+<aside class="safety-note">
+    <p class="safety-note__spot"><strong>Suggested exchange spot:</strong> @Spot</p>
+    <p class="safety-note__text">@Note</p>
+</aside>
+
+@code {
+    [Parameter] [EditorRequired] public string Spot { get; set; } = "";
+    [Parameter] [EditorRequired] public string Note { get; set; } = "";
+}

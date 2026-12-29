@@ -1,0 +1,32 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Neighborhood.Name — @Data.Board.Name</title>
+    <PageDescription Text="@($"Listings in {Neighborhood.Name}, Portland OR {Neighborhood.Zip}.")"/>
+</SectionContent>
+
+@{
+    var items = Data.Listings.Where(l => l.Neighborhood.Slug == Neighborhood.Slug).ToList();
+}
+
+<section class="section section--tight">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="15"/> All neighborhoods</a></p>
+        <div class="page-head">
+            <h1>@Neighborhood.Name</h1>
+            <p class="section-lead">@Neighborhood.Quadrant Portland · ZIP <code class="mono">@Neighborhood.Zip</code> · Suggested exchange spot: <strong>@Neighborhood.SafeExchangeSpot</strong></p>
+        </div>
+        <div class="listing-grid">
+            @foreach (var item in items)
+            {
+                <ListingCard Item="@item"/>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] [EditorRequired] public Neighborhood Neighborhood { get; set; } = default!;
+}

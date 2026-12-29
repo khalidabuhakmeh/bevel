@@ -1,0 +1,25 @@
+name = "GLASS HARBOR"
+origin = "Portland, Oregon"
+genre = "Garage Rock · Indie Rock"
+tagline = "Twin guitars, tube amps, loud rooms, and songs built for the midnight drive home."
+shortBio = "Four friends who started rehearsing above an Eastside auto shop in 2021. Glass Harbor builds driving rock songs around cranked Fender and Vox amps, tight floor-tom grooves, and three-part harmonies recorded straight to tape with the room mics wide open."
+label = "Signal Pier Records"
+bookingEmail = "booking@glassharbor.example"
+pressEmail = "press@glassharbor.example"
+disclaimer = "Fictional rock band sample built with Bevel. Audio previews are short 4-second synthesized guitar-chord riffs for offline testing."
+
+[[members]]
+name = "Nora Halvorsen"
+instrument = "Vocals, rhythm guitar"
+
+[[members]]
+name = "Theo Ramos"
+instrument = "Lead guitar"
+
+[[members]]
+name = "Kieran Patel"
+instrument = "Drums"
+
+[[members]]
+name = "Mina Oshiro"
+instrument = "Bass, backing vocals"

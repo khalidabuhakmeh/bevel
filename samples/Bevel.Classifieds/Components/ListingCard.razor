@@ -1,0 +1,39 @@
+@inject ISiteLinks Links
+
+<article class="listing-card"
+         data-listing-card
+         data-slug="@Item.Slug"
+         data-title="@Item.Title"
+         data-price="@Item.PriceDollars"
+         data-free="@(Item.IsFree ? "true" : "false")"
+         data-category="@Item.Category.Slug"
+         data-neighborhood="@Item.Neighborhood.Slug"
+         data-date="@Item.PostedDate.ToString("yyyy-MM-dd")"
+         data-url="@Links.To(Item)">
+    <a class="listing-card__media" href="@Links.To(Item)">
+        <BevelImage Src="@Item.Image" Alt="@Item.Title" Sizes="(max-width: 680px) 100vw, (max-width: 1020px) 48vw, 31vw"/>
+    </a>
+    <div class="listing-card__body">
+        <div class="listing-card__top">
+            <strong class="listing-card__price mono @(Item.IsFree ? "is-free" : null)">@Item.PriceDisplay</strong>
+            <button type="button" class="save-btn" data-save-btn="@Item.Slug" aria-pressed="false" aria-label="Save @Item.Title to watchlist">
+                <SvgIcon Name="bookmark" Size="15"/>
+            </button>
+        </div>
+        @if (UseH2)
+        {
+            <h2><a href="@Links.To(Item)">@Item.Title</a></h2>
+        }
+        else
+        {
+            <h3><a href="@Links.To(Item)">@Item.Title</a></h3>
+        }
+        <p class="listing-card__meta mono">@Item.Neighborhood.Name · @Item.Category.Name</p>
+        <p class="listing-card__cond">@Item.Condition</p>
+    </div>
+</article>
+
+@code {
+    [Parameter] [EditorRequired] public Listing Item { get; set; } = default!;
+    [Parameter] public bool UseH2 { get; set; } = true;
+}

@@ -1,0 +1,60 @@
+<svg class="icon @Class" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="square" stroke-linejoin="bevel" aria-hidden="true" width="@Size" height="@Size">
+    @switch (Name)
+    {
+        case "car":
+            <polygon points="3,14 6,8 18,8 21,14 21,18 3,18"/>
+            <circle cx="7" cy="18" r="2.2" fill="currentColor" stroke="none"/>
+            <circle cx="17" cy="18" r="2.2" fill="currentColor" stroke="none"/>
+            <line x1="6" y1="13" x2="18" y2="13"/>
+            break;
+        case "shield":
+            <path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6l8-3z"/>
+            <polyline points="8.5,12.5 11,15 15.5,9.5"/>
+            break;
+        case "gauge":
+            <circle cx="12" cy="13" r="8"/>
+            <line x1="12" y1="13" x2="16" y2="9.5"/>
+            <line x1="9" y1="3" x2="15" y2="3"/>
+            break;
+        case "wrench":
+            <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2-2 2.6-2.6z"/>
+            break;
+        case "pin":
+            <path d="M12 21s-6-5.6-6-11a6 6 0 1 1 12 0c0 5.4-6 11-6 11z"/>
+            <circle cx="12" cy="10" r="2"/>
+            break;
+        case "copy":
+            <rect x="8" y="8" width="12" height="12"/>
+            <path d="M4 16V4h12"/>
+            break;
+        case "arrow-right":
+            <line x1="4" y1="12" x2="19" y2="12"/>
+            <polyline points="13,6 19,12 13,18"/>
+            break;
+        case "arrow-left":
+            <line x1="20" y1="12" x2="5" y2="12"/>
+            <polyline points="11,6 5,12 11,18"/>
+            break;
+        case "moon":
+            <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>
+            break;
+        case "sun":
+            <circle cx="12" cy="12" r="4"/>
+            <line x1="12" y1="2" x2="12" y2="5"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="2" y1="12" x2="5" y2="12"/>
+            <line x1="19" y1="12" x2="22" y2="12"/>
+            <line x1="4.9" y1="4.9" x2="7.1" y2="7.1"/>
+            <line x1="16.9" y1="16.9" x2="19.1" y2="19.1"/>
+            <line x1="19.1" y1="4.9" x2="16.9" y2="7.1"/>
+            <line x1="7.1" y1="16.9" x2="4.9" y2="19.1"/>
+            break;
+    }
+</svg>
+
+@code {
+    [Parameter] [EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public int Size { get; set; } = 18;
+    [Parameter] public string? Class { get; set; }
+}

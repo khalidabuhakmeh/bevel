@@ -1,0 +1,5 @@
+Order,Tool,ColdBuildMs,WarmDeployMs,ConfigLines,RollbackTime,IsPlumb
+1,Plumb 2.14,1400,620,18,170 ms,true
+2,Hosted CI + rsync,6800,3100,190,4m 20s,false
+3,Container PaaS,9200,4400,115,38s,false
+4,Custom Terraform,14100,6900,420,9m 10s,false

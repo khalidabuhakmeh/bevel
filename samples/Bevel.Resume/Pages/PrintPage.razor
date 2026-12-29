@@ -1,0 +1,87 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Printable CV — @Data.Profile.Name</title>
+    <PageDescription Text="@($"One-page printable resume for {Data.Profile.Name}.")"/>
+</SectionContent>
+
+@{ var p = Data.Profile; }
+
+<section class="section print-shell">
+    <div class="wrap">
+        <div class="print-toolbar no-print">
+            <a class="btn btn--plain btn--sm" href="@(Links.To<HomePage>())">
+                <SvgIcon Name="arrow-left" Size="16"/> Back to site
+            </a>
+            <button type="button" class="btn btn--sm" onclick="window.print()">
+                <SvgIcon Name="printer" Size="16"/> Print / Save PDF
+            </button>
+        </div>
+
+        <article class="cv-sheet">
+            <header class="cv-header">
+                <div class="cv-identity">
+                    <BevelImage Src="@p.Avatar" Alt="@p.Name" Class="cv-avatar" Sizes="68px"/>
+                    <div>
+                        <h1>@p.Name</h1>
+                        <p class="cv-role">@p.Role</p>
+                    </div>
+                </div>
+                <div class="cv-contact">
+                    <span>@p.Location</span>
+                    <span>@p.Email</span>
+                    <span>@p.Website</span>
+                    <span>GitHub @p.GithubHandle</span>
+                </div>
+            </header>
+
+            <p class="cv-summary">@p.Summary</p>
+
+            <h2>Experience</h2>
+            @foreach (var role in Data.Roles)
+            {
+                <section class="cv-role-block">
+                    <div class="cv-role-head">
+                        <h3>@role.Title, @role.Company</h3>
+                        <span class="mono-meta">@role.Period · @role.Location</span>
+                    </div>
+                    <ul>
+                        @foreach (var h in role.Highlights)
+                        {
+                            <li>@h</li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            <h2>Selected Case Studies</h2>
+            <div class="cv-projects">
+                @foreach (var s in Data.Projects.Where(x => x.Featured))
+                {
+                    <div class="cv-project">
+                        <strong>@s.Title</strong> <span class="mono-meta">(@s.Metric)</span>: @s.Summary
+                    </div>
+                }
+            </div>
+
+            <div class="cv-bottom">
+                <div>
+                    <h2>Skills</h2>
+                    @foreach (var cat in Data.Skills.Categories)
+                    {
+                        <p class="cv-skill-row"><strong>@cat.Text:</strong> @string.Join(", ", cat.Items.Select(x => x.Name))</p>
+                    }
+                </div>
+                <div>
+                    <h2>Education</h2>
+                    @foreach (var edu in p.Education)
+                    {
+                        <p class="cv-skill-row"><strong>@edu.School</strong><br/>@edu.Degree (@edu.Period)</p>
+                    }
+                </div>
+            </div>
+        </article>
+    </div>
+</section>

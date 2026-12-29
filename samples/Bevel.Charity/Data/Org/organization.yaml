@@ -1,0 +1,27 @@
+name: Cascadia Watershed Trust
+shortName: Cascadia Trust
+tagline: Cold water, shaded banks, and open salmon runs across the Pacific Northwest.
+mission: We restore riparian forests, clear fish-passage barriers, and publish our Form 990 spending line by line.
+ein: 93-4810294
+mailingAddress: 418 SE Yamhill Street, Suite 210, Portland, OR 97214
+email: hello@cascadia-trust.example
+phone: (503) 555-0148
+cityRegion: Oregon & Southwest Washington
+disclaimer: Cascadia Watershed Trust is a fictional 501(c)(3) sample site built with Bevel. Financials, work parties, and EIN are illustrative data.
+donationTiers:
+  - amountDollars: 25
+    impactLine: Plants 5 native cedar and alder seedlings along eroding creek banks.
+    seedlings: 5
+    feetStreamBank: 12
+  - amountDollars: 50
+    impactLine: Funds 10 seedlings plus biodegradable browse guards for two seasons.
+    seedlings: 10
+    feetStreamBank: 25
+  - amountDollars: 100
+    impactLine: Restores 50 linear feet of shaded riparian corridor with volunteer crews.
+    seedlings: 20
+    feetStreamBank: 50
+  - amountDollars: 250
+    impactLine: Supports one month of stream-temperature and juvenile salmon monitoring.
+    seedlings: 50
+    feetStreamBank: 125

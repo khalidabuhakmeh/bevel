@@ -1,0 +1,68 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IBevelMarkdownRenderer Md
+
+<SectionContent SectionName="head">
+    <title>@Program.Title — @Data.Org.ShortName</title>
+    <PageDescription Text="@Program.Summary"/>
+    <SocialCardMeta Item="Program" Alt="@Program.Title"/>
+</SectionContent>
+
+@{
+    var absUrl = Links.AbsoluteUrl(Links.To(Program));
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+}
+
+<StructuredDataNode Item="Program" Node="@(new ArticleNode
+{
+    Id = absUrl + "#article",
+    Headline = Program.Title,
+    Description = Program.Summary,
+    DateModified = Program.UpdatedDate,
+    Images = [Links.AbsoluteUrl(Links.Asset(Program.Image))],
+    Url = absUrl,
+    Authors = [new OrganizationNode { Name = Data.Org.Name, Url = homeAbs }]
+})"/>
+<StructuredDataNode Node="@(new BreadcrumbNode
+{
+    Id = StructuredDataIds.Breadcrumb(Links, absUrl),
+    Items = [new("Home", homeAbs), new("Programs", homeAbs + "#programs"), new(Program.Title, absUrl)]
+})"/>
+
+<Editable Model="@Program" Context="p" Label="@Program.Title">
+<article class="section">
+    <div class="wrap article-wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())#programs"><SvgIcon Name="arrow-left" Size="15"/> All programs</a></p>
+
+        <header class="article-head">
+            <h1>@Program.Title</h1>
+            <p class="article-summary">@Program.Summary</p>
+            <dl class="spec-inline mono">
+                <div><dt>Region</dt><dd>@Program.Region</dd></div>
+                <div><dt>Status</dt><dd>@Program.Status</dd></div>
+                <div><dt>Target</dt><dd>@Program.AcresTarget acres</dd></div>
+                <div><dt>Annual budget</dt><dd>$@Program.AnnualBudgetDollars.ToString("N0")</dd></div>
+            </dl>
+        </header>
+
+        <figure class="program-hero-photo">
+            <BevelImage Src="@Program.Image" Alt="@Program.Title" Sizes="(max-width: 820px) 100vw, 760px"/>
+            <figcaption>Photo: @Program.PhotoCredit</figcaption>
+        </figure>
+
+        <div class="prose">
+            <MarkdownContent Rendered="_rendered"/>
+        </div>
+    </div>
+</article>
+</Editable>
+
+@code {
+    [Parameter] [EditorRequired] public RestorationProgram Program { get; set; } = default!;
+
+    private RenderedMarkdown? _rendered;
+
+    protected override async Task OnParametersSetAsync() =>
+        _rendered = await Md.RenderAsync(Program.RawMarkdown);
+}

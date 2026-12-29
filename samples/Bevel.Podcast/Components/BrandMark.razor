@@ -1,0 +1,14 @@
+@* 45-degree chamfered broadcast frequency emblem matching Bevel.Podcast's warm Bevel geometry.
+   Matching standalone asset lives at wwwroot/img/logo.svg and wwwroot/img/favicon.svg. *@
+<svg class="brand-mark @Class" width="@Size" height="@Size" viewBox="0 0 34 34" fill="none" aria-hidden="true" focusable="false">
+    <polygon points="1,1 25,1 33,9 33,33 1,33" fill="var(--mark-bg)" stroke="var(--mark-edge)" stroke-width="2" stroke-linejoin="miter"/>
+    <rect x="7.5" y="12.5" width="3" height="9" fill="var(--mark-fg)"/>
+    <rect x="12.5" y="8.5" width="3" height="17" fill="var(--mark-fg)"/>
+    <rect x="17.5" y="10.5" width="3" height="13" fill="var(--mark-fg)"/>
+    <rect x="22.5" y="13.5" width="3" height="7" fill="var(--mark-fg)"/>
+</svg>
+
+@code {
+    [Parameter] public int Size { get; set; } = 34;
+    [Parameter] public string? Class { get; set; }
+}

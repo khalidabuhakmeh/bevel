@@ -1,0 +1,37 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Skill.Text Case Studies — @Data.Profile.Name</title>
+    <PageDescription Text="@($"Engineering case studies tagged with {Skill.Text}.")"/>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<WorkPage>())"><SvgIcon Name="arrow-left" Size="16"/> All case studies</a></p>
+        <h1>@Skill.Text</h1>
+        <p class="lead">@Skill.Count @(Skill.Count == 1 ? "case study" : "case studies") using @Skill.Text.</p>
+
+        <ul class="chip-bar" aria-label="Filter by skill">
+            <li><a href="@(Links.To<WorkPage>())">All (@Data.Projects.Count)</a></li>
+            @foreach (var g in Data.Projects.Skills)
+            {
+                <li class="@(g.Slug == Skill.Slug ? "chip-bar__active" : "")">
+                    <a href="@Links.To(g)">@g.Text <span class="chip-count">@g.Count</span></a>
+                </li>
+            }
+        </ul>
+
+        <div class="card-grid card-grid--2">
+            @foreach (var study in Skill.Items)
+            {
+                <CaseStudyCard Study="@study" Featured="@study.Featured" UseH2="true"/>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] [EditorRequired] public CaseStudyGroups.Skill Skill { get; set; } = default!;
+}

@@ -41,6 +41,16 @@
     <Project Path="samples/Bevel.Conference/Bevel.Conference.csproj" />
     <Project Path="samples/Bevel.Ecommerce/Bevel.Ecommerce.csproj" />
     <Project Path="samples/Bevel.OpenApiDocs/Bevel.OpenApiDocs.csproj" />
+    <Project Path="samples/Bevel.Resume/Bevel.Resume.csproj" />
+    <Project Path="samples/Bevel.Podcast/Bevel.Podcast.csproj" />
+    <Project Path="samples/Bevel.Dealer/Bevel.Dealer.csproj" />
+    <Project Path="samples/Bevel.Portfolio/Bevel.Portfolio.csproj" />
+    <Project Path="samples/Bevel.Band/Bevel.Band.csproj" />
+    <Project Path="samples/Bevel.Announcement/Bevel.Announcement.csproj" />
+    <Project Path="samples/Bevel.Marketing/Bevel.Marketing.csproj" />
+    <Project Path="samples/Bevel.Charity/Bevel.Charity.csproj" />
+    <Project Path="samples/Bevel.Fundraiser/Bevel.Fundraiser.csproj" />
+    <Project Path="samples/Bevel.Classifieds/Bevel.Classifieds.csproj" />
   </Folder>
   <Folder Name="/docs/">
     <Project Path="docs/Bevel.Docs/Bevel.Docs.csproj" />

@@ -1,0 +1,18 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head"><title>@Era.Text Classics — @Data.Showroom.Name</title></SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<InventoryPage>())"><SvgIcon Name="arrow-left" Size="16"/> Full inventory</a></p>
+        <h1>@Era.Text</h1>
+        <p class="lead">@Era.Count @(Era.Count == 1 ? "vehicle" : "vehicles") built in the @Era.Text.</p>
+        <div class="card-grid card-grid--3">
+            @foreach (var car in Era.Items) { <VehicleCard Vehicle="@car" Featured="false" UseH2="true"/> }
+        </div>
+    </div>
+</section>
+
+@code { [Parameter] [EditorRequired] public VehicleGroups.Era Era { get; set; } = default!; }

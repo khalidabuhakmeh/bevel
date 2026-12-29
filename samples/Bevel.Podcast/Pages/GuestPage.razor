@@ -1,0 +1,48 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Guest.Name — @Data.Show.Title</title>
+    <PageDescription Text="@Guest.Bio"/>
+</SectionContent>
+
+@{
+    var absUrl = Links.AbsoluteUrl(Links.To(Guest));
+    var appearances = Data.Episodes.Where(e => e.Guests?.Any(g => g.Id == Guest.Id) == true).ToList();
+}
+
+<StructuredDataNode Node="@(new PersonNode
+{
+    Id = StructuredDataIds.PersonFromUrl(Links, absUrl),
+    Name = Guest.Name,
+    JobTitle = $"{Guest.Role}, {Guest.Company}",
+    Description = Guest.Bio,
+    Url = absUrl
+})"/>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<GuestsPage>())"><SvgIcon Name="arrow-left" Size="16"/> All guests</a></p>
+        <div class="guest-hero">
+            <GuestAvatar Id="@Guest.Id" Name="@Guest.Name" Size="72"/>
+            <div>
+                <h1>@Guest.Name</h1>
+                <p class="mono-meta page-meta">@Guest.Role · @Guest.Company · @Guest.Handle</p>
+                <p class="lead">@Guest.Bio</p>
+            </div>
+        </div>
+
+        <h2 class="subhead">Appearances</h2>
+        <div class="ep-list">
+            @foreach (var ep in appearances)
+            {
+                <EpisodeCard Episode="@ep"/>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] [EditorRequired] public Guest Guest { get; set; } = default!;
+}

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <Import Project="..\..\src\Bevel\buildTransitive\Bevel.props" />
+
+  <PropertyGroup>
+    <RootNamespace>Bevel.Announcement</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bevel\Bevel.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.Markdown\Bevel.Markdown.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.Formats\Bevel.Formats.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.Images\Bevel.Images.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.SocialCards\Bevel.SocialCards.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.StructuredData\Bevel.StructuredData.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.Minify\Bevel.Minify.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.Editor\Bevel.Editor.csproj" />
+    <ProjectReference Include="..\..\src\Bevel.Prebuild\Bevel.Prebuild.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <Import Project="..\..\src\Bevel\buildTransitive\Bevel.targets" />
+
+</Project>

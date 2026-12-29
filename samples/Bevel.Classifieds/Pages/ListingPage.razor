@@ -1,0 +1,110 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IBevelMarkdownRenderer Md
+
+<SectionContent SectionName="head">
+    <title>@Listing.Title (@Listing.PriceDisplay) — @Data.Board.Name</title>
+    <PageDescription Text="@Listing.Summary"/>
+    <SocialCardMeta Item="Listing" Alt="@Listing.Title"/>
+</SectionContent>
+
+@{
+    var absUrl = Links.AbsoluteUrl(Links.To(Listing));
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+    var related = Data.Listings.Where(l => l.Category.Slug == Listing.Category.Slug && l.Slug != Listing.Slug).Take(3).ToList();
+}
+
+<StructuredDataNode Item="Listing" Node="@(new ProductNode
+{
+    Id = absUrl + "#product",
+    Name = Listing.Title,
+    Description = Listing.Summary,
+    Images = [Links.AbsoluteUrl(Links.Asset(Listing.Image))],
+    Category = Listing.Category.Name,
+    Url = absUrl,
+    Offers = [new OfferNode
+    {
+        Price = Listing.PriceDollars,
+        PriceCurrency = "USD",
+        Availability = OfferAvailability.InStock,
+        ItemCondition = OfferItemCondition.Used,
+        Url = absUrl
+    }]
+})"/>
+<StructuredDataNode Node="@(new BreadcrumbNode
+{
+    Id = StructuredDataIds.Breadcrumb(Links, absUrl),
+    Items = [new("Board", homeAbs), new(Listing.Category.Name, Links.AbsoluteUrl(Links.To(Listing.Category))), new(Listing.ListingId, absUrl)]
+})"/>
+
+<Editable Model="@Listing" Context="l" Label="@Listing.Title">
+<article class="section section--tight" data-pagefind-body>
+    <span data-pagefind-filter="Category:@Listing.Category.Name" hidden></span>
+    <span data-pagefind-filter="Neighborhood:@Listing.Neighborhood.Name" hidden></span>
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="15"/> Back to board</a></p>
+
+        <div class="detail-grid">
+            <figure class="detail-photo">
+                <BevelImage Src="@Listing.Image" Alt="@Listing.Title" Sizes="(max-width: 900px) 100vw, 56vw"/>
+            </figure>
+
+            <aside class="detail-panel">
+                <div class="detail-panel__top">
+                    <strong class="detail-price mono @(Listing.IsFree ? "is-free" : null)">@Listing.PriceDisplay</strong>
+                    <span class="mono detail-id">@Listing.ListingId</span>
+                </div>
+                <h1>@Listing.Title</h1>
+                <p class="detail-summary">@Listing.Summary</p>
+
+                <dl class="spec-table">
+                    <div><dt>Condition</dt><dd>@Listing.Condition</dd></div>
+                    <div><dt>Category</dt><dd><a href="@Links.To(Listing.Category)">@Listing.Category.Name</a></dd></div>
+                    <div><dt>Neighborhood</dt><dd><a href="@Links.To(Listing.Neighborhood)">@Listing.Neighborhood.Name (@Listing.Neighborhood.Zip)</a></dd></div>
+                    <div><dt>Suggested spot</dt><dd>@Listing.Neighborhood.SafeExchangeSpot</dd></div>
+                    <div><dt>Seller</dt><dd>@Listing.SellerAlias</dd></div>
+                    <div><dt>Posted</dt><dd class="mono">@Listing.PostedDate.ToString("yyyy-MM-dd")</dd></div>
+                </dl>
+
+                <div class="detail-actions">
+                    <a class="btn" href="mailto:@Listing.ContactEmail?subject=@Uri.EscapeDataString($"[{Listing.ListingId}] {Listing.Title}")">Message seller by email</a>
+                    <button type="button" class="btn-quiet" data-copy-id="@Listing.ListingId">
+                        <SvgIcon Name="copy" Size="15"/>
+                        <span>Copy @Listing.ListingId</span>
+                    </button>
+                </div>
+            </aside>
+        </div>
+
+        <div class="prose-wrap">
+            <h2>Listing description</h2>
+            <div class="prose">
+                <MarkdownContent Rendered="_rendered"/>
+            </div>
+        </div>
+
+        @if (related.Count > 0)
+        {
+            <section class="related">
+                <h2>More in @Listing.Category.Name</h2>
+                <div class="listing-grid">
+                    @foreach (var r in related)
+                    {
+                        <ListingCard Item="@r" UseH2="false"/>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+</article>
+</Editable>
+
+@code {
+    [Parameter] [EditorRequired] public Listing Listing { get; set; } = default!;
+
+    private RenderedMarkdown? _rendered;
+
+    protected override async Task OnParametersSetAsync() =>
+        _rendered = await Md.RenderAsync(Listing.RawMarkdown);
+}

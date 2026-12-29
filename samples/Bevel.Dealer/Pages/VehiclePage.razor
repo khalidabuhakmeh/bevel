@@ -1,0 +1,222 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IBevelMarkdownRenderer Md
+
+<SectionContent SectionName="head">
+    <title>@Vehicle.FullTitle — @Data.Showroom.Name</title>
+    <PageDescription Text="@Vehicle.Summary"/>
+    <SocialCardMeta Item="Vehicle" Alt="@Vehicle.FullTitle"/>
+</SectionContent>
+
+@{
+    var absUrl = Links.AbsoluteUrl(Links.To(Vehicle));
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+    var invAbs = Links.AbsoluteUrl(Links.To<InventoryPage>());
+    var rows = Data.Inspections.Where(i => i.VehicleSlug == Vehicle.Slug).ToList();
+    var totalScore = rows.Sum(r => r.Score);
+    var totalMax = rows.Sum(r => r.MaxScore);
+    var related = Data.Vehicles.Where(v => v.Slug != Vehicle.Slug && v.Available).Take(3).ToList();
+    var era = $"{(Vehicle.Year / 10) * 10}s";
+    var bodyStyleGroup = Data.Vehicles.BodyStyles.FirstOrDefault(b => string.Equals(b.Text, Vehicle.BodyStyle, StringComparison.OrdinalIgnoreCase));
+    var monthlyDefault = DealerFormatting.MonthlyPayment(Vehicle.PriceDollars, Data.Showroom.DefaultDownPercent, Data.Showroom.AprPercent, Data.Showroom.TermMonths);
+}
+
+<StructuredDataNode Item="Vehicle" Node="@(new ProductNode
+{
+    Id = StructuredDataIds.Product(Links, absUrl),
+    Name = Vehicle.FullTitle,
+    Description = Vehicle.Summary,
+    Sku = Vehicle.StockNumber,
+    Url = absUrl,
+    Category = Vehicle.BodyStyle,
+    Images = [Links.AbsoluteUrl(Links.Asset(Vehicle.Image))],
+    Brand = new BrandNode { Name = Vehicle.Make.Name },
+    Offers =
+    [
+        new OfferNode
+        {
+            Price = Vehicle.PriceDollars,
+            PriceCurrency = "USD",
+            Availability = Vehicle.Available ? OfferAvailability.InStock : OfferAvailability.SoldOut,
+            ItemCondition = OfferItemCondition.Used,
+            Url = absUrl,
+            Seller = new NodeRef(StructuredDataIds.Organization(Links))
+        }
+    ],
+    Extra = new Dictionary<string, object?>
+    {
+        ["mileageFromOdometer"] = Vehicle.Mileage,
+        ["vehicleEngine"] = Vehicle.Engine,
+        ["vehicleTransmission"] = Vehicle.Transmission
+    }
+})"/>
+<StructuredDataNode Node="@(new BreadcrumbNode
+{
+    Id = StructuredDataIds.Breadcrumb(Links, absUrl),
+    Items = [new("Home", homeAbs), new("Inventory", invAbs), new(Vehicle.FullTitle, absUrl)]
+})"/>
+
+<Editable Model="@Vehicle" Context="v" Label="@Vehicle.FullTitle">
+<article class="section" data-pagefind-body>
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<InventoryPage>())"><SvgIcon Name="arrow-left" Size="16"/> Back to inventory</a></p>
+
+        <div class="vehicle-hero">
+            <div class="vehicle-hero__media">
+                <BevelImage Src="@v.Image"
+                            Alt="@v.FullTitle"
+                            Priority="true" Sizes="(min-width: 960px) 680px, 95vw"/>
+            </div>
+
+            <div class="vehicle-hero__side">
+                <div class="vehicle-hero__badges">
+                    <span class="badge-mini @(v.Available ? "badge-mini--mint" : "badge-mini--brick")">@(v.Available ? "Available" : "Sold")</span>
+                    <span class="mono-meta">Stock @v.StockNumber</span>
+                </div>
+                <h1>@v.FullTitle</h1>
+                <p class="vehicle-trim">
+                    @v.Trim ·
+                    <a href="@Links.To(v.Make)" data-pagefind-filter="Make">@v.Make.Name</a> ·
+                    <span data-pagefind-filter="Era">@era</span> ·
+                    @if (bodyStyleGroup is not null)
+                    {
+                        <a href="@Links.To(bodyStyleGroup)" data-pagefind-filter="Body Style">@v.BodyStyle</a>
+                    }
+                    else
+                    {
+                        <span data-pagefind-filter="Body Style">@v.BodyStyle</span>
+                    }
+                </p>
+                <p class="vehicle-price" data-pagefind-meta="price">@DealerFormatting.Price(v.PriceDollars)</p>
+                <p class="vehicle-summary">@v.Summary</p>
+                @if (v.Available)
+                {
+                    <div class="vehicle-actions" data-pagefind-ignore>
+                        <button type="button" class="btn" data-copy-stock="@($"Inquiry for {v.StockNumber} — {v.FullTitle} ({Data.Showroom.Email})")">
+                            <SvgIcon Name="copy" Size="16"/> <span data-copy-label>Copy inquiry ref</span>
+                        </button>
+                        <a class="btn-quiet" href="@(Links.To<ShowroomPage>())">Book lift view</a>
+                        <span class="sr-only" aria-live="polite" data-copy-status></span>
+                    </div>
+                }
+                else
+                {
+                    <div class="sold-note" data-pagefind-ignore>
+                        <p>Placed with its next custodian. Archived here for provenance reference.</p>
+                        <a class="btn btn--sm" href="@(Links.To<InventoryPage>())">Browse available cars</a>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <section class="spec-section" aria-labelledby="spec-heading">
+            <h2 id="spec-heading">Technical specification</h2>
+            <dl class="spec-grid">
+                <div><dt>Engine</dt><dd>@v.Engine</dd></div>
+                <div><dt>Transmission</dt><dd>@v.Transmission</dd></div>
+                <div><dt>Drivetrain</dt><dd>@v.Drivetrain</dd></div>
+                <div><dt>Mileage</dt><dd>@DealerFormatting.Mileage(v.Mileage)</dd></div>
+                <div><dt>Exterior</dt><dd>@v.ExteriorColor</dd></div>
+                <div><dt>Interior</dt><dd>@v.InteriorColor</dd></div>
+                <div><dt>Body style</dt><dd>@v.BodyStyle</dd></div>
+                <div><dt>VIN (masked)</dt><dd>@v.VinMasked</dd></div>
+            </dl>
+        </section>
+
+        <div class="dossier-layout @(v.Available ? "" : "dossier-layout--single")">
+            <div>
+                <h2>Highlights</h2>
+                <ul class="bullet-list">
+                    @foreach (var h in v.Highlights)
+                    {
+                        <li>@h</li>
+                    }
+                </ul>
+
+                <div class="prose">
+                    <MarkdownContent Rendered="_rendered"/>
+                </div>
+
+                @if (rows.Count > 0)
+                {
+                    <section class="inspection-section" aria-labelledby="insp-heading">
+                        <div class="inspection-head">
+                            <h2 id="insp-heading">100-point inspection breakdown</h2>
+                            <span class="badge-mini badge-mini--mint">Total: @totalScore / @totalMax</span>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th>System</th><th>Score</th><th>Status</th><th>Inspector notes</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in rows)
+                                    {
+                                        <tr>
+                                            <td><strong>@item.Category</strong></td>
+                                            <td class="mono-cell">@item.Score/@item.MaxScore</td>
+                                            <td><span class="badge-mini @(item.Status == "Pass" ? "badge-mini--mint" : "badge-mini--warn")">@item.Status</span></td>
+                                            <td>@item.Notes</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                }
+            </div>
+
+            @if (v.Available)
+            {
+                <aside class="dossier-rail" data-pagefind-ignore>
+                    <div class="calc-box"
+                         data-calc
+                         data-price="@v.PriceDollars"
+                         data-apr="@Data.Showroom.AprPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                        <h3 class="calc-title">Payment estimator</h3>
+                        <p class="calc-monthly" data-calc-monthly>@DealerFormatting.Price(monthlyDefault)/mo</p>
+                        <p class="mono-meta">Illustrative @Data.Showroom.AprPercent% APR, not a loan offer</p>
+                        <label class="calc-field">
+                            <span>Down payment: <strong data-calc-down-val>@Data.Showroom.DefaultDownPercent%</strong></span>
+                            <input type="range" min="10" max="50" step="5" value="@Data.Showroom.DefaultDownPercent" data-calc-down/>
+                        </label>
+                        <label class="calc-field">
+                            <span>Term</span>
+                            <select data-calc-term>
+                                <option value="36" selected="@(Data.Showroom.TermMonths == 36)">36 months</option>
+                                <option value="48" selected="@(Data.Showroom.TermMonths == 48)">48 months</option>
+                                <option value="60" selected="@(Data.Showroom.TermMonths == 60)">60 months</option>
+                                <option value="72" selected="@(Data.Showroom.TermMonths == 72)">72 months</option>
+                            </select>
+                        </label>
+                        <div class="calc-summary">
+                            <span>Amount financed</span>
+                            <strong data-calc-financed>@DealerFormatting.Price((int)Math.Round(v.PriceDollars * (1 - Data.Showroom.DefaultDownPercent / 100.0)))</strong>
+                        </div>
+                    </div>
+                </aside>
+            }
+        </div>
+
+        <section class="related-section" data-pagefind-ignore>
+            <h2>More on the floor</h2>
+            <div class="card-grid card-grid--3">
+                @foreach (var car in related)
+                {
+                    <VehicleCard Vehicle="@car" Featured="false"/>
+                }
+            </div>
+        </section>
+    </div>
+</article>
+</Editable>
+
+@code {
+    [Parameter] [EditorRequired] public Vehicle Vehicle { get; set; } = default!;
+
+    private RenderedMarkdown? _rendered;
+
+    protected override async Task OnParametersSetAsync() =>
+        _rendered = await Md.RenderAsync(Vehicle.RawMarkdown);
+}

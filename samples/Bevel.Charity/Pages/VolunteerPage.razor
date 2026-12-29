@@ -1,0 +1,53 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Volunteer Work Parties — @Data.Org.Name</title>
+    <PageDescription Text="Upcoming planting, trail, and salmon survey work parties across Oregon and Northern California."/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@Data.Org.Name"/>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <div class="page-head">
+            <h1>Upcoming work parties</h1>
+            <p class="section-lead">No prior field experience needed. Bring rain layers and water; we supply gloves, planting bars, and warm cider.</p>
+            <div class="hero-editorial__actions">
+                <a class="btn" href="@Links.Route("/workparties.ics")"><SvgIcon Name="calendar" Size="15"/> Subscribe to calendar (.ics)</a>
+            </div>
+        </div>
+
+        <ul class="wp-list">
+            @foreach (var wp in Data.WorkParties)
+            {
+                var startDt = new DateTimeOffset(DateOnly.Parse(wp.DateIso).ToDateTime(TimeOnly.Parse(wp.StartTime)), TimeSpan.FromHours(-8));
+                var endDt = new DateTimeOffset(DateOnly.Parse(wp.DateIso).ToDateTime(TimeOnly.Parse(wp.EndTime)), TimeSpan.FromHours(-8));
+                <StructuredDataNode Node="@(new EventNode
+                {
+                    Name = wp.Title,
+                    StartDate = startDt,
+                    EndDate = endDt,
+                    Description = wp.BringNote,
+                    Location = new PlaceNode { Name = wp.MeetingPoint, AddressText = wp.MeetingPoint },
+                    Organizer = new OrganizationNode { Name = Data.Org.Name }
+                })"/>
+                <li class="wp-row">
+                    <div class="wp-row__date mono">
+                        <strong>@wp.DateIso</strong>
+                        <span>@wp.StartTime–@wp.EndTime</span>
+                    </div>
+                    <div class="wp-row__body">
+                        <h2>@wp.Title</h2>
+                        <p class="wp-row__loc">@wp.Watershed · @wp.MeetingPoint</p>
+                        <p class="wp-row__note">@wp.BringNote</p>
+                    </div>
+                    <div class="wp-row__action">
+                        <span class="mono wp-row__spots">@wp.SpotsOpen spots open</span>
+                        <a class="btn-quiet" href="mailto:@Data.Org.Email?subject=@Uri.EscapeDataString($"RSVP: {wp.Title} ({wp.DateIso})")">RSVP by email</a>
+                    </div>
+                </li>
+            }
+        </ul>
+    </div>
+</section>

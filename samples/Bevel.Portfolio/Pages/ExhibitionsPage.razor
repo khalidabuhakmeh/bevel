@@ -1,0 +1,52 @@
+@layout MainLayout
+@inject ISiteData Data
+
+<SectionContent SectionName="head">
+    <title>Exhibitions &amp; Press — @Data.Artist.Name</title>
+    <PageDescription Text="Exhibition history, studio residencies, and selected critical notes."/>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <h1>Exhibitions &amp; press</h1>
+        <p class="lead">Selected solo exhibitions, group surveys, kiln residencies, and writing on the studio practice.</p>
+
+        <h2 class="subhead">Exhibition history</h2>
+        <div class="table-wrap">
+            <table class="ledger-table">
+                <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th>Title</th>
+                        <th>Venue</th>
+                        <th>City</th>
+                        <th>Type</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ex in Data.Exhibitions)
+                    {
+                        <tr>
+                            <td class="mono-val">@ex.Year</td>
+                            <td><strong>@ex.Title</strong><br/><span class="cell-note">@ex.Note</span></td>
+                            <td>@ex.Venue</td>
+                            <td>@ex.City</td>
+                            <td>@ex.Kind</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="subhead">Selected press</h2>
+        <div class="press-grid">
+            @foreach (var p in Data.Press)
+            {
+                <article class="press-card">
+                    <p class="press-card__quote">“@p.Excerpt”</p>
+                    <p class="mono-meta">@p.Author · @p.Publication (@p.Year)</p>
+                </article>
+            }
+        </div>
+    </div>
+</section>

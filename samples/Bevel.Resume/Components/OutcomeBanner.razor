@@ -1,0 +1,19 @@
+@attribute [MarkdownComponent]
+
+@* Usable directly inside case study Markdown: <OutcomeBanner Metric="..." Label="..." Detail="..." /> *@
+<aside class="outcome-banner" aria-label="@Label">
+    <div class="outcome-banner__metric">@Metric</div>
+    <div class="outcome-banner__body">
+        <p class="outcome-banner__label">@Label</p>
+        @if (!string.IsNullOrWhiteSpace(Detail))
+        {
+            <p class="outcome-banner__detail">@Detail</p>
+        }
+    </div>
+</aside>
+
+@code {
+    [Parameter] [EditorRequired] public string Metric { get; set; } = "";
+    [Parameter] [EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Detail { get; set; }
+}

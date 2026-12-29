@@ -1,0 +1,30 @@
+- slug: bmw
+  name: BMW
+  country: Germany
+  foundedYear: 1916
+  summary: Compact sport sedans known for crisp four-cylinder engines and glasshouse visibility.
+- slug: datsun
+  name: Datsun
+  country: Japan
+  foundedYear: 1931
+  summary: Long-hood grand tourers pairing straight-six balance with straightforward maintenance.
+- slug: porsche
+  name: Porsche
+  country: Germany
+  foundedYear: 1931
+  summary: Balanced transaxle coupes built around wind-tunnel aero and long-distance durability.
+- slug: volvo
+  name: Volvo
+  country: Sweden
+  foundedYear: 1927
+  summary: High-mileage steel tourers favored for simple twin-carb engines and classic chrome trim.
+- slug: land-rover
+  name: Land Rover
+  country: United Kingdom
+  foundedYear: 1948
+  summary: Box-section aluminum utility vehicles engineered for field repair and dirt roads.
+- slug: alfa-romeo
+  name: Alfa Romeo
+  country: Italy
+  foundedYear: 1910
+  summary: Sharp Italian coupes built around expressive Busso V6 engines and rear transaxles.

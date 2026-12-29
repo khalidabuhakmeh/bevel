@@ -1,0 +1,53 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>About — @Data.Show.Title</title>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="16"/> Show home</a></p>
+        <h1>About @Data.Show.Title</h1>
+        <p class="lead">@Data.Show.Description</p>
+
+        <h2 class="subhead">Hosts</h2>
+        <div class="card-grid card-grid--2">
+            @foreach (var host in Data.Show.Hosts)
+            {
+                <div class="quiet-card">
+                    <h3>@host.Name</h3>
+                    <p class="mono-meta">@host.Role · @host.Handle</p>
+                    <p>@host.Bio</p>
+                </div>
+            }
+        </div>
+
+        <h2 class="subhead">Subscribe</h2>
+        <p>Subscribe in any podcast app using RSS, Atom, or JSON Feed:</p>
+        <div class="subscribe-row">
+            @foreach (var link in Data.Show.SubscribeLinks)
+            {
+                <a class="btn-quiet" href="@Links.Route(link.Url)"><SvgIcon Name="rss" Size="15"/> @link.Label</a>
+            }
+        </div>
+
+        @if (Data.Sponsors.Count > 0)
+        {
+            <h2 class="subhead">Supported by</h2>
+            <ul class="sponsor-list">
+                @foreach (var sp in Data.Sponsors)
+                {
+                    <li class="sponsor-row">
+                        <div>
+                            <strong><a href="@sp.Url">@sp.Name</a></strong>
+                            <p>@sp.Tagline</p>
+                        </div>
+                        <span class="mono-meta">Code: @sp.Code</span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</section>

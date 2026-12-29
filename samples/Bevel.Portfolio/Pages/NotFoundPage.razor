@@ -1,0 +1,14 @@
+@layout MainLayout
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head"><title>Page not found</title></SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <div class="not-found">
+            <h1>Page not found</h1>
+            <p class="lead">That room or plate could not be located.</p>
+            <p class="section-gap-sm"><a class="btn" href="@(Links.To<WorksPage>())">Return to works</a></p>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,12 @@
+@attribute [MarkdownComponent]
+
+@* Usable in story Markdown: <DetailCard Title="..." Body="..." /> *@
+<aside class="detail-card">
+    <strong class="detail-card__title">@Title</strong>
+    <p class="detail-card__body">@Body</p>
+</aside>
+
+@code {
+    [Parameter] [EditorRequired] public string Title { get; set; } = "";
+    [Parameter] [EditorRequired] public string Body { get; set; } = "";
+}
