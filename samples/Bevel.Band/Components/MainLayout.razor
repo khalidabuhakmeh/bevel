@@ -9,12 +9,15 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <meta name="color-scheme" content="dark light"/>
+    <!-- Runs synchronously before paint to avoid a light/dark flash on load. -->
     <script>
-        (function () {
+        (() => {
             try {
-                var t = localStorage.getItem("theme");
-                if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-            } catch (e) {}
+                const savedTheme = localStorage.getItem("theme");
+                if (savedTheme === "light" || savedTheme === "dark") {
+                    document.documentElement.dataset.theme = savedTheme;
+                }
+            } catch {}
         })();
     </script>
     <link rel="preload" href="@Links.Asset("/fonts/oswald-latin.woff2")" as="font" type="font/woff2" crossorigin/>
@@ -74,23 +77,23 @@
 </footer>
 
 <script>
-    (function () {
-        var button = document.querySelector(".theme-toggle");
+    (() => {
+        const button = document.querySelector(".theme-toggle");
         if (!button) return;
-        var root = document.documentElement;
-        function current() { return root.dataset.theme || "dark"; }
-        function sync() {
-            var label = current() === "dark" ? "Switch to light theme" : "Switch to dark theme";
+        const root = document.documentElement;
+        const currentTheme = () => root.dataset.theme || "dark";
+        const syncThemeToggle = () => {
+            const label = currentTheme() === "dark" ? "Switch to light theme" : "Switch to dark theme";
             button.setAttribute("aria-label", label);
             button.title = label;
-        }
-        button.addEventListener("click", function () {
-            var next = current() === "dark" ? "light" : "dark";
-            root.dataset.theme = next;
-            try { localStorage.setItem("theme", next); } catch (e) {}
-            sync();
+        };
+        button.addEventListener("click", () => {
+            const nextTheme = currentTheme() === "dark" ? "light" : "dark";
+            root.dataset.theme = nextTheme;
+            try { localStorage.setItem("theme", nextTheme); } catch {}
+            syncThemeToggle();
         });
-        sync();
+        syncThemeToggle();
         button.hidden = false;
     })();
 </script>

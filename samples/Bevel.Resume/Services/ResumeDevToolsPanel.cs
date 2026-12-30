@@ -14,13 +14,13 @@ public sealed class ResumeDevToolsPanel : IBevelDevToolsPanel
     {
         var data = context.Services.GetRequiredService<ISiteData>();
         var rows = data.Projects
-            .Select(p => (IReadOnlyList<DevToolsCell>)
+            .Select(caseStudy => (IReadOnlyList<DevToolsCell>)
             [
-                DevToolsCell.Mono(p.Year),
-                DevToolsCell.Plain(p.Title),
-                DevToolsCell.Plain(p.Metric),
-                DevToolsCell.Badge(p.Featured ? "featured" : "archive",
-                    p.Featured ? DevToolsTone.Success : DevToolsTone.Neutral)
+                DevToolsCell.Mono(caseStudy.Year),
+                DevToolsCell.Plain(caseStudy.Title),
+                DevToolsCell.Plain(caseStudy.Metric),
+                DevToolsCell.Badge(caseStudy.Featured ? "featured" : "archive",
+                    caseStudy.Featured ? DevToolsTone.Success : DevToolsTone.Neutral)
             ])
             .ToList();
 

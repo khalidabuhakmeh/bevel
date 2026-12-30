@@ -1,5 +1,6 @@
 namespace Bevel.Classifieds.Data;
 
+/// <summary>Fails the build if a listing's IsFree flag disagrees with its PriceDollars value.</summary>
 public sealed class ValidateListing : IProcessor<Listing>
 {
     public ProcessResult<Listing> Process(Listing listing)

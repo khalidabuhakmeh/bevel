@@ -1,177 +1,186 @@
-(function () {
-  var STORAGE_KEY = "pdx-exchange-watchlist-v1";
+/*
+ * Bevel.Classifieds: progressive-enhancement saved watchlist (localStorage), ID copy, and home-page filtering.
+ * Hooks: #watchlist-panel, [data-save-btn], [data-copy-id], [data-filter-bar], [data-listing-grid], [data-listing-card].
+ * Without JavaScript, listings remain browsable through static category, neighborhood, and price-band pages.
+ */
+(() => {
+  "use strict";
 
-  function loadWatch() {
+  const STORAGE_KEY = "pdx-exchange-watchlist-v1";
+  const COPY_RESET_MS = 1600;
+
+  const loadWatchlist = () => {
     try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      var parsed = raw ? JSON.parse(raw) : [];
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
+    } catch {
       return [];
     }
-  }
+  };
 
-  function saveWatch(items) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) {}
-  }
+  const saveWatchlist = (items) => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch {}
+  };
 
-  var watchPanel = document.getElementById("watchlist-panel");
-  var watchToggle = document.querySelector("[data-watch-toggle]");
-  var watchClose = document.querySelector("[data-watch-close]");
-  var watchClear = document.querySelector("[data-watch-clear]");
-  var watchCount = document.querySelector("[data-watch-count]");
-  var watchList = document.querySelector("[data-watch-list]");
-  var watchEmpty = document.querySelector("[data-watch-empty]");
+  // --- Saved watchlist drawer ---
+  const watchPanel = document.getElementById("watchlist-panel");
+  const watchToggle = document.querySelector("[data-watch-toggle]");
+  const watchClose = document.querySelector("[data-watch-close]");
+  const watchClear = document.querySelector("[data-watch-clear]");
+  const watchCount = document.querySelector("[data-watch-count]");
+  const watchList = document.querySelector("[data-watch-list]");
+  const watchEmpty = document.querySelector("[data-watch-empty]");
 
-  function renderWatch() {
-    var items = loadWatch();
+  const renderWatchlist = () => {
+    const items = loadWatchlist();
     if (watchCount) watchCount.textContent = String(items.length);
-    var savedSlugs = {};
-    items.forEach(function (x) { savedSlugs[x.slug] = true; });
 
-    document.querySelectorAll("[data-save-btn]").forEach(function (btn) {
-      var slug = btn.getAttribute("data-save-btn");
-      var saved = !!savedSlugs[slug];
-      btn.setAttribute("aria-pressed", saved ? "true" : "false");
-      btn.classList.toggle("is-saved", saved);
+    const savedSlugs = new Set(items.map((item) => item.slug));
+    document.querySelectorAll("[data-save-btn]").forEach((saveButton) => {
+      const isSaved = savedSlugs.has(saveButton.getAttribute("data-save-btn"));
+      saveButton.setAttribute("aria-pressed", String(isSaved));
+      saveButton.classList.toggle("is-saved", isSaved);
     });
 
     if (!watchList || !watchEmpty) return;
-    watchList.innerHTML = "";
+    watchList.textContent = "";
     watchEmpty.hidden = items.length > 0;
-    items.forEach(function (item) {
-      var li = document.createElement("li");
-      li.className = "watchlist__item";
-      var link = document.createElement("a");
-      link.href = item.url;
-      link.textContent = item.title + " (" + item.price + ")";
-      var rm = document.createElement("button");
-      rm.type = "button";
-      rm.className = "link-btn";
-      rm.textContent = "Remove";
-      rm.addEventListener("click", function () {
-        saveWatch(loadWatch().filter(function (x) { return x.slug !== item.slug; }));
-        renderWatch();
-      });
-      li.appendChild(link);
-      li.appendChild(rm);
-      watchList.appendChild(li);
-    });
-  }
 
-  document.querySelectorAll("[data-save-btn]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var card = btn.closest("[data-listing-card]");
+    items.forEach((item) => {
+      const row = document.createElement("li");
+      row.className = "watchlist__item";
+
+      const link = document.createElement("a");
+      link.href = item.url;
+      link.textContent = `${item.title} (${item.price})`;
+
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "link-btn";
+      removeButton.textContent = "Remove";
+      removeButton.addEventListener("click", () => {
+        saveWatchlist(loadWatchlist().filter((entry) => entry.slug !== item.slug));
+        renderWatchlist();
+      });
+
+      row.appendChild(link);
+      row.appendChild(removeButton);
+      watchList.appendChild(row);
+    });
+  };
+
+  document.querySelectorAll("[data-save-btn]").forEach((saveButton) => {
+    saveButton.addEventListener("click", () => {
+      const card = saveButton.closest("[data-listing-card]");
       if (!card) return;
-      var slug = card.getAttribute("data-slug");
-      var items = loadWatch();
-      var exists = items.some(function (x) { return x.slug === slug; });
-      if (exists) {
-        items = items.filter(function (x) { return x.slug !== slug; });
+
+      const slug = card.getAttribute("data-slug");
+      let items = loadWatchlist();
+      if (items.some((entry) => entry.slug === slug)) {
+        items = items.filter((entry) => entry.slug !== slug);
       } else {
-        var priceVal = parseInt(card.getAttribute("data-price") || "0", 10);
+        const priceDollars = parseInt(card.getAttribute("data-price") || "0", 10);
         items.push({
-          slug: slug,
+          slug,
           title: card.getAttribute("data-title") || slug,
-          price: priceVal === 0 ? "FREE" : "$" + priceVal,
-          url: card.getAttribute("data-url") || "#"
+          price: priceDollars === 0 ? "FREE" : `$${priceDollars}`,
+          url: card.getAttribute("data-url") || "#",
         });
       }
-      saveWatch(items);
-      renderWatch();
+      saveWatchlist(items);
+      renderWatchlist();
     });
   });
 
   if (watchToggle && watchPanel) {
-    watchToggle.addEventListener("click", function () {
-      var open = !watchPanel.hidden;
-      watchPanel.hidden = open;
-      watchToggle.setAttribute("aria-expanded", open ? "false" : "true");
+    watchToggle.addEventListener("click", () => {
+      const isOpen = !watchPanel.hidden;
+      watchPanel.hidden = isOpen;
+      watchToggle.setAttribute("aria-expanded", String(!isOpen));
     });
   }
+
   if (watchClose && watchPanel && watchToggle) {
-    watchClose.addEventListener("click", function () {
+    watchClose.addEventListener("click", () => {
       watchPanel.hidden = true;
       watchToggle.setAttribute("aria-expanded", "false");
     });
   }
-  if (watchClear) {
-    watchClear.addEventListener("click", function () {
-      saveWatch([]);
-      renderWatch();
-    });
-  }
-  renderWatch();
 
-  // Copy listing ID on detail page
-  var copyId = document.querySelector("[data-copy-id]");
-  if (copyId) {
-    copyId.addEventListener("click", function () {
-      var id = copyId.getAttribute("data-copy-id") || "";
-      var span = copyId.querySelector("span");
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(id).then(function () {
-          if (span) {
-            var prev = span.textContent;
-            span.textContent = "Copied ID";
-            setTimeout(function () { span.textContent = prev; }, 1600);
-          }
-        }).catch(function () {});
+  watchClear?.addEventListener("click", () => {
+    saveWatchlist([]);
+    renderWatchlist();
+  });
+
+  renderWatchlist();
+
+  // --- Copy listing ID on detail page ---
+  const copyIdButton = document.querySelector("[data-copy-id]");
+  copyIdButton?.addEventListener("click", () => {
+    const listingId = copyIdButton.getAttribute("data-copy-id") || "";
+    const labelSpan = copyIdButton.querySelector("span");
+    if (!navigator.clipboard?.writeText) return;
+
+    navigator.clipboard.writeText(listingId).then(() => {
+      if (labelSpan) {
+        const previousLabel = labelSpan.textContent;
+        labelSpan.textContent = "Copied ID";
+        setTimeout(() => { labelSpan.textContent = previousLabel; }, COPY_RESET_MS);
       }
+    }).catch(() => {});
+  });
+
+  // --- Home-page filter and sort bar ---
+  const filterBar = document.querySelector("[data-filter-bar]");
+  const grid = document.querySelector("[data-listing-grid]");
+  if (!filterBar || !grid) return;
+
+  const categorySelect = filterBar.querySelector("[data-filter-category]");
+  const neighborhoodSelect = filterBar.querySelector("[data-filter-neighborhood]");
+  const sortSelect = filterBar.querySelector("[data-filter-sort]");
+  const freeCheckbox = filterBar.querySelector("[data-filter-free]");
+  const countEl = filterBar.querySelector("[data-filter-count]");
+  const emptyEl = document.querySelector("[data-empty-state]");
+  const resetButton = document.querySelector("[data-filter-reset]");
+
+  const applyFilters = () => {
+    const category = categorySelect ? categorySelect.value : "";
+    const neighborhood = neighborhoodSelect ? neighborhoodSelect.value : "";
+    const sortMode = sortSelect ? sortSelect.value : "newest";
+    const freeOnly = Boolean(freeCheckbox?.checked);
+    const cards = Array.from(grid.querySelectorAll("[data-listing-card]"));
+
+    cards.sort((first, second) => {
+      if (sortMode === "price-asc") return Number(first.getAttribute("data-price")) - Number(second.getAttribute("data-price"));
+      if (sortMode === "price-desc") return Number(second.getAttribute("data-price")) - Number(first.getAttribute("data-price"));
+      return String(second.getAttribute("data-date")).localeCompare(String(first.getAttribute("data-date")));
     });
-  }
 
-  // Filter & sort grid on home page
-  var bar = document.querySelector("[data-filter-bar]");
-  var grid = document.querySelector("[data-listing-grid]");
-  if (!bar || !grid) return;
-
-  var catSel = bar.querySelector("[data-filter-category]");
-  var hoodSel = bar.querySelector("[data-filter-neighborhood]");
-  var sortSel = bar.querySelector("[data-filter-sort]");
-  var freeChk = bar.querySelector("[data-filter-free]");
-  var countEl = bar.querySelector("[data-filter-count]");
-  var emptyEl = document.querySelector("[data-empty-state]");
-  var resetBtn = document.querySelector("[data-filter-reset]");
-
-  function apply() {
-    var cat = catSel ? catSel.value : "";
-    var hood = hoodSel ? hoodSel.value : "";
-    var sort = sortSel ? sortSel.value : "newest";
-    var freeOnly = !!(freeChk && freeChk.checked);
-    var cards = Array.prototype.slice.call(grid.querySelectorAll("[data-listing-card]"));
-
-    cards.sort(function (a, b) {
-      if (sort === "price-asc") return Number(a.getAttribute("data-price")) - Number(b.getAttribute("data-price"));
-      if (sort === "price-desc") return Number(b.getAttribute("data-price")) - Number(a.getAttribute("data-price"));
-      return String(b.getAttribute("data-date")).localeCompare(String(a.getAttribute("data-date")));
-    });
-
-    var shown = 0;
-    cards.forEach(function (card) {
-      var okCat = !cat || card.getAttribute("data-category") === cat;
-      var okHood = !hood || card.getAttribute("data-neighborhood") === hood;
-      var okFree = !freeOnly || card.getAttribute("data-free") === "true";
-      var show = okCat && okHood && okFree;
-      card.hidden = !show;
-      if (show) shown++;
+    let visibleCount = 0;
+    cards.forEach((card) => {
+      const matchesCategory = !category || card.getAttribute("data-category") === category;
+      const matchesNeighborhood = !neighborhood || card.getAttribute("data-neighborhood") === neighborhood;
+      const matchesFree = !freeOnly || card.getAttribute("data-free") === "true";
+      const shouldShow = matchesCategory && matchesNeighborhood && matchesFree;
+      card.hidden = !shouldShow;
+      if (shouldShow) visibleCount++;
       grid.appendChild(card);
     });
 
-    if (countEl) countEl.textContent = shown + " shown";
-    if (emptyEl) emptyEl.hidden = shown > 0;
-  }
+    if (countEl) countEl.textContent = `${visibleCount} shown`;
+    if (emptyEl) emptyEl.hidden = visibleCount > 0;
+  };
 
-  [catSel, hoodSel, sortSel, freeChk].forEach(function (el) {
-    if (el) el.addEventListener("change", apply);
+  [categorySelect, neighborhoodSelect, sortSelect, freeCheckbox].forEach((control) => {
+    control?.addEventListener("change", applyFilters);
   });
-  if (resetBtn) {
-    resetBtn.addEventListener("click", function () {
-      if (catSel) catSel.value = "";
-      if (hoodSel) hoodSel.value = "";
-      if (sortSel) sortSel.value = "newest";
-      if (freeChk) freeChk.checked = false;
-      apply();
-    });
-  }
+
+  resetButton?.addEventListener("click", () => {
+    if (categorySelect) categorySelect.value = "";
+    if (neighborhoodSelect) neighborhoodSelect.value = "";
+    if (sortSelect) sortSelect.value = "newest";
+    if (freeCheckbox) freeCheckbox.checked = false;
+    applyFilters();
+  });
 })();

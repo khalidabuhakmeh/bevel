@@ -4,18 +4,27 @@
 
 <SectionContent SectionName="head"><title>@Series.Title — @Data.Artist.Name</title></SectionContent>
 
-@{ var items = Data.Works.Where(w => w.Series.Slug == Series.Slug).ToList(); }
+@{
+    var items = Data.Works.Where(artwork => artwork.Series.Slug == Series.Slug).ToList();
+}
 
 <section class="section">
     <div class="wrap">
         <p class="crumb"><a href="@(Links.To<WorksPage>())"><SvgIcon Name="arrow-left" Size="15"/> All works</a></p>
-        <h1>@Series.Title</h1>
-        <p class="mono-meta page-meta">@Series.Years · @items.Count works</p>
-        <p class="lead">@Series.Summary</p>
+        <Editable Model="@Series" Context="series" Label="@Series.Title">
+        <h1>@series.Title</h1>
+        <p class="mono-meta page-meta">@series.Years · @items.Count works</p>
+        <p class="lead">@series.Summary</p>
+        </Editable>
         <div class="works-grid works-grid--2 section-gap">
-            @foreach (var w in items) { <WorkCard Work="@w" UseH2="true"/> }
+            @foreach (var artwork in items)
+            {
+                <WorkCard Work="@artwork" UseH2="true"/>
+            }
         </div>
     </div>
 </section>
 
-@code { [Parameter] [EditorRequired] public ArtSeries Series { get; set; } = default!; }
+@code {
+    [Parameter] [EditorRequired] public ArtSeries Series { get; set; } = default!;
+}

@@ -1,144 +1,165 @@
-// Progressive-enhancement audio player and RSS copy helper for Bevel.Podcast.
-// If JS is disabled, the native <audio controls> stays visible and functional.
-(function () {
-    function formatClock(sec) {
-        if (!Number.isFinite(sec) || sec < 0) return "00:00";
-        var s = Math.floor(sec);
-        var m = Math.floor(s / 60);
-        var rem = s % 60;
-        return String(m).padStart(2, "0") + ":" + String(rem).padStart(2, "0");
+/*
+ * Bevel.Podcast: progressive-enhancement audio player, chapter jumps, and RSS copy helper.
+ * Hooks: [data-player], [data-player-ui], [data-action], [data-seek], [data-jump-seconds], [data-copy-rss].
+ * If JavaScript is disabled, the native <audio controls> element remains visible and functional.
+ */
+(() => {
+  "use strict";
+
+  const SKIP_BACK_SECONDS = 15;
+  const SKIP_FORWARD_SECONDS = 30;
+  const PLAYBACK_RATES = [1, 1.25, 1.5, 2];
+  const COPY_RESET_MS = 2000;
+
+  const formatClock = (seconds) => {
+    if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
+    const wholeSeconds = Math.floor(seconds);
+    const minutes = Math.floor(wholeSeconds / 60);
+    const remainder = wholeSeconds % 60;
+    return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+  };
+
+  // --- Audio player controls ---
+  let primaryAudio = null;
+  let primaryStatus = null;
+  let defaultStatus = "";
+
+  document.querySelectorAll("[data-player]").forEach((playerRoot) => {
+    const audio = playerRoot.querySelector("audio");
+    const controls = playerRoot.querySelector("[data-player-ui]");
+    if (!audio || !controls) return;
+
+    audio.controls = false;
+    controls.hidden = false;
+
+    const playButton = playerRoot.querySelector("[data-action='toggle']");
+    const playLabel = playerRoot.querySelector("[data-play-label]");
+    const backButton = playerRoot.querySelector("[data-action='back']");
+    const forwardButton = playerRoot.querySelector("[data-action='forward']");
+    const rateButton = playerRoot.querySelector("[data-action='rate']");
+    const seekInput = playerRoot.querySelector("[data-seek]");
+    const currentTimeEl = playerRoot.querySelector("[data-time-current]");
+    const totalTimeEl = playerRoot.querySelector("[data-time-total]");
+    const statusEl = playerRoot.querySelector("[data-player-status]");
+    let rateIndex = 0;
+
+    if (!primaryAudio) {
+      primaryAudio = audio;
+      primaryStatus = statusEl;
+      defaultStatus = statusEl ? statusEl.textContent : "";
     }
 
-    var primaryAudio = null;
-    var primaryStatus = null;
-    var defaultStatus = "";
+    const syncPlayState = () => {
+      const isPlaying = !audio.paused;
+      playerRoot.classList.toggle("is-playing", isPlaying);
+      if (playButton) playButton.setAttribute("aria-pressed", String(isPlaying));
+      if (playLabel) playLabel.textContent = isPlaying ? "Pause" : "Play";
+    };
 
-    document.querySelectorAll("[data-player]").forEach(function (root) {
-        var audio = root.querySelector("audio");
-        var controls = root.querySelector("[data-player-ui]");
-        if (!audio || !controls) return;
+    playButton?.addEventListener("click", () => {
+      if (audio.paused) audio.play().catch(() => {});
+      else audio.pause();
+    });
 
-        audio.controls = false;
-        controls.hidden = false;
+    backButton?.addEventListener("click", () => {
+      audio.currentTime = Math.max(0, audio.currentTime - SKIP_BACK_SECONDS);
+    });
 
-        var playBtn = root.querySelector("[data-action='toggle']");
-        var playLabel = root.querySelector("[data-play-label]");
-        var backBtn = root.querySelector("[data-action='back']");
-        var fwdBtn = root.querySelector("[data-action='forward']");
-        var rateBtn = root.querySelector("[data-action='rate']");
-        var seek = root.querySelector("[data-seek]");
-        var currentEl = root.querySelector("[data-time-current]");
-        var totalEl = root.querySelector("[data-time-total]");
-        var statusEl = root.querySelector("[data-player-status]");
-        var rates = [1, 1.25, 1.5, 2];
-        var rateIdx = 0;
+    forwardButton?.addEventListener("click", () => {
+      const upperBound = audio.duration || audio.currentTime + SKIP_FORWARD_SECONDS;
+      audio.currentTime = Math.min(upperBound, audio.currentTime + SKIP_FORWARD_SECONDS);
+    });
 
-        if (!primaryAudio) {
-            primaryAudio = audio;
-            primaryStatus = statusEl;
-            defaultStatus = statusEl ? statusEl.textContent : "";
+    rateButton?.addEventListener("click", () => {
+      rateIndex = (rateIndex + 1) % PLAYBACK_RATES.length;
+      const nextRate = PLAYBACK_RATES[rateIndex];
+      audio.playbackRate = nextRate;
+      const rateLabel = `${nextRate}×`;
+      rateButton.textContent = rateLabel;
+      rateButton.setAttribute("aria-label", `Playback speed: ${rateLabel}`);
+      if (statusEl) statusEl.textContent = `Playback speed set to ${rateLabel}.`;
+    });
+
+    seekInput?.addEventListener("input", () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        audio.currentTime = (Number(seekInput.value) / 100) * audio.duration;
+      }
+    });
+
+    audio.addEventListener("loadedmetadata", () => {
+      if (totalTimeEl && Number.isFinite(audio.duration)) {
+        totalTimeEl.textContent = formatClock(audio.duration);
+      }
+    });
+
+    audio.addEventListener("timeupdate", () => {
+      if (currentTimeEl) currentTimeEl.textContent = formatClock(audio.currentTime);
+      if (seekInput && Number.isFinite(audio.duration) && audio.duration > 0) {
+        seekInput.value = String((audio.currentTime / audio.duration) * 100);
+      }
+    });
+
+    audio.addEventListener("play", syncPlayState);
+    audio.addEventListener("pause", syncPlayState);
+    audio.addEventListener("ended", syncPlayState);
+  });
+
+  // --- Chapter jump buttons ---
+  // Bound once outside the player loop so chapters always target the episode's primary player.
+  const chapterButtons = Array.from(document.querySelectorAll("[data-jump-seconds]"));
+  chapterButtons.forEach((chapterButton) => {
+    chapterButton.addEventListener("click", () => {
+      if (!primaryAudio) return;
+
+      chapterButtons.forEach((button) => {
+        button.classList.remove("is-active");
+        button.removeAttribute("aria-current");
+      });
+      chapterButton.classList.add("is-active");
+      chapterButton.setAttribute("aria-current", "true");
+
+      const targetSeconds = Number(chapterButton.getAttribute("data-jump-seconds") || "0");
+      const timeLabel = chapterButton.querySelector(".chapter-time");
+      const timestamp = timeLabel ? timeLabel.textContent : formatClock(targetSeconds);
+      const duration = Number.isFinite(primaryAudio.duration) && primaryAudio.duration > 0 ? primaryAudio.duration : 0;
+
+      if (duration > 0 && targetSeconds >= duration) {
+        primaryAudio.currentTime = 0;
+        if (primaryStatus) {
+          primaryStatus.textContent = `Chapter ${timestamp} selected. Previewing the 4-second offline demo track from the start.`;
         }
+      } else {
+        primaryAudio.currentTime = targetSeconds;
+        if (primaryStatus) primaryStatus.textContent = defaultStatus || `Jumped to chapter ${timestamp}.`;
+      }
+      primaryAudio.play().catch(() => {});
+    });
+  });
 
-        function syncPlay() {
-            var playing = !audio.paused;
-            root.classList.toggle("is-playing", playing);
-            if (playBtn) playBtn.setAttribute("aria-pressed", playing ? "true" : "false");
-            if (playLabel) playLabel.textContent = playing ? "Pause" : "Play";
+  // --- Copy RSS URL button ---
+  document.querySelectorAll("[data-copy-rss]").forEach((copyButton) => {
+    copyButton.addEventListener("click", () => {
+      const feedUrl = copyButton.getAttribute("data-copy-rss");
+      const labelEl = copyButton.querySelector("[data-copy-label]");
+      const statusEl = copyButton.parentElement?.querySelector("[data-copy-status]") ?? null;
+      if (!feedUrl) return;
+
+      const defaultLabel = labelEl ? labelEl.textContent : "Copy RSS URL";
+      const announce = (message, buttonText) => {
+        if (labelEl) {
+          labelEl.textContent = buttonText;
+          setTimeout(() => { labelEl.textContent = defaultLabel; }, COPY_RESET_MS);
         }
+        if (statusEl) statusEl.textContent = message;
+      };
 
-        playBtn && playBtn.addEventListener("click", function () {
-            if (audio.paused) audio.play().catch(function () {});
-            else audio.pause();
-        });
-        backBtn && backBtn.addEventListener("click", function () {
-            audio.currentTime = Math.max(0, audio.currentTime - 15);
-        });
-        fwdBtn && fwdBtn.addEventListener("click", function () {
-            audio.currentTime = Math.min(audio.duration || audio.currentTime + 30, audio.currentTime + 30);
-        });
-        rateBtn && rateBtn.addEventListener("click", function () {
-            rateIdx = (rateIdx + 1) % rates.length;
-            var nextRate = rates[rateIdx];
-            audio.playbackRate = nextRate;
-            var label = nextRate + "×";
-            rateBtn.textContent = label;
-            rateBtn.setAttribute("aria-label", "Playback speed: " + label);
-            if (statusEl) statusEl.textContent = "Playback speed set to " + label + ".";
-        });
-        seek && seek.addEventListener("input", function () {
-            if (Number.isFinite(audio.duration) && audio.duration > 0) {
-                audio.currentTime = (Number(seek.value) / 100) * audio.duration;
-            }
-        });
-
-        audio.addEventListener("loadedmetadata", function () {
-            if (totalEl && Number.isFinite(audio.duration)) totalEl.textContent = formatClock(audio.duration);
-        });
-        audio.addEventListener("timeupdate", function () {
-            if (currentEl) currentEl.textContent = formatClock(audio.currentTime);
-            if (seek && Number.isFinite(audio.duration) && audio.duration > 0) {
-                seek.value = String((audio.currentTime / audio.duration) * 100);
-            }
-        });
-        audio.addEventListener("play", syncPlay);
-        audio.addEventListener("pause", syncPlay);
-        audio.addEventListener("ended", syncPlay);
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(feedUrl)
+          .then(() => announce("RSS feed URL copied to clipboard.", "RSS URL copied"))
+          .catch(() => announce(`Copy failed. Open the RSS 2.0 link directly: ${feedUrl}`, "Use RSS link"));
+      } else {
+        announce(`Clipboard unavailable. Open the RSS 2.0 link directly: ${feedUrl}`, "Use RSS link");
+      }
     });
-
-    // Bind chapter jump buttons once outside the player loop.
-    var chapterButtons = Array.from(document.querySelectorAll("[data-jump-seconds]"));
-    chapterButtons.forEach(function (btn) {
-        btn.addEventListener("click", function () {
-            if (!primaryAudio) return;
-            chapterButtons.forEach(function (b) {
-                b.classList.remove("is-active");
-                b.removeAttribute("aria-current");
-            });
-            btn.classList.add("is-active");
-            btn.setAttribute("aria-current", "true");
-
-            var sec = Number(btn.getAttribute("data-jump-seconds") || "0");
-            var timeLabel = btn.querySelector(".chapter-time");
-            var ts = timeLabel ? timeLabel.textContent : formatClock(sec);
-            var dur = Number.isFinite(primaryAudio.duration) && primaryAudio.duration > 0 ? primaryAudio.duration : 0;
-
-            if (dur > 0 && sec >= dur) {
-                primaryAudio.currentTime = 0;
-                if (primaryStatus) {
-                    primaryStatus.textContent = "Chapter " + ts + " selected. Previewing the 4-second offline demo track from the start.";
-                }
-            } else {
-                primaryAudio.currentTime = sec;
-                if (primaryStatus) primaryStatus.textContent = defaultStatus || ("Jumped to chapter " + ts + ".");
-            }
-            primaryAudio.play().catch(function () {});
-        });
-    });
-
-    // Copy RSS feed URL with accessible confirmation and fallback.
-    document.querySelectorAll("[data-copy-rss]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-            var url = btn.getAttribute("data-copy-rss");
-            var label = btn.querySelector("[data-copy-label]");
-            var status = btn.parentElement ? btn.parentElement.querySelector("[data-copy-status]") : null;
-            if (!url) return;
-            var prev = label ? label.textContent : "Copy RSS URL";
-            function announce(text, btnText) {
-                if (label) {
-                    label.textContent = btnText;
-                    setTimeout(function () { label.textContent = prev; }, 2000);
-                }
-                if (status) status.textContent = text;
-            }
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(url).then(function () {
-                    announce("RSS feed URL copied to clipboard.", "RSS URL copied");
-                }).catch(function () {
-                    announce("Copy failed. Open the RSS 2.0 link directly: " + url, "Use RSS link");
-                });
-            } else {
-                announce("Clipboard unavailable. Open the RSS 2.0 link directly: " + url, "Use RSS link");
-            }
-        });
-    });
+  });
 })();

@@ -9,7 +9,7 @@
 </SectionContent>
 
 @{
-    var a = Data.Artist;
+    var artist = Data.Artist;
     var heroWork = Data.Works.First(w => w.Slug == "gourd-vessel");
     var gridWorks = Data.Works.Where(w => w.Slug != heroWork.Slug).Take(4).ToList();
     var recentExhibitions = Data.Exhibitions.Take(4).ToList();
@@ -19,23 +19,26 @@
 <StructuredDataNode Node="@(new PersonNode
 {
     Id = homeAbs + "#artist",
-    Name = a.Name,
+    Name = artist.Name,
     JobTitle = "Ceramic Artist",
-    Description = a.Bio,
+    Description = artist.Bio,
     Url = homeAbs
 })"/>
 
 <section class="hero">
     <div class="wrap hero__grid">
+        <Editable Model="@artist" Context="artistBio" Label="Artist profile">
         <div>
             <h1 class="display">Stoneware shaped for <em>quiet</em> rooms and slow light.</h1>
-            <p class="lead">@a.Bio</p>
-            <p class="mono-meta hero__meta">@a.Location · @Data.Stats.AvailableWorks available works</p>
+            <p class="lead">@artist.Bio</p>
+            <p class="mono-meta hero__meta">@artist.Location · @Data.Stats.AvailableWorks available works</p>
             <div class="hero__actions">
                 <a class="btn" href="@(Links.To<WorksPage>())">View all works</a>
                 <a class="btn-quiet" href="#inquire">Commission inquiry</a>
             </div>
         </div>
+        </Editable>
+        <Editable Model="@heroWork" Context="heroArtwork" Label="@heroWork.Title">
         <figure class="hero-plate">
             <a class="hero-plate__frame" href="@Links.To(heroWork)">
                 <BevelImage Src="@heroWork.Image" Alt="@heroWork.Title" Sizes="(max-width: 900px) 100vw, 420px"/>
@@ -48,6 +51,7 @@
                 <span class="mono-meta">@heroWork.PriceDisplay</span>
             </figcaption>
         </figure>
+        </Editable>
     </div>
 </section>
 
@@ -72,15 +76,17 @@
             <h2>Bodies of work</h2>
         </div>
         <div class="series-ledger">
-            @foreach (var s in Data.Series)
+            @foreach (var series in Data.Series)
             {
-                var count = Data.Works.Count(w => w.Series.Slug == s.Slug);
-                <a class="series-row" href="@Links.To(s)">
-                    <span class="mono-meta">@s.Years</span>
-                    <span class="series-row__title">@s.Title</span>
-                    <span class="series-row__desc">@s.Summary</span>
+                var count = Data.Works.Count(work => work.Series.Slug == series.Slug);
+                <Editable Model="@series" Context="seriesItem" Label="@series.Title">
+                <a class="series-row" href="@Links.To(series)">
+                    <span class="mono-meta">@series.Years</span>
+                    <span class="series-row__title">@series.Title</span>
+                    <span class="series-row__desc">@series.Summary</span>
                     <span class="mono-meta series-row__count">@count works <SvgIcon Name="arrow-right" Size="14"/></span>
                 </a>
+                </Editable>
             }
         </div>
     </div>
@@ -88,47 +94,53 @@
 
 <section class="section section--alt">
     <div class="wrap split-grid">
+        <Editable Model="@artist" Context="artistStatement" Label="Artist statement">
         <div>
-            <blockquote class="artist-quote">“@a.Statement”</blockquote>
-            <p class="mono-meta">@a.Representation</p>
+            <blockquote class="artist-quote">“@artist.Statement”</blockquote>
+            <p class="mono-meta">@artist.Representation</p>
         </div>
+        </Editable>
         <div>
             <div class="section__head section__head--tight">
                 <h2>Exhibitions</h2>
                 <a class="section__more" href="@(Links.To<ExhibitionsPage>())">Full CV <SvgIcon Name="arrow-right" Size="15"/></a>
             </div>
+            <Editable Model="@recentExhibitions" Context="exhibitions" Label="Exhibitions">
             <div class="exhibit-list">
-                @foreach (var ex in recentExhibitions)
+                @foreach (var exhibition in recentExhibitions)
                 {
                     <div class="exhibit-row">
-                        <span class="mono-meta">@ex.Year</span>
+                        <span class="mono-meta">@exhibition.Year</span>
                         <div>
-                            <strong>@ex.Title</strong>
-                            <span class="exhibit-row__meta">@ex.Venue, @ex.City · @ex.Kind</span>
+                            <strong>@exhibition.Title</strong>
+                            <span class="exhibit-row__meta">@exhibition.Venue, @exhibition.City · @exhibition.Kind</span>
                         </div>
                     </div>
                 }
             </div>
+            </Editable>
         </div>
     </div>
 </section>
 
 <section id="inquire" class="section">
+    <Editable Model="@artist" Context="studioContact" Label="Studio contact">
     <div class="wrap inquire-grid">
         <div>
             <h2>Private viewings &amp; commissions</h2>
-            <p class="lead">@a.StudioHours. @a.CommissionLeadTime.</p>
+            <p class="lead">@artist.StudioHours. @artist.CommissionLeadTime.</p>
         </div>
         <div class="inquire-card">
             <span class="mono-meta">Direct studio email</span>
-            <p class="inquire-card__email">@a.Email</p>
+            <p class="inquire-card__email">@artist.Email</p>
             <div class="inquire-card__actions">
-                <button type="button" class="btn" data-copy-email="@a.Email">
+                <button type="button" class="btn" data-copy-email="@artist.Email">
                     <SvgIcon Name="copy" Size="16"/> <span data-copy-label>Copy email</span>
                 </button>
-                <a class="btn-quiet" href="mailto:@a.Email?subject=Studio%20Inquiry">Open mail</a>
+                <a class="btn-quiet" href="mailto:@artist.Email?subject=Studio%20Inquiry">Open mail</a>
             </div>
             <p class="sr-only" role="status" aria-live="polite" data-copy-status></p>
         </div>
     </div>
+    </Editable>
 </section>

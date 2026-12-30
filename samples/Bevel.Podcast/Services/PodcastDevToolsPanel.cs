@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bevel.Podcast.Services;
 
+/// <summary>Custom Bevel dev-tools panel (Development only) listing the episode catalog.</summary>
 public sealed class PodcastDevToolsPanel : IBevelDevToolsPanel
 {
     public string Id => "podcast.episodes";
@@ -12,13 +13,13 @@ public sealed class PodcastDevToolsPanel : IBevelDevToolsPanel
     public ValueTask<DevToolsPanelResult> GetAsync(DevToolsContext context, CancellationToken cancellationToken)
     {
         var data = context.Services.GetRequiredService<ISiteData>();
-        var rows = data.Episodes.Select(e => (IReadOnlyList<DevToolsCell>)
+        var rows = data.Episodes.Select(episode => (IReadOnlyList<DevToolsCell>)
         [
-            DevToolsCell.Mono($"#{e.Number:00}"),
-            DevToolsCell.Plain(e.Title),
-            DevToolsCell.Mono($"S{e.Season.Number}"),
-            DevToolsCell.Plain(DurationFormat.Minutes(e.DurationSeconds)),
-            DevToolsCell.Badge($"{e.Chapters.Count} ch", DevToolsTone.Success)
+            DevToolsCell.Mono($"#{episode.Number:00}"),
+            DevToolsCell.Plain(episode.Title),
+            DevToolsCell.Mono($"S{episode.Season.Number}"),
+            DevToolsCell.Plain(DurationFormat.Minutes(episode.DurationSeconds)),
+            DevToolsCell.Badge($"{episode.Chapters.Count} ch", DevToolsTone.Success)
         ]).ToList();
 
         var table = new DevToolsTableBlock(["No.", "Title", "Season", "Length", "Chapters"], rows, "Episode catalog");

@@ -2,7 +2,10 @@
 
 @* Strongly typed SocialCardComponent<FundraiserCardData>: uses two-layer CSS background split via --card-bg-image (engine-safe, no object-fit). *@
 @{
-    var fillPx = Math.Clamp((int)Math.Round(Card.PercentFunded * 4.16), 12, 416);
+    // Matches the .fr-card__track width in wwwroot/cards/card.css so the bar fills proportionally.
+    const int TrackWidthPx = 416;
+    const int MinFillPx = 12;
+    var fillPx = Math.Clamp((int)Math.Round(Card.PercentFunded / 100.0 * TrackWidthPx), MinFillPx, TrackWidthPx);
 }
 <div class="social-card fr-card" dir="@Dir">
     <div class="fr-card__panel">

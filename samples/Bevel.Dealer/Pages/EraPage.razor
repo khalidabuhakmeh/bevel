@@ -10,9 +10,14 @@
         <h1>@Era.Text</h1>
         <p class="lead">@Era.Count @(Era.Count == 1 ? "vehicle" : "vehicles") built in the @Era.Text.</p>
         <div class="card-grid card-grid--3">
-            @foreach (var car in Era.Items) { <VehicleCard Vehicle="@car" Featured="false" UseH2="true"/> }
+            @foreach (var car in Era.Items)
+            {
+                <VehicleCard Vehicle="@car" Featured="false" UseH2="true"/>
+            }
         </div>
     </div>
 </section>
 
-@code { [Parameter] [EditorRequired] public VehicleGroups.Era Era { get; set; } = default!; }
+@code {
+    [Parameter] [EditorRequired] public VehicleGroups.Era Era { get; set; } = default!;
+}

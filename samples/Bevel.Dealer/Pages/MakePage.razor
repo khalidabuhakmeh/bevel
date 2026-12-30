@@ -4,18 +4,27 @@
 
 <SectionContent SectionName="head"><title>@Make.Name — @Data.Showroom.Name</title></SectionContent>
 
-@{ var cars = Data.Vehicles.Where(v => v.Make.Slug == Make.Slug).ToList(); }
+@{
+    var cars = Data.Vehicles.Where(vehicle => vehicle.Make.Slug == Make.Slug).ToList();
+}
 
 <section class="section">
     <div class="wrap">
         <p class="crumb"><a href="@(Links.To<InventoryPage>())"><SvgIcon Name="arrow-left" Size="16"/> Full inventory</a></p>
-        <h1>@Make.Name</h1>
-        <p class="mono-meta page-meta">@Make.Country · Founded @Make.FoundedYear</p>
-        <p class="lead">@Make.Summary</p>
+        <Editable Model="@Make" Context="make" Label="@Make.Name">
+        <h1>@make.Name</h1>
+        <p class="mono-meta page-meta">@make.Country · Founded @make.FoundedYear</p>
+        <p class="lead">@make.Summary</p>
+        </Editable>
         <div class="card-grid card-grid--3">
-            @foreach (var car in cars) { <VehicleCard Vehicle="@car" Featured="false" UseH2="true"/> }
+            @foreach (var car in cars)
+            {
+                <VehicleCard Vehicle="@car" Featured="false" UseH2="true"/>
+            }
         </div>
     </div>
 </section>
 
-@code { [Parameter] [EditorRequired] public Make Make { get; set; } = default!; }
+@code {
+    [Parameter] [EditorRequired] public Make Make { get; set; } = default!;
+}

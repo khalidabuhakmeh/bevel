@@ -2,29 +2,30 @@ using Bevel.Dealer.Data;
 
 namespace Bevel.Dealer.Services;
 
+/// <summary>Builds the /inventory.json feed exported from vehicle Markdown and inspection CSV rows.</summary>
 public static class InventoryJson
 {
     public static object Build(ISiteData data, ISiteLinks links) =>
-        data.Vehicles.Select(v => new
+        data.Vehicles.Select(vehicle => new
         {
-            v.Slug,
-            v.StockNumber,
-            Title = v.FullTitle,
-            v.Year,
-            Make = v.Make.Name,
-            MakeSlug = v.Make.Slug,
-            v.Model,
-            v.Trim,
-            v.BodyStyle,
-            v.PriceDollars,
-            v.Mileage,
-            v.Engine,
-            v.Transmission,
-            v.Drivetrain,
-            v.Available,
-            v.Featured,
-            v.Summary,
-            InspectionScore = data.Inspections.Where(i => i.VehicleSlug == v.Slug).Sum(i => i.Score),
-            Url = links.AbsoluteUrl(links.To(v))
+            vehicle.Slug,
+            vehicle.StockNumber,
+            Title = vehicle.FullTitle,
+            vehicle.Year,
+            Make = vehicle.Make.Name,
+            MakeSlug = vehicle.Make.Slug,
+            vehicle.Model,
+            vehicle.Trim,
+            vehicle.BodyStyle,
+            vehicle.PriceDollars,
+            vehicle.Mileage,
+            vehicle.Engine,
+            vehicle.Transmission,
+            vehicle.Drivetrain,
+            vehicle.Available,
+            vehicle.Featured,
+            vehicle.Summary,
+            InspectionScore = data.Inspections.Where(item => item.VehicleSlug == vehicle.Slug).Sum(item => item.Score),
+            Url = links.AbsoluteUrl(links.To(vehicle))
         });
 }

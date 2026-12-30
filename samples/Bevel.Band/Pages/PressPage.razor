@@ -12,7 +12,9 @@
         <figure class="press-hero">
             <BevelImage Src="/img/press-live.jpg" Alt="Packed room watching Glass Harbor under warm amber stage lights" Sizes="(max-width: 960px) 100vw, 1120px"/>
         </figure>
+        <Editable Model="@Data.Band" Context="bandBio" Label="Band bio">
         <p class="lead">@Data.Band.ShortBio</p>
+        </Editable>
         <div class="section-gap-sm">
             <button type="button" class="btn-quiet" data-copy-text="@Data.Band.ShortBio">
                 <SvgIcon Name="copy" Size="15"/> <span data-copy-label>Copy short bio</span>
@@ -20,15 +22,16 @@
             <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
         </div>
 
+        <Editable Model="@Data.Band" Context="bandLineup" Label="Band lineup & contacts">
         <div class="two-col section-gap">
             <div>
                 <h2 class="col-head">Lineup</h2>
                 <div class="merch-list">
-                    @foreach (var m in Data.Band.Members)
+                    @foreach (var member in Data.Band.Members)
                     {
                         <div class="merch-row">
-                            <strong>@m.Name</strong>
-                            <span class="mono-meta">@m.Instrument</span>
+                            <strong>@member.Name</strong>
+                            <span class="mono-meta">@member.Instrument</span>
                         </div>
                     }
                 </div>
@@ -51,6 +54,7 @@
                 </div>
             </div>
         </div>
+        </Editable>
 
         <h2 class="subhead">Stage plot &amp; backline</h2>
         <div class="table-wrap">
@@ -73,14 +77,16 @@
         </div>
 
         <h2 class="subhead">Selected press</h2>
+        <Editable Model="@Data.Press" Context="press" Label="Press quotes">
         <div class="quotes-grid">
-            @foreach (var q in Data.Press)
+            @foreach (var quote in Data.Press)
             {
                 <blockquote class="press-quote">
-                    <p>“@q.Quote”</p>
-                    <cite class="mono-meta">@q.Publication · @q.Rating (@q.Year)</cite>
+                    <p>“@quote.Quote”</p>
+                    <cite class="mono-meta">@quote.Publication · @quote.Rating (@quote.Year)</cite>
                 </blockquote>
             }
         </div>
+        </Editable>
     </div>
 </section>

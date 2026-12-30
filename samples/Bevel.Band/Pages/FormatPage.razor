@@ -12,18 +12,22 @@
         <div class="sleeve-grid sleeve-grid--2 section-gap">
             @foreach (var rel in Format.Items)
             {
-                <a class="sleeve-card" href="@Links.To(rel)">
+                <Editable Model="@rel" Context="release" Label="@rel.Title">
+                <a class="sleeve-card" href="@Links.To(release)">
                     <div class="sleeve-card__art">
-                        <BevelImage Src="@rel.CoverImage" Alt="@($"{rel.Title} sleeve")" Sizes="(max-width: 700px) 100vw, 45vw"/>
+                        <BevelImage Src="@release.CoverImage" Alt="@($"{release.Title} sleeve")" Sizes="(max-width: 700px) 100vw, 45vw"/>
                     </div>
                     <div class="sleeve-card__meta">
-                        <h2>@rel.Title</h2>
-                        <span class="mono-meta">@rel.CatalogNumber · @rel.Year · @rel.RuntimeDisplay</span>
+                        <h2>@release.Title</h2>
+                        <span class="mono-meta">@release.CatalogNumber · @release.Year · @release.RuntimeDisplay</span>
                     </div>
                 </a>
+                </Editable>
             }
         </div>
     </div>
 </section>
 
-@code { [Parameter] [EditorRequired] public ReleaseGroups.Format Format { get; set; } = default!; }
+@code {
+    [Parameter] [EditorRequired] public ReleaseGroups.Format Format { get; set; } = default!;
+}

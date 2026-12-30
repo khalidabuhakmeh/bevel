@@ -2,6 +2,7 @@ namespace Bevel.Announcement.Data;
 
 public sealed record WeekendSummary(int EventCount, int LodgingOptions, int StoryCount, int RegistryFunds);
 
+/// <summary>Collects counts across weekend datasets for the DevTools summary.</summary>
 [DependsOn("Schedule", "Lodging", "Stories", "Registry")]
 public sealed class WeekendSummaryLoader : IBevelDataLoader<WeekendSummary>
 {

@@ -8,42 +8,50 @@ using Bevel.Images;
 using Bevel.Minify;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Render time: <MarkdownContent> needs IBevelMarkdown. DataStartup calls the same helper for build time.
 builder.Services.AddSiteMarkdown();
 
-builder.Services.AddBevelImages(o =>
+// Generate responsive WebP variants for workshop photos at export time.
+builder.Services.AddBevelImages(options =>
 {
-    o.Widths = [480, 800, 1280];
-    o.Quality = 85;
+    options.Widths = [480, 800, 1280];
+    options.Quality = 85;
 });
 
-// Strongly typed SocialCardComponent<FundraiserCardData> with a real rendered funding meter.
-builder.Services.AddBevelSocialCards(o =>
+// Strongly typed SocialCardComponent<FundraiserCardData> with a rendered funding meter.
+builder.Services.AddBevelSocialCards(options =>
 {
-    o.SiteName = "Alder & Iron Community Woodshop";
-    o.UseTemplate<FundraiserSocialCard>();
-    o.Stylesheets.Add("cards/card.css");
-    o.Fonts.Add(new SocialCardFont("Zilla Slab", "wwwroot/fonts/zilla-slab-700-latin.woff2", "700"));
-    o.Fonts.Add(new SocialCardFont("Public Sans", "wwwroot/fonts/public-sans-latin.woff2", "400"));
-    o.Fonts.Add(new SocialCardFont("JetBrains Mono", "wwwroot/fonts/JetBrainsMono-Bold.woff2", "700"));
+    options.SiteName = "Alder & Iron Community Woodshop";
+    options.UseTemplate<FundraiserSocialCard>();
+    options.Stylesheets.Add("cards/card.css"); // web-root relative
+    options.Fonts.Add(new SocialCardFont("Zilla Slab", "wwwroot/fonts/zilla-slab-700-latin.woff2", "700"));
+    options.Fonts.Add(new SocialCardFont("Public Sans", "wwwroot/fonts/public-sans-latin.woff2", "400"));
+    options.Fonts.Add(new SocialCardFont("JetBrains Mono", "wwwroot/fonts/JetBrainsMono-Bold.woff2", "700"));
 });
 
-builder.Services.AddBevelStructuredData(o =>
+// Global Organization + WebSite metadata.
+builder.Services.AddBevelStructuredData(options =>
 {
-    o.SiteName = "Alder & Iron Community Woodshop";
-    o.SiteDescription = "Help outfit Tacoma's member-owned woodworking shop.";
-    o.OrganizationName = "Alder & Iron (fictional)";
-    o.Language = "en";
+    options.SiteName = "Alder & Iron Community Woodshop";
+    options.SiteDescription = "Help outfit Tacoma's member-owned woodworking shop.";
+    options.OrganizationName = "Alder & Iron (fictional)";
+    options.Language = "en";
 });
 
+// Minify exported HTML and compile Styles/site.css into /css/site.css outside Development.
 builder.Services.AddBevelMinify();
+
+// Development-only DevTools panel and local inline data editor (<Editable>).
 builder.Services.AddBevelDevToolsPanel<FundraiserDevToolsPanel>();
 builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
+    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
     options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://alderandiron.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
@@ -52,17 +60,20 @@ builder.AddBevel(options =>
 
 var app = builder.Build();
 
-var pathBase = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<BevelOptions>>().Value.PathBase;
+// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
+var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
 if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");
 app.UseStatusCodePagesWithReExecute("/404.html");
 
+// Pages
 app.MapStatic<HomePage>("/");
 app.MapStatic<UpdatePage>("/updates/{Slug}", (ISiteData data) => data.Updates);
 app.MapStatic<NotFoundPage>("/404.html");
 
+// Data & feed routes
 app.MapStatic("/campaign.json", (ISiteData data) => BevelResults.Json(new
 {
     data.Campaign,
@@ -75,9 +86,10 @@ app.MapRssFeed("/rss.xml", FundraiserFeed.Build);
 app.MapAtomFeed("/atom.xml", FundraiserFeed.Build);
 app.MapJsonFeed("/feed.json", FundraiserFeed.Build);
 
-app.MapSocialCard("/cards/home.png", sp =>
+// Social cards
+app.MapSocialCard("/cards/home.png", services =>
 {
-    var data = sp.GetRequiredService<ISiteData>();
+    var data = services.GetRequiredService<ISiteData>();
     return new FundraiserCardData
     {
         Title = data.Campaign.Title,
@@ -91,15 +103,16 @@ app.MapSocialCard("/cards/home.png", sp =>
     };
 });
 app.MapSocialCards<CampaignUpdate>("/cards/updates/{Slug}.png", (ISiteData data) => data.Updates,
-    u =>
+    update =>
     {
+        // MapSocialCards passes only the item, so read the prebuilt ISiteData singleton for shared campaign totals.
         var totals = app.Services.GetRequiredService<ISiteData>().Totals;
         return new FundraiserCardData
         {
-            Title = $"Update #{u.Number}: {u.Title}",
-            Description = u.Summary,
-            Background = u.CardPhotoAsset,
-            Date = new DateTimeOffset(u.PostedDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)),
+            Title = $"Update #{update.Number}: {update.Title}",
+            Description = update.Summary,
+            Background = update.CardPhotoAsset,
+            Date = new DateTimeOffset(update.PostedDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)),
             RaisedDollars = totals.TotalRaisedDollars,
             GoalDollars = totals.GoalDollars,
             PercentFunded = totals.PercentFunded,
@@ -107,6 +120,7 @@ app.MapSocialCards<CampaignUpdate>("/cards/updates/{Slug}.png", (ISiteData data)
         };
     });
 
+// SEO
 app.MapSitemap();
 app.MapRobots();
 

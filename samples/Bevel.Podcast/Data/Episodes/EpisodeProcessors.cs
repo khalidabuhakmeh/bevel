@@ -3,21 +3,21 @@ namespace Bevel.Podcast.Data;
 /// <summary>Validates episode duration, artwork path, and audio file existence at build time.</summary>
 public sealed class ValidateEpisode(IHostEnvironment env) : IProcessor<Episode>
 {
-    public ProcessResult<Episode> Process(Episode ep)
+    public ProcessResult<Episode> Process(Episode episode)
     {
-        if (ep.DurationSeconds <= 0)
-            throw new InvalidOperationException($"Episode '{ep.Slug}': durationSeconds must be positive.");
-        if (string.IsNullOrWhiteSpace(ep.AudioFile) || !ep.AudioFile.StartsWith('/'))
-            throw new InvalidOperationException($"Episode '{ep.Slug}': audioFile must be a root-relative path.");
+        if (episode.DurationSeconds <= 0)
+            throw new InvalidOperationException($"Episode '{episode.Slug}': durationSeconds must be positive.");
+        if (string.IsNullOrWhiteSpace(episode.AudioFile) || !episode.AudioFile.StartsWith('/'))
+            throw new InvalidOperationException($"Episode '{episode.Slug}': audioFile must be a root-relative path.");
 
-        var audioDiskPath = Path.Combine(env.ContentRootPath, "wwwroot", ep.AudioFile.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        var audioDiskPath = Path.Combine(env.ContentRootPath, "wwwroot", episode.AudioFile.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
         if (!File.Exists(audioDiskPath))
-            throw new InvalidOperationException($"Episode '{ep.Slug}': audio file '{ep.AudioFile}' not found at '{audioDiskPath}'.");
+            throw new InvalidOperationException($"Episode '{episode.Slug}': audio file '{episode.AudioFile}' not found at '{audioDiskPath}'.");
 
-        var artDiskPath = Path.Combine(env.ContentRootPath, "wwwroot", ep.Artwork.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        var artDiskPath = Path.Combine(env.ContentRootPath, "wwwroot", episode.Artwork.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
         if (!File.Exists(artDiskPath))
-            throw new InvalidOperationException($"Episode '{ep.Slug}': artwork '{ep.Artwork}' not found.");
+            throw new InvalidOperationException($"Episode '{episode.Slug}': artwork '{episode.Artwork}' not found.");
 
-        return ep;
+        return episode;
     }
 }

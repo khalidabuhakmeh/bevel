@@ -2,6 +2,7 @@ using Bevel.Markdown;
 
 namespace Bevel.Marketing.Data;
 
+// Markdown + front matter. Feeds /changelog/{Slug}, RSS/Atom/JSON Feed, and social cards.
 [DataSource("Changelog", "./*.md", OrderBy = "ReleaseDate desc")]
 [Process<ValidateChangelog>]
 public sealed record ChangelogEntry(

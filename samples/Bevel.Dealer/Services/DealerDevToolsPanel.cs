@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bevel.Dealer.Services;
 
+/// <summary>Custom Bevel dev-tools panel (Development only) showing showroom stock and inspection scores.</summary>
 public sealed class DealerDevToolsPanel : IBevelDevToolsPanel
 {
     public string Id => "dealer.inventory";
@@ -12,17 +13,17 @@ public sealed class DealerDevToolsPanel : IBevelDevToolsPanel
     public ValueTask<DevToolsPanelResult> GetAsync(DevToolsContext context, CancellationToken cancellationToken)
     {
         var data = context.Services.GetRequiredService<ISiteData>();
-        var rows = data.Vehicles.Select(v =>
+        var rows = data.Vehicles.Select(vehicle =>
         {
-            var score = data.Inspections.Where(i => i.VehicleSlug == v.Slug).Sum(i => i.Score);
+            var score = data.Inspections.Where(item => item.VehicleSlug == vehicle.Slug).Sum(item => item.Score);
             return (IReadOnlyList<DevToolsCell>)
             [
-                DevToolsCell.Mono(v.StockNumber),
-                DevToolsCell.Plain(v.FullTitle),
-                DevToolsCell.Plain(DealerFormatting.Price(v.PriceDollars)),
+                DevToolsCell.Mono(vehicle.StockNumber),
+                DevToolsCell.Plain(vehicle.FullTitle),
+                DevToolsCell.Plain(DealerFormatting.Price(vehicle.PriceDollars)),
                 DevToolsCell.Mono($"{score}/100"),
-                DevToolsCell.Badge(v.Available ? "available" : "sold",
-                    v.Available ? DevToolsTone.Success : DevToolsTone.Warning)
+                DevToolsCell.Badge(vehicle.Available ? "available" : "sold",
+                    vehicle.Available ? DevToolsTone.Success : DevToolsTone.Warning)
             ];
         }).ToList();
 

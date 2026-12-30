@@ -9,28 +9,28 @@
 </SectionContent>
 
 @{
-    var w = Data.Wedding;
+    var wedding = Data.Wedding;
     var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
 }
 
 <StructuredDataNode Node="@(new EventNode
 {
     Id = homeAbs + "#wedding",
-    Name = $"{w.CoupleFull} Wedding",
-    StartDate = new DateTimeOffset(w.WeddingDate.ToDateTime(new TimeOnly(16, 0)), TimeSpan.FromHours(-7)),
-    EndDate = new DateTimeOffset(w.WeddingDate.ToDateTime(new TimeOnly(23, 0)), TimeSpan.FromHours(-7)),
-    Description = w.HeroCaption,
+    Name = $"{wedding.CoupleFull} Wedding",
+    StartDate = new DateTimeOffset(wedding.WeddingDate.ToDateTime(new TimeOnly(16, 0)), TimeSpan.FromHours(-7)),
+    EndDate = new DateTimeOffset(wedding.WeddingDate.ToDateTime(new TimeOnly(23, 0)), TimeSpan.FromHours(-7)),
+    Description = wedding.HeroCaption,
     AttendanceMode = EventAttendanceMode.Offline,
     Status = EventStatus.Scheduled,
     Location = new PlaceNode
     {
-        Name = w.VenueName,
+        Name = wedding.VenueName,
         Address = new PostalAddressNode
         {
-            StreetAddress = w.VenueStreet,
-            AddressLocality = w.VenueCity,
-            AddressRegion = w.VenueRegion,
-            PostalCode = w.VenuePostal,
+            StreetAddress = wedding.VenueStreet,
+            AddressLocality = wedding.VenueCity,
+            AddressRegion = wedding.VenueRegion,
+            PostalCode = wedding.VenuePostal,
             AddressCountry = "US"
         }
     }
@@ -38,15 +38,17 @@
 
 <section class="hero-invite">
     <div class="wrap">
+        <Editable Model="@wedding" Context="weddingIntro" Label="Wedding details">
         <div class="invite-copy">
             <h1 class="display">Clara <em>&amp;</em> Mateo</h1>
-            <p class="invite-date">@w.DateDisplay · @w.VenueName · @w.CityState</p>
-            <p class="lead invite-lead">@w.HeroCaption</p>
+            <p class="invite-date">@wedding.DateDisplay · @wedding.VenueName · @wedding.CityState</p>
+            <p class="lead invite-lead">@wedding.HeroCaption</p>
             <div class="invite-actions">
                 <a class="btn" href="@Links.Route("/wedding.ics")"><SvgIcon Name="calendar" Size="16"/> Save the date (.ics)</a>
                 <a class="btn-quiet" href="#rsvp">RSVP details</a>
             </div>
         </div>
+        </Editable>
         <figure class="hero-photo">
             <BevelImage Src="/img/photos/conservatory-hero.jpg" Alt="Sunlit botanical glass conservatory surrounded by greenery and pink blossoms" Sizes="(max-width: 900px) 100vw, 1060px"/>
         </figure>
@@ -56,6 +58,7 @@
 <section id="schedule" class="section section--alt">
     <div class="wrap wrap--narrow">
         <h2 class="centered-head">Weekend schedule</h2>
+        <Editable Model="@Data.Schedule" Context="schedule" Label="Weekend schedule">
         <div class="days-stack">
             @foreach (var day in Data.Schedule.Days.OrderBy(d => d.Items.Min(i => i.Order)))
             {
@@ -77,6 +80,7 @@
                 </div>
             }
         </div>
+        </Editable>
     </div>
 </section>
 
@@ -84,16 +88,18 @@
     <div class="wrap">
         <h2 class="centered-head">The story &amp; the valley</h2>
         <div class="story-grid">
-            @foreach (var ch in Data.Stories)
+            @foreach (var chapter in Data.Stories)
             {
-                <a class="story-card" href="@Links.To(ch)">
+                <Editable Model="@chapter" Context="story" Label="@chapter.Title">
+                <a class="story-card" href="@Links.To(story)">
                     <div class="story-card__img">
-                        <BevelImage Src="@ch.Photo" Alt="@ch.Title" Sizes="(max-width: 760px) 100vw, 33vw"/>
+                        <BevelImage Src="@story.Photo" Alt="@story.Title" Sizes="(max-width: 760px) 100vw, 33vw"/>
                     </div>
-                    <h3>@ch.Title</h3>
-                    <p>@ch.Summary</p>
+                    <h3>@story.Title</h3>
+                    <p>@story.Summary</p>
                     <span class="story-card__more">Read note <SvgIcon Name="arrow-right" Size="14"/></span>
                 </a>
+                </Editable>
             }
         </div>
     </div>
@@ -105,6 +111,7 @@
             <h2>Travel &amp; lodging</h2>
             <a class="section__more" href="@(Links.To<TravelPage>())">Airports &amp; shuttles <SvgIcon Name="arrow-right" Size="15"/></a>
         </div>
+        <Editable Model="@Data.Lodging" Context="lodging" Label="Travel & lodging">
         <div class="lodging-grid">
             @foreach (var inn in Data.Lodging.Items)
             {
@@ -125,12 +132,14 @@
                 </article>
             }
         </div>
+        </Editable>
     </div>
 </section>
 
 <section class="section">
     <div class="wrap wrap--narrow">
         <h2 class="centered-head">Guest questions</h2>
+        <Editable Model="@Data.Faq" Context="faq" Label="Guest FAQ">
         <div class="faq-list">
             @foreach (var item in Data.Faq)
             {
@@ -140,24 +149,27 @@
                 </details>
             }
         </div>
+        </Editable>
     </div>
 </section>
 
 <section id="rsvp" class="section section--alt">
     <div class="wrap wrap--narrow">
+        <Editable Model="@wedding" Context="rsvpDetails" Label="RSVP details">
         <div class="rsvp-card" data-copy-scope>
-            <h2>Kindly reply by @w.RsvpDeadline</h2>
+            <h2>Kindly reply by @wedding.RsvpDeadline</h2>
             <p class="rsvp-lead">Send us your names, whether you will join Friday drinks, Saturday dinner, or Sunday coffee, and any dietary notes.</p>
-            <p class="rsvp-email">@w.RsvpEmail</p>
+            <p class="rsvp-email">@wedding.RsvpEmail</p>
             <div class="rsvp-actions">
-                <a class="btn" href="mailto:@w.RsvpEmail?subject=@Uri.EscapeDataString($"RSVP: {w.CoupleShort} Wedding")">Email your RSVP</a>
-                <button type="button" class="btn-quiet" data-copy-value="@w.RsvpEmail">
+                <a class="btn" href="mailto:@wedding.RsvpEmail?subject=@Uri.EscapeDataString($"RSVP: {wedding.CoupleShort} Wedding")">Email your RSVP</a>
+                <button type="button" class="btn-quiet" data-copy-value="@wedding.RsvpEmail">
                     <SvgIcon Name="copy" Size="15"/> <span data-copy-label>Copy email</span>
                 </button>
                 <a class="btn-quiet" href="@(Links.To<RegistryPage>())">View registry</a>
             </div>
-            <p class="mono-meta rsvp-note">@w.DressCode</p>
+            <p class="mono-meta rsvp-note">@wedding.DressCode</p>
             <p class="sr-only" role="status" aria-live="polite" data-copy-status></p>
         </div>
+        </Editable>
     </div>
 </section>

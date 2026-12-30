@@ -8,42 +8,52 @@ using Bevel.Minify;
 using Bevel.Pagefind;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Render time: <MarkdownContent> needs IBevelMarkdown. DataStartup calls the same helper for build time.
 builder.Services.AddSiteMarkdown();
 
-builder.Services.AddBevelImages(o =>
+// Generate responsive WebP variants for vehicle photos at export time.
+builder.Services.AddBevelImages(options =>
 {
-    o.Widths = [480, 800, 1200];
-    o.Quality = 82;
+    options.Widths = [480, 800, 1200];
+    options.Quality = 82;
 });
 
-builder.Services.AddBevelSocialCards(o =>
+// Social share cards (1200x630 PNG) using the MinimalLight preset with Fraunces display type.
+builder.Services.AddBevelSocialCards(options =>
 {
-    o.Style = SocialCardStyles.MinimalLight;
-    o.SiteName = "Bevel Motors";
-    o.Stylesheets.Add("cards/card.css");
-    o.Fonts.Add(new SocialCardFont("Fraunces", "wwwroot/fonts/fraunces-latin.woff2", "600"));
+    options.Style = SocialCardStyles.MinimalLight;
+    options.SiteName = "Bevel Motors";
+    options.Stylesheets.Add("cards/card.css"); // web-root relative
+    options.Fonts.Add(new SocialCardFont("Fraunces", "wwwroot/fonts/fraunces-latin.woff2", "600"));
 });
 
-builder.Services.AddBevelPagefind(o =>
-    o.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
+// Pagefind indexes exported vehicle pages marked data-pagefind-body. Set Pagefind:Enabled=false to skip download.
+builder.Services.AddBevelPagefind(options =>
+    options.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
 
-builder.Services.AddBevelStructuredData(o =>
+// Global Organization + WebSite metadata; Product/Offer and Breadcrumb nodes are emitted per vehicle page.
+builder.Services.AddBevelStructuredData(options =>
 {
-    o.SiteName = "Bevel Motors";
-    o.SiteDescription = "Classic and enthusiast cars documented as a Bevel static-site sample.";
-    o.OrganizationName = "Bevel Motors (fictional)";
-    o.Language = "en";
+    options.SiteName = "Bevel Motors";
+    options.SiteDescription = "Classic and enthusiast cars documented as a Bevel static-site sample.";
+    options.OrganizationName = "Bevel Motors (fictional)";
+    options.Language = "en";
 });
 
+// Minify exported HTML and compile Styles/site.css into /css/site.css outside Development.
 builder.Services.AddBevelMinify();
+
+// Development-only DevTools panel and local inline data editor (<Editable>).
 builder.Services.AddBevelDevToolsPanel<DealerDevToolsPanel>();
 builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
+    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
     options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://bevel-motors.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
@@ -52,7 +62,8 @@ builder.AddBevel(options =>
 
 var app = builder.Build();
 
-var pathBase = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<BevelOptions>>().Value.PathBase;
+// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
+var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
 if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
@@ -70,31 +81,32 @@ app.MapStatic<PriceBandPage>("/price/{Slug}", (ISiteData data) => data.Vehicles.
 app.MapStatic<ShowroomPage>("/showroom");
 app.MapStatic<NotFoundPage>("/404.html");
 
-// JSON catalog feed
+// Data & feed routes
 app.MapStatic("/inventory.json", (ISiteData data, ISiteLinks links) =>
     BevelResults.Json(InventoryJson.Build(data, links)));
 
-// Share cards
+// Social cards
 app.MapSocialCards<Vehicle>("/cards/vehicles/{Slug}.png", (ISiteData data) => data.Vehicles,
-    v => new SocialCardData
+    vehicle => new SocialCardData
     {
-        Title = v.FullTitle,
-        Description = v.Summary,
-        Background = v.CardBackground,
-        Tags = [DealerFormatting.Price(v.PriceDollars), DealerFormatting.Mileage(v.Mileage), v.Available ? "Available" : "Sold"]
+        Title = vehicle.FullTitle,
+        Description = vehicle.Summary,
+        Background = vehicle.CardBackground,
+        Tags = [DealerFormatting.Price(vehicle.PriceDollars), DealerFormatting.Mileage(vehicle.Mileage), vehicle.Available ? "Available" : "Sold"]
     });
-app.MapSocialCard("/cards/home.png", sp =>
+app.MapSocialCard("/cards/home.png", services =>
 {
-    var s = sp.GetRequiredService<ISiteData>().Showroom;
+    var showroom = services.GetRequiredService<ISiteData>().Showroom;
     return new SocialCardData
     {
-        Title = s.Name,
-        Description = s.Tagline,
+        Title = showroom.Name,
+        Description = showroom.Tagline,
         Background = "img/vehicles/1968-volvo-p1800s.jpg",
-        Tags = [s.City]
+        Tags = [showroom.City]
     };
 });
 
+// SEO
 app.MapSitemap();
 app.MapRobots();
 

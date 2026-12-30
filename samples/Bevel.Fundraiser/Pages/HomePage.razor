@@ -18,6 +18,7 @@
             <BevelImage Src="/img/hero-woodshop.jpg" Alt="Woodworker smoothing a walnut slab surrounded by fresh shavings" Sizes="(max-width: 960px) 100vw, 56vw"/>
         </div>
 
+        <Editable Model="@((Data.Campaign, Data.Backers))" Context="campaignData" Label="Campaign & pledges">
         <aside class="thermometer" aria-label="Campaign funding status">
             <h1>@Data.Campaign.Title</h1>
             <p class="thermometer__summary">@Data.Campaign.Summary</p>
@@ -47,6 +48,7 @@
             </div>
             <p class="thermometer__meta">@Data.Campaign.CityState · Ends @Data.Campaign.EndDate.ToString("MMMM d, yyyy")</p>
         </aside>
+        </Editable>
     </div>
 </section>
 
@@ -57,21 +59,23 @@
             <p>Good stationary saws, a quiet 5HP cyclone collector, and six maple workbenches cost too much for one home shop, yet sit idle most of the week. Sharing Bay B in the Lincoln District gives members 24/7 machine access and safe dust collection for a flat monthly fee.</p>
 
             <h3>Build milestones</h3>
+            <Editable Model="@Data.Milestones" Context="milestones" Label="Build milestones">
             <ol class="milestone-list">
-                @foreach (var m in Data.Milestones)
+                @foreach (var milestone in Data.Milestones)
                 {
-                    var funded = Data.Totals.TotalRaisedDollars >= m.ThresholdDollars;
-                    var stretch = m.ThresholdDollars > Data.Totals.GoalDollars;
+                    var funded = Data.Totals.TotalRaisedDollars >= milestone.ThresholdDollars;
+                    var stretch = milestone.ThresholdDollars > Data.Totals.GoalDollars;
                     <li class="milestone-item @(funded ? "is-funded" : null)">
-                        <span class="mono milestone-item__amt">$@m.ThresholdDollars.ToString("N0")</span>
+                        <span class="mono milestone-item__amt">$@milestone.ThresholdDollars.ToString("N0")</span>
                         <div>
-                            <strong>@m.Title</strong>
-                            <p>@m.Description</p>
+                            <strong>@milestone.Title</strong>
+                            <p>@milestone.Description</p>
                         </div>
                         <span class="mono milestone-item__state">@(funded ? "Funded" : stretch ? "Stretch" : "Next")</span>
                     </li>
                 }
             </ol>
+            </Editable>
         </div>
 
         <div class="story-photos">
@@ -109,21 +113,23 @@
             {
                 var claimed = Data.Totals.ClaimedByTier.TryGetValue(tier.Slug, out var c) ? c : 0;
                 var left = Math.Max(0, tier.Limit - claimed);
-                <article class="tier-card" data-tier-card data-tier-slug="@tier.Slug" data-tier-title="@tier.Title" data-tier-amount="$@tier.AmountDollars.ToString("N0")">
+                <Editable Model="@tier" Context="tierItem" Label="@tier.Title">
+                <article class="tier-card" data-tier-card data-tier-slug="@tierItem.Slug" data-tier-title="@tierItem.Title" data-tier-amount="$@tierItem.AmountDollars.ToString("N0")">
                     <div class="tier-card__head">
-                        <strong class="tier-card__price mono">$@tier.AmountDollars.ToString("N0")</strong>
-                        <span class="mono tier-card__left">@left of @tier.Limit left</span>
+                        <strong class="tier-card__price mono">$@tierItem.AmountDollars.ToString("N0")</strong>
+                        <span class="mono tier-card__left">@left of @tierItem.Limit left</span>
                     </div>
-                    <h3>@tier.Title</h3>
+                    <h3>@tierItem.Title</h3>
                     <ul class="tier-card__includes">
-                        @foreach (var inc in tier.Includes)
+                        @foreach (var inc in tierItem.Includes)
                         {
                             <li><SvgIcon Name="check" Size="14"/><span>@inc</span></li>
                         }
                     </ul>
-                    <p class="tier-card__delivery mono">Est. @tier.DeliveryMonth</p>
+                    <p class="tier-card__delivery mono">Est. @tierItem.DeliveryMonth</p>
                     <button type="button" class="btn-quiet tier-card__btn" data-select-tier>Select tier</button>
                 </article>
+                </Editable>
             }
         </div>
     </div>
@@ -134,6 +140,7 @@
         <div>
             <h2>Where the $@Data.Campaign.GoalDollars.ToString("N0") goes</h2>
             <p class="section-lead">Equipment, electrical, and buildout costs before opening day.</p>
+            <Editable Model="@Data.Budget" Context="budget" Label="Campaign budget">
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
@@ -144,34 +151,37 @@
                     </tr>
                     </thead>
                     <tbody>
-                    @foreach (var b in Data.Budget)
+                    @foreach (var budgetLine in Data.Budget)
                     {
-                        var share = (int)Math.Round(b.AmountDollars * 100.0 / Data.Campaign.GoalDollars);
+                        var share = (int)Math.Round(budgetLine.AmountDollars * 100.0 / Data.Campaign.GoalDollars);
                         <tr>
                             <td>
-                                <strong>@b.Category</strong>
-                                <span class="td-sub">@b.Notes</span>
+                                <strong>@budgetLine.Category</strong>
+                                <span class="td-sub">@budgetLine.Notes</span>
                             </td>
-                            <td class="num mono">$@b.AmountDollars.ToString("N0")</td>
+                            <td class="num mono">$@budgetLine.AmountDollars.ToString("N0")</td>
                             <td class="num mono">@(share)%</td>
                         </tr>
                     }
                     </tbody>
                 </table>
             </div>
+            </Editable>
         </div>
 
         <div id="updates">
             <h2>Build updates</h2>
             <p class="section-lead">Follow via <a href="@Links.Route("/rss.xml")">RSS</a> or <a href="@Links.Route("/feed.json")">JSON Feed</a>.</p>
             <ul class="update-list">
-                @foreach (var u in Data.Updates)
+                @foreach (var update in Data.Updates)
                 {
+                    <Editable Model="@update" Context="updateItem" Label="@update.Title">
                     <li class="update-row">
-                        <span class="mono update-row__meta">Update #@u.Number · @u.PostedDate.ToString("MMM d, yyyy")</span>
-                        <a class="update-row__title" href="@Links.To(u)">@u.Title</a>
-                        <p>@u.Summary</p>
+                        <span class="mono update-row__meta">Update #@updateItem.Number · @updateItem.PostedDate.ToString("MMM d, yyyy")</span>
+                        <a class="update-row__title" href="@Links.To(updateItem)">@updateItem.Title</a>
+                        <p>@updateItem.Summary</p>
                     </li>
+                    </Editable>
                 }
             </ul>
         </div>
@@ -192,25 +202,28 @@
             </div>
         </div>
 
+        <Editable Model="@Data.Backers" Context="backers" Label="Community backers">
         <ul class="backer-wall">
-            @foreach (var b in Data.Backers)
+            @foreach (var backer in Data.Backers)
             {
-                <li class="backer-item" data-backer-amount="@b.AmountDollars">
+                <li class="backer-item" data-backer-amount="@backer.AmountDollars">
                     <div class="backer-item__top">
-                        <strong>@b.Name</strong>
-                        <span class="mono backer-item__amt">$@b.AmountDollars.ToString("N0")</span>
+                        <strong>@backer.Name</strong>
+                        <span class="mono backer-item__amt">$@backer.AmountDollars.ToString("N0")</span>
                     </div>
-                    <p>@b.Note</p>
-                    <span class="mono backer-item__date">@b.DateIso</span>
+                    <p>@backer.Note</p>
+                    <span class="mono backer-item__date">@backer.DateIso</span>
                 </li>
             }
         </ul>
+        </Editable>
     </div>
 </section>
 
 <section id="faq" class="section section--band">
     <div class="wrap faq-wrap">
         <h2>Questions about the campaign</h2>
+        <Editable Model="@Data.Faq" Context="faq" Label="Campaign FAQ">
         <div class="faq-list">
             @foreach (var item in Data.Faq)
             {
@@ -220,5 +233,6 @@
                 </details>
             }
         </div>
+        </Editable>
     </div>
 </section>

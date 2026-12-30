@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bevel.Charity.Services;
 
+/// <summary>Custom Bevel dev-tools panel (Development only) summarizing Form 990 history.</summary>
 public sealed class CharityDevToolsPanel : IBevelDevToolsPanel
 {
     public string Id => "charity.transparency";
@@ -12,13 +13,13 @@ public sealed class CharityDevToolsPanel : IBevelDevToolsPanel
     public ValueTask<DevToolsPanelResult> GetAsync(DevToolsContext context, CancellationToken cancellationToken)
     {
         var data = context.Services.GetRequiredService<ISiteData>();
-        var rows = data.Financials.Select(f => (IReadOnlyList<DevToolsCell>)
+        var rows = data.Financials.Select(year => (IReadOnlyList<DevToolsCell>)
         [
-            DevToolsCell.Mono($"FY{f.FiscalYear}"),
-            DevToolsCell.Mono($"${f.TotalRevenueDollars:N0}"),
-            DevToolsCell.Mono($"{f.ProgramPercent}%"),
-            DevToolsCell.Plain($"{f.AcresRestored} ac"),
-            DevToolsCell.Plain($"{f.TreesPlanted:N0} trees")
+            DevToolsCell.Mono($"FY{year.FiscalYear}"),
+            DevToolsCell.Mono($"${year.TotalRevenueDollars:N0}"),
+            DevToolsCell.Mono($"{year.ProgramPercent}%"),
+            DevToolsCell.Plain($"{year.AcresRestored} ac"),
+            DevToolsCell.Plain($"{year.TreesPlanted:N0} trees")
         ]).ToList();
 
         var table = new DevToolsTableBlock(["Year", "Revenue", "Program %", "Acres", "Trees"], rows, "Form 990 history");

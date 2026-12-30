@@ -33,7 +33,7 @@
     }
 })"/>
 
-<Editable Model="@profile" Context="p" Label="Profile">
+<Editable Model="@profile" Context="heroProfile" Label="Profile">
 <section class="hero">
     <div class="wrap hero__grid">
         <div class="hero__copy">
@@ -77,22 +77,22 @@
                     .Where(cs => string.Equals(cs.Role?.Slug, role.Slug, StringComparison.OrdinalIgnoreCase))
                     .ToList();
                 <li class="timeline__item">
-                    <Editable Model="@role" Context="r" Label="@role.Company">
+                    <Editable Model="@role" Context="roleItem" Label="@role.Company">
                         <div class="timeline__aside">
-                            <span class="mono-meta">@r.Period</span>
-                            <span class="timeline__loc">@r.Location</span>
-                            @if (r.Current)
+                            <span class="mono-meta">@roleItem.Period</span>
+                            <span class="timeline__loc">@roleItem.Location</span>
+                            @if (roleItem.Current)
                             {
                                 <span class="badge-mini badge-mini--mint">Current</span>
                             }
                         </div>
                         <div class="timeline__main">
-                            <h3>@r.Title <span class="timeline__co">· @r.Company</span></h3>
-                            <p class="timeline__summary">@r.Summary</p>
+                            <h3>@roleItem.Title <span class="timeline__co">· @roleItem.Company</span></h3>
+                            <p class="timeline__summary">@roleItem.Summary</p>
                             <ul class="bullet-list">
-                                @foreach (var h in r.Highlights)
+                                @foreach (var highlight in roleItem.Highlights)
                                 {
-                                    <li>@h</li>
+                                    <li>@highlight</li>
                                 }
                             </ul>
                             @if (relatedStudies.Count > 0)
@@ -126,9 +126,7 @@
         <div class="card-grid card-grid--3">
             @foreach (var study in featured)
             {
-                <Editable Model="@study" Context="s" Label="@study.Title">
-                    <CaseStudyCard Study="@s" Featured="true"/>
-                </Editable>
+                <CaseStudyCard Study="@study" Featured="true"/>
             }
         </div>
     </div>
@@ -137,6 +135,7 @@
 <section class="section section--alt" id="skills" aria-labelledby="skills-heading">
     <div class="wrap">
         <h2 id="skills-heading">Skills &amp; education</h2>
+        <Editable Model="@Data.Skills" Context="skills" Label="Skills">
         <div class="skill-grid">
             @foreach (var category in Data.Skills.Categories)
             {
@@ -163,7 +162,9 @@
                 </div>
             }
         </div>
+        </Editable>
 
+        <Editable Model="@profile" Context="educationProfile" Label="Education">
         <div class="edu-strip">
             <h3 class="subhead">Education</h3>
             <ul class="edu-list">
@@ -177,8 +178,10 @@
                 }
             </ul>
         </div>
+        </Editable>
 
         <h3 class="subhead">How we can work together</h3>
+        <Editable Model="@profile" Context="servicesProfile" Label="Services">
         <div class="card-grid card-grid--3">
             @foreach (var svc in profile.Services)
             {
@@ -189,6 +192,7 @@
                 </div>
             }
         </div>
+        </Editable>
     </div>
 </section>
 
@@ -196,6 +200,7 @@
     <div class="wrap two-col">
         <div>
             <h2 id="talks-heading">Talks &amp; workshops</h2>
+            <Editable Model="@Data.Talks" Context="talks" Label="Talks">
             <ul class="talk-list">
                 @foreach (var talk in Data.Talks)
                 {
@@ -212,9 +217,11 @@
                     </li>
                 }
             </ul>
+            </Editable>
         </div>
         <div>
             <h2>Endorsements</h2>
+            <Editable Model="@Data.Endorsements" Context="endorsements" Label="Endorsements">
             <div class="endorsement-stack">
                 @foreach (var e in Data.Endorsements.Items)
                 {
@@ -226,6 +233,7 @@
                     </blockquote>
                 }
             </div>
+            </Editable>
         </div>
     </div>
 </section>
@@ -243,6 +251,7 @@
                 <a href="@Links.Route("/resume.json")">JSON Resume v1</a>
             </p>
         </div>
+        <Editable Model="@profile" Context="contactDetails" Label="Contact details">
         <div class="contact-card">
             <p class="mono-meta">Direct email</p>
             <p class="contact-card__email">
@@ -259,5 +268,6 @@
             </div>
             <p class="contact-card__note" data-copy-status aria-live="polite">@profile.Location · @profile.Timezone</p>
         </div>
+        </Editable>
     </div>
 </section>

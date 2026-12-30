@@ -8,6 +8,7 @@
     <SocialCardMeta Route="/cards/home.png" Alt="@Data.Org.Name"/>
 </SectionContent>
 
+<Editable Model="@Data.Org" Context="organizationHero" Label="Organization & mission">
 <section class="hero-editorial">
     <div class="hero-editorial__media">
         <BevelImage Src="/img/hero-river.jpg" Alt="Winchuck River flowing through mossy boulders beneath dense Pacific Northwest forest" Sizes="100vw"/>
@@ -22,8 +23,10 @@
         </div>
     </div>
 </section>
+</Editable>
 
 <section class="section">
+    <Editable Model="@Data.Financials" Context="financials" Label="Form 990 financials">
     <div class="wrap transparency-strip">
         <div class="transparency-strip__lead">
             <h2>FY@(Data.Totals.LatestFiscalYear) spending breakdown</h2>
@@ -43,6 +46,7 @@
             </dl>
         </div>
     </div>
+    </Editable>
 </section>
 
 <section id="programs" class="section section--band">
@@ -53,24 +57,27 @@
         </div>
 
         <div class="program-grid">
-            @foreach (var p in Data.Programs)
+            @foreach (var program in Data.Programs)
             {
+                <Editable Model="@program" Context="programItem" Label="@program.Title">
                 <article class="program-card">
-                    <a class="program-card__media" href="@Links.To(p)">
-                        <BevelImage Src="@p.Image" Alt="@p.Title" Sizes="(max-width: 820px) 100vw, 48vw"/>
+                    <a class="program-card__media" href="@Links.To(programItem)">
+                        <BevelImage Src="@programItem.Image" Alt="@programItem.Title" Sizes="(max-width: 820px) 100vw, 48vw"/>
                     </a>
                     <div class="program-card__body">
-                        <h3><a href="@Links.To(p)">@p.Title</a></h3>
-                        <p class="program-card__meta mono">@p.Region · @p.AcresTarget acres · $@p.AnnualBudgetDollars.ToString("N0")/yr</p>
-                        <p class="program-card__summary">@p.Summary</p>
+                        <h3><a href="@Links.To(programItem)">@programItem.Title</a></h3>
+                        <p class="program-card__meta mono">@programItem.Region · @programItem.AcresTarget acres · $@programItem.AnnualBudgetDollars.ToString("N0")/yr</p>
+                        <p class="program-card__summary">@programItem.Summary</p>
                     </div>
                 </article>
+                </Editable>
             }
         </div>
     </div>
 </section>
 
 <section id="give" class="section">
+    <Editable Model="@Data.Org" Context="organizationGiving" Label="Giving tiers & EIN">
     <div class="wrap give-grid">
         <div class="give-grid__copy">
             <h2>Fund shade, gravel, and clean water</h2>
@@ -98,13 +105,13 @@
             <div class="tier-buttons" role="group" aria-label="Gift amount presets">
                 @for (var i = 0; i < Data.Org.DonationTiers.Count; i++)
                 {
-                    var t = Data.Org.DonationTiers[i];
+                    var tier = Data.Org.DonationTiers[i];
                     <button type="button" class="tier-btn @(i == 1 ? "is-active" : null)"
-                            data-amount="@t.AmountDollars"
-                            data-seedlings="@t.Seedlings"
-                            data-feet="@t.FeetStreamBank"
-                            data-line="@t.ImpactLine"
-                            aria-pressed="@(i == 1 ? "true" : "false")">$@t.AmountDollars</button>
+                            data-amount="@tier.AmountDollars"
+                            data-seedlings="@tier.Seedlings"
+                            data-feet="@tier.FeetStreamBank"
+                            data-line="@tier.ImpactLine"
+                            aria-pressed="@(i == 1 ? "true" : "false")">$@tier.AmountDollars</button>
                 }
             </div>
             <label class="custom-gift">
@@ -119,24 +126,28 @@
             <a class="btn btn--ochre give-cta" data-give-link href="mailto:@Data.Org.Email?subject=@Uri.EscapeDataString("Donation pledge ($50)")">Pledge this gift by email</a>
         </div>
     </div>
+    </Editable>
 </section>
 
 <section class="section section--band">
     <div class="wrap split-lower">
         <div>
             <h2>Field dispatches</h2>
+            <Editable Model="@Data.Dispatches" Context="dispatches" Label="Field dispatches">
             <ul class="dispatch-list">
-                @foreach (var d in Data.Dispatches)
+                @foreach (var dispatch in Data.Dispatches)
                 {
                     <li class="dispatch-item">
-                        <span class="mono dispatch-item__meta">@d.DateIso · @d.Watershed</span>
-                        <h3>@d.Title</h3>
-                        <p>@d.Summary</p>
+                        <span class="mono dispatch-item__meta">@dispatch.DateIso · @dispatch.Watershed</span>
+                        <h3>@dispatch.Title</h3>
+                        <p>@dispatch.Summary</p>
                     </li>
                 }
             </ul>
+            </Editable>
         </div>
 
+        <Editable Model="@Data.WorkParties" Context="workParties" Label="Volunteer work parties">
         <aside class="volunteer-panel">
             <BevelImage Src="/img/volunteer-field.jpg" Alt="Volunteers planting native seedlings with planting bars" Sizes="(max-width: 900px) 100vw, 42vw"/>
             <div class="volunteer-panel__body">
@@ -148,5 +159,6 @@
                 </div>
             </div>
         </aside>
+        </Editable>
     </div>
 </section>

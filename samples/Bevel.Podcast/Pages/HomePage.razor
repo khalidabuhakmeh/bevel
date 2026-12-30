@@ -30,6 +30,7 @@
     }
 })"/>
 
+<Editable Model="@show" Context="showSettings" Label="Show settings">
 <section class="hero">
     <div class="wrap hero__grid">
         <div class="hero__copy">
@@ -63,7 +64,9 @@
         </div>
     </div>
 </section>
+</Editable>
 
+<Editable Model="@latest" Context="featuredEpisode" Label="@latest.Title">
 <section class="section section--alt" id="latest" aria-labelledby="latest-heading">
     <div class="wrap latest-panel">
         <h2 id="latest-heading">
@@ -85,6 +88,7 @@
         <AudioPlayer Episode="@latest"/>
     </div>
 </section>
+</Editable>
 
 <section class="section" aria-labelledby="episodes-heading">
     <div class="wrap">
@@ -97,9 +101,7 @@
         <div class="ep-list">
             @foreach (var ep in Data.Episodes.Skip(1))
             {
-                <Editable Model="@ep" Context="e" Label="@ep.Title">
-                    <EpisodeCard Episode="@e"/>
-                </Editable>
+                <EpisodeCard Episode="@ep"/>
             }
         </div>
     </div>
@@ -112,6 +114,7 @@
             <div class="season-stack">
                 @foreach (var season in Data.Seasons)
                 {
+                    <Editable Model="@season" Context="seasonItem" Label="@($"Season {season.Number}: {season.Title}")">
                     <a class="season-row" href="@Links.To(season)">
                         <span class="season-row__num mono-meta">S@(season.Number) · @season.Year</span>
                         <div>
@@ -119,6 +122,7 @@
                             <p>@season.Description</p>
                         </div>
                     </a>
+                    </Editable>
                 }
             </div>
             <h3 class="subhead">Topics</h3>
@@ -142,6 +146,7 @@
             <ul class="guest-list">
                 @foreach (var guest in Data.Guests)
                 {
+                    <Editable Model="@guest" Context="guestItem" Label="@guest.Name">
                     <li>
                         <a class="guest-row" href="@Links.To(guest)">
                             <GuestAvatar Id="@guest.Id" Name="@guest.Name" Size="36"/>
@@ -151,6 +156,7 @@
                             </div>
                         </a>
                     </li>
+                    </Editable>
                 }
             </ul>
         </div>

@@ -25,33 +25,33 @@ public static class JsonResumeBuilder
                     new { network = "LinkedIn", username = profile.LinkedInHandle, url = profile.LinkedInUrl }
                 }
             },
-            work = data.Roles.Select(r => new
+            work = data.Roles.Select(role => new
             {
-                name = r.Company,
-                position = r.Title,
-                startDate = r.StartDate.ToString("yyyy-MM-dd"),
-                summary = r.Summary,
-                highlights = r.Highlights,
-                location = r.Location
+                name = role.Company,
+                position = role.Title,
+                startDate = role.StartDate.ToString("yyyy-MM-dd"),
+                summary = role.Summary,
+                highlights = role.Highlights,
+                location = role.Location
             }),
-            projects = data.Projects.Select(p => new
+            projects = data.Projects.Select(caseStudy => new
             {
-                name = p.Title,
-                description = p.Summary,
-                highlights = new[] { p.Metric },
-                keywords = p.Skills,
-                url = links.AbsoluteUrl(links.To(p))
+                name = caseStudy.Title,
+                description = caseStudy.Summary,
+                highlights = new[] { caseStudy.Metric },
+                keywords = caseStudy.Skills,
+                url = links.AbsoluteUrl(links.To(caseStudy))
             }),
-            skills = data.Skills.Categories.Select(g => new
+            skills = data.Skills.Categories.Select(group => new
             {
-                name = g.Text,
-                keywords = g.Items.Select(s => s.Name)
+                name = group.Text,
+                keywords = group.Items.Select(skill => skill.Name)
             }),
-            education = profile.Education.Select(e => new
+            education = profile.Education.Select(entry => new
             {
-                institution = e.School,
-                studyType = e.Degree,
-                area = e.Period
+                institution = entry.School,
+                studyType = entry.Degree,
+                area = entry.Period
             })
         };
     }

@@ -1,54 +1,71 @@
-(function () {
-  var copyBtn = document.querySelector("[data-copy-btn]");
-  if (copyBtn) {
-    copyBtn.addEventListener("click", function () {
-      var text = copyBtn.getAttribute("data-copy-text") || "";
-      var label = copyBtn.querySelector("[data-copy-label]");
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(function () {
-          if (label) {
-            label.textContent = "Copied";
-            setTimeout(function () { label.textContent = "Copy"; }, 1800);
-          }
-        }).catch(function () {});
-      }
-    });
-  }
+/*
+ * Bevel.Marketing: progressive-enhancement install-command copy button and billing/seat pricing estimator.
+ * Hooks: [data-copy-btn], [data-copy-text], [data-billing-controls], [data-interval], [data-seats-input], [data-plan].
+ * Without JavaScript, the install command and monthly tier prices remain readable as static text.
+ */
+(() => {
+  "use strict";
 
-  var controls = document.querySelector("[data-billing-controls]");
+  const COPY_RESET_MS = 1800;
+  const MIN_SEATS = 1;
+  const MAX_SEATS = 100;
+  const DEFAULT_SEATS = 5;
+
+  // --- Install command copy button ---
+  const copyButton = document.querySelector("[data-copy-btn]");
+  copyButton?.addEventListener("click", () => {
+    const command = copyButton.getAttribute("data-copy-text") || "";
+    const labelEl = copyButton.querySelector("[data-copy-label]");
+    if (!navigator.clipboard?.writeText) return;
+
+    navigator.clipboard.writeText(command).then(() => {
+      if (labelEl) {
+        labelEl.textContent = "Copied";
+        setTimeout(() => { labelEl.textContent = "Copy"; }, COPY_RESET_MS);
+      }
+    }).catch(() => {});
+  });
+
+  // --- Billing interval toggle and seat estimator ---
+  const controls = document.querySelector("[data-billing-controls]");
   if (!controls) return;
-  var buttons = controls.querySelectorAll("[data-interval]");
-  var seatInput = controls.querySelector("[data-seats-input]");
-  var interval = "monthly";
 
-  function update() {
-    var seats = Math.max(1, Math.min(100, parseInt(seatInput ? seatInput.value : "5", 10) || 5));
+  const intervalButtons = controls.querySelectorAll("[data-interval]");
+  const seatInput = controls.querySelector("[data-seats-input]");
+  let interval = "monthly";
+
+  const updatePricing = () => {
+    const rawSeats = parseInt(seatInput ? seatInput.value : String(DEFAULT_SEATS), 10) || DEFAULT_SEATS;
+    const seats = Math.max(MIN_SEATS, Math.min(MAX_SEATS, rawSeats));
     if (seatInput) seatInput.value = String(seats);
-    document.querySelectorAll("[data-plan]").forEach(function (card) {
-      var price = parseInt(card.getAttribute(interval === "annual" ? "data-annual" : "data-monthly") || "0", 10);
-      var priceEl = card.querySelector("[data-plan-price]");
-      if (priceEl) priceEl.textContent = "$" + price;
-      var estEl = card.querySelector("[data-seat-estimate]");
-      if (estEl && card.getAttribute("data-per-seat") === "true") {
-        estEl.textContent = "$" + (price * seats).toLocaleString("en-US") + "/mo for " + seats + (seats === 1 ? " seat" : " seats");
+
+    document.querySelectorAll("[data-plan]").forEach((planCard) => {
+      const priceAttr = interval === "annual" ? "data-annual" : "data-monthly";
+      const unitPrice = parseInt(planCard.getAttribute(priceAttr) || "0", 10);
+      const priceEl = planCard.querySelector("[data-plan-price]");
+      if (priceEl) priceEl.textContent = `$${unitPrice}`;
+
+      const estimateEl = planCard.querySelector("[data-seat-estimate]");
+      if (estimateEl && planCard.getAttribute("data-per-seat") === "true") {
+        const seatLabel = seats === 1 ? "seat" : "seats";
+        estimateEl.textContent = `$${(unitPrice * seats).toLocaleString("en-US")}/mo for ${seats} ${seatLabel}`;
       }
     });
-    buttons.forEach(function (btn) {
-      var active = btn.getAttribute("data-interval") === interval;
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", active ? "true" : "false");
-    });
-  }
 
-  buttons.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      interval = btn.getAttribute("data-interval") || "monthly";
-      update();
+    intervalButtons.forEach((button) => {
+      const isActive = button.getAttribute("data-interval") === interval;
+      button.classList.toggle("is-active", isActive);
+      button.setAttribute("aria-pressed", String(isActive));
+    });
+  };
+
+  intervalButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      interval = button.getAttribute("data-interval") || "monthly";
+      updatePricing();
     });
   });
 
-  if (seatInput) {
-    seatInput.addEventListener("input", update);
-  }
-  update();
+  seatInput?.addEventListener("input", updatePricing);
+  updatePricing();
 })();

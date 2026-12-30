@@ -8,39 +8,49 @@ using Bevel.Podcast.Pages;
 using Bevel.Podcast.Services;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Render time: <MarkdownContent> needs IBevelMarkdown. DataStartup calls the same helper for build time.
 builder.Services.AddSiteMarkdown();
 
-builder.Services.AddBevelImages(o =>
+// Generate responsive WebP variants for show cover and episode artwork at export time.
+builder.Services.AddBevelImages(options =>
 {
-    o.Widths = [360, 600, 960];
-    o.Quality = 82;
+    options.Widths = [360, 600, 960];
+    options.Quality = 82;
 });
 
-builder.Services.AddBevelSocialCards(o =>
+// Social share cards (1200x630 PNG) using the Bevel preset with show-specific stylesheet overrides.
+builder.Services.AddBevelSocialCards(options =>
 {
-    o.Style = SocialCardStyles.Bevel;
-    o.SiteName = "The Facet Frequency";
-    o.Stylesheets.Add("cards/card.css");
+    options.Style = SocialCardStyles.Bevel;
+    options.SiteName = "The Facet Frequency";
+    options.Stylesheets.Add("cards/card.css"); // web-root relative
 });
 
-builder.Services.AddBevelPagefind(o =>
-    o.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
+// Pagefind indexes exported episode pages marked data-pagefind-body. Set Pagefind:Enabled=false to skip download.
+builder.Services.AddBevelPagefind(options =>
+    options.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
 
-builder.Services.AddBevelStructuredData(o =>
+// Global WebSite metadata; PodcastSeries, PodcastEpisode, and Person nodes are emitted per page.
+builder.Services.AddBevelStructuredData(options =>
 {
-    o.SiteName = "The Facet Frequency";
-    o.Language = "en";
+    options.SiteName = "The Facet Frequency";
+    options.Language = "en";
 });
 
+// Minify exported HTML and compile Styles/site.css into /css/site.css outside Development.
 builder.Services.AddBevelMinify();
+
+// Development-only DevTools panel and local inline data editor (<Editable>).
 builder.Services.AddBevelDevToolsPanel<PodcastDevToolsPanel>();
 builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
+    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
     options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://facet-frequency.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
@@ -49,7 +59,8 @@ builder.AddBevel(options =>
 
 var app = builder.Build();
 
-var pathBase = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<BevelOptions>>().Value.PathBase;
+// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
+var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
 if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
@@ -68,38 +79,38 @@ app.MapStatic<SeasonPage>("/seasons/{Number}", (ISiteData data) => data.Seasons)
 app.MapStatic<AboutPage>("/about");
 app.MapStatic<NotFoundPage>("/404.html");
 
-// One shared BevelFeed mapped to RSS 2.0, Atom 1.0, and JSON Feed 1.1
+// Data & feed routes (one shared BevelFeed mapped to RSS 2.0, Atom 1.0, and JSON Feed 1.1).
 app.MapRssFeed("/rss.xml", PodcastFeed.Build);
 app.MapAtomFeed("/atom.xml", PodcastFeed.Build);
 app.MapJsonFeed("/feed.json", PodcastFeed.Build);
 
 app.MapStatic("/episodes.json", (ISiteData data, ISiteLinks links) =>
-    BevelResults.Json(data.Episodes.Select(e => new
+    BevelResults.Json(data.Episodes.Select(episode => new
     {
-        e.Number,
-        e.Slug,
-        e.Title,
-        e.Published,
-        e.DurationSeconds,
-        Season = e.Season.Number,
-        e.Summary,
-        e.Topics,
-        Audio = links.AbsoluteUrl(links.Asset(e.AudioFile)),
-        Url = links.AbsoluteUrl(links.To(e))
+        episode.Number,
+        episode.Slug,
+        episode.Title,
+        episode.Published,
+        episode.DurationSeconds,
+        Season = episode.Season.Number,
+        episode.Summary,
+        episode.Topics,
+        Audio = links.AbsoluteUrl(links.Asset(episode.AudioFile)),
+        Url = links.AbsoluteUrl(links.To(episode))
     })));
 
 // Social cards
 app.MapSocialCards<Episode>("/cards/episodes/{Slug}.png", (ISiteData data) => data.Episodes,
-    e => new SocialCardData
+    episode => new SocialCardData
     {
-        Title = $"Ep {e.Number}: {e.Title}",
-        Description = e.Summary,
-        Date = e.Published.ToDateTime(TimeOnly.MinValue),
-        Tags = [$"Season {e.Season.Number}", DurationFormat.Minutes(e.DurationSeconds), .. e.Topics.Take(2)]
+        Title = $"Ep {episode.Number}: {episode.Title}",
+        Description = episode.Summary,
+        Date = episode.Published.ToDateTime(TimeOnly.MinValue),
+        Tags = [$"Season {episode.Season.Number}", DurationFormat.Minutes(episode.DurationSeconds), .. episode.Topics.Take(2)]
     });
-app.MapSocialCard("/cards/home.png", sp =>
+app.MapSocialCard("/cards/home.png", services =>
 {
-    var show = sp.GetRequiredService<ISiteData>().Show;
+    var show = services.GetRequiredService<ISiteData>().Show;
     return new SocialCardData
     {
         Title = show.Title,
@@ -110,6 +121,7 @@ app.MapSocialCard("/cards/home.png", sp =>
     };
 });
 
+// SEO
 app.MapSitemap();
 app.MapRobots();
 

@@ -16,17 +16,19 @@
         <ul class="guest-directory">
             @foreach (var guest in Data.Guests)
             {
-                var count = Data.Episodes.Count(e => e.Guests?.Any(g => g.Id == guest.Id) == true);
+                var count = Data.Episodes.Count(episode => episode.Guests?.Any(guestRef => guestRef.Id == guest.Id) == true);
+                <Editable Model="@guest" Context="guestItem" Label="@guest.Name">
                 <li>
-                    <a class="guest-directory__row" href="@Links.To(guest)">
-                        <GuestAvatar Id="@guest.Id" Name="@guest.Name" Size="52"/>
+                    <a class="guest-directory__row" href="@Links.To(guestItem)">
+                        <GuestAvatar Id="@guestItem.Id" Name="@guestItem.Name" Size="52"/>
                         <div>
-                            <h2>@guest.Name</h2>
-                            <p class="mono-meta">@guest.Role · @guest.Company · @count @(count == 1 ? "episode" : "episodes")</p>
-                            <p class="guest-directory__bio">@guest.Bio</p>
+                            <h2>@guestItem.Name</h2>
+                            <p class="mono-meta">@guestItem.Role · @guestItem.Company · @count @(count == 1 ? "episode" : "episodes")</p>
+                            <p class="guest-directory__bio">@guestItem.Bio</p>
                         </div>
                     </a>
                 </li>
+                </Editable>
             }
         </ul>
     </div>

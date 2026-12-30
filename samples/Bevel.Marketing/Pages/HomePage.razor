@@ -29,6 +29,7 @@
     }).ToList()
 })"/>
 
+<Editable Model="@Data.Product" Context="product" Label="Product hero & ledger">
 <section class="hero">
     <div class="wrap hero__grid">
         <div class="hero__copy">
@@ -72,6 +73,7 @@
         </aside>
     </div>
 </section>
+</Editable>
 
 <section id="proof" class="section section--band">
     <div class="wrap">
@@ -80,6 +82,7 @@
                 <h2>Cold builds in 1.4 seconds, rollbacks in one command.</h2>
                 <p>Measured against common deployment stacks on a 12-service web monorepo with Postgres migrations and 14 post-deploy smoke checks.</p>
 
+                <Editable Model="@Data.Benchmarks" Context="benchmarks" Label="Benchmarks">
                 <div class="table-wrap">
                     <table class="data-table">
                         <thead>
@@ -105,6 +108,7 @@
                         </tbody>
                     </table>
                 </div>
+                </Editable>
             </div>
 
             <div class="proof-photos">
@@ -117,15 +121,17 @@
             </div>
         </div>
 
+        <Editable Model="@Data.Product" Context="quotes" Label="Customer quotes">
         <div class="quotes">
-            @foreach (var q in Data.Product.Quotes)
+            @foreach (var quote in Data.Product.Quotes)
             {
                 <blockquote class="quote">
-                    <p>“@q.Quote”</p>
-                    <footer><strong>@q.Author</strong> · @q.Role, @q.Company</footer>
+                    <p>“@quote.Quote”</p>
+                    <footer><strong>@quote.Author</strong> · @quote.Role, @quote.Company</footer>
                 </blockquote>
             }
         </div>
+        </Editable>
     </div>
 </section>
 
@@ -152,39 +158,42 @@
         <div class="plan-grid">
             @foreach (var plan in Data.Plans)
             {
-                <article class="plan @(plan.Recommended ? "plan--featured" : null)"
-                         data-plan="@plan.Slug"
-                         data-monthly="@plan.MonthlyDollars"
-                         data-annual="@plan.AnnualDollars"
-                         data-per-seat="@(plan.PerSeat ? "true" : "false")">
+                <Editable Model="@plan" Context="planItem" Label="@($"{plan.Name} plan")">
+                <article class="plan @(planItem.Recommended ? "plan--featured" : null)"
+                         data-plan="@planItem.Slug"
+                         data-monthly="@planItem.MonthlyDollars"
+                         data-annual="@planItem.AnnualDollars"
+                         data-per-seat="@(planItem.PerSeat ? "true" : "false")">
                     <div class="plan__top">
-                        <h3>@plan.Name</h3>
+                        <h3>@planItem.Name</h3>
                         <p class="plan__price">
-                            <strong class="mono" data-plan-price>$@plan.MonthlyDollars</strong>
-                            <span>@plan.PriceUnit</span>
+                            <strong class="mono" data-plan-price>$@planItem.MonthlyDollars</strong>
+                            <span>@planItem.PriceUnit</span>
                         </p>
-                        @if (plan.PerSeat)
+                        @if (planItem.PerSeat)
                         {
-                            <p class="plan__estimate mono" data-seat-estimate>$@(plan.MonthlyDollars * 5)/mo for 5 seats</p>
+                            <p class="plan__estimate mono" data-seat-estimate>$@(planItem.MonthlyDollars * 5)/mo for 5 seats</p>
                         }
-                        <p class="plan__summary">@plan.Summary</p>
+                        <p class="plan__summary">@planItem.Summary</p>
                     </div>
 
                     <ul class="plan__list">
-                        @foreach (var h in plan.Highlights)
+                        @foreach (var highlight in planItem.Highlights)
                         {
-                            <li><SvgIcon Name="check" Size="15"/><span>@h</span></li>
+                            <li><SvgIcon Name="check" Size="15"/><span>@highlight</span></li>
                         }
                     </ul>
 
-                    <a class="@(plan.Recommended ? "btn" : "btn-quiet") plan__cta"
-                       href="mailto:@Data.Product.ContactEmail?subject=@Uri.EscapeDataString($"Plumb {plan.Name} plan inquiry")">@plan.CtaLabel</a>
+                    <a class="@(planItem.Recommended ? "btn" : "btn-quiet") plan__cta"
+                       href="mailto:@Data.Product.ContactEmail?subject=@Uri.EscapeDataString($"Plumb {planItem.Name} plan inquiry")">@planItem.CtaLabel</a>
                 </article>
+                </Editable>
             }
         </div>
 
         <details class="compare-details">
             <summary>Compare plan specifications</summary>
+            <Editable Model="@Data.Plans" Context="planSpecs" Label="Plan specifications">
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
@@ -197,14 +206,45 @@
                     </tr>
                     </thead>
                     <tbody>
-                    <tr><td>Audit retention</td>@foreach (var p in Data.Plans) { <td>@p.Retention</td> }</tr>
-                    <tr><td>Instant rollback</td>@foreach (var p in Data.Plans) { <td>@p.Rollback</td> }</tr>
-                    <tr><td>SAML SSO</td>@foreach (var p in Data.Plans) { <td>@(p.SsoIncluded ? "Included" : "—")</td> }</tr>
-                    <tr><td>Signed audit ledger</td>@foreach (var p in Data.Plans) { <td>@(p.AuditLog ? "Included" : "—")</td> }</tr>
-                    <tr><td>Support</td>@foreach (var p in Data.Plans) { <td>@p.Support</td> }</tr>
+                    <tr>
+                        <td>Audit retention</td>
+                        @foreach (var plan in Data.Plans)
+                        {
+                            <td>@plan.Retention</td>
+                        }
+                    </tr>
+                    <tr>
+                        <td>Instant rollback</td>
+                        @foreach (var plan in Data.Plans)
+                        {
+                            <td>@plan.Rollback</td>
+                        }
+                    </tr>
+                    <tr>
+                        <td>SAML SSO</td>
+                        @foreach (var plan in Data.Plans)
+                        {
+                            <td>@(plan.SsoIncluded ? "Included" : "—")</td>
+                        }
+                    </tr>
+                    <tr>
+                        <td>Signed audit ledger</td>
+                        @foreach (var plan in Data.Plans)
+                        {
+                            <td>@(plan.AuditLog ? "Included" : "—")</td>
+                        }
+                    </tr>
+                    <tr>
+                        <td>Support</td>
+                        @foreach (var plan in Data.Plans)
+                        {
+                            <td>@plan.Support</td>
+                        }
+                    </tr>
                     </tbody>
                 </table>
             </div>
+            </Editable>
         </details>
     </div>
 </section>
@@ -221,14 +261,16 @@
         <ul class="changelog-list">
             @foreach (var entry in Data.Changelog)
             {
+                <Editable Model="@entry" Context="changelogEntry" Label="@entry.FullTitle">
                 <li class="changelog-row">
-                    <span class="mono changelog-row__date">@entry.ReleaseDate.ToString("yyyy-MM-dd")</span>
+                    <span class="mono changelog-row__date">@changelogEntry.ReleaseDate.ToString("yyyy-MM-dd")</span>
                     <div class="changelog-row__body">
-                        <a class="changelog-row__title" href="@Links.To(entry)">@entry.FullTitle</a>
-                        <p>@entry.Summary</p>
+                        <a class="changelog-row__title" href="@Links.To(changelogEntry)">@changelogEntry.FullTitle</a>
+                        <p>@changelogEntry.Summary</p>
                     </div>
-                    <span class="mono changelog-row__area">@entry.Area</span>
+                    <span class="mono changelog-row__area">@changelogEntry.Area</span>
                 </li>
+                </Editable>
             }
         </ul>
     </div>
@@ -240,6 +282,7 @@
             <h2>Common questions</h2>
             <p class="section-lead">Still comparing options? Write <a href="mailto:@Data.Product.ContactEmail">@Data.Product.ContactEmail</a>.</p>
         </div>
+        <Editable Model="@Data.Faq" Context="faq" Label="FAQ">
         <div class="faq-list">
             @foreach (var item in Data.Faq)
             {
@@ -249,5 +292,6 @@
                 </details>
             }
         </div>
+        </Editable>
     </div>
 </section>

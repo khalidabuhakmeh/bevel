@@ -8,44 +8,54 @@ using Bevel.Minify;
 using Bevel.Pagefind;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Render time: <MarkdownContent> needs IBevelMarkdown. DataStartup calls the same helper for build time.
 builder.Services.AddSiteMarkdown();
 
-builder.Services.AddBevelImages(o =>
+// Generate responsive WebP variants for listing photos at export time.
+builder.Services.AddBevelImages(options =>
 {
-    o.Widths = [480, 800, 1200];
-    o.Quality = 84;
+    options.Widths = [480, 800, 1200];
+    options.Quality = 84;
 });
 
-builder.Services.AddBevelPagefind(o =>
-    o.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
+// Pagefind indexes exported listing pages marked data-pagefind-body. Set Pagefind:Enabled=false to skip download.
+builder.Services.AddBevelPagefind(options =>
+    options.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
 
-builder.Services.AddBevelSocialCards(o =>
+// Social share cards (1200x630 PNG) using the MinimalLight preset with board fonts.
+builder.Services.AddBevelSocialCards(options =>
 {
-    o.Style = SocialCardStyles.MinimalLight;
-    o.SiteName = "Neighborhood Exchange";
-    o.Stylesheets.Add("cards/card.css");
-    o.Fonts.Add(new SocialCardFont("Archivo", "wwwroot/fonts/archivo-latin.woff2", "700"));
-    o.Fonts.Add(new SocialCardFont("Figtree", "wwwroot/fonts/figtree-latin.woff2", "400"));
-    o.Fonts.Add(new SocialCardFont("JetBrains Mono", "wwwroot/fonts/JetBrainsMono-Bold.woff2", "700"));
+    options.Style = SocialCardStyles.MinimalLight;
+    options.SiteName = "Neighborhood Exchange";
+    options.Stylesheets.Add("cards/card.css"); // web-root relative
+    options.Fonts.Add(new SocialCardFont("Archivo", "wwwroot/fonts/archivo-latin.woff2", "700"));
+    options.Fonts.Add(new SocialCardFont("Figtree", "wwwroot/fonts/figtree-latin.woff2", "400"));
+    options.Fonts.Add(new SocialCardFont("JetBrains Mono", "wwwroot/fonts/JetBrainsMono-Bold.woff2", "700"));
 });
 
-builder.Services.AddBevelStructuredData(o =>
+// Global Organization + WebSite metadata; CollectionPage and Product/Offer nodes are emitted per page.
+builder.Services.AddBevelStructuredData(options =>
 {
-    o.SiteName = "Neighborhood Exchange — Portland";
-    o.SiteDescription = "Local bicycles, tools, hi-fi gear, and free household finds across Portland.";
-    o.OrganizationName = "Neighborhood Exchange (fictional)";
-    o.Language = "en";
+    options.SiteName = "Neighborhood Exchange — Portland";
+    options.SiteDescription = "Local bicycles, tools, hi-fi gear, and free household finds across Portland.";
+    options.OrganizationName = "Neighborhood Exchange (fictional)";
+    options.Language = "en";
 });
 
+// Minify exported HTML and compile Styles/site.css into /css/site.css outside Development.
 builder.Services.AddBevelMinify();
+
+// Development-only DevTools panel and local inline data editor (<Editable>).
 builder.Services.AddBevelDevToolsPanel<ClassifiedsDevToolsPanel>();
 builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
+    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
     options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://pdx-exchange.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
@@ -54,13 +64,15 @@ builder.AddBevel(options =>
 
 var app = builder.Build();
 
-var pathBase = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<BevelOptions>>().Value.PathBase;
+// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
+var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
 if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");
 app.UseStatusCodePagesWithReExecute("/404.html");
 
+// Pages
 app.MapStatic<HomePage>("/");
 app.MapStatic<ListingPage>("/listings/{Slug}", (ISiteData data) => data.Listings);
 app.MapStatic<CategoryPage>("/categories/{Slug}", (ISiteData data) => data.Categories);
@@ -70,29 +82,31 @@ app.MapStaticPaged<AllListingsPage>("/all/page/{PageNumber}", (ISiteData data) =
 app.MapStatic<PostGuidePage>("/post");
 app.MapStatic<NotFoundPage>("/404.html");
 
+// Data & feed routes
 app.MapStatic("/listings.json", (ISiteData data, ISiteLinks links) =>
-    BevelResults.Json(data.Listings.Select(l => new
+    BevelResults.Json(data.Listings.Select(listing => new
     {
-        l.ListingId,
-        l.Slug,
-        l.Title,
-        Category = l.Category.Name,
-        Neighborhood = l.Neighborhood.Name,
-        l.PriceDollars,
-        l.IsFree,
-        l.Condition,
-        l.PostedDate,
-        Url = links.AbsoluteUrl(links.To(l)),
-        Image = links.AbsoluteUrl(links.Asset(l.Image))
+        listing.ListingId,
+        listing.Slug,
+        listing.Title,
+        Category = listing.Category.Name,
+        Neighborhood = listing.Neighborhood.Name,
+        listing.PriceDollars,
+        listing.IsFree,
+        listing.Condition,
+        listing.PostedDate,
+        Url = links.AbsoluteUrl(links.To(listing)),
+        Image = links.AbsoluteUrl(links.Asset(listing.Image))
     })));
 
 app.MapRssFeed("/rss.xml", ClassifiedsFeed.Build);
 app.MapAtomFeed("/atom.xml", ClassifiedsFeed.Build);
 app.MapJsonFeed("/feed.json", ClassifiedsFeed.Build);
 
-app.MapSocialCard("/cards/home.png", sp =>
+// Social cards
+app.MapSocialCard("/cards/home.png", services =>
 {
-    var data = sp.GetRequiredService<ISiteData>();
+    var data = services.GetRequiredService<ISiteData>();
     return new SocialCardData
     {
         Title = data.Board.Name,
@@ -102,14 +116,15 @@ app.MapSocialCard("/cards/home.png", sp =>
     };
 });
 app.MapSocialCards<Listing>("/cards/listings/{Slug}.png", (ISiteData data) => data.Listings,
-    l => new SocialCardData
+    listing => new SocialCardData
     {
-        Title = l.Title,
-        Description = l.Summary,
-        Background = l.CardBackground,
-        Tags = [l.PriceDisplay, l.Neighborhood.Name]
+        Title = listing.Title,
+        Description = listing.Summary,
+        Background = listing.CardBackground,
+        Tags = [listing.PriceDisplay, listing.Neighborhood.Name]
     });
 
+// SEO
 app.MapSitemap();
 app.MapRobots();
 

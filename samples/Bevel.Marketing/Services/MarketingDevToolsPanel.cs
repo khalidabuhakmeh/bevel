@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bevel.Marketing.Services;
 
+/// <summary>Custom Bevel dev-tools panel (Development only) showing pricing tiers and build metrics.</summary>
 public sealed class MarketingDevToolsPanel : IBevelDevToolsPanel
 {
     public string Id => "marketing.product";
@@ -12,14 +13,14 @@ public sealed class MarketingDevToolsPanel : IBevelDevToolsPanel
     public ValueTask<DevToolsPanelResult> GetAsync(DevToolsContext context, CancellationToken cancellationToken)
     {
         var data = context.Services.GetRequiredService<ISiteData>();
-        var rows = data.Plans.Select(p => (IReadOnlyList<DevToolsCell>)
+        var rows = data.Plans.Select(plan => (IReadOnlyList<DevToolsCell>)
         [
-            DevToolsCell.Plain(p.Name),
-            DevToolsCell.Mono($"${p.MonthlyDollars}{p.PriceUnit}"),
-            DevToolsCell.Mono($"${p.AnnualDollars}{p.PriceUnit}"),
-            DevToolsCell.Plain(p.Retention),
-            DevToolsCell.Badge(p.Recommended ? "recommended" : "active",
-                p.Recommended ? DevToolsTone.Success : DevToolsTone.Info)
+            DevToolsCell.Plain(plan.Name),
+            DevToolsCell.Mono($"${plan.MonthlyDollars}{plan.PriceUnit}"),
+            DevToolsCell.Mono($"${plan.AnnualDollars}{plan.PriceUnit}"),
+            DevToolsCell.Plain(plan.Retention),
+            DevToolsCell.Badge(plan.Recommended ? "recommended" : "active",
+                plan.Recommended ? DevToolsTone.Success : DevToolsTone.Info)
         ]).ToList();
 
         var table = new DevToolsTableBlock(["Plan", "Monthly", "Annual", "Retention", "Status"], rows, "Pricing tiers");

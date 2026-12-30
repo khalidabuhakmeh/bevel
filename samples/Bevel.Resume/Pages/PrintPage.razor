@@ -7,7 +7,7 @@
     <PageDescription Text="@($"One-page printable resume for {Data.Profile.Name}.")"/>
 </SectionContent>
 
-@{ var p = Data.Profile; }
+@{ var profile = Data.Profile; }
 
 <section class="section print-shell">
     <div class="wrap">
@@ -21,52 +21,59 @@
         </div>
 
         <article class="cv-sheet">
+            <Editable Model="@profile" Context="headerProfile" Label="Profile">
             <header class="cv-header">
                 <div class="cv-identity">
-                    <BevelImage Src="@p.Avatar" Alt="@p.Name" Class="cv-avatar" Sizes="68px"/>
+                    <BevelImage Src="@headerProfile.Avatar" Alt="@headerProfile.Name" Class="cv-avatar" Sizes="68px"/>
                     <div>
-                        <h1>@p.Name</h1>
-                        <p class="cv-role">@p.Role</p>
+                        <h1>@headerProfile.Name</h1>
+                        <p class="cv-role">@headerProfile.Role</p>
                     </div>
                 </div>
                 <div class="cv-contact">
-                    <span>@p.Location</span>
-                    <span>@p.Email</span>
-                    <span>@p.Website</span>
-                    <span>GitHub @p.GithubHandle</span>
+                    <span>@headerProfile.Location</span>
+                    <span>@headerProfile.Email</span>
+                    <span>@headerProfile.Website</span>
+                    <span>GitHub @headerProfile.GithubHandle</span>
                 </div>
             </header>
+            </Editable>
 
-            <p class="cv-summary">@p.Summary</p>
+            <p class="cv-summary">@profile.Summary</p>
 
             <h2>Experience</h2>
             @foreach (var role in Data.Roles)
             {
+                <Editable Model="@role" Context="roleItem" Label="@role.Company">
                 <section class="cv-role-block">
                     <div class="cv-role-head">
                         <h3>@role.Title, @role.Company</h3>
                         <span class="mono-meta">@role.Period · @role.Location</span>
                     </div>
                     <ul>
-                        @foreach (var h in role.Highlights)
+                        @foreach (var highlight in roleItem.Highlights)
                         {
-                            <li>@h</li>
+                            <li>@highlight</li>
                         }
                     </ul>
                 </section>
+                </Editable>
             }
 
             <h2>Selected Case Studies</h2>
+            <Editable Model="@Data.Projects" Context="caseStudies" Label="Case studies">
             <div class="cv-projects">
-                @foreach (var s in Data.Projects.Where(x => x.Featured))
+                @foreach (var study in Data.Projects.Where(project => project.Featured))
                 {
                     <div class="cv-project">
-                        <strong>@s.Title</strong> <span class="mono-meta">(@s.Metric)</span>: @s.Summary
+                        <strong>@study.Title</strong> <span class="mono-meta">(@study.Metric)</span>: @study.Summary
                     </div>
                 }
             </div>
+            </Editable>
 
             <div class="cv-bottom">
+                <Editable Model="@Data.Skills" Context="skills" Label="Skills">
                 <div>
                     <h2>Skills</h2>
                     @foreach (var cat in Data.Skills.Categories)
@@ -74,11 +81,12 @@
                         <p class="cv-skill-row"><strong>@cat.Text:</strong> @string.Join(", ", cat.Items.Select(x => x.Name))</p>
                     }
                 </div>
+                </Editable>
                 <div>
                     <h2>Education</h2>
-                    @foreach (var edu in p.Education)
+                    @foreach (var education in profile.Education)
                     {
-                        <p class="cv-skill-row"><strong>@edu.School</strong><br/>@edu.Degree (@edu.Period)</p>
+                        <p class="cv-skill-row"><strong>@education.School</strong><br/>@education.Degree (@education.Period)</p>
                     }
                 </div>
             </div>

@@ -14,10 +14,12 @@
 <section class="section section--tight">
     <div class="wrap">
         <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="15"/> All categories</a></p>
+        <Editable Model="@Category" Context="category" Label="@Category.Name">
         <div class="page-head">
-            <h1>@Category.Name</h1>
-            <p class="section-lead">@Category.Description</p>
+            <h1>@category.Name</h1>
+            <p class="section-lead">@category.Description</p>
         </div>
+        </Editable>
         <div class="listing-grid">
             @foreach (var item in items)
             {

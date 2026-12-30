@@ -2,6 +2,7 @@ using Bevel.Markdown;
 
 namespace Bevel.Portfolio.Data;
 
+/// <summary>Groups artwork years into exhibition periods with sort-friendly keys.</summary>
 public sealed class PeriodGrouper : IGrouper<int, string>
 {
     public IEnumerable<GroupKey<string>> GetGroups(int year)
@@ -15,19 +16,21 @@ public sealed class PeriodGrouper : IGrouper<int, string>
     }
 }
 
+/// <summary>Fails the build if an artwork year is out of range or its photo is missing on disk.</summary>
 public sealed class ValidateWork(IHostEnvironment env) : IProcessor<Artwork>
 {
-    public ProcessResult<Artwork> Process(Artwork w)
+    public ProcessResult<Artwork> Process(Artwork artwork)
     {
-        if (w.Year is < 1990 or > 2027)
-            throw new InvalidOperationException($"Artwork '{w.Slug}': invalid year {w.Year}.");
-        var disk = Path.Combine(env.ContentRootPath, "wwwroot", w.Image.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-        if (!File.Exists(disk))
-            throw new InvalidOperationException($"Artwork '{w.Slug}': missing image '{disk}'.");
-        return w;
+        if (artwork.Year is < 1990 or > 2027)
+            throw new InvalidOperationException($"Artwork '{artwork.Slug}': invalid year {artwork.Year}.");
+        var imagePath = Path.Combine(env.ContentRootPath, "wwwroot", artwork.Image.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(imagePath))
+            throw new InvalidOperationException($"Artwork '{artwork.Slug}': missing image '{imagePath}'.");
+        return artwork;
     }
 }
 
+// Markdown + front matter. Series resolves by Slug; PeriodGrouper and Mediums drive archive pages.
 [DataSource("Works", "./*.md", OrderBy = "Featured desc, Year desc, CatalogNumber asc")]
 [Process<ValidateWork>]
 public sealed record Artwork(

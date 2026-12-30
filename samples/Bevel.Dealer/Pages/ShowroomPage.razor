@@ -5,36 +5,38 @@
 <SectionContent SectionName="head"><title>Showroom — @Data.Showroom.Name</title></SectionContent>
 
 @{
-    var s = Data.Showroom;
-    var telHref = "tel:" + string.Concat(s.Phone.Where(c => char.IsDigit(c) || c == '+'));
+    var showroom = Data.Showroom;
+    var telHref = "tel:" + string.Concat(showroom.Phone.Where(ch => char.IsDigit(ch) || ch == '+'));
 }
 
 <section class="section">
     <div class="wrap">
         <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="16"/> Showroom home</a></p>
-        <h1>Visit @s.Name</h1>
-        <p class="lead">@s.Summary</p>
+        <h1>Visit @showroom.Name</h1>
+        <p class="lead">@showroom.Summary</p>
 
+        <Editable Model="@showroom" Context="showroomDetails" Label="Showroom details">
         <div class="card-grid card-grid--3">
             <div class="quiet-card">
                 <h2>Location</h2>
-                <p><strong>@s.City</strong></p>
-                <p>@s.Address</p>
+                <p><strong>@showroomDetails.City</strong></p>
+                <p>@showroomDetails.Address</p>
             </div>
             <div class="quiet-card">
                 <h2>Book a lift viewing</h2>
-                <p>@s.Hours</p>
+                <p>@showroomDetails.Hours</p>
                 <p>
-                    <a href="@telHref">@s.Phone</a><br/>
-                    <a href="mailto:@s.Email?subject=Lift%20viewing%20request">@s.Email</a>
+                    <a href="@telHref">@showroomDetails.Phone</a><br/>
+                    <a href="mailto:@showroomDetails.Email?subject=Lift%20viewing%20request">@showroomDetails.Email</a>
                 </p>
             </div>
             <div class="quiet-card">
                 <h2>Financing defaults</h2>
-                <p><strong>@s.AprPercent% APR illustrative rate</strong></p>
-                <p>@s.DefaultDownPercent% default down payment and @s.TermMonths-month term used in vehicle estimators. Not a loan offer.</p>
+                <p><strong>@showroomDetails.AprPercent% APR illustrative rate</strong></p>
+                <p>@showroomDetails.DefaultDownPercent% default down payment and @showroomDetails.TermMonths-month term used in vehicle estimators. Not a loan offer.</p>
             </div>
         </div>
+        </Editable>
 
         <section class="inspection-section" aria-labelledby="rubric-heading">
             <h2 id="rubric-heading">100-point inspection standard</h2>

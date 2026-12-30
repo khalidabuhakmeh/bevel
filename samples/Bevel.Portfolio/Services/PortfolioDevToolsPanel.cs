@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bevel.Portfolio.Services;
 
+/// <summary>Custom Bevel dev-tools panel (Development only) listing works and availability.</summary>
 public sealed class PortfolioDevToolsPanel : IBevelDevToolsPanel
 {
     public string Id => "portfolio.catalog";
@@ -12,14 +13,14 @@ public sealed class PortfolioDevToolsPanel : IBevelDevToolsPanel
     public ValueTask<DevToolsPanelResult> GetAsync(DevToolsContext context, CancellationToken cancellationToken)
     {
         var data = context.Services.GetRequiredService<ISiteData>();
-        var rows = data.Works.Select(w => (IReadOnlyList<DevToolsCell>)
+        var rows = data.Works.Select(artwork => (IReadOnlyList<DevToolsCell>)
         [
-            DevToolsCell.Mono(w.CatalogNumber),
-            DevToolsCell.Plain(w.Title),
-            DevToolsCell.Plain(w.Medium),
-            DevToolsCell.Mono(w.Year.ToString()),
-            DevToolsCell.Badge(w.Available ? "available" : "collected",
-                w.Available ? DevToolsTone.Success : DevToolsTone.Warning)
+            DevToolsCell.Mono(artwork.CatalogNumber),
+            DevToolsCell.Plain(artwork.Title),
+            DevToolsCell.Plain(artwork.Medium),
+            DevToolsCell.Mono(artwork.Year.ToString()),
+            DevToolsCell.Badge(artwork.Available ? "available" : "collected",
+                artwork.Available ? DevToolsTone.Success : DevToolsTone.Warning)
         ]).ToList();
 
         var table = new DevToolsTableBlock(["Catalog", "Title", "Medium", "Year", "Status"], rows, "Works");

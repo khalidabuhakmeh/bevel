@@ -9,7 +9,7 @@
 </SectionContent>
 
 @{
-    var b = Data.Band;
+    var band = Data.Band;
     var featured = Data.Releases.First(r => r.Featured);
     var shows = Data.Tour.Take(6).ToList();
     var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
@@ -21,20 +21,21 @@
     Type = "MusicGroup",
     Properties = new Dictionary<string, object?>
     {
-        ["name"] = b.Name,
-        ["genre"] = b.Genre,
-        ["description"] = b.ShortBio,
+        ["name"] = band.Name,
+        ["genre"] = band.Genre,
+        ["description"] = band.ShortBio,
         ["url"] = homeAbs
     }
 })"/>
 
 <section class="hero">
     <div class="wrap hero__grid">
+        <Editable Model="@band" Context="bandProfile" Label="Band profile">
         <div>
-            <h1 class="display">@b.Name</h1>
+            <h1 class="display">@band.Name</h1>
             <p class="hero__sub">@featured.Title out now on @featured.Label</p>
-            <p class="lead">@b.Tagline</p>
-            <p class="mono-meta hero__meta">@b.Origin · @b.Genre</p>
+            <p class="lead">@band.Tagline</p>
+            <p class="mono-meta hero__meta">@band.Origin · @band.Genre</p>
 
             <div class="preview-deck" data-preview-deck>
                 <audio preload="none" controls src="@Links.Asset(featured.AudioPreview)"></audio>
@@ -54,6 +55,7 @@
                 <a class="btn-quiet" href="@Links.Route("/tour.ics")"><SvgIcon Name="calendar" Size="15"/> Save tour (.ics)</a>
             </div>
         </div>
+        </Editable>
         <figure class="hero-photo">
             <BevelImage Src="/img/hero-live.jpg" Alt="Glass Harbor performing live under red club stage lights" Sizes="(max-width: 960px) 100vw, 560px"/>
             <figcaption class="hero-photo__cap">
@@ -73,6 +75,7 @@
                 <a class="section__more" href="@(Links.To<TourPage>())">All @Data.Tour.Count dates <SvgIcon Name="arrow-right" Size="15"/></a>
             </div>
         </div>
+        <Editable Model="@Data.Tour" Context="tour" Label="Tour dates">
         <div class="tour-ledger">
             @foreach (var show in shows)
             {
@@ -89,6 +92,7 @@
                 </div>
             }
         </div>
+        </Editable>
     </div>
 </section>
 
@@ -101,15 +105,17 @@
         <div class="sleeve-grid">
             @foreach (var rel in Data.Releases)
             {
-                <a class="sleeve-card" href="@Links.To(rel)">
+                <Editable Model="@rel" Context="release" Label="@rel.Title">
+                <a class="sleeve-card" href="@Links.To(release)">
                     <div class="sleeve-card__art">
-                        <BevelImage Src="@rel.CoverImage" Alt="@($"{rel.Title} album cover")" Sizes="(max-width: 700px) 100vw, 25vw"/>
+                        <BevelImage Src="@release.CoverImage" Alt="@($"{release.Title} album cover")" Sizes="(max-width: 700px) 100vw, 25vw"/>
                     </div>
                     <div class="sleeve-card__meta">
-                        <strong>@rel.Title</strong>
-                        <span class="mono-meta">@rel.CatalogNumber · @rel.Format · @rel.Year</span>
+                        <strong>@release.Title</strong>
+                        <span class="mono-meta">@release.CatalogNumber · @release.Format · @release.Year</span>
                     </div>
                 </a>
+                </Editable>
             }
         </div>
     </div>
@@ -120,15 +126,16 @@
         <figure class="band-feature__photo">
             <BevelImage Src="/img/press-live.jpg" Alt="Crowd with raised hands silhouetted against warm amber stage lights" Sizes="(max-width: 960px) 100vw, 560px"/>
         </figure>
+        <Editable Model="@band" Context="bandLineup" Label="Band bio & lineup">
         <div>
             <h2 class="col-head">The band</h2>
-            <p class="band-bio">@b.ShortBio</p>
+            <p class="band-bio">@band.ShortBio</p>
             <div class="lineup-list">
-                @foreach (var m in b.Members)
+                @foreach (var member in band.Members)
                 {
                     <div class="lineup-row">
-                        <strong>@m.Name</strong>
-                        <span class="mono-meta">@m.Instrument</span>
+                        <strong>@member.Name</strong>
+                        <span class="mono-meta">@member.Instrument</span>
                     </div>
                 }
             </div>
@@ -136,6 +143,7 @@
                 <a class="btn-quiet" href="@(Links.To<PressPage>())">Full press kit &amp; stage plot <SvgIcon Name="arrow-right" Size="15"/></a>
             </div>
         </div>
+        </Editable>
     </div>
 </section>
 
@@ -143,6 +151,7 @@
     <div class="wrap two-col">
         <div>
             <h2 class="col-head">Records &amp; merch</h2>
+            <Editable Model="@Data.Merch" Context="merch" Label="Records & merch">
             <div class="merch-list">
                 @foreach (var item in Data.Merch)
                 {
@@ -158,18 +167,21 @@
                     </div>
                 }
             </div>
+            </Editable>
         </div>
         <div>
             <h2 class="col-head">Press</h2>
+            <Editable Model="@Data.Press" Context="press" Label="Press quotes">
             <div class="quotes-list">
-                @foreach (var q in Data.Press.Take(3))
+                @foreach (var quote in Data.Press.Take(3))
                 {
                     <blockquote class="press-quote">
-                        <p>“@q.Quote”</p>
-                        <cite class="mono-meta">@q.Publication · @q.Rating (@q.Year)</cite>
+                        <p>“@quote.Quote”</p>
+                        <cite class="mono-meta">@quote.Publication · @quote.Rating (@quote.Year)</cite>
                     </blockquote>
                 }
             </div>
+            </Editable>
         </div>
     </div>
 </section>

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bevel.Announcement.Services;
 
+/// <summary>Custom Bevel dev-tools panel (Development only) displaying the weekend schedule.</summary>
 public sealed class WeddingDevToolsPanel : IBevelDevToolsPanel
 {
     public string Id => "wedding.weekend";
@@ -12,12 +13,12 @@ public sealed class WeddingDevToolsPanel : IBevelDevToolsPanel
     public ValueTask<DevToolsPanelResult> GetAsync(DevToolsContext context, CancellationToken cancellationToken)
     {
         var data = context.Services.GetRequiredService<ISiteData>();
-        var rows = data.Schedule.Select(s => (IReadOnlyList<DevToolsCell>)
+        var rows = data.Schedule.Select(item => (IReadOnlyList<DevToolsCell>)
         [
-            DevToolsCell.Plain(s.Day),
-            DevToolsCell.Mono(s.Time),
-            DevToolsCell.Plain(s.Title),
-            DevToolsCell.Plain(s.Location)
+            DevToolsCell.Plain(item.Day),
+            DevToolsCell.Mono(item.Time),
+            DevToolsCell.Plain(item.Title),
+            DevToolsCell.Plain(item.Location)
         ]).ToList();
 
         var table = new DevToolsTableBlock(["Day", "Time", "Event", "Location"], rows, "Schedule");

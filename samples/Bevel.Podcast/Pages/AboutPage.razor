@@ -13,6 +13,7 @@
         <p class="lead">@Data.Show.Description</p>
 
         <h2 class="subhead">Hosts</h2>
+        <Editable Model="@Data.Show" Context="showHosts" Label="Hosts">
         <div class="card-grid card-grid--2">
             @foreach (var host in Data.Show.Hosts)
             {
@@ -23,6 +24,7 @@
                 </div>
             }
         </div>
+        </Editable>
 
         <h2 class="subhead">Subscribe</h2>
         <p>Subscribe in any podcast app using RSS, Atom, or JSON Feed:</p>
@@ -36,18 +38,20 @@
         @if (Data.Sponsors.Count > 0)
         {
             <h2 class="subhead">Supported by</h2>
+            <Editable Model="@Data.Sponsors" Context="sponsors" Label="Sponsors">
             <ul class="sponsor-list">
-                @foreach (var sp in Data.Sponsors)
+                @foreach (var sponsor in Data.Sponsors)
                 {
                     <li class="sponsor-row">
                         <div>
-                            <strong><a href="@sp.Url">@sp.Name</a></strong>
-                            <p>@sp.Tagline</p>
+                            <strong><a href="@sponsor.Url">@sponsor.Name</a></strong>
+                            <p>@sponsor.Tagline</p>
                         </div>
-                        <span class="mono-meta">Code: @sp.Code</span>
+                        <span class="mono-meta">Code: @sponsor.Code</span>
                     </li>
                 }
             </ul>
+            </Editable>
         }
     </div>
 </section>

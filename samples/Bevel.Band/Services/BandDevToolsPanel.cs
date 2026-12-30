@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bevel.Band.Services;
 
+/// <summary>Custom Bevel dev-tools panel (Development only) showing tour dates and release counts.</summary>
 public sealed class BandDevToolsPanel : IBevelDevToolsPanel
 {
     public string Id => "band.tour";
@@ -12,12 +13,12 @@ public sealed class BandDevToolsPanel : IBevelDevToolsPanel
     public ValueTask<DevToolsPanelResult> GetAsync(DevToolsContext context, CancellationToken cancellationToken)
     {
         var data = context.Services.GetRequiredService<ISiteData>();
-        var rows = data.Tour.Select(s => (IReadOnlyList<DevToolsCell>)
+        var rows = data.Tour.Select(show => (IReadOnlyList<DevToolsCell>)
         [
-            DevToolsCell.Mono(s.Date.ToString("yyyy-MM-dd")),
-            DevToolsCell.Plain(s.City),
-            DevToolsCell.Plain(s.Venue),
-            DevToolsCell.Badge(s.Status, s.Status.Contains("Sold", StringComparison.OrdinalIgnoreCase)
+            DevToolsCell.Mono(show.Date.ToString("yyyy-MM-dd")),
+            DevToolsCell.Plain(show.City),
+            DevToolsCell.Plain(show.Venue),
+            DevToolsCell.Badge(show.Status, show.Status.Contains("Sold", StringComparison.OrdinalIgnoreCase)
                 ? DevToolsTone.Warning : DevToolsTone.Success)
         ]).ToList();
 

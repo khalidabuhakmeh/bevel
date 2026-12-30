@@ -1,34 +1,36 @@
 @inject ISiteLinks Links
 
+<Editable Model="@Episode" Context="episode" Label="@Episode.Title">
 <article class="ep-row">
-    <div class="ep-row__num mono-meta">S@(Episode.Season.Number) · @Episode.Number.ToString("00")</div>
+    <div class="ep-row__num mono-meta">S@(episode.Season.Number) · @episode.Number.ToString("00")</div>
     <div class="ep-row__body">
         @if (UseH2)
         {
-            <h2 class="ep-row__title"><a href="@Links.To(Episode)">@Episode.Title</a></h2>
+            <h2 class="ep-row__title"><a href="@Links.To(episode)">@episode.Title</a></h2>
         }
         else
         {
-            <h3 class="ep-row__title"><a href="@Links.To(Episode)">@Episode.Title</a></h3>
+            <h3 class="ep-row__title"><a href="@Links.To(episode)">@episode.Title</a></h3>
         }
-        <p class="ep-row__summary">@Episode.Summary</p>
+        <p class="ep-row__summary">@episode.Summary</p>
         <p class="ep-row__meta mono-meta">
-            <time datetime="@Episode.Published.ToString("yyyy-MM-dd")">@Episode.Published.ToString("MMM d, yyyy")</time>
+            <time datetime="@episode.Published.ToString("yyyy-MM-dd")">@episode.Published.ToString("MMM d, yyyy")</time>
             <span aria-hidden="true">·</span>
-            <span>@DurationFormat.Minutes(Episode.DurationSeconds)</span>
-            @if (Episode.Guests is { Count: > 0 })
+            <span>@DurationFormat.Minutes(episode.DurationSeconds)</span>
+            @if (episode.Guests is { Count: > 0 })
             {
                 <span aria-hidden="true">·</span>
-                <span>with @string.Join(", ", Episode.Guests.Select(g => g.Name))</span>
+                <span>with @string.Join(", ", episode.Guests.Select(guest => guest.Name))</span>
             }
-            @if (Episode.Topics.Length > 0)
+            @if (episode.Topics.Length > 0)
             {
                 <span aria-hidden="true">·</span>
-                <span>@string.Join(", ", Episode.Topics.Take(2))</span>
+                <span>@string.Join(", ", episode.Topics.Take(2))</span>
             }
         </p>
     </div>
 </article>
+</Editable>
 
 @code {
     [Parameter] [EditorRequired] public Episode Episode { get; set; } = default!;

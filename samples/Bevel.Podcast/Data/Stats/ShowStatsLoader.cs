@@ -1,5 +1,6 @@
 namespace Bevel.Podcast.Data;
 
+/// <summary>Aggregates episode, runtime, guest, season, and topic totals after core datasets load.</summary>
 [DependsOn("Episodes", "Episodes.Topics", "Guests", "Seasons")]
 public sealed class ShowStatsLoader : IBevelDataLoader<ShowStats>
 {
@@ -14,7 +15,7 @@ public sealed class ShowStatsLoader : IBevelDataLoader<ShowStats>
 
         var stats = new ShowStats(
             EpisodeCount: episodes.Count,
-            TotalMinutes: (int)Math.Round(episodes.Sum(e => e.DurationSeconds) / 60.0),
+            TotalMinutes: (int)Math.Round(episodes.Sum(episode => episode.DurationSeconds) / 60.0),
             GuestCount: guests.Count,
             SeasonCount: seasons.Count,
             TopicCount: topics.Count);

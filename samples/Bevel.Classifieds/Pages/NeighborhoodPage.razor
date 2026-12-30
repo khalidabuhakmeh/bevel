@@ -14,10 +14,12 @@
 <section class="section section--tight">
     <div class="wrap">
         <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="15"/> All neighborhoods</a></p>
+        <Editable Model="@Neighborhood" Context="neighborhood" Label="@Neighborhood.Name">
         <div class="page-head">
-            <h1>@Neighborhood.Name</h1>
-            <p class="section-lead">@Neighborhood.Quadrant Portland · ZIP <code class="mono">@Neighborhood.Zip</code> · Suggested exchange spot: <strong>@Neighborhood.SafeExchangeSpot</strong></p>
+            <h1>@neighborhood.Name</h1>
+            <p class="section-lead">@neighborhood.Quadrant Portland · ZIP <code class="mono">@neighborhood.Zip</code> · Suggested exchange spot: <strong>@neighborhood.SafeExchangeSpot</strong></p>
         </div>
+        </Editable>
         <div class="listing-grid">
             @foreach (var item in items)
             {

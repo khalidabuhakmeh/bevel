@@ -34,6 +34,7 @@
             <a class="btn" href="@Links.Route("/tour.ics")"><SvgIcon Name="calendar" Size="16"/> Download .ics</a>
         </div>
 
+        <Editable Model="@Data.Tour" Context="tour" Label="Tour dates">
         <div class="tour-ledger section-gap">
             @foreach (var show in Data.Tour)
             {
@@ -50,5 +51,6 @@
                 </div>
             }
         </div>
+        </Editable>
     </div>
 </section>

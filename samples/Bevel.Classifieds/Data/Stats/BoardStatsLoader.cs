@@ -1,5 +1,6 @@
 namespace Bevel.Classifieds.Data;
 
+/// <summary>Calculates active, free, and average paid-price board metrics after core datasets load.</summary>
 [DependsOn("Listings", "Categories", "Neighborhoods")]
 public sealed class BoardStatsLoader : IBevelDataLoader<BoardStats>
 {
@@ -10,13 +11,13 @@ public sealed class BoardStatsLoader : IBevelDataLoader<BoardStats>
         var listings = context.Get<IReadOnlyList<Listing>>("Listings");
         var categories = context.Get<IReadOnlyList<ListingCategory>>("Categories");
         var neighborhoods = context.Get<IReadOnlyList<Neighborhood>>("Neighborhoods");
-        var paid = listings.Where(l => !l.IsFree).ToList();
+        var paidListings = listings.Where(listing => !listing.IsFree).ToList();
 
         return Task.FromResult(new BoardStats(
             ListingCount: listings.Count,
-            FreeCount: listings.Count(l => l.IsFree),
+            FreeCount: listings.Count(listing => listing.IsFree),
             CategoryCount: categories.Count,
             NeighborhoodCount: neighborhoods.Count,
-            AveragePaidPriceDollars: paid.Count > 0 ? (int)Math.Round(paid.Average(l => l.PriceDollars)) : 0));
+            AveragePaidPriceDollars: paidListings.Count > 0 ? (int)Math.Round(paidListings.Average(listing => listing.PriceDollars)) : 0));
     }
 }

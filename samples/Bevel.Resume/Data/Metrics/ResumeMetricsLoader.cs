@@ -1,5 +1,6 @@
 namespace Bevel.Resume.Data;
 
+/// <summary>Computes career counts and years of experience after core datasets load.</summary>
 [DependsOn("Roles", "Projects", "Skills", "Skills.Categories", "Talks")]
 public sealed class ResumeMetricsLoader : IBevelDataLoader<ResumeMetrics>
 {
@@ -13,7 +14,7 @@ public sealed class ResumeMetricsLoader : IBevelDataLoader<ResumeMetrics>
         var categories = context.Get<IReadOnlyList<Group<SkillEntry>>>("Skills.Categories");
         var talks = context.Get<IReadOnlyList<Talk>>("Talks");
 
-        var earliestYear = roles.Count > 0 ? roles.Min(r => r.StartDate.Year) : DateTime.UtcNow.Year;
+        var earliestYear = roles.Count > 0 ? roles.Min(role => role.StartDate.Year) : DateTime.UtcNow.Year;
         var years = Math.Max(1, DateTime.UtcNow.Year - earliestYear);
 
         var metrics = new ResumeMetrics(

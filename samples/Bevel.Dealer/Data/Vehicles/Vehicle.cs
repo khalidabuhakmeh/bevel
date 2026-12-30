@@ -2,6 +2,7 @@ using Bevel.Markdown;
 
 namespace Bevel.Dealer.Data;
 
+// Markdown + front matter. Make resolves by Slug; EraGrouper and PriceBandGrouper drive facet pages.
 [DataSource("Vehicles", "./*.md", OrderBy = "Featured desc, PriceDollars desc")]
 [Process<ValidateVehicle>]
 public sealed record Vehicle(
@@ -29,5 +30,6 @@ public sealed record Vehicle(
 {
     public string FullTitle => $"{Year} {Make.Name} {Model}";
     public string Image => $"/img/vehicles/{Slug}.jpg";
+    /// <summary>Social cards resolve backgrounds relative to wwwroot, without a leading slash.</summary>
     public string CardBackground => $"img/vehicles/{Slug}.jpg";
 }

@@ -1,5 +1,6 @@
 namespace Bevel.Marketing.Data;
 
+/// <summary>Fails the build if a changelog entry omits its version or summary.</summary>
 public sealed class ValidateChangelog : IProcessor<ChangelogEntry>
 {
     public ProcessResult<ChangelogEntry> Process(ChangelogEntry entry)

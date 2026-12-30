@@ -24,14 +24,16 @@
 <section class="section">
     <div class="wrap">
         <p class="crumb"><a href="@(Links.To<GuestsPage>())"><SvgIcon Name="arrow-left" Size="16"/> All guests</a></p>
+        <Editable Model="@Guest" Context="guest" Label="@Guest.Name">
         <div class="guest-hero">
-            <GuestAvatar Id="@Guest.Id" Name="@Guest.Name" Size="72"/>
+            <GuestAvatar Id="@guest.Id" Name="@guest.Name" Size="72"/>
             <div>
-                <h1>@Guest.Name</h1>
-                <p class="mono-meta page-meta">@Guest.Role · @Guest.Company · @Guest.Handle</p>
-                <p class="lead">@Guest.Bio</p>
+                <h1>@guest.Name</h1>
+                <p class="mono-meta page-meta">@guest.Role · @guest.Company · @guest.Handle</p>
+                <p class="lead">@guest.Bio</p>
             </div>
         </div>
+        </Editable>
 
         <h2 class="subhead">Appearances</h2>
         <div class="ep-list">

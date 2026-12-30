@@ -1,5 +1,6 @@
 namespace Bevel.Charity.Data;
 
+/// <summary>Fails the build if a restoration program has a non-positive budget or missing summary.</summary>
 public sealed class ValidateProgram : IProcessor<RestorationProgram>
 {
     public ProcessResult<RestorationProgram> Process(RestorationProgram program)

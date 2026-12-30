@@ -19,6 +19,7 @@
             </div>
         </div>
 
+        <Editable Model="@Data.Financials" Context="financials" Label="Form 990 ledger">
         <div class="table-wrap">
             <table class="data-table">
                 <thead>
@@ -35,26 +36,28 @@
                 </tr>
                 </thead>
                 <tbody>
-                @foreach (var f in Data.Financials)
+                @foreach (var fiscalYear in Data.Financials)
                 {
                     <tr>
-                        <td class="mono"><strong>FY@(f.FiscalYear)</strong></td>
-                        <td class="num mono">$@f.TotalRevenueDollars.ToString("N0")</td>
-                        <td class="num mono">$@f.RestorationDollars.ToString("N0")</td>
-                        <td class="num mono">$@f.ScienceDollars.ToString("N0")</td>
-                        <td class="num mono">$@f.AdministrationDollars.ToString("N0")</td>
-                        <td class="num mono">$@f.FundraisingDollars.ToString("N0")</td>
-                        <td class="num mono"><strong>@(f.ProgramPercent)%</strong></td>
-                        <td class="num mono">@f.AcresRestored</td>
-                        <td class="num mono">@f.TreesPlanted.ToString("N0")</td>
+                        <td class="mono"><strong>FY@(fiscalYear.FiscalYear)</strong></td>
+                        <td class="num mono">$@fiscalYear.TotalRevenueDollars.ToString("N0")</td>
+                        <td class="num mono">$@fiscalYear.RestorationDollars.ToString("N0")</td>
+                        <td class="num mono">$@fiscalYear.ScienceDollars.ToString("N0")</td>
+                        <td class="num mono">$@fiscalYear.AdministrationDollars.ToString("N0")</td>
+                        <td class="num mono">$@fiscalYear.FundraisingDollars.ToString("N0")</td>
+                        <td class="num mono"><strong>@(fiscalYear.ProgramPercent)%</strong></td>
+                        <td class="num mono">@fiscalYear.AcresRestored</td>
+                        <td class="num mono">@fiscalYear.TreesPlanted.ToString("N0")</td>
                     </tr>
                 }
                 </tbody>
             </table>
         </div>
+        </Editable>
 
         <div class="board-section">
             <h2>Board of trustees</h2>
+            <Editable Model="@Data.Board" Context="board" Label="Board of trustees">
             <ul class="board-list">
                 @foreach (var member in Data.Board.Members)
                 {
@@ -67,6 +70,7 @@
                     </li>
                 }
             </ul>
+            </Editable>
         </div>
     </div>
 </section>

@@ -2,6 +2,7 @@ using Bevel.Markdown;
 
 namespace Bevel.Charity.Data;
 
+// Markdown + front matter. Feeds /programs/{Slug}, syndication feeds, and social cards.
 [DataSource("Programs", "./*.md", OrderBy = "Order asc")]
 [Process<ValidateProgram>]
 public sealed record RestorationProgram(
@@ -19,5 +20,6 @@ public sealed record RestorationProgram(
     [Process<ExcerptProcessor>(nameof(RawMarkdown))] string Excerpt = "")
 {
     public string Image => $"/img/programs/{Slug}.jpg";
+    /// <summary>Social cards resolve backgrounds relative to wwwroot, without a leading slash.</summary>
     public string CardBackground => $"img/programs/{Slug}.jpg";
 }

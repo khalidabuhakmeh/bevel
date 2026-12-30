@@ -3,12 +3,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bevel.Marketing.Services;
 
+/// <summary>Shared BevelFeed mapped to RSS 2.0, Atom 1.0, and JSON Feed 1.1 for release notes.</summary>
 public static class MarketingFeed
 {
-    public static BevelFeed Build(IServiceProvider sp)
+    public static BevelFeed Build(IServiceProvider services)
     {
-        var data = sp.GetRequiredService<ISiteData>();
-        var links = sp.GetRequiredService<ISiteLinks>();
+        var data = services.GetRequiredService<ISiteData>();
+        var links = services.GetRequiredService<ISiteLinks>();
 
         var items = data.Changelog.Select(entry => new BevelFeedItem(links.To(entry), entry.FullTitle)
         {

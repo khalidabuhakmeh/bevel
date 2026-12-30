@@ -18,36 +18,38 @@
             </div>
         </div>
 
+        <Editable Model="@Data.WorkParties" Context="workParties" Label="Work parties">
         <ul class="wp-list">
-            @foreach (var wp in Data.WorkParties)
+            @foreach (var workParty in Data.WorkParties)
             {
-                var startDt = new DateTimeOffset(DateOnly.Parse(wp.DateIso).ToDateTime(TimeOnly.Parse(wp.StartTime)), TimeSpan.FromHours(-8));
-                var endDt = new DateTimeOffset(DateOnly.Parse(wp.DateIso).ToDateTime(TimeOnly.Parse(wp.EndTime)), TimeSpan.FromHours(-8));
+                var startDt = new DateTimeOffset(DateOnly.Parse(workParty.DateIso).ToDateTime(TimeOnly.Parse(workParty.StartTime)), TimeSpan.FromHours(-8));
+                var endDt = new DateTimeOffset(DateOnly.Parse(workParty.DateIso).ToDateTime(TimeOnly.Parse(workParty.EndTime)), TimeSpan.FromHours(-8));
                 <StructuredDataNode Node="@(new EventNode
                 {
-                    Name = wp.Title,
+                    Name = workParty.Title,
                     StartDate = startDt,
                     EndDate = endDt,
-                    Description = wp.BringNote,
-                    Location = new PlaceNode { Name = wp.MeetingPoint, AddressText = wp.MeetingPoint },
+                    Description = workParty.BringNote,
+                    Location = new PlaceNode { Name = workParty.MeetingPoint, AddressText = workParty.MeetingPoint },
                     Organizer = new OrganizationNode { Name = Data.Org.Name }
                 })"/>
                 <li class="wp-row">
                     <div class="wp-row__date mono">
-                        <strong>@wp.DateIso</strong>
-                        <span>@wp.StartTime–@wp.EndTime</span>
+                        <strong>@workParty.DateIso</strong>
+                        <span>@workParty.StartTime–@workParty.EndTime</span>
                     </div>
                     <div class="wp-row__body">
-                        <h2>@wp.Title</h2>
-                        <p class="wp-row__loc">@wp.Watershed · @wp.MeetingPoint</p>
-                        <p class="wp-row__note">@wp.BringNote</p>
+                        <h2>@workParty.Title</h2>
+                        <p class="wp-row__loc">@workParty.Watershed · @workParty.MeetingPoint</p>
+                        <p class="wp-row__note">@workParty.BringNote</p>
                     </div>
                     <div class="wp-row__action">
-                        <span class="mono wp-row__spots">@wp.SpotsOpen spots open</span>
-                        <a class="btn-quiet" href="mailto:@Data.Org.Email?subject=@Uri.EscapeDataString($"RSVP: {wp.Title} ({wp.DateIso})")">RSVP by email</a>
+                        <span class="mono wp-row__spots">@workParty.SpotsOpen spots open</span>
+                        <a class="btn-quiet" href="mailto:@Data.Org.Email?subject=@Uri.EscapeDataString($"RSVP: {workParty.Title} ({workParty.DateIso})")">RSVP by email</a>
                     </div>
                 </li>
             }
         </ul>
+        </Editable>
     </div>
 </section>

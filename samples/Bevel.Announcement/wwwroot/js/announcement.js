@@ -1,27 +1,36 @@
-(function () {
-    document.querySelectorAll("[data-copy-value]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-            var val = btn.getAttribute("data-copy-value");
-            var label = btn.querySelector("[data-copy-label]");
-            var status = btn.closest("[data-copy-scope]")?.querySelector("[data-copy-status]");
-            var prev = label ? label.textContent : "Copy";
-            if (!val) return;
-            function done(msg, text) {
-                if (label) {
-                    label.textContent = text;
-                    setTimeout(function () { label.textContent = prev; }, 2000);
-                }
-                if (status) status.textContent = msg;
-            }
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(val).then(function () {
-                    done("Copied " + val + " to clipboard.", "Copied");
-                }).catch(function () {
-                    done("Copy manually: " + val, "Select text");
-                });
-            } else {
-                done("Copy manually: " + val, "Select text");
-            }
-        });
+/*
+ * Bevel.Announcement: progressive-enhancement copy buttons for hotel block codes and RSVP email.
+ * Hooks: [data-copy-value], [data-copy-label], [data-copy-scope], [data-copy-status].
+ * Without JavaScript, codes and email addresses remain visible as plain selectable text.
+ */
+(() => {
+  "use strict";
+
+  const COPY_RESET_MS = 2000;
+
+  document.querySelectorAll("[data-copy-value]").forEach((copyButton) => {
+    copyButton.addEventListener("click", () => {
+      const value = copyButton.getAttribute("data-copy-value");
+      const labelEl = copyButton.querySelector("[data-copy-label]");
+      const statusEl = copyButton.closest("[data-copy-scope]")?.querySelector("[data-copy-status]") ?? null;
+      if (!value) return;
+
+      const defaultLabel = labelEl ? labelEl.textContent : "Copy";
+      const report = (message, buttonText) => {
+        if (labelEl) {
+          labelEl.textContent = buttonText;
+          setTimeout(() => { labelEl.textContent = defaultLabel; }, COPY_RESET_MS);
+        }
+        if (statusEl) statusEl.textContent = message;
+      };
+
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(value)
+          .then(() => report(`Copied ${value} to clipboard.`, "Copied"))
+          .catch(() => report(`Copy manually: ${value}`, "Select text"));
+      } else {
+        report(`Copy manually: ${value}`, "Select text");
+      }
     });
+  });
 })();

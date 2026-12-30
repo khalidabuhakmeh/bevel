@@ -82,8 +82,14 @@
 
         <noscript>
             <ul class="chip-bar">
-                @foreach (var era in Data.Vehicles.Eras) { <li><a href="@Links.To(era)">@era.Text (@era.Count)</a></li> }
-                @foreach (var band in Data.Vehicles.PriceBands) { <li><a href="@Links.To(band)">@band.Text (@band.Count)</a></li> }
+                @foreach (var era in Data.Vehicles.Eras)
+                {
+                    <li><a href="@Links.To(era)">@era.Text (@era.Count)</a></li>
+                }
+                @foreach (var band in Data.Vehicles.PriceBands)
+                {
+                    <li><a href="@Links.To(band)">@band.Text (@band.Count)</a></li>
+                }
             </ul>
         </noscript>
 

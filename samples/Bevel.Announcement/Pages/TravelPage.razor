@@ -25,6 +25,7 @@
         </div>
 
         <h2 class="subhead">Reserved room blocks</h2>
+        <Editable Model="@Data.Lodging" Context="lodging" Label="Room blocks">
         <div class="lodging-grid">
             @foreach (var inn in Data.Lodging.Items)
             {
@@ -45,5 +46,6 @@
                 </article>
             }
         </div>
+        </Editable>
     </div>
 </section>

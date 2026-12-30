@@ -1,5 +1,6 @@
 namespace Bevel.Charity.Data;
 
+/// <summary>Summarizes the latest Form 990 allocation and five-year restoration totals.</summary>
 [DependsOn("Financials", "Programs", "WorkParties")]
 public sealed class ImpactTotalsLoader : IBevelDataLoader<ImpactTotals>
 {
@@ -11,7 +12,7 @@ public sealed class ImpactTotalsLoader : IBevelDataLoader<ImpactTotals>
         var programs = context.Get<IReadOnlyList<RestorationProgram>>("Programs");
         var parties = context.Get<IReadOnlyList<WorkParty>>("WorkParties");
 
-        var latest = financials.OrderByDescending(f => f.FiscalYear).First();
+        var latest = financials.OrderByDescending(year => year.FiscalYear).First();
 
         var totals = new ImpactTotals(
             LatestFiscalYear: latest.FiscalYear,
@@ -19,8 +20,8 @@ public sealed class ImpactTotalsLoader : IBevelDataLoader<ImpactTotals>
             LatestProgramPercent: latest.ProgramPercent,
             LatestAdminPercent: latest.AdminPercent,
             LatestFundraisingPercent: latest.FundraisingPercent,
-            FiveYearAcresRestored: financials.Sum(f => f.AcresRestored),
-            FiveYearTreesPlanted: financials.Sum(f => f.TreesPlanted),
+            FiveYearAcresRestored: financials.Sum(year => year.AcresRestored),
+            FiveYearTreesPlanted: financials.Sum(year => year.TreesPlanted),
             ProgramCount: programs.Count,
             UpcomingWorkParties: parties.Count);
 

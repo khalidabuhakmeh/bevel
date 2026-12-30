@@ -3,6 +3,7 @@ using Bevel.Charity.Data;
 
 namespace Bevel.Charity.Services;
 
+/// <summary>Serializes the Form 990 history to /annual-report.csv.</summary>
 public static class CharityCsv
 {
     public static string BuildAnnualReport(ISiteData data)

@@ -28,6 +28,7 @@
     }
 })"/>
 
+<Editable Model="@Data.Board" Context="board" Label="Board settings">
 <section class="board-head">
     <div class="wrap board-head__inner">
         <div>
@@ -41,7 +42,9 @@
         </div>
     </div>
 </section>
+</Editable>
 
+<Editable Model="@Data.Categories" Context="categories" Label="Categories">
 <nav class="cat-strip" aria-label="Categories">
     <div class="wrap cat-strip__inner">
         @foreach (var cat in Data.Categories)
@@ -54,6 +57,7 @@
         }
     </div>
 </nav>
+</Editable>
 
 <section class="section section--tight">
     <div class="wrap">
@@ -62,9 +66,9 @@
                 <span>Category</span>
                 <select data-filter-category>
                     <option value="">All categories</option>
-                    @foreach (var c in Data.Categories)
+                    @foreach (var category in Data.Categories)
                     {
-                        <option value="@c.Slug">@c.Name</option>
+                        <option value="@category.Slug">@category.Name</option>
                     }
                 </select>
             </label>
@@ -72,9 +76,9 @@
                 <span>Neighborhood</span>
                 <select data-filter-neighborhood>
                     <option value="">All neighborhoods</option>
-                    @foreach (var n in Data.Neighborhoods)
+                    @foreach (var neighborhood in Data.Neighborhoods)
                     {
-                        <option value="@n.Slug">@n.Name</option>
+                        <option value="@neighborhood.Slug">@neighborhood.Name</option>
                     }
                 </select>
             </label>
@@ -110,6 +114,7 @@
 <section class="section section--band section--tight">
     <div class="wrap safety-strip">
         <h2>Meet safely in public</h2>
+        <Editable Model="@Data.SafetyTips" Context="tips" Label="Safety tips">
         <div class="safety-grid">
             @foreach (var tip in Data.SafetyTips)
             {
@@ -119,5 +124,6 @@
                 </div>
             }
         </div>
+        </Editable>
     </div>
 </section>

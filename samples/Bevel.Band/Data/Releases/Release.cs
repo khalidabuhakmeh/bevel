@@ -2,20 +2,22 @@ using Bevel.Markdown;
 
 namespace Bevel.Band.Data;
 
+/// <summary>Fails the build if a release is missing its sleeve image or WAV audio preview under wwwroot.</summary>
 public sealed class ValidateRelease(IHostEnvironment env) : IProcessor<Release>
 {
-    public ProcessResult<Release> Process(Release r)
+    public ProcessResult<Release> Process(Release release)
     {
-        var coverDisk = Path.Combine(env.ContentRootPath, "wwwroot", r.CoverImage.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-        if (!File.Exists(coverDisk))
-            throw new InvalidOperationException($"Release '{r.Slug}': missing sleeve '{coverDisk}'.");
-        var audioDisk = Path.Combine(env.ContentRootPath, "wwwroot", r.AudioPreview.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-        if (!File.Exists(audioDisk))
-            throw new InvalidOperationException($"Release '{r.Slug}': missing audio '{audioDisk}'.");
-        return r;
+        var coverPath = Path.Combine(env.ContentRootPath, "wwwroot", release.CoverImage.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(coverPath))
+            throw new InvalidOperationException($"Release '{release.Slug}': missing sleeve '{coverPath}'.");
+        var audioPath = Path.Combine(env.ContentRootPath, "wwwroot", release.AudioPreview.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(audioPath))
+            throw new InvalidOperationException($"Release '{release.Slug}': missing audio '{audioPath}'.");
+        return release;
     }
 }
 
+// Markdown + front matter. Format groups releases into /formats/{Slug} pages.
 [DataSource("Releases", "./*.md", OrderBy = "Featured desc, ReleaseDate desc")]
 [Process<ValidateRelease>]
 public sealed record Release(

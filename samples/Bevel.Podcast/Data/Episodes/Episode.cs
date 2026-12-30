@@ -2,6 +2,7 @@ using Bevel.Markdown;
 
 namespace Bevel.Podcast.Data;
 
+// Markdown + front matter. Season links by Number; Guests is an optional reference list.
 [DataSource("Episodes", "./*.md", OrderBy = "Number desc")]
 [Process<ValidateEpisode>]
 public sealed record Episode(

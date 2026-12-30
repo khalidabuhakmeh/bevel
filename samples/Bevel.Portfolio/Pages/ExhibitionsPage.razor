@@ -12,6 +12,7 @@
         <p class="lead">Selected solo exhibitions, group surveys, kiln residencies, and writing on the studio practice.</p>
 
         <h2 class="subhead">Exhibition history</h2>
+        <Editable Model="@Data.Exhibitions" Context="exhibitions" Label="Exhibition history">
         <div class="table-wrap">
             <table class="ledger-table">
                 <thead>
@@ -24,29 +25,32 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var ex in Data.Exhibitions)
+                    @foreach (var exhibition in Data.Exhibitions)
                     {
                         <tr>
-                            <td class="mono-val">@ex.Year</td>
-                            <td><strong>@ex.Title</strong><br/><span class="cell-note">@ex.Note</span></td>
-                            <td>@ex.Venue</td>
-                            <td>@ex.City</td>
-                            <td>@ex.Kind</td>
+                            <td class="mono-val">@exhibition.Year</td>
+                            <td><strong>@exhibition.Title</strong><br/><span class="cell-note">@exhibition.Note</span></td>
+                            <td>@exhibition.Venue</td>
+                            <td>@exhibition.City</td>
+                            <td>@exhibition.Kind</td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
+        </Editable>
 
         <h2 class="subhead">Selected press</h2>
+        <Editable Model="@Data.Press" Context="press" Label="Press notes">
         <div class="press-grid">
-            @foreach (var p in Data.Press)
+            @foreach (var pressNote in Data.Press)
             {
                 <article class="press-card">
-                    <p class="press-card__quote">“@p.Excerpt”</p>
-                    <p class="mono-meta">@p.Author · @p.Publication (@p.Year)</p>
+                    <p class="press-card__quote">“@pressNote.Excerpt”</p>
+                    <p class="mono-meta">@pressNote.Author · @pressNote.Publication (@pressNote.Year)</p>
                 </article>
             }
         </div>
+        </Editable>
     </div>
 </section>

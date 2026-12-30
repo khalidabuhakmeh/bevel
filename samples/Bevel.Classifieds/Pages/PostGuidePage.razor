@@ -13,12 +13,15 @@
         <h1>How to post a listing</h1>
         <p class="section-lead">@Data.Board.ModerationNote</p>
 
+        <Editable Model="@Data.Board" Context="board" Label="Posting settings">
         <div class="post-box">
             <p>Send a single photo, price (or <strong>FREE</strong>), condition note, and neighborhood to:</p>
             <p><a class="btn" href="mailto:@Data.Board.PostEmail?subject=@Uri.EscapeDataString("New listing submission")">@Data.Board.PostEmail</a></p>
         </div>
+        </Editable>
 
         <h2 class="sub-heading">Neighborhood safe exchange locations</h2>
+        <Editable Model="@Data.Neighborhoods" Context="neighborhoods" Label="Neighborhoods">
         <div class="table-wrap">
             <table class="data-table">
                 <thead>
@@ -29,16 +32,17 @@
                 </tr>
                 </thead>
                 <tbody>
-                @foreach (var n in Data.Neighborhoods)
+                @foreach (var neighborhood in Data.Neighborhoods)
                 {
                     <tr>
-                        <td><a href="@Links.To(n)"><strong>@n.Name</strong></a> <span class="muted-inline">(@n.Quadrant)</span></td>
-                        <td class="mono">@n.Zip</td>
-                        <td>@n.SafeExchangeSpot</td>
+                        <td><a href="@Links.To(neighborhood)"><strong>@neighborhood.Name</strong></a> <span class="muted-inline">(@neighborhood.Quadrant)</span></td>
+                        <td class="mono">@neighborhood.Zip</td>
+                        <td>@neighborhood.SafeExchangeSpot</td>
                     </tr>
                 }
                 </tbody>
             </table>
         </div>
+        </Editable>
     </div>
 </section>

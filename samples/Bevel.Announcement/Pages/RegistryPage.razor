@@ -13,6 +13,7 @@
         <h1>Registry</h1>
         <p class="lead">Celebrating together in Sonoma is more than enough. If you would still like to mark the occasion, here are a few causes and plans close to our hearts.</p>
 
+        <Editable Model="@Data.Registry" Context="reg" Label="Registry items">
         <div class="registry-list section-gap">
             @foreach (var item in Data.Registry)
             {
@@ -26,5 +27,6 @@
                 </article>
             }
         </div>
+        </Editable>
     </div>
 </section>

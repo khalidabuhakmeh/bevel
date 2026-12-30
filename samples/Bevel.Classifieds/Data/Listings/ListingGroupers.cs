@@ -1,5 +1,6 @@
 namespace Bevel.Classifieds.Data;
 
+/// <summary>Groups listings into free and price-range buckets with sort-friendly keys.</summary>
 public sealed class ListingPriceBandGrouper : IGrouper<int, string>
 {
     public IEnumerable<GroupKey<string>> GetGroups(int priceDollars)

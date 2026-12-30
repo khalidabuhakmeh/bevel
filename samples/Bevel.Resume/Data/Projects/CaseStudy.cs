@@ -2,6 +2,7 @@ using Bevel.Markdown;
 
 namespace Bevel.Resume.Data;
 
+// Markdown + front matter. Optional roleId links to Roles by Slug; Skills feeds /skills/{Slug}.
 [DataSource("Projects", "./*.md", OrderBy = "Order, Title")]
 public sealed record CaseStudy(
     [Unique(IgnoreCase = true)] string Slug,

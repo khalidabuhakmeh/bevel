@@ -1,5 +1,6 @@
 namespace Bevel.Marketing.Data;
 
+/// <summary>Derives benchmark bounds and annual billing savings after Plans, Changelog, Benchmarks, and Product load.</summary>
 [DependsOn("Plans", "Changelog", "Benchmarks", "Product")]
 public sealed class MarketingMetricsLoader : IBevelDataLoader<MarketingMetrics>
 {
@@ -12,18 +13,18 @@ public sealed class MarketingMetricsLoader : IBevelDataLoader<MarketingMetrics>
         var benchmarks = context.Get<IReadOnlyList<BenchmarkRow>>("Benchmarks");
         var product = context.Get<ProductConfig>("Product");
 
-        var team = plans.FirstOrDefault(p => p.PerSeat);
-        var savings = team is { MonthlyDollars: > 0 }
-            ? (int)Math.Round((1.0 - (double)team.AnnualDollars / team.MonthlyDollars) * 100)
+        var teamPlan = plans.FirstOrDefault(plan => plan.PerSeat);
+        var annualSavingsPercent = teamPlan is { MonthlyDollars: > 0 }
+            ? (int)Math.Round((1.0 - (double)teamPlan.AnnualDollars / teamPlan.MonthlyDollars) * 100)
             : 0;
 
         var metrics = new MarketingMetrics(
             PlanCount: plans.Count,
             ChangelogCount: changelog.Count,
-            FastestColdBuildMs: benchmarks.Min(b => b.ColdBuildMs),
-            SlowestColdBuildMs: benchmarks.Max(b => b.ColdBuildMs),
+            FastestColdBuildMs: benchmarks.Min(row => row.ColdBuildMs),
+            SlowestColdBuildMs: benchmarks.Max(row => row.ColdBuildMs),
             LatestVersion: product.CurrentVersion,
-            AnnualSavingsPercent: savings);
+            AnnualSavingsPercent: annualSavingsPercent);
 
         return Task.FromResult(metrics);
     }

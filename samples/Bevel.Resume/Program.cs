@@ -7,43 +7,46 @@ using Bevel.Resume.Pages;
 using Bevel.Resume.Services;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Render time: <MarkdownContent> needs IBevelMarkdown. DataStartup calls the same helper for build time.
 builder.Services.AddSiteMarkdown();
 
-// Responsive WebP avatar variants generated at export time (cached under obj/bevel-images).
-builder.Services.AddBevelImages(o =>
+// Generate responsive WebP avatar variants at export time (cached under obj/bevel-images).
+builder.Services.AddBevelImages(options =>
 {
-    o.Widths = [128, 320, 512];
-    o.Quality = 85;
+    options.Widths = [128, 320, 512];
+    options.Quality = 85;
 });
 
-// Social share cards (1200x630 PNG) matching the Swiss Cobalt monograph palette and Space Grotesk headings.
-builder.Services.AddBevelSocialCards(o =>
+// Social share cards (1200x630 PNG) matching the Swiss Cobalt palette and Space Grotesk headings.
+builder.Services.AddBevelSocialCards(options =>
 {
-    o.Style = SocialCardStyles.MinimalLight;
-    o.SiteName = "Megan Liu";
-    o.Stylesheets.Add("cards/card.css");
-    o.Fonts.Add(new SocialCardFont("Space Grotesk", "wwwroot/fonts/space-grotesk-latin.woff2", "700"));
+    options.Style = SocialCardStyles.MinimalLight;
+    options.SiteName = "Megan Liu";
+    options.Stylesheets.Add("cards/card.css"); // web-root relative
+    options.Fonts.Add(new SocialCardFont("Space Grotesk", "wwwroot/fonts/space-grotesk-latin.woff2", "700"));
 });
 
-// JSON-LD: ProfilePage/Person on home, Article + Breadcrumb on case studies.
-builder.Services.AddBevelStructuredData(o =>
+// Global WebSite metadata; ProfilePage/Person and Article/Breadcrumb nodes are emitted per page.
+builder.Services.AddBevelStructuredData(options =>
 {
-    o.SiteName = "Megan Liu — Principal Systems Engineer";
-    o.Language = "en";
+    options.SiteName = "Megan Liu — Principal Systems Engineer";
+    options.Language = "en";
 });
 
-// Minify HTML and Styles/site.css on export and outside Development.
+// Minify exported HTML and compile Styles/site.css into /css/site.css outside Development.
 builder.Services.AddBevelMinify();
 
+// Development-only DevTools panel and local inline data editor (<Editable>).
 builder.Services.AddBevelDevToolsPanel<ResumeDevToolsPanel>();
 builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
+    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
     options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://bevel-resume.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
@@ -52,14 +55,15 @@ builder.AddBevel(options =>
 
 var app = builder.Build();
 
-var pathBase = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<BevelOptions>>().Value.PathBase;
+// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
+var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
 if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");
 app.UseStatusCodePagesWithReExecute("/404.html");
 
-// Static pages
+// Pages
 app.MapStatic<HomePage>("/");
 app.MapStatic<WorkPage>("/work");
 app.MapStatic<CaseStudyPage>("/work/{Slug}", (ISiteData data) => data.Projects);
@@ -67,33 +71,34 @@ app.MapStatic<SkillPage>("/skills/{Slug}", (ISiteData data) => data.Projects.Ski
 app.MapStatic<PrintPage>("/print");
 app.MapStatic<NotFoundPage>("/404.html");
 
-// Non-HTML static exports derived from the same YAML/Markdown/CSV data
+// Data routes derived from the same YAML, Markdown, and CSV sources.
 app.MapStatic("/contact.vcf", (ISiteData data) =>
     BevelResults.Text(VCardBuilder.Build(data.Profile), "text/vcard; charset=utf-8"));
 app.MapStatic("/resume.json", (ISiteData data, ISiteLinks links) =>
     BevelResults.Json(JsonResumeBuilder.Build(data, links)));
 
-// Share cards
+// Social cards
 app.MapSocialCards<CaseStudy>("/cards/work/{Slug}.png", (ISiteData data) => data.Projects,
-    p => new SocialCardData
+    caseStudy => new SocialCardData
     {
-        Title = p.Title,
-        Description = p.Summary,
-        Tags = [p.Year, p.Metric, .. p.Skills.Take(2)]
+        Title = caseStudy.Title,
+        Description = caseStudy.Summary,
+        Tags = [caseStudy.Year, caseStudy.Metric, .. caseStudy.Skills.Take(2)]
     });
-app.MapSocialCard("/cards/home.png", sp =>
+app.MapSocialCard("/cards/home.png", services =>
 {
-    var p = sp.GetRequiredService<ISiteData>().Profile;
+    var profile = services.GetRequiredService<ISiteData>().Profile;
     return new SocialCardData
     {
-        Title = $"{p.Name} — {p.Role}",
-        Description = p.Headline,
+        Title = $"{profile.Name} — {profile.Role}",
+        Description = profile.Headline,
         Background = "img/avatar.png",
         Stylesheets = ["cards/card-photo.css"],
-        Tags = [p.Location, p.Available ? "Available" : "Resume"]
+        Tags = [profile.Location, profile.Available ? "Available" : "Resume"]
     };
 });
 
+// SEO
 app.MapSitemap();
 app.MapRobots();
 

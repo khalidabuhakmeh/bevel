@@ -1,59 +1,76 @@
-(function () {
-  var copyEin = document.querySelector("[data-copy-ein]");
-  if (copyEin) {
-    copyEin.addEventListener("click", function () {
-      var val = copyEin.getAttribute("data-copy-ein") || "";
-      var span = copyEin.querySelector("span");
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(val).then(function () {
-          if (span) {
-            span.textContent = "Copied";
-            setTimeout(function () { span.textContent = "Copy"; }, 1800);
-          }
-        }).catch(function () {});
+/*
+ * Bevel.Charity: progressive-enhancement EIN copy button and interactive donation impact estimator.
+ * Hooks: [data-copy-ein], [data-impact-calc], [data-amount], [data-custom-amount], [data-readout-*], [data-give-link].
+ * Without JavaScript, the preset $50 impact summary and pledge email link remain usable.
+ */
+(() => {
+  "use strict";
+
+  const COPY_RESET_MS = 1800;
+  const MIN_GIFT_DOLLARS = 5;
+  const DEFAULT_GIFT_DOLLARS = 50;
+  const DOLLARS_PER_SEEDLING = 5;
+  const DOLLARS_PER_BANK_FOOT = 2;
+
+  // --- Copy federal EIN button ---
+  const copyEinButton = document.querySelector("[data-copy-ein]");
+  copyEinButton?.addEventListener("click", () => {
+    const ein = copyEinButton.getAttribute("data-copy-ein") || "";
+    const labelSpan = copyEinButton.querySelector("span");
+    if (!navigator.clipboard?.writeText) return;
+
+    navigator.clipboard.writeText(ein).then(() => {
+      if (labelSpan) {
+        labelSpan.textContent = "Copied";
+        setTimeout(() => { labelSpan.textContent = "Copy"; }, COPY_RESET_MS);
       }
-    });
-  }
+    }).catch(() => {});
+  });
 
-  var calc = document.querySelector("[data-impact-calc]");
-  if (!calc) return;
-  var buttons = calc.querySelectorAll("[data-amount]");
-  var input = calc.querySelector("[data-custom-amount]");
-  var outAmt = calc.querySelector("[data-readout-amount]");
-  var outLine = calc.querySelector("[data-readout-line]");
-  var outStats = calc.querySelector("[data-readout-stats]");
-  var giveLink = calc.querySelector("[data-give-link]");
+  // --- Donation impact estimator ---
+  const calculator = document.querySelector("[data-impact-calc]");
+  if (!calculator) return;
 
-  function render(amount, customLine) {
-    var clean = Math.max(5, parseInt(amount, 10) || 50);
-    var seedlings = Math.max(1, Math.round(clean / 5));
-    var feet = Math.max(2, Math.round(clean / 2));
-    if (outAmt) outAmt.textContent = "$" + clean.toLocaleString("en-US");
-    if (outLine) {
-      outLine.textContent = customLine || ("Plants roughly " + seedlings + " native seedlings or supports " + feet + " linear feet of shaded creek bank.");
+  const presetButtons = calculator.querySelectorAll("[data-amount]");
+  const customInput = calculator.querySelector("[data-custom-amount]");
+  const amountOutput = calculator.querySelector("[data-readout-amount]");
+  const descriptionOutput = calculator.querySelector("[data-readout-line]");
+  const statsOutput = calculator.querySelector("[data-readout-stats]");
+  const giveLink = calculator.querySelector("[data-give-link]");
+
+  const renderImpact = (rawAmount, presetDescription) => {
+    const parsedAmount = parseInt(rawAmount, 10) || DEFAULT_GIFT_DOLLARS;
+    const dollars = Math.max(MIN_GIFT_DOLLARS, parsedAmount);
+    const seedlings = Math.max(1, Math.round(dollars / DOLLARS_PER_SEEDLING));
+    const bankFeet = Math.max(2, Math.round(dollars / DOLLARS_PER_BANK_FOOT));
+
+    if (amountOutput) amountOutput.textContent = `$${dollars.toLocaleString("en-US")}`;
+    if (descriptionOutput) {
+      descriptionOutput.textContent = presetDescription
+        || `Plants roughly ${seedlings} native seedlings or supports ${bankFeet} linear feet of shaded creek bank.`;
     }
-    if (outStats) outStats.textContent = "≈ " + seedlings + " seedlings · " + feet + " ft bank";
+    if (statsOutput) statsOutput.textContent = `≈ ${seedlings} seedlings · ${bankFeet} ft bank`;
     if (giveLink) {
-      var base = giveLink.getAttribute("href").split("?")[0];
-      giveLink.setAttribute("href", base + "?subject=" + encodeURIComponent("Donation pledge ($" + clean + ")"));
+      const mailtoBase = giveLink.getAttribute("href").split("?")[0];
+      giveLink.setAttribute("href", `${mailtoBase}?subject=${encodeURIComponent(`Donation pledge ($${dollars})`)}`);
     }
-    buttons.forEach(function (btn) {
-      var match = parseInt(btn.getAttribute("data-amount"), 10) === clean;
-      btn.classList.toggle("is-active", match);
-      btn.setAttribute("aria-pressed", match ? "true" : "false");
-    });
-  }
 
-  buttons.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var amt = btn.getAttribute("data-amount");
-      if (input) input.value = amt;
-      render(amt, btn.getAttribute("data-line"));
+    presetButtons.forEach((button) => {
+      const isSelected = parseInt(button.getAttribute("data-amount"), 10) === dollars;
+      button.classList.toggle("is-active", isSelected);
+      button.setAttribute("aria-pressed", String(isSelected));
+    });
+  };
+
+  presetButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const amount = button.getAttribute("data-amount");
+      if (customInput) customInput.value = amount;
+      renderImpact(amount, button.getAttribute("data-line"));
     });
   });
-  if (input) {
-    input.addEventListener("input", function () {
-      render(input.value, null);
-    });
-  }
+
+  customInput?.addEventListener("input", () => {
+    renderImpact(customInput.value, null);
+  });
 })();
