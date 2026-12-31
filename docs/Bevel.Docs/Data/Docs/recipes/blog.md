@@ -164,4 +164,5 @@ The sample exports into its `wwwroot` folder. Deploy that folder to any static h
 - <xref:recipes/search-index>
 - <xref:recipes/markdown-extensions>
 - <xref:extensions/bevel-markdown>
+- <xref:community/starters>
 - <xref:reference/templates>

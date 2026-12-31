@@ -357,3 +357,5 @@ webhook settings or your CI secrets, and never commit it or print it in a log.
 - <xref:content/build-environment>
 - <xref:MSBuild.BevelPrebuildAlwaysRun>
 - <xref:extensions/bevel-markdown/usage>
+- <xref:extensions/bevel-editor>
+- [.NET CMS alternatives and static sites](/blog/dotnet-cms-alternatives-static-sites/)

@@ -87,3 +87,4 @@ type or when keeping the facts in sync is not worth the effort.
 ## Related
 
 - <xref:extensions/bevel-socialcards>
+- <xref:recipes/seo>

@@ -103,7 +103,7 @@ Customize the scaffolded site with the flags below, or build the command interac
 
 ## Start from GitHub or GitLab
 
-Want a live blog without running `dotnet new` first? Use the [`bevel-blog-starter`](https://github.com/khalidabuhakmeh/bevel-blog-starter) template repository. It includes GitHub Pages, GitLab Pages, Netlify, and Cloudflare configs, four light and dark themes configured in `Data/Site/site.yaml`, search, social cards, structured data, and local browser editing.
+Want a live blog without running `dotnet new` first? Use the [`bevel-blog-starter`](https://github.com/khalidabuhakmeh/bevel-blog-starter) template repository. It includes GitHub Pages, GitLab Pages, Netlify, and Cloudflare configs, four light and dark themes configured in `Data/Site/site.yaml`, search, social cards, structured data, and local browser editing. See <xref:community/starters> for starter kits you can fork and deploy.
 
 ## Add Markdown rendering
 
@@ -124,6 +124,7 @@ wire up every file yourself.
 ## Related
 
 - <xref:get-started/tutorial> — Build a complete conference site step by step.
+- <xref:community/samples> — Browse 14 complete Bevel sample sites with screenshots.
 - <xref:get-started/local-development> — Live reload, IDE profiles and dev tools.
 - <xref:get-started/how-bevel-works> — See how datasets, pages and export connect.
 - <xref:deploy/sub-paths> — Host under a sub-path such as GitHub Pages.

@@ -49,7 +49,7 @@ Teams often treat headless CMS vs. static site generator as an either/or choice,
 - A **headless CMS** ([Contentful](https://www.contentful.com/), [Sanity](https://www.sanity.io/), [Strapi](https://strapi.io/), [Umbraco Heartcore](https://umbraco.com/products/umbraco-heartcore/), or Git-backed Markdown) is where non-developers write, review, and schedule content.
 - A **static site generator** turns that content into pre-rendered HTML pages.
 
-They work well together. In Bevel, you can load local Markdown, YAML, JSON, CSV, or TOML files from `Data/`, or fetch content from a headless CMS API at build time with a custom loader (see the [headless CMS recipe](xref:recipes/headless-cms)). When an editor publishes a change in the CMS, a webhook triggers CI, Bevel regenerates the HTML, and the CDN updates globally.
+They work well together. In Bevel, you can load local Markdown, YAML, JSON, CSV, or TOML files from `Data/`, or fetch content from a headless CMS API at build time with a custom loader (see the [headless CMS recipe](xref:recipes/headless-cms)). For a deeper look at moving off a traditional .NET CMS, read [.NET CMS alternatives and static sites](/blog/dotnet-cms-alternatives-static-sites/). When an editor publishes a change in the CMS, a webhook triggers CI, Bevel regenerates the HTML, and the CDN updates globally.
 
 ## When to stay dynamic (and when to go hybrid)
 
@@ -86,4 +86,6 @@ Your site stays in the same solution, CI pipeline, and language as the rest of y
 - See real hosting math and a zero-Node GitHub Actions workflow in [Azure Static Web Apps pricing and zero-Node .NET deployment](/blog/azure-static-web-apps-pricing-dotnet/).
 - Evaluating .NET generators? Compare your options in [DocFX alternatives and C# static site generators in 2027](/blog/docfx-alternatives-dotnet-static-sites/).
 - Browse working recipes for a [static blog](xref:recipes/blog), [documentation site](xref:recipes/docs-site), or [product catalog](xref:recipes/ecommerce).
+- Curious how build-time Razor HTML impacts search rankings? Read [Blazor SEO and static HTML with Razor components](/blog/blazor-seo-static-html-razor-components/).
+- Want ideas for what to build? See [14 static site examples to build in 2027](/blog/2027-the-year-of-static-sites/).
 - Planning a static-first architecture for your .NET team? See [Bevel services](/services/) or start a thread in [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions).

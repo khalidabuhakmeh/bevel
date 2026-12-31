@@ -188,4 +188,5 @@ Because Bevel compiles your pages to plain files, switching hosts later is a CI 
 - Build your first site with the [Bevel quickstart](xref:get-started/quickstart).
 - Read [Export your site](xref:deploy/exporting) and [Host on other platforms](xref:deploy/other-hosts) for nginx, IIS, and fingerprinting details.
 - Check the [Azure Static Web Apps pricing guide](/blog/azure-static-web-apps-pricing-dotnet/) if you are moving off App Service.
+- Looking for a project to deploy? Browse [14 static site examples to build in 2027](/blog/2027-the-year-of-static-sites/).
 - Planning a static-first migration or docs portal for a .NET team? See [Bevel services](/services/) or open a thread in [GitHub Discussions](https://github.com/khalidabuhakmeh/bevel/discussions).

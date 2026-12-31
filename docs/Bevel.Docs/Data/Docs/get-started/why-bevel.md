@@ -46,4 +46,6 @@ See <xref:get-started/how-bevel-works> for the code behind each step.
 - <xref:get-started/quickstart> — Create a site from a template and see it run.
 - <xref:get-started/tutorial> — Plan and build the conference site above from an empty folder.
 - <xref:get-started/how-bevel-works> — Files, typed data, pages, and export in one picture.
+- [Static vs. dynamic websites for .NET teams](/blog/static-vs-dynamic-website-dotnet/) — Decide when to pre-render HTML, stay dynamic, or go hybrid.
+- [Blazor SEO and static HTML with Razor components](/blog/blazor-seo-static-html-razor-components/) — How build-time Razor HTML improves crawlability and Core Web Vitals.
 - [DocFX alternatives and C# static site generators](/blog/docfx-alternatives-dotnet-static-sites/) — Compare DocFX, Statiq, Blazor Static SSR, and Bevel.

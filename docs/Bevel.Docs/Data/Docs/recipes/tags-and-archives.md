@@ -40,7 +40,7 @@ The sample blog does this on its post record:
 
 A group is like any other item. Map it to a page.
 
-<<< @/samples/Bevel.SampleBlog/Program.cs#routes {12-14}
+<<< @/samples/Bevel.SampleBlog/Program.cs#routes {10-12}
 
 The slug is the route token. Tags use a slug of the text (`ASP.NET Core` becomes `asp-net-core`, `C#` becomes
 `c-sharp`). Months use `2026-11`.

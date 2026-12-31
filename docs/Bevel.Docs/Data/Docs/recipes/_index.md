@@ -14,7 +14,26 @@ Walk through complete sample applications built with Bevel:
 - [Build a blog](xref:recipes/blog){icon=edit_note} — Walk through `samples/Bevel.SampleBlog`: posts, authors, drafts, and feeds.
 - [Build a docs site](xref:recipes/docs-site){icon=menu_book} — How this site is built, from Markdown files to hosted pages.
 - [Build a product catalog](xref:recipes/ecommerce){icon=category} — Walk through `samples/Bevel.Ecommerce`: Markdown products, search, structured data, and a demo cart.
+- [Conference tutorial](xref:get-started/tutorial){icon=event} — Walk through `samples/Bevel.Conference`: speakers, sessions, schedule, and a calendar feed.
+- [OpenAPI docs](xref:recipes/openapi-docs){icon=data_object} — Walk through `samples/Bevel.OpenApiDocs`: build static REST API pages from an OpenAPI spec.
 :::
+
+## More samples in the repository
+
+Ten additional complete sites live under `samples/` and run straight from source with `dotnet run --project samples/<name>`. See screenshots of all 14 sites in the [Sample sites gallery](xref:community/samples).
+
+| Sample | What it shows |
+| --- | --- |
+| [`Bevel.Resume`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Resume) | Personal resume, case studies, print CV, Razor-rendered vCard (`/contact.vcf`), and JSON Resume. |
+| [`Bevel.Podcast`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Podcast) | Podcast with chapters, guest pages, paged archive, audio player, Pagefind search, and RSS/Atom/JSON feeds. |
+| [`Bevel.Dealer`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Dealer) | Classic-car inventory with custom decade/price groupers, inspection CSV, 2-car compare, and Pagefind search. |
+| [`Bevel.Portfolio`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Portfolio) | Ceramic studio portfolio with `<dialog>` lightbox, exhibition CV, `PeriodGrouper`, and catalog JSON. |
+| [`Bevel.Band`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Band) | Dark-first rock band site with discography, WAV previews, Razor-rendered `.ics` tour calendar, Pagefind, and feeds. |
+| [`Bevel.Announcement`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Announcement) | Wedding announcement with grouped weekend schedule, Razor-rendered `.ics` invite, story chapters, and lodging blocks. |
+| [`Bevel.Marketing`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Marketing) | Dark-first product marketing site with install bar, benchmarks, pricing toggle, changelog, and custom social card. |
+| [`Bevel.Charity`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Charity) | Nonprofit site with Form 990 breakdown, Razor-rendered `.csv` and `.ics` exports, and RSS/Atom/JSON feeds. |
+| [`Bevel.Fundraiser`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Fundraiser) | Crowdfunding one-pager with typed progress-bar social card, reward tiers, budget table, and donor ledger. |
+| [`Bevel.Classifieds`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Classifieds) | Community classifieds board with price-band grouper, paging, Pagefind search, filters, and `localStorage` watchlist. |
 
 ## Add features
 
