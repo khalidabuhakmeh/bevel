@@ -1,0 +1,56 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Tour — @Data.Band.Name</title>
+    <meta name="description" content="Winter 2027 North American tour dates for Glass Harbor."/>
+</SectionContent>
+
+@{
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+}
+
+@foreach (var show in Data.Tour)
+{
+    <StructuredDataNode Node="@(new EventNode
+    {
+        Name = $"{Data.Band.Name} at {show.Venue}",
+        StartDate = show.Date,
+        Location = new PlaceNode { Name = show.Venue, AddressText = show.City },
+        Description = $"With {show.Support}. Doors at {show.DoorsTime}.",
+        Performers = [new NodeRef(homeAbs + "#band")],
+        Status = EventStatus.Scheduled
+    })"/>
+}
+
+<section class="section">
+    <div class="wrap">
+        <div class="page-head-row">
+            <div>
+                <h1>Tour</h1>
+                <p class="lead">Eight North American room dates in support of <em>Low Tide Signals</em>.</p>
+            </div>
+            <a class="btn" href="@Links.Route("/tour.ics")"><SvgIcon Name="calendar" Size="16"/> Download .ics</a>
+        </div>
+
+        <Editable Model="@Data.Tour" Context="tour" Label="Tour dates">
+        <div class="tour-ledger section-gap">
+            @foreach (var show in Data.Tour)
+            {
+                var statusClass = show.Status.Contains("Sold", StringComparison.OrdinalIgnoreCase) ? "status-sold"
+                    : show.Status.Contains("Low", StringComparison.OrdinalIgnoreCase) ? "status-low" : "status-on";
+                <div class="tour-row tour-row--wide">
+                    <span class="mono-date">@show.Date.ToString("ddd, MMM dd, yyyy")</span>
+                    <div class="tour-row__city">
+                        <strong>@show.City</strong>
+                        <span class="tour-row__venue">@show.Venue · Doors @show.DoorsTime · w/ @show.Support</span>
+                    </div>
+                    <span class="mono-meta">@show.PriceDisplay</span>
+                    <span class="tour-badge @statusClass">@show.Status</span>
+                </div>
+            }
+        </div>
+        </Editable>
+    </div>
+</section>

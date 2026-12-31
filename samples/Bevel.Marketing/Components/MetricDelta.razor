@@ -1,0 +1,17 @@
+@attribute [MarkdownComponent]
+
+@* Usable inside changelog Markdown: <MetricDelta Label="Cold rollout" Before="2,100 ms" After="1,400 ms" /> *@
+<aside class="metric-delta">
+    <span class="metric-delta__label">@Label</span>
+    <span class="metric-delta__values">
+        <span class="metric-delta__before">@Before</span>
+        <span class="metric-delta__arrow" aria-hidden="true">→</span>
+        <strong class="metric-delta__after">@After</strong>
+    </span>
+</aside>
+
+@code {
+    [Parameter] [EditorRequired] public string Label { get; set; } = "";
+    [Parameter] [EditorRequired] public string Before { get; set; } = "";
+    [Parameter] [EditorRequired] public string After { get; set; } = "";
+}

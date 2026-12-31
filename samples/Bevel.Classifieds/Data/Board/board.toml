@@ -1,0 +1,7 @@
+name = "Neighborhood Exchange"
+shortName = "PDX Exchange"
+city = "Portland, OR"
+subtitle = "Local bicycles, tools, hi-fi gear, and free household finds across Portland."
+postEmail = "post@pdx-exchange.example"
+moderationNote = "Volunteer editors review every submission before adding it to the board. Local cash pickup only."
+disclaimer = "Neighborhood Exchange is a fictional community classifieds sample built with Bevel. Listings, prices, and seller aliases are illustrative data."

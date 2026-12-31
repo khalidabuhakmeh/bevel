@@ -1,0 +1,156 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IBevelMarkdownRenderer Md
+
+<SectionContent SectionName="head">
+    <title>Ep @Episode.Number: @Episode.Title — @Data.Show.Title</title>
+    <meta name="description" content="@Episode.Summary"/>
+    <SocialCardMeta Item="Episode" Alt="@Episode.Title"/>
+</SectionContent>
+
+@{
+    var absUrl = Links.AbsoluteUrl(Links.To(Episode));
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+    var allAbs = Links.AbsoluteUrl(Links.To<EpisodesPage>(new { PageNumber = 1 }));
+    var index = Data.Episodes.ToList().FindIndex(e => e.Slug == Episode.Slug);
+    var newer = index > 0 ? Data.Episodes[index - 1] : null;
+    var older = index >= 0 && index < Data.Episodes.Count - 1 ? Data.Episodes[index + 1] : null;
+}
+
+<StructuredDataNode Item="Episode" Node="@(new RawStructuredDataNode
+{
+    Id = absUrl + "#episode",
+    Type = "PodcastEpisode",
+    Properties = new Dictionary<string, object?>
+    {
+        ["name"] = Episode.Title,
+        ["episodeNumber"] = Episode.Number,
+        ["datePublished"] = Episode.Published.ToString("yyyy-MM-dd"),
+        ["description"] = Episode.Summary,
+        ["url"] = absUrl,
+        ["image"] = Links.AbsoluteUrl(Links.Asset(Episode.Artwork)),
+        ["partOfSeries"] = new NodeRef(homeAbs + "#podcast")
+    }
+})"/>
+<StructuredDataNode Node="@(new BreadcrumbNode
+{
+    Id = StructuredDataIds.Breadcrumb(Links, absUrl),
+    Items = [new("Home", homeAbs), new("Episodes", allAbs), new($"Ep {Episode.Number}: {Episode.Title}", absUrl)]
+})"/>
+
+<Editable Model="@Episode" Context="e" Label="@Episode.Title">
+<article class="section" data-pagefind-body>
+    <div class="wrap episode-layout">
+        <div class="episode-main">
+            <p class="crumb">
+                <a href="@(Links.To<EpisodesPage>(new { PageNumber = 1 }))"><SvgIcon Name="arrow-left" Size="16"/> All episodes</a>
+            </p>
+            <header class="ep-head">
+                <h1>@e.Title</h1>
+                <p class="ep-head__meta mono-meta">
+                    <span data-pagefind-filter="Season">Season @e.Season.Number</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Episode @e.Number</span>
+                    <span aria-hidden="true">·</span>
+                    <time datetime="@e.Published.ToString("yyyy-MM-dd")">@e.Published.ToString("MMMM d, yyyy")</time>
+                    <span aria-hidden="true">·</span>
+                    <span>@DurationFormat.Minutes(e.DurationSeconds)</span>
+                </p>
+                <p class="lead">@e.Summary</p>
+            </header>
+
+            <AudioPlayer Episode="@e"/>
+
+            <section class="chapters" aria-labelledby="chapters-heading">
+                <h2 id="chapters-heading">Chapters</h2>
+                <ol class="chapter-list">
+                    @foreach (var ch in e.Chapters)
+                    {
+                        <li>
+                            <button type="button" class="chapter-btn" data-jump-seconds="@ch.Seconds">
+                                <span class="chapter-time">@ch.Timestamp</span>
+                                <span class="chapter-title">@ch.Title</span>
+                            </button>
+                        </li>
+                    }
+                </ol>
+            </section>
+
+            <div class="prose">
+                <MarkdownContent Rendered="_rendered"/>
+            </div>
+
+            <footer class="article-foot">
+                <ul class="topic-inline">
+                    @foreach (var topic in Data.Episodes.Topics.Where(t => t.Items.Any(x => x.Slug == e.Slug)))
+                    {
+                        <li><a href="@Links.To(topic)" data-pagefind-filter="Topic">@topic.Text</a></li>
+                    }
+                </ul>
+            </footer>
+
+            <nav class="prev-next" aria-label="Adjacent episodes" data-pagefind-ignore>
+                @if (newer is not null)
+                {
+                    <a class="prev-next__card" href="@Links.To(newer)">
+                        <span class="mono-meta">Newer</span>
+                        <strong>Ep @newer.Number: @newer.Title</strong>
+                    </a>
+                }
+                else
+                {
+                    <span></span>
+                }
+                @if (older is not null)
+                {
+                    <a class="prev-next__card prev-next__card--right" href="@Links.To(older)">
+                        <span class="mono-meta">Older</span>
+                        <strong>Ep @older.Number: @older.Title</strong>
+                    </a>
+                }
+            </nav>
+        </div>
+
+        <aside class="episode-rail" data-pagefind-ignore>
+            <div class="ep-rail-art">
+                <img src="@Links.Asset(e.Artwork)" width="320" height="200" alt="@($"Illustration for episode {e.Number}")"/>
+            </div>
+            @if (e.Guests is { Count: > 0 })
+            {
+                <div class="rail-box">
+                    <h2>On this episode</h2>
+                    @foreach (var guest in e.Guests)
+                    {
+                        <a class="guest-row" href="@Links.To(guest)">
+                            <GuestAvatar Id="@guest.Id" Name="@guest.Name" Size="38"/>
+                            <div>
+                                <strong>@guest.Name</strong>
+                                <span>@guest.Role, @guest.Company</span>
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+            <div class="rail-box">
+                <h2>Subscribe</h2>
+                <ul class="rail-links">
+                    @foreach (var link in Data.Show.SubscribeLinks)
+                    {
+                        <li><a href="@Links.Route(link.Url)"><SvgIcon Name="rss" Size="14"/> @link.Label</a></li>
+                    }
+                </ul>
+            </div>
+        </aside>
+    </div>
+</article>
+</Editable>
+
+@code {
+    [Parameter] [EditorRequired] public Episode Episode { get; set; } = default!;
+
+    private RenderedMarkdown? _rendered;
+
+    protected override async Task OnParametersSetAsync() =>
+        _rendered = await Md.RenderAsync(Episode.RawMarkdown);
+}

@@ -1,0 +1,130 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Data.Board.Name — @Data.Board.City</title>
+    <meta name="description" content="@Data.Board.Subtitle"/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@Data.Board.Name"/>
+</SectionContent>
+
+@{
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+}
+
+<StructuredDataNode Node="@(new CollectionPageNode
+{
+    Id = homeAbs + "#collection",
+    Name = Data.Board.Name,
+    Description = Data.Board.Subtitle,
+    Url = homeAbs,
+    MainEntity = new ItemListNode
+    {
+        Items = Data.Listings.Select(l => new ListItemNode
+        {
+            Name = l.Title,
+            Url = Links.AbsoluteUrl(Links.To(l))
+        }).ToList()
+    }
+})"/>
+
+<Editable Model="@Data.Board" Context="board" Label="Board settings">
+<section class="board-head">
+    <div class="wrap board-head__inner">
+        <div>
+            <h1>@Data.Board.City bulletin board</h1>
+            <p class="board-head__sub">@Data.Board.Subtitle</p>
+        </div>
+        <div class="board-head__stats mono">
+            <span>@Data.Stats.ListingCount active</span>
+            <span>@Data.Stats.FreeCount free</span>
+            <span>avg $@Data.Stats.AveragePaidPriceDollars</span>
+        </div>
+    </div>
+</section>
+</Editable>
+
+<Editable Model="@Data.Categories" Context="categories" Label="Categories">
+<nav class="cat-strip" aria-label="Categories">
+    <div class="wrap cat-strip__inner">
+        @foreach (var cat in Data.Categories)
+        {
+            <a href="@Links.To(cat)">@cat.Name</a>
+        }
+        <span class="cat-strip__sep" aria-hidden="true"></span>
+        @foreach (var band in Data.Listings.PriceBands)
+        {
+            <a class="cat-strip__band" href="@Links.To(band)">@band.Text</a>
+        }
+    </div>
+</nav>
+</Editable>
+
+<section class="section section--tight">
+    <div class="wrap">
+        <div class="filter-bar" data-filter-bar>
+            <label>
+                <span>Category</span>
+                <select data-filter-category>
+                    <option value="">All categories</option>
+                    @foreach (var category in Data.Categories)
+                    {
+                        <option value="@category.Slug">@category.Name</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>Neighborhood</span>
+                <select data-filter-neighborhood>
+                    <option value="">All neighborhoods</option>
+                    @foreach (var neighborhood in Data.Neighborhoods)
+                    {
+                        <option value="@neighborhood.Slug">@neighborhood.Name</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>Sort</span>
+                <select data-filter-sort>
+                    <option value="newest">Newest first</option>
+                    <option value="price-asc">Price: low to high</option>
+                    <option value="price-desc">Price: high to low</option>
+                </select>
+            </label>
+            <label class="check-label">
+                <input type="checkbox" data-filter-free/>
+                <span>Free only</span>
+            </label>
+            <span class="filter-count mono" data-filter-count>@Data.Listings.Count shown</span>
+        </div>
+
+        <div class="listing-grid" data-listing-grid>
+            @foreach (var item in Data.Listings)
+            {
+                <ListingCard Item="@item"/>
+            }
+        </div>
+
+        <div class="empty-state" data-empty-state hidden>
+            <p>No listings match those filters.</p>
+            <button type="button" class="btn-quiet" data-filter-reset>Reset filters</button>
+        </div>
+    </div>
+</section>
+
+<section class="section section--band section--tight">
+    <div class="wrap safety-strip">
+        <h2>Meet safely in public</h2>
+        <Editable Model="@Data.SafetyTips" Context="tips" Label="Safety tips">
+        <div class="safety-grid">
+            @foreach (var tip in Data.SafetyTips)
+            {
+                <div>
+                    <h3>@tip.Title</h3>
+                    <p>@tip.Detail</p>
+                </div>
+            }
+        </div>
+        </Editable>
+    </div>
+</section>

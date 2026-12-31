@@ -1,0 +1,14 @@
+@layout MainLayout
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head"><title>Page not found</title></SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <div class="not-found">
+            <h1>Dead channel</h1>
+            <p class="lead">That release or tour listing does not exist.</p>
+            <p class="section-gap-sm"><a class="btn" href="@(Links.To<MusicPage>())">Back to music</a></p>
+        </div>
+    </div>
+</section>

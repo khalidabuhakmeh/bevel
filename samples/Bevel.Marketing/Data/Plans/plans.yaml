@@ -1,0 +1,62 @@
+- slug: solo
+  order: 1
+  name: Solo
+  summary: For independent builders shipping side projects and static services.
+  monthlyDollars: 0
+  annualDollars: 0
+  priceUnit: /mo
+  perSeat: false
+  recommended: false
+  ctaLabel: Install CLI
+  retention: 14 days
+  rollback: Instant (last 5)
+  support: Community forum
+  ssoIncluded: false
+  auditLog: false
+  highlights:
+    - Unlimited local builds and dry-runs
+    - 1 production environment
+    - Signed checksum verification
+    - Full CLI and JSON output
+
+- slug: team
+  order: 2
+  name: Team
+  summary: For product teams promoting across staging, preview, and production.
+  monthlyDollars: 19
+  annualDollars: 15
+  priceUnit: /seat/mo
+  perSeat: true
+  recommended: true
+  ctaLabel: Start 14-day trial
+  retention: 180 days
+  rollback: Instant (last 50)
+  support: Email & Slack (1 business day)
+  ssoIncluded: true
+  auditLog: true
+  highlights:
+    - Unlimited environments and previews
+    - Automated migration dry-runs
+    - Weighted traffic shifts with auto-halt
+    - SAML SSO and signed audit ledger
+
+- slug: self-hosted
+  order: 3
+  name: Self-Hosted
+  summary: Run the control plane inside your own VPC or air-gapped cluster.
+  monthlyDollars: 240
+  annualDollars: 210
+  priceUnit: /mo flat
+  perSeat: false
+  recommended: false
+  ctaLabel: Request license key
+  retention: Unlimited (your storage)
+  rollback: Unlimited
+  support: Direct engineering line (4h SLA)
+  ssoIncluded: true
+  auditLog: true
+  highlights:
+    - Unlimited seats and runners
+    - Bring your own S3 artifact store
+    - OIDC, LDAP, and FIPS container builds
+    - Annual invoice billing available

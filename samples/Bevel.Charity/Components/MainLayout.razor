@@ -1,0 +1,109 @@
+@inherits LayoutComponentBase
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IBevelPageContext Page
+
+<StructuredDataScope>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="color-scheme" content="light dark"/>
+    <!-- Runs synchronously before paint to avoid a light/dark flash on load. -->
+    <script>
+        (() => {
+            try {
+                const savedTheme = localStorage.getItem("theme");
+                if (savedTheme === "light" || savedTheme === "dark") {
+                    document.documentElement.dataset.theme = savedTheme;
+                }
+            } catch {}
+        })();
+    </script>
+    <link rel="preload" href="@Links.Asset("/fonts/newsreader-latin.woff2")" as="font" type="font/woff2" crossorigin/>
+    <link rel="preload" href="@Links.Asset("/fonts/work-sans-latin.woff2")" as="font" type="font/woff2" crossorigin/>
+    <link rel="icon" type="image/svg+xml" href="@Links.Asset("/img/favicon.svg")"/>
+    <link rel="alternate" type="application/rss+xml" title="@Data.Org.Name (RSS)" href="@Links.Asset("/rss.xml")"/>
+    <link rel="alternate" type="application/atom+xml" title="@Data.Org.Name (Atom)" href="@Links.Asset("/atom.xml")"/>
+    <link rel="alternate" type="application/feed+json" title="@Data.Org.Name (JSON Feed)" href="@Links.Asset("/feed.json")"/>
+    <link rel="stylesheet" href="@Links.Asset("/css/site.css")"/>
+    <StructuredData/>
+    <SectionOutlet SectionName="head"/>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="masthead">
+    <div class="wrap masthead__inner">
+        <a class="brand" href="@(Links.To<HomePage>())">
+            <BrandMark Size="34"/>
+            <span class="brand__name">@Data.Org.ShortName</span>
+        </a>
+        <nav class="nav" aria-label="Primary">
+            <a href="@(Links.To<HomePage>())#programs" aria-current="@(Page.IsActive("/programs/", prefix: true) ? "page" : null)">Programs</a>
+            <a href="@(Links.To<ReportsPage>())" aria-current="@(Page.IsActive("/reports", prefix: true) ? "page" : null)">Financials</a>
+            <a href="@(Links.To<VolunteerPage>())" aria-current="@(Page.IsActive("/volunteer", prefix: true) ? "page" : null)">Volunteer</a>
+            <a class="nav__donate" href="@(Links.To<HomePage>())#give">Give</a>
+            <button type="button" class="icon-btn theme-toggle" hidden aria-label="Toggle theme">
+                <SvgIcon Name="moon" Class="icon-light" Size="18"/>
+                <SvgIcon Name="sun" Class="icon-dark" Size="18"/>
+            </button>
+        </nav>
+    </div>
+</header>
+
+<main id="main">
+    @Body
+</main>
+
+<footer class="colophon">
+    <div class="wrap colophon__inner">
+        <div>
+            <p class="colophon__brand">
+                <BrandMark Size="24"/>
+                <span>@Data.Org.Name</span>
+            </p>
+            <p class="colophon__muted">EIN <code class="mono">@Data.Org.Ein</code> · @Data.Org.MailingAddress</p>
+            <p class="colophon__muted">@Data.Org.Disclaimer</p>
+            <p class="colophon__muted">Field photography (U.S. Government Public Domain via Wikimedia Commons): U.S. Forest Service, National Park Service, BLM Oregon &amp; Washington, and U.S. Fish and Wildlife Service.</p>
+            @{ var build = Data.Build; }
+            <p class="build-info">
+                Built with Bevel
+                @if (build.Version is not null) { <text> v@(build.Version)</text> }
+                @if (build.Git.ShortHash is { } h) { <text> · <code>@h</code></text> }
+            </p>
+        </div>
+        <nav class="colophon__links" aria-label="Footer">
+            <a href="@Links.Route("/annual-report.csv")">annual-report.csv</a>
+            <a href="@Links.Route("/financials.json")">financials.json</a>
+            <a href="@Links.Route("/workparties.ics")">Work parties (.ics)</a>
+            <a href="@Links.Route("/rss.xml")">RSS</a>
+        </nav>
+    </div>
+</footer>
+
+<script>
+    (() => {
+        const button = document.querySelector(".theme-toggle");
+        if (!button) return;
+        const root = document.documentElement;
+        const currentTheme = () => root.dataset.theme || "light";
+        const syncThemeToggle = () => {
+            const label = currentTheme() === "dark" ? "Switch to light theme" : "Switch to dark theme";
+            button.setAttribute("aria-label", label);
+            button.title = label;
+        };
+        button.addEventListener("click", () => {
+            const nextTheme = currentTheme() === "dark" ? "light" : "dark";
+            root.dataset.theme = nextTheme;
+            try { localStorage.setItem("theme", nextTheme); } catch {}
+            syncThemeToggle();
+        });
+        syncThemeToggle();
+        button.hidden = false;
+    })();
+</script>
+<script src="@Links.Asset("/js/charity.js")" defer></script>
+</body>
+</html>
+</StructuredDataScope>

@@ -87,6 +87,8 @@ Three sites, all built with Bevel and exported as plain HTML. Each one is a grea
   for every item.
   :::
 
+[Browse all 14 samples](xref:community/samples)
+
 ---
 
 ## A peek at the code

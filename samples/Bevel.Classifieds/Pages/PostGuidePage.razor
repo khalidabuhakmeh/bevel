@@ -1,0 +1,48 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>How to Post — @Data.Board.Name</title>
+    <meta name="description" content="Submit a community listing and view Portland safe exchange spots."/>
+</SectionContent>
+
+<section class="section section--tight">
+    <div class="wrap article-wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="15"/> Back to board</a></p>
+        <h1>How to post a listing</h1>
+        <p class="section-lead">@Data.Board.ModerationNote</p>
+
+        <Editable Model="@Data.Board" Context="board" Label="Posting settings">
+        <div class="post-box">
+            <p>Send a single photo, price (or <strong>FREE</strong>), condition note, and neighborhood to:</p>
+            <p><a class="btn" href="mailto:@Data.Board.PostEmail?subject=@Uri.EscapeDataString("New listing submission")">@Data.Board.PostEmail</a></p>
+        </div>
+        </Editable>
+
+        <h2 class="sub-heading">Neighborhood safe exchange locations</h2>
+        <Editable Model="@Data.Neighborhoods" Context="neighborhoods" Label="Neighborhoods">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Neighborhood</th>
+                    <th>ZIP</th>
+                    <th>Suggested public spot</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var neighborhood in Data.Neighborhoods)
+                {
+                    <tr>
+                        <td><a href="@Links.To(neighborhood)"><strong>@neighborhood.Name</strong></a> <span class="muted-inline">(@neighborhood.Quadrant)</span></td>
+                        <td class="mono">@neighborhood.Zip</td>
+                        <td>@neighborhood.SafeExchangeSpot</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        </Editable>
+    </div>
+</section>

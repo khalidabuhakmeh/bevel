@@ -1,0 +1,73 @@
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+@{
+    var score = Data.Inspections.Where(i => i.VehicleSlug == Vehicle.Slug).Sum(i => i.Score);
+    var era = $"{(Vehicle.Year / 10) * 10}s";
+}
+
+<Editable Model="@Vehicle" Context="vehicle" Label="@Vehicle.FullTitle">
+<article class="car-card @(Featured ? "car-card--featured" : "car-card--quiet")"
+         data-vehicle-card
+         data-make="@vehicle.Make.Slug"
+         data-era="@era.ToLowerInvariant()"
+         data-body="@vehicle.BodyStyle.ToLowerInvariant().Replace(' ', '-')"
+         data-avail="@(vehicle.Available ? "available" : "sold")"
+         data-price="@vehicle.PriceDollars"
+         data-year="@vehicle.Year"
+         data-mileage="@vehicle.Mileage"
+         data-status-label="@(vehicle.Available ? "Available" : "Sold")"
+         data-order="@Order">
+    <div class="car-card__media" aria-hidden="true">
+        <BevelImage Src="@vehicle.Image"
+                    Alt="@vehicle.FullTitle"
+                    Sizes="(min-width: 960px) 380px, (min-width: 640px) 46vw, 94vw"/>
+    </div>
+    <div class="car-card__body">
+        <div class="car-card__top">
+            <span class="badge-mini @(vehicle.Available ? "badge-mini--mint" : "badge-mini--brick")">@(vehicle.Available ? "Available" : "Sold")</span>
+            <span class="car-card__price">@DealerFormatting.Price(vehicle.PriceDollars)</span>
+        </div>
+        @if (UseH2)
+        {
+            <h2 class="car-card__title"><a href="@Links.To(vehicle)">@vehicle.FullTitle</a></h2>
+        }
+        else
+        {
+            <h3 class="car-card__title"><a href="@Links.To(vehicle)">@vehicle.FullTitle</a></h3>
+        }
+        <p class="car-card__specs">@DealerFormatting.Mileage(vehicle.Mileage) · @vehicle.Transmission</p>
+        <div class="car-card__foot">
+            @if (ShowCompare)
+            {
+                <label class="compare-check">
+                    <input type="checkbox"
+                           data-compare-toggle
+                           data-slug="@vehicle.Slug"
+                           data-title="@vehicle.FullTitle"
+                           data-status="@(vehicle.Available ? "Available" : "Sold")"
+                           data-price-label="@DealerFormatting.Price(vehicle.PriceDollars)"
+                           data-mileage-label="@DealerFormatting.Mileage(vehicle.Mileage)"
+                           data-engine="@vehicle.Engine"
+                           data-trans="@vehicle.Transmission"
+                           data-score="@score"/>
+                    <span>Compare</span>
+                </label>
+            }
+            else
+            {
+                <span class="mono-meta">@vehicle.Make.Country</span>
+            }
+            <span class="mono-meta">@score/100 score</span>
+        </div>
+    </div>
+</article>
+</Editable>
+
+@code {
+    [Parameter] [EditorRequired] public Vehicle Vehicle { get; set; } = default!;
+    [Parameter] public bool Featured { get; set; }
+    [Parameter] public bool ShowCompare { get; set; }
+    [Parameter] public bool UseH2 { get; set; }
+    [Parameter] public int Order { get; set; }
+}

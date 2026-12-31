@@ -1,0 +1,61 @@
+/* Bevel.Band social card (1200x630): dark tube-amp charcoal, crimson rule, Oswald poster type + live photo split. */
+:root {
+  --card-bg: #11100f;
+  --card-text: #f5efe6;
+  --card-muted: #b8afa4;
+  --card-accent: #c8321b;
+  --card-accent-bar: 12px;
+  --card-chip-bg: #211e1b;
+  --card-chip-text: #e8a848;
+  --card-chip-border: #594426;
+  --card-chip-radius: 2px;
+  --card-font-weight-title: 700;
+  --card-title-size: 64px;
+  --card-title-line-height: 1.02;
+  --card-desc-size: 25px;
+}
+
+.social-card {
+  background-color: #11100f;
+  background-image: linear-gradient(90deg, #11100f 0, #11100f 570px, rgba(17, 16, 15, 0) 570px), var(--card-bg-image);
+  background-repeat: no-repeat;
+  background-size: 100% 100%, auto 100%;
+  background-position: 0 0, right center;
+}
+.social-card__title {
+  font-family: "Oswald", Inter, sans-serif;
+  text-transform: uppercase;
+  width: 458px;
+  letter-spacing: 0.01em;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__description {
+  font-family: "DM Sans", Inter, sans-serif;
+  width: 458px;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__footer {
+  height: auto;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: visible;
+}
+.social-card__site {
+  font-family: "Oswald", Inter, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #f5efe6;
+}
+.social-card__tags {
+  margin-inline-start: 0;
+  margin-bottom: 18px;
+}
+.social-card__tag {
+  font-family: "DM Sans", Inter, sans-serif;
+  margin-inline-start: 0;
+  margin-inline-end: 10px;
+  font-size: 20px;
+}

@@ -5,7 +5,7 @@ order: 3
 since: "0.17"
 ---
 
-Starter kits are complete, forkable Bevel repositories already wired up for static hosting. Pick a kit below to launch a site in minutes without running `dotnet new` first.
+Starter kits are complete, forkable Bevel repositories already wired up for static hosting. Pick a kit below to launch a site in minutes without running `dotnet new` first. Looking for in-repo reference projects instead? Browse <xref:community/samples>.
 
 ## Bevel Blog Starter
 
@@ -57,4 +57,5 @@ Built a reusable Bevel starter for docs, a portfolio, a podcast, a conference, o
 - <xref:get-started/quickstart>
 - <xref:recipes/blog>
 - <xref:deploy/github-pages>
+- <xref:community/samples>
 - <xref:community/badges>

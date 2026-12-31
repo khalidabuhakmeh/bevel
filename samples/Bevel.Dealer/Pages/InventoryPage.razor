@@ -1,0 +1,121 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Inventory — @Data.Showroom.Name</title>
+    <meta name="description" content="@($"Browse {Data.Vehicles.Count} classic and enthusiast vehicles with full specs and 100-point inspections.")"/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@($"Inventory — {Data.Showroom.Name}")"/>
+</SectionContent>
+
+@{
+    var invAbs = Links.AbsoluteUrl(Links.To<InventoryPage>());
+}
+
+<StructuredDataNode Node="@(new CollectionPageNode
+{
+    Id = invAbs + "#collection",
+    Name = $"{Data.Showroom.Name} Inventory",
+    Description = Data.Showroom.Summary,
+    Url = invAbs,
+    MainEntity = new ItemListNode
+    {
+        Name = "Vehicles",
+        Items = Data.Vehicles.Select(v => new ListItemNode
+        {
+            Name = v.FullTitle,
+            Url = Links.AbsoluteUrl(Links.To(v))
+        }).ToList()
+    }
+})"/>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="16"/> Showroom home</a></p>
+        <h1>Showroom inventory</h1>
+        <p class="lead">Filter by decade, body style, or availability, or pick any two cars to compare specs side by side.</p>
+
+        <div class="filter-bar" data-filter-bar hidden>
+            <label>
+                <span>Era</span>
+                <select data-filter="era">
+                    <option value="">All eras</option>
+                    @foreach (var e in Data.Vehicles.Eras)
+                    {
+                        <option value="@e.Slug">@e.Text</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>Make</span>
+                <select data-filter="make">
+                    <option value="">All makes</option>
+                    @foreach (var m in Data.Makes)
+                    {
+                        <option value="@m.Slug">@m.Name</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>Status</span>
+                <select data-filter="avail">
+                    <option value="">Available &amp; Sold</option>
+                    <option value="available">Available only</option>
+                    <option value="sold">Sold archive</option>
+                </select>
+            </label>
+            <label>
+                <span>Sort</span>
+                <select data-filter="sort">
+                    <option value="featured">Featured first</option>
+                    <option value="price-asc">Price: low to high</option>
+                    <option value="price-desc">Price: high to low</option>
+                    <option value="year-asc">Year: oldest first</option>
+                    <option value="mileage-asc">Mileage: lowest first</option>
+                </select>
+            </label>
+            <div class="filter-bar__meta">
+                <span class="mono-meta" data-filter-count aria-live="polite">@Data.Vehicles.Count vehicles shown</span>
+                <button type="button" class="btn-quiet btn-quiet--sm" data-filter-reset>Reset</button>
+            </div>
+        </div>
+
+        <noscript>
+            <ul class="chip-bar">
+                @foreach (var era in Data.Vehicles.Eras)
+                {
+                    <li><a href="@Links.To(era)">@era.Text (@era.Count)</a></li>
+                }
+                @foreach (var band in Data.Vehicles.PriceBands)
+                {
+                    <li><a href="@Links.To(band)">@band.Text (@band.Count)</a></li>
+                }
+            </ul>
+        </noscript>
+
+        <div class="card-grid card-grid--3" data-inventory-grid>
+            @{ var idx = 0; }
+            @foreach (var car in Data.Vehicles)
+            {
+                <VehicleCard Vehicle="@car" Featured="false" ShowCompare="true" UseH2="true" Order="@idx"/>
+                idx++;
+            }
+        </div>
+
+        <div class="empty-state" data-filter-empty hidden>
+            <h2>No vehicles match those filters</h2>
+            <p>Clear your active filters to see all @Data.Vehicles.Count vehicles in the showroom.</p>
+            <button type="button" class="btn btn--sm" data-filter-reset>Reset filters</button>
+        </div>
+    </div>
+</section>
+
+<aside class="compare-tray" data-compare-tray hidden aria-label="Side-by-side vehicle comparison" aria-live="polite">
+    <div class="wrap compare-tray__inner">
+        <div class="compare-tray__head">
+            <strong data-compare-heading>Comparing selected vehicles</strong>
+            <button type="button" class="btn-quiet btn-quiet--sm" data-compare-clear>Clear</button>
+        </div>
+        <div class="table-wrap" data-compare-body></div>
+    </div>
+</aside>

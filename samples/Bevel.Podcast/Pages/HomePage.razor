@@ -1,0 +1,164 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Data.Show.Title — @Data.Show.Tagline</title>
+    <meta name="description" content="@Data.Show.Description"/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@Data.Show.Title"/>
+</SectionContent>
+
+@{
+    var show = Data.Show;
+    var latest = Data.Episodes.First();
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+    var rssAbs = Links.AbsoluteUrl(Links.Route("/rss.xml"));
+}
+
+<StructuredDataNode Node="@(new RawStructuredDataNode
+{
+    Id = homeAbs + "#podcast",
+    Type = "PodcastSeries",
+    Properties = new Dictionary<string, object?>
+    {
+        ["name"] = show.Title,
+        ["description"] = show.Description,
+        ["url"] = homeAbs,
+        ["webFeed"] = rssAbs,
+        ["image"] = Links.AbsoluteUrl(Links.Asset(show.CoverImage)),
+        ["inLanguage"] = show.Language
+    }
+})"/>
+
+<Editable Model="@show" Context="showSettings" Label="Show settings">
+<section class="hero">
+    <div class="wrap hero__grid">
+        <div class="hero__copy">
+            <h1 class="display">@show.Title</h1>
+            <p class="hero__meta mono-meta">@show.Cadence · @Data.Stats.EpisodeCount episodes</p>
+            <p class="lead">@show.Description</p>
+            <div class="subscribe-row">
+                <a class="btn" href="#latest">
+                    <SvgIcon Name="play" Size="15"/> Play latest
+                </a>
+                <button type="button" class="btn-quiet" data-copy-rss="@rssAbs">
+                    <SvgIcon Name="rss" Size="15"/> <span data-copy-label>Copy RSS URL</span>
+                </button>
+                <span class="sr-only" aria-live="polite" data-copy-status></span>
+            </div>
+            <p class="feed-inline mono-meta">
+                <span>Feeds:</span>
+                @for (var i = 0; i < show.SubscribeLinks.Count; i++)
+                {
+                    var link = show.SubscribeLinks[i];
+                    if (i > 0)
+                    {
+                        <span aria-hidden="true">·</span>
+                    }
+                    <a href="@Links.Route(link.Url)">@link.Label</a>
+                }
+            </p>
+        </div>
+        <div class="hero__cover bevel">
+            <BevelImage Src="@show.CoverImage" Alt="@show.CoverAlt" Priority="true" Sizes="(min-width: 760px) 260px, 70vw"/>
+        </div>
+    </div>
+</section>
+</Editable>
+
+<Editable Model="@latest" Context="featuredEpisode" Label="@latest.Title">
+<section class="section section--alt" id="latest" aria-labelledby="latest-heading">
+    <div class="wrap latest-panel">
+        <h2 id="latest-heading">
+            <a class="latest-link" href="@Links.To(latest)">@latest.Title</a>
+        </h2>
+        <p class="latest-meta mono-meta">
+            <span>Latest · Season @latest.Season.Number, Ep @latest.Number</span>
+            <span aria-hidden="true">·</span>
+            <span><time datetime="@latest.Published.ToString("yyyy-MM-dd")">@latest.Published.ToString("MMMM d, yyyy")</time></span>
+            <span aria-hidden="true">·</span>
+            <span>@DurationFormat.Minutes(latest.DurationSeconds)</span>
+            @if (latest.Guests is { Count: > 0 })
+            {
+                <span aria-hidden="true">·</span>
+                <span>with @string.Join(", ", latest.Guests.Select(g => g.Name))</span>
+            }
+        </p>
+        <p class="lead">@latest.Summary</p>
+        <AudioPlayer Episode="@latest"/>
+    </div>
+</section>
+</Editable>
+
+<section class="section" aria-labelledby="episodes-heading">
+    <div class="wrap">
+        <div class="section__head">
+            <h2 id="episodes-heading">Episodes</h2>
+            <a class="section__more" href="@(Links.To<EpisodesPage>(new { PageNumber = 1 }))">
+                Browse archive <SvgIcon Name="arrow-right" Size="16"/>
+            </a>
+        </div>
+        <div class="ep-list">
+            @foreach (var ep in Data.Episodes.Skip(1))
+            {
+                <EpisodeCard Episode="@ep"/>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section--alt" aria-labelledby="seasons-heading">
+    <div class="wrap two-col">
+        <div>
+            <h2 id="seasons-heading">Seasons</h2>
+            <div class="season-stack">
+                @foreach (var season in Data.Seasons)
+                {
+                    <Editable Model="@season" Context="seasonItem" Label="@($"Season {season.Number}: {season.Title}")">
+                    <a class="season-row" href="@Links.To(season)">
+                        <span class="season-row__num mono-meta">S@(season.Number) · @season.Year</span>
+                        <div>
+                            <strong>@season.Title</strong>
+                            <p>@season.Description</p>
+                        </div>
+                    </a>
+                    </Editable>
+                }
+            </div>
+            <h3 class="subhead">Topics</h3>
+            <ul class="topic-inline">
+                @foreach (var topic in Data.Episodes.Topics)
+                {
+                    <li>
+                        <a href="@Links.To(topic)">@topic.Text</a>
+                        <span class="mono-meta">@topic.Count</span>
+                    </li>
+                }
+            </ul>
+        </div>
+        <div>
+            <div class="section__head section__head--tight">
+                <h2 id="guests-heading">Guests</h2>
+                <a class="section__more" href="@(Links.To<GuestsPage>())">
+                    All guests <SvgIcon Name="arrow-right" Size="16"/>
+                </a>
+            </div>
+            <ul class="guest-list">
+                @foreach (var guest in Data.Guests)
+                {
+                    <Editable Model="@guest" Context="guestItem" Label="@guest.Name">
+                    <li>
+                        <a class="guest-row" href="@Links.To(guest)">
+                            <GuestAvatar Id="@guest.Id" Name="@guest.Name" Size="36"/>
+                            <div>
+                                <strong>@guest.Name</strong>
+                                <span>@guest.Role, @guest.Company</span>
+                            </div>
+                        </a>
+                    </li>
+                    </Editable>
+                }
+            </ul>
+        </div>
+    </div>
+</section>

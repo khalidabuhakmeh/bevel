@@ -1,0 +1,62 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IBevelMarkdownRenderer Md
+
+<SectionContent SectionName="head">
+    <title>Update #@Update.Number: @Update.Title — @Data.Campaign.ShortName</title>
+    <meta name="description" content="@Update.Summary"/>
+    <SocialCardMeta Item="Update" Alt="@Update.Title"/>
+</SectionContent>
+
+@{
+    var absUrl = Links.AbsoluteUrl(Links.To(Update));
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+}
+
+<StructuredDataNode Item="Update" Node="@(new ArticleNode
+{
+    Id = absUrl + "#article",
+    Headline = Update.Title,
+    Description = Update.Summary,
+    DatePublished = Update.PostedDate,
+    Images = [Links.AbsoluteUrl(Links.Asset(Update.Photo))],
+    Url = absUrl,
+    Authors = [new OrganizationNode { Name = Data.Campaign.Title, Url = homeAbs }]
+})"/>
+<StructuredDataNode Node="@(new BreadcrumbNode
+{
+    Id = StructuredDataIds.Breadcrumb(Links, absUrl),
+    Items = [new("Campaign", homeAbs), new($"Update #{Update.Number}", absUrl)]
+})"/>
+
+<Editable Model="@Update" Context="u" Label="@Update.Title">
+<article class="section">
+    <div class="wrap article-wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())#updates"><SvgIcon Name="arrow-left" Size="15"/> Back to campaign</a></p>
+
+        <header class="article-head">
+            <p class="article-meta mono">Update #@Update.Number · @Update.PostedDate.ToString("MMMM d, yyyy")</p>
+            <h1>@Update.Title</h1>
+            <p class="article-summary">@Update.Summary</p>
+        </header>
+
+        <figure class="update-photo">
+            <BevelImage Src="@Update.Photo" Alt="@Update.Title" Sizes="(max-width: 820px) 100vw, 760px"/>
+        </figure>
+
+        <div class="prose">
+            <MarkdownContent Rendered="_rendered"/>
+        </div>
+    </div>
+</article>
+</Editable>
+
+@code {
+    [Parameter] [EditorRequired] public CampaignUpdate Update { get; set; } = default!;
+
+    private RenderedMarkdown? _rendered;
+
+    protected override async Task OnParametersSetAsync() =>
+        _rendered = await Md.RenderAsync(Update.RawMarkdown);
+}

@@ -1,0 +1,28 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@PriceBand.Text — @Data.Board.Name</title>
+    <meta name="description" content="@($"Portland classifieds priced {PriceBand.Text}.")"/>
+</SectionContent>
+
+<section class="section section--tight">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="15"/> Back to board</a></p>
+        <div class="page-head">
+            <h1>Price range: @PriceBand.Text</h1>
+            <p class="section-lead">@PriceBand.Count active @(PriceBand.Count == 1 ? "listing" : "listings") in this range.</p>
+        </div>
+        <div class="listing-grid">
+            @foreach (var item in PriceBand.Items)
+            {
+                <ListingCard Item="@item"/>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] [EditorRequired] public ListingGroups.PriceBand PriceBand { get; set; } = default!;
+}

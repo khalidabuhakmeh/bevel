@@ -1,0 +1,14 @@
+@* Deterministic monochrome beveled monogram avatar using Sketch swatches. *@
+@{
+    var initials = string.Concat(Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+}
+<svg class="guest-avatar" width="@Size" height="@Size" viewBox="0 0 64 64" aria-hidden="true">
+    <polygon points="2,2 48,2 62,16 62,62 2,62" fill="#F2EADC" stroke="#16161D" stroke-width="2.5"/>
+    <text x="31" y="40" text-anchor="middle" fill="#16161D" font-family="Inter, sans-serif" font-size="22" font-weight="800">@initials</text>
+</svg>
+
+@code {
+    [Parameter] [EditorRequired] public string Id { get; set; } = "";
+    [Parameter] [EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public int Size { get; set; } = 48;
+}

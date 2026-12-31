@@ -1,0 +1,28 @@
+@inject ISiteLinks Links
+
+<div class="player" data-player>
+    <audio controls preload="metadata" src="@Links.Asset(Episode.AudioFile)">
+        Your browser does not support audio playback. <a href="@Links.Asset(Episode.AudioFile)">Download audio</a>.
+    </audio>
+
+    <div class="player__ui" data-player-ui hidden>
+        <button type="button" class="btn btn--sm player__play" data-action="toggle" aria-pressed="false">
+            <SvgIcon Name="play" Size="15" Class="player__icon-play"/>
+            <SvgIcon Name="pause" Size="15" Class="player__icon-pause"/>
+            <span data-play-label>Play</span>
+        </button>
+        <button type="button" class="player__ctrl" data-action="back" aria-label="Rewind 15 seconds">−15s</button>
+        <button type="button" class="player__ctrl" data-action="forward" aria-label="Forward 30 seconds">+30s</button>
+        <div class="player__track">
+            <span class="mono-meta" data-time-current>00:00</span>
+            <input type="range" min="0" max="100" value="0" step="0.5" aria-label="Seek audio position" data-seek/>
+            <span class="mono-meta" data-time-total>@DurationFormat.Clock(Episode.DurationSeconds)</span>
+        </div>
+        <button type="button" class="player__ctrl" data-action="rate" aria-label="Playback speed: 1×">1×</button>
+    </div>
+    <p class="player__note" data-player-status aria-live="polite">Offline demo audio: 4-second chime (full episode runtime: @DurationFormat.Minutes(Episode.DurationSeconds)).</p>
+</div>
+
+@code {
+    [Parameter] [EditorRequired] public Episode Episode { get; set; } = default!;
+}

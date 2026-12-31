@@ -21,7 +21,6 @@ builder.AddBevel(options =>
 });
 #endregion pathbase
 
-// #region structured-data
 // JSON-LD for search engines: a WebSite node on every page and an Event node on each session page.
 // There is no organizer in the data, so no Organization node is registered.
 builder.Services.AddBevelStructuredData(options =>
@@ -29,7 +28,6 @@ builder.Services.AddBevelStructuredData(options =>
     options.SiteName = "Bevel Conf 2027";
     options.Language = "en";
 });
-// #endregion structured-data
 
 builder.Services.AddBevelEditor();
 
@@ -55,9 +53,7 @@ app.MapStatic<SchedulePage>("/schedule");
 app.MapStatic<SessionPage>("/sessions/{Slug}", (ISiteData data) => data.Sessions);
 #endregion session-route
 
-#region speaker-route
 app.MapStatic<SpeakerPage>("/speakers/{Id}", (ISiteData data) => data.Speakers);
-#endregion speaker-route
 
 #region ics-route
 // A route that is not a page. The file name decides the exported file: calendar.ics.

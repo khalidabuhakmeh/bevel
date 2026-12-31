@@ -84,6 +84,17 @@ jobs:
           test -f "$RUNNER_TEMP/ecommerce-site/cart/index.html"
           test -f "$RUNNER_TEMP/ecommerce-site/checkout/index.html"
           test -d "$RUNNER_TEMP/ecommerce-site/pagefind"
+      - name: Check the category samples build and export
+        run: |
+          for sample in Bevel.Resume Bevel.Podcast Bevel.Dealer Bevel.Portfolio Bevel.Band Bevel.Announcement Bevel.Marketing Bevel.Charity Bevel.Fundraiser Bevel.Classifieds; do
+            dotnet build "samples/$sample" -c Release --nologo -v q
+            ASPNETCORE_ENVIRONMENT=Production dotnet run --project "samples/$sample" -c Release --no-build --no-launch-profile -- --bevel-build "$RUNNER_TEMP/$sample"
+            test -f "$RUNNER_TEMP/$sample/index.html"
+            test -f "$RUNNER_TEMP/$sample/cards/home.png"
+          done
+          for pf in Bevel.Podcast Bevel.Dealer Bevel.Band Bevel.Classifieds; do
+            test -d "$RUNNER_TEMP/$pf/pagefind"
+          done
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

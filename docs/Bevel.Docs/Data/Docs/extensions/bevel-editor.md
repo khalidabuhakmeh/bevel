@@ -170,6 +170,8 @@ All three sample sites in the repository include `Bevel.Editor` and `<Editable>`
 - `samples/Bevel.Ecommerce`
 - `samples/Bevel.Conference`
 
+Browse all 14 sample sites in <xref:community/samples>.
+
 ## Troubleshooting
 
 If the **Edit** button or file drawer does not behave as expected, check these common causes:
@@ -182,4 +184,8 @@ If the **Edit** button or file drawer does not behave as expected, check these c
 
 - <xref:help/dev-tools>
 - <xref:get-started/local-development>
+- <xref:recipes/headless-cms>
 - <xref:reference/security>
+- [Bevel 0.15 and Bevel.Editor: visual editing for static sites](/blog/bevel-015-visual-editing-static-sites/)
+- [In-process live reload in .NET](/blog/in-process-live-reload-dotnet/)
+- [.NET CMS alternatives and static sites](/blog/dotnet-cms-alternatives-static-sites/)

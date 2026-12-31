@@ -1,0 +1,19 @@
+Name,Category,Level,Years,Order
+C# / .NET 10,Systems & Runtime,Principal,10,1
+ASP.NET Core & Minimal APIs,Systems & Runtime,Principal,9,2
+Go,Systems & Runtime,Senior,6,3
+Rust,Systems & Runtime,Working,4,4
+Memory & Allocation Profiling,Systems & Runtime,Principal,8,5
+Distributed Systems,Distributed Data,Principal,9,1
+PostgreSQL & SQLite Internals,Distributed Data,Senior,8,2
+Streaming & Log Ingestion,Distributed Data,Principal,7,3
+Event Sourcing & Idempotency,Distributed Data,Senior,6,4
+OpenTelemetry & Metrics,Distributed Data,Senior,6,5
+Build Graphs & CI Systems,Web & Tooling,Principal,7,1
+Static Site & Razor Tooling,Web & Tooling,Senior,5,2
+CLI Design & Diagnostics,Web & Tooling,Principal,8,3
+HTML / CSS / Accessibility,Web & Tooling,Senior,7,4
+RFC Writing & Architecture Review,Leadership,Principal,8,1
+Incident Postmortems,Leadership,Principal,7,2
+Staff Mentorship,Leadership,Senior,6,3
+Technical Hiring Loops,Leadership,Senior,5,4

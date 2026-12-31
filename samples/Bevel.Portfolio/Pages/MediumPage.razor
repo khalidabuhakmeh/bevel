@@ -1,0 +1,23 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head"><title>@Medium.Text — @Data.Artist.Name</title></SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<WorksPage>())"><SvgIcon Name="arrow-left" Size="15"/> All works</a></p>
+        <h1>@Medium.Text</h1>
+        <p class="lead">@Medium.Count @(Medium.Count == 1 ? "work" : "works") cataloged in @Medium.Text.</p>
+        <div class="works-grid works-grid--2 section-gap">
+            @foreach (var artwork in Medium.Items)
+            {
+                <WorkCard Work="@artwork" UseH2="true"/>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] [EditorRequired] public ArtworkGroups.Medium Medium { get; set; } = default!;
+}

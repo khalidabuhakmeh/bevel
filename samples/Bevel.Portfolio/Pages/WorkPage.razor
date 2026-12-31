@@ -1,0 +1,117 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IBevelMarkdownRenderer Md
+
+<SectionContent SectionName="head">
+    <title>@Artwork.Title — @Data.Artist.Name</title>
+    <meta name="description" content="@Artwork.Summary"/>
+    <SocialCardMeta Item="Artwork" Alt="@Artwork.Title"/>
+</SectionContent>
+
+@{
+    var absUrl = Links.AbsoluteUrl(Links.To(Artwork));
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+    var worksAbs = Links.AbsoluteUrl(Links.To<WorksPage>());
+    var mediumGroup = Data.Works.Mediums.FirstOrDefault(m => string.Equals(m.Text, Artwork.Medium, StringComparison.OrdinalIgnoreCase));
+    var periodGroup = Data.Works.Periods.FirstOrDefault(p => p.Items.Any(i => i.Slug == Artwork.Slug));
+    var idx = Data.Works.ToList().FindIndex(w => w.Slug == Artwork.Slug);
+    var prev = idx > 0 ? Data.Works[idx - 1] : null;
+    var next = idx >= 0 && idx < Data.Works.Count - 1 ? Data.Works[idx + 1] : null;
+}
+
+<StructuredDataNode Item="Artwork" Node="@(new RawStructuredDataNode
+{
+    Id = absUrl + "#artwork",
+    Type = "VisualArtwork",
+    Properties = new Dictionary<string, object?>
+    {
+        ["name"] = Artwork.Title,
+        ["artMedium"] = Artwork.Medium,
+        ["dateCreated"] = Artwork.Year.ToString(),
+        ["description"] = Artwork.Summary,
+        ["image"] = Links.AbsoluteUrl(Links.Asset(Artwork.Image)),
+        ["creator"] = new NodeRef(homeAbs + "#artist")
+    }
+})"/>
+<StructuredDataNode Node="@(new BreadcrumbNode
+{
+    Id = StructuredDataIds.Breadcrumb(Links, absUrl),
+    Items = [new("Home", homeAbs), new("Works", worksAbs), new(Artwork.Title, absUrl)]
+})"/>
+
+<Editable Model="@Artwork" Context="w" Label="@Artwork.Title">
+<article class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<WorksPage>())"><SvgIcon Name="arrow-left" Size="15"/> All works</a></p>
+
+        <div class="plate-detail">
+            <figure class="plate-detail__figure">
+                <BevelImage Src="@Artwork.Image" Alt="@Artwork.Title" Sizes="(max-width: 900px) 100vw, 58vw"/>
+            </figure>
+
+            <aside class="placard">
+                <h1>@Artwork.Title</h1>
+                <p class="placard__summary">@Artwork.Summary</p>
+
+                <dl class="placard__specs">
+                    <div><dt>Catalog</dt><dd class="mono-val">@Artwork.CatalogNumber</dd></div>
+                    <div><dt>Series</dt><dd><a href="@Links.To(Artwork.Series)">@Artwork.Series.Title</a></dd></div>
+                    <div><dt>Medium</dt><dd>@if (mediumGroup is not null) { <a href="@Links.To(mediumGroup)">@Artwork.Medium</a> } else { @Artwork.Medium }</dd></div>
+                    <div><dt>Year</dt><dd>@if (periodGroup is not null) { <a href="@Links.To(periodGroup)">@Artwork.Year</a> } else { @Artwork.Year }</dd></div>
+                    <div><dt>Dimensions</dt><dd class="mono-val">@Artwork.Dimensions</dd></div>
+                    <div><dt>Edition</dt><dd>@Artwork.Edition</dd></div>
+                    <div><dt>Provenance</dt><dd>@Artwork.Provenance</dd></div>
+                    <div>
+                        <dt>Status</dt>
+                        <dd class="@(Artwork.Available ? "status-available" : "status-collected")">@(Artwork.Available ? $"Available · {Artwork.PriceDisplay}" : "Private Collection")</dd>
+                    </div>
+                </dl>
+
+                @if (Artwork.Available)
+                {
+                    <a class="btn placard__cta" href="mailto:@Data.Artist.Email?subject=@Uri.EscapeDataString($"Inquiry: {Artwork.CatalogNumber} — {Artwork.Title}")">Inquire about this work</a>
+                }
+                else
+                {
+                    <a class="btn-quiet placard__cta" href="mailto:@Data.Artist.Email?subject=@Uri.EscapeDataString($"Commission similar to {Artwork.Title}")">Request a similar commission</a>
+                }
+            </aside>
+        </div>
+
+        <div class="prose-wrap">
+            <h2>Studio notes</h2>
+            <div class="prose">
+                <MarkdownContent Rendered="_rendered"/>
+            </div>
+        </div>
+
+        <nav class="prev-next" aria-label="Adjacent works">
+            @if (prev is not null)
+            {
+                <a class="prev-next__card" href="@Links.To(prev)">
+                    <span class="mono-meta">Previous</span>
+                    <strong>@prev.Title</strong>
+                </a>
+            }
+            else { <div></div> }
+            @if (next is not null)
+            {
+                <a class="prev-next__card prev-next__card--right" href="@Links.To(next)">
+                    <span class="mono-meta">Next</span>
+                    <strong>@next.Title</strong>
+                </a>
+            }
+        </nav>
+    </div>
+</article>
+</Editable>
+
+@code {
+    [Parameter] [EditorRequired] public Artwork Artwork { get; set; } = default!;
+
+    private RenderedMarkdown? _rendered;
+
+    protected override async Task OnParametersSetAsync() =>
+        _rendered = await Md.RenderAsync(Artwork.RawMarkdown);
+}

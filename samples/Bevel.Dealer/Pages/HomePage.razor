@@ -1,0 +1,118 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Data.Showroom.Name — @Data.Showroom.Tagline</title>
+    <meta name="description" content="@Data.Showroom.Summary"/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@Data.Showroom.Name"/>
+</SectionContent>
+
+@{
+    var heroCar = Data.Vehicles.First(v => v.Featured && v.Available);
+    var floorCars = Data.Vehicles.Where(v => v.Available && v.Slug != heroCar.Slug).Take(3).ToList();
+    var stats = Data.Stats;
+}
+
+<section class="hero">
+    <div class="wrap hero__grid">
+        <Editable Model="@Data.Showroom" Context="showroom" Label="Showroom settings">
+        <div class="hero__copy">
+            <h1 class="display">@Data.Showroom.Tagline</h1>
+            <p class="lead">@Data.Showroom.Summary</p>
+            <p class="hero__meta mono-meta">@Data.Showroom.City · @stats.AvailableCount vehicles on the floor</p>
+            <div class="hero__actions">
+                <a class="btn" href="@(Links.To<InventoryPage>())">
+                    <SvgIcon Name="car" Size="18"/> Browse inventory
+                </a>
+                <a class="btn-quiet" href="@(Links.To<ShowroomPage>())">
+                    <SvgIcon Name="shield" Size="18"/> Inspection standard
+                </a>
+            </div>
+        </div>
+        </Editable>
+        <Editable Model="@heroCar" Context="heroVehicle" Label="@heroCar.FullTitle">
+        <a class="hero__car" href="@Links.To(heroCar)" aria-label="@($"Featured vehicle: {heroCar.FullTitle}")">
+            <BevelImage Src="@heroCar.Image"
+                        Alt="@heroCar.FullTitle"
+                        Priority="true" Sizes="(min-width: 960px) 580px, 95vw"/>
+            <div class="hero__car-bar">
+                <span><strong>@heroCar.FullTitle</strong></span>
+                <span class="hero__car-price">@DealerFormatting.Price(heroCar.PriceDollars)</span>
+            </div>
+        </a>
+        </Editable>
+    </div>
+</section>
+
+<section class="section section--alt" aria-labelledby="floor-heading">
+    <div class="wrap">
+        <div class="section__head">
+            <h2 id="floor-heading">On the floor</h2>
+            <a class="section__more" href="@(Links.To<InventoryPage>())">
+                View all @Data.Vehicles.Count <SvgIcon Name="arrow-right" Size="16"/>
+            </a>
+        </div>
+        <div class="card-grid card-grid--3">
+            @{ var idx = 0; }
+            @foreach (var car in floorCars)
+            {
+                <VehicleCard Vehicle="@car" Featured="true" Order="@idx"/>
+                idx++;
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section" aria-labelledby="browse-heading">
+    <div class="wrap facets-grid">
+        <div>
+            <h2 id="browse-heading">By decade</h2>
+            <ul class="chip-bar">
+                @foreach (var era in Data.Vehicles.Eras)
+                {
+                    <li><a href="@Links.To(era)">@era.Text <span class="chip-count">@era.Count</span></a></li>
+                }
+            </ul>
+        </div>
+        <div>
+            <h2>By budget</h2>
+            <ul class="chip-bar">
+                @foreach (var band in Data.Vehicles.PriceBands)
+                {
+                    <li><a href="@Links.To(band)">@band.Text <span class="chip-count">@band.Count</span></a></li>
+                }
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="section section--ink" aria-labelledby="sales-heading">
+    <div class="wrap">
+        <h2 id="sales-heading">Recently placed vehicles</h2>
+        <Editable Model="@Data.RecentSales" Context="sales" Label="Recent sales">
+        <div class="sales-grid">
+            @foreach (var sale in Data.RecentSales)
+            {
+                <article class="sale-card">
+                    <span class="mono-meta">@sale.SoldMonth · @sale.City</span>
+                    <h3>@sale.Vehicle</h3>
+                    <p>@sale.Summary</p>
+                </article>
+            }
+        </div>
+        </Editable>
+    </div>
+</section>
+
+<section class="section" aria-labelledby="visit-heading">
+    <Editable Model="@Data.Showroom" Context="showroomFooter" Label="Showroom hours & address">
+    <div class="wrap showroom-strip">
+        <div>
+            <h2 id="visit-heading">See a car on the lift before you buy</h2>
+            <p class="lead">@Data.Showroom.Address · @Data.Showroom.Hours</p>
+        </div>
+        <a class="btn" href="@(Links.To<ShowroomPage>())">Book a lift viewing</a>
+    </div>
+    </Editable>
+</section>

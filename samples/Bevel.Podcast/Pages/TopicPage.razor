@@ -1,0 +1,25 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Topic.Text Episodes — @Data.Show.Title</title>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<EpisodesPage>(new { PageNumber = 1 }))"><SvgIcon Name="arrow-left" Size="16"/> All episodes</a></p>
+        <h1>@Topic.Text</h1>
+        <p class="lead">@Topic.Count @(Topic.Count == 1 ? "episode" : "episodes") covering @Topic.Text.</p>
+        <div class="ep-list">
+            @foreach (var ep in Topic.Items)
+            {
+                <EpisodeCard Episode="@ep" UseH2="true"/>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] [EditorRequired] public EpisodeGroups.Topic Topic { get; set; } = default!;
+}

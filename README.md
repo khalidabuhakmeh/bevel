@@ -62,13 +62,24 @@ The docs live at https://getbevel.dev/.
 
 ## Samples
 
-Three complete sites in `samples/` build against the current source. Run one with `dotnet run --project samples/<name>`.
+Complete sites in `samples/` build against the current source. Run one with `dotnet run --project samples/<name>`.
 
 | Sample | What it shows | Docs |
 | --- | --- | --- |
 | [`Bevel.SampleBlog`](samples/Bevel.SampleBlog) | A blog: Markdown posts, authors, drafts, paging, tags, RSS, sitemap and search. | [Build a blog](https://getbevel.dev/recipes/blog/) |
 | [`Bevel.Conference`](samples/Bevel.Conference) | A conference site: speakers, sessions, schedule and a calendar feed. | [Tutorial](https://getbevel.dev/get-started/tutorial/) |
 | [`Bevel.Ecommerce`](samples/Bevel.Ecommerce) ([README](samples/Bevel.Ecommerce/README.md), [tutorial map](samples/Bevel.Ecommerce/TUTORIAL.md)) | Bevel & Bottle, a fictional shop: six Markdown-managed products in three categories, a static demo cart and checkout (no payment, no personal data), local Supliful photography, optimized images, social cards, structured data and Pagefind search. | [Build a product catalog](https://getbevel.dev/recipes/ecommerce/) |
+| [`Bevel.OpenApiDocs`](samples/Bevel.OpenApiDocs) | Petstore API reference: custom `IBevelDataLoader` parsing OpenAPI 3.0 JSON into tag pages, raw spec download, sitemap and `robots.txt`. | [OpenAPI docs recipe](https://getbevel.dev/recipes/openapi-docs/) |
+| [`Bevel.Resume`](samples/Bevel.Resume) | Megan Liu, a personal resume: case studies, skills CSV, endorsements, print CV, vCard and JSON Resume export. | [README](samples/Bevel.Resume/README.md) |
+| [`Bevel.Podcast`](samples/Bevel.Podcast) | The Facet Frequency, a podcast: chapters, guest profiles, paged archive, audio player, Pagefind search and RSS/Atom/JSON feeds. | [README](samples/Bevel.Podcast/README.md) |
+| [`Bevel.Dealer`](samples/Bevel.Dealer) | Bevel Motors, a classic-car inventory site: custom decade/price groupers, inspection CSV, 2-car comparison, payment estimator and Pagefind search. | [README](samples/Bevel.Dealer/README.md) |
+| [`Bevel.Portfolio`](samples/Bevel.Portfolio) | Takahashi Ceramic Studio, an art portfolio: CC0 museum ceramics, `<dialog>` lightbox, exhibition CV, `PeriodGrouper` and catalog JSON. | [README](samples/Bevel.Portfolio/README.md) |
+| [`Bevel.Band`](samples/Bevel.Band) | GLASS HARBOR, a dark-first rock band site: discography with WAV previews, press kit, `.ics` tour calendar, Pagefind search and feeds. | [README](samples/Bevel.Band/README.md) |
+| [`Bevel.Announcement`](samples/Bevel.Announcement) | Clara & Mateo, a wedding announcement: grouped weekend schedule, `.ics` invite, story chapters, lodging blocks and no-JS FAQ. | [README](samples/Bevel.Announcement/README.md) |
+| [`Bevel.Marketing`](samples/Bevel.Marketing) | Plumb, a dark-first product marketing one-pager: install bar, benchmarks, pricing toggle, seat estimator, changelog and custom social card. | [README](samples/Bevel.Marketing/README.md) |
+| [`Bevel.Charity`](samples/Bevel.Charity) | Cascadia Watershed Trust, a nonprofit site: Form 990 breakdown, impact estimator, 5-year table, CSV export, `.ics` work parties and feeds. | [README](samples/Bevel.Charity/README.md) |
+| [`Bevel.Fundraiser`](samples/Bevel.Fundraiser) | Alder & Iron Community Woodshop, a crowdfunding one-pager: live totals, typed progress-bar social card, reward tiers, budget table and donor ledger. | [README](samples/Bevel.Fundraiser/README.md) |
+| [`Bevel.Classifieds`](samples/Bevel.Classifieds) | Neighborhood Exchange, a Portland classifieds board: price-band grouper, paging, Pagefind search, filter bar and `localStorage` watchlist. | [README](samples/Bevel.Classifieds/README.md) |
 
 ## Features
 

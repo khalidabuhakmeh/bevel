@@ -9,9 +9,7 @@ public sealed class DataStartup : IBevelDataStartup
         // Same call as Program.cs. No processors use Markdown yet, but a build-time processor would need it.
         services.AddSiteMarkdown();
 
-        #region formats
         // CSV, TSV and TOML. JSON Lines, .env and INI are built into Bevel.
         services.AddBevelFormats();
-        #endregion formats
     }
 }

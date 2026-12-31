@@ -75,7 +75,7 @@ Not everyone on a team wants to clone a Git repo to fix a paragraph. Because Bev
 - **Developers and technical writers** edit Markdown, YAML, and JSON locally with `Bevel.Editor` and `dotnet watch --no-hot-reload`.
 - **Marketing and editorial teams** publish entries in Contentful, Sanity, or another API-backed CMS, pulled at build time with a custom `IBevelDataLoader` as shown in [Load content from a headless CMS](xref:recipes/headless-cms).
 
-Both feed the same strongly typed `ISiteData` model and export to plain HTML with no CMS runtime to patch in production.
+Both feed the same strongly typed `ISiteData` model and export to plain HTML with no CMS runtime to patch in production. If you are weighing local Git editing against an enterprise CMS, read [.NET CMS alternatives and static sites](/blog/dotnet-cms-alternatives-static-sites/).
 
 ## Welcome to `getbevel.dev`
 

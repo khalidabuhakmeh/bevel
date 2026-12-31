@@ -1,0 +1,14 @@
+@layout MainLayout
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head"><title>Page not found</title></SectionContent>
+
+<section class="section">
+    <div class="wrap wrap--narrow">
+        <div class="rsvp-card">
+            <h1>Page not found</h1>
+            <p class="rsvp-lead">We could not find that invitation page.</p>
+            <p><a class="btn" href="@(Links.To<HomePage>())">Return home</a></p>
+        </div>
+    </div>
+</section>

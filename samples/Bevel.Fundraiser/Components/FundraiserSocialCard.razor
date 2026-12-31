@@ -1,0 +1,42 @@
+@inherits SocialCardComponent<FundraiserCardData>
+
+@* Strongly typed SocialCardComponent<FundraiserCardData>: uses two-layer CSS background split via --card-bg-image (engine-safe, no object-fit). *@
+@{
+    // Matches the .fr-card__track width in wwwroot/cards/card.css so the bar fills proportionally.
+    const int TrackWidthPx = 416;
+    const int MinFillPx = 12;
+    var fillPx = Math.Clamp((int)Math.Round(Card.PercentFunded / 100.0 * TrackWidthPx), MinFillPx, TrackWidthPx);
+}
+<div class="social-card fr-card" dir="@Dir">
+    <div class="fr-card__panel">
+        <div class="fr-card__bar"></div>
+        <div class="fr-card__brand">
+            <img class="fr-card__logo" src="@Asset("img/logo.svg")" alt="" width="34" height="34"/>
+            <span>@(Card.SiteName ?? "Alder & Iron")</span>
+        </div>
+
+        <h1 class="fr-card__title">@Card.Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Card.Description))
+        {
+            <p class="fr-card__desc">@Card.Description</p>
+        }
+
+        <div class="fr-card__meter-box">
+            <div class="fr-card__meter-head">
+                <strong class="fr-card__raised">$@Card.RaisedDollars.ToString("N0")</strong>
+                <span class="fr-card__pct">@(Card.PercentFunded)% funded</span>
+            </div>
+            <div class="fr-card__track">
+                <div class="fr-card__fill" style="width: @(fillPx)px"></div>
+            </div>
+            <div class="fr-card__meter-foot">
+                <span>of $@Card.GoalDollars.ToString("N0") goal</span>
+                <span>@Card.BackerCount backers</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    protected override bool IncludeBaseStyles => false;
+}

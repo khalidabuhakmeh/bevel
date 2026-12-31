@@ -1,0 +1,94 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+@inject IBevelMarkdownRenderer Md
+
+<SectionContent SectionName="head">
+    <title>@Study.Title — @Data.Profile.Name</title>
+    <meta name="description" content="@Study.Summary"/>
+    <SocialCardMeta Item="Study" Alt="@Study.Title"/>
+</SectionContent>
+
+@{
+    var absUrl = Links.AbsoluteUrl(Links.To(Study));
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+    var workAbs = Links.AbsoluteUrl(Links.To<WorkPage>());
+}
+
+<StructuredDataNode Item="Study" Node="@(new ArticleNode
+{
+    Id = StructuredDataIds.Article(Links, absUrl),
+    Type = ArticleType.Article,
+    Headline = Study.Title,
+    Description = Study.Summary,
+    Url = absUrl,
+    WordCount = Study.WordCount,
+    Keywords = Study.Skills,
+    Authors = [new PersonNode { Id = StructuredDataIds.PersonFromUrl(Links, homeAbs), Name = Data.Profile.Name, JobTitle = Data.Profile.Role }]
+})"/>
+<StructuredDataNode Node="@(new BreadcrumbNode
+{
+    Id = StructuredDataIds.Breadcrumb(Links, absUrl),
+    Items = [new("Overview", homeAbs), new("Case studies", workAbs), new(Study.Title, absUrl)]
+})"/>
+
+<Editable Model="@Study" Context="s" Label="@Study.Title">
+<article class="section">
+    <div class="wrap article-layout">
+        <div class="article-main">
+            <p class="crumb"><a href="@(Links.To<WorkPage>())"><SvgIcon Name="arrow-left" Size="16"/> All case studies</a></p>
+            <header class="article-head">
+                <h1>@s.Title</h1>
+                <div class="article-head__meta">
+                    <span class="mono-meta">@s.Year</span>
+                    <span class="metric-chip">@s.Metric</span>
+                    <span class="mono-meta">@s.ReadingMinutes min read · @s.WordCount words</span>
+                </div>
+                <p class="lead">@s.Summary</p>
+                @if (s.Role is { } role)
+                {
+                    <p class="article-role">
+                        <BevelImage Src="@Data.Profile.Avatar" Alt="@Data.Profile.Name" Class="author-avatar" Sizes="40px"/>
+                        <span><strong>@Data.Profile.Name</strong> · @role.Title at @role.Company (@role.Period)</span>
+                    </p>
+                }
+            </header>
+
+            <div class="prose">
+                <MarkdownContent Rendered="_rendered"/>
+            </div>
+
+            <footer class="article-foot">
+                <ul class="tag-list">
+                    @foreach (var skill in Data.Projects.Skills.Where(g => g.Items.Any(p => p.Slug == s.Slug)))
+                    {
+                        <li><a class="tag tag--link" href="@Links.To(skill)">@skill.Text</a></li>
+                    }
+                </ul>
+            </footer>
+        </div>
+
+        <aside class="article-rail">
+            <div class="rail-box">
+                <TableOfContents Rendered="_rendered">
+                    <TitleContent>On this page</TitleContent>
+                </TableOfContents>
+            </div>
+            <div class="rail-box rail-box--accent">
+                <p class="rail-box__title">Advisory &amp; delivery</p>
+                <p>Available for architecture reviews and hands-on systems work.</p>
+                <a class="btn btn--sm" href="@(Links.To<HomePage>() + "#contact")">Contact Megan</a>
+            </div>
+        </aside>
+    </div>
+</article>
+</Editable>
+
+@code {
+    [Parameter] [EditorRequired] public CaseStudy Study { get; set; } = default!;
+
+    private RenderedMarkdown? _rendered;
+
+    protected override async Task OnParametersSetAsync() =>
+        _rendered = await Md.RenderAsync(Study.RawMarkdown);
+}

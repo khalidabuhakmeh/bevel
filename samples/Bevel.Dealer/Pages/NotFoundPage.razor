@@ -1,0 +1,16 @@
+@layout MainLayout
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head"><title>Page not found</title></SectionContent>
+
+<section class="section">
+    <div class="wrap not-found">
+        <p class="mono-meta">404</p>
+        <h1>Lot space empty.</h1>
+        <p class="lead">That vehicle or page is not on our floor.</p>
+        <div class="hero__actions">
+            <a class="btn" href="@(Links.To<InventoryPage>())">Browse inventory</a>
+            <a class="btn-quiet" href="@(Links.To<HomePage>())">Showroom home</a>
+        </div>
+    </div>
+</section>

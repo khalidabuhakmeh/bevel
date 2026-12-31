@@ -1,0 +1,297 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Data.Product.Name — @Data.Product.Tagline</title>
+    <meta name="description" content="@Data.Product.Subhead"/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@Data.Product.Headline"/>
+</SectionContent>
+
+@{
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+    var teamPlan = Data.Plans.First(p => p.PerSeat);
+}
+
+<StructuredDataNode Node="@(new ProductNode
+{
+    Id = homeAbs + "#product",
+    Name = Data.Product.Name,
+    Description = Data.Product.Subhead,
+    Url = homeAbs,
+    Brand = new BrandNode { Name = Data.Product.Name },
+    Offers = Data.Plans.Select(p => new OfferNode
+    {
+        Price = p.MonthlyDollars,
+        PriceCurrency = "USD",
+        Availability = OfferAvailability.InStock,
+        Url = homeAbs + "#pricing"
+    }).ToList()
+})"/>
+
+<Editable Model="@Data.Product" Context="product" Label="Product hero & ledger">
+<section class="hero">
+    <div class="wrap hero__grid">
+        <div class="hero__copy">
+            <h1>@Data.Product.Headline</h1>
+            <p class="hero__lead">@Data.Product.Subhead</p>
+
+            <div class="install-bar" role="region" aria-label="Install command">
+                <code class="install-bar__cmd" data-copy-source>@Data.Product.InstallCommand</code>
+                <button type="button" class="copy-btn" data-copy-btn data-copy-text="@Data.Product.InstallCommand" aria-label="Copy install command">
+                    <SvgIcon Name="copy" Size="15"/>
+                    <span data-copy-label>Copy</span>
+                </button>
+            </div>
+
+            <div class="hero__actions">
+                <a class="btn" href="#pricing">@Data.Product.PrimaryCta</a>
+                <a class="btn-quiet" href="@Links.To(Data.Changelog[0])">Read @($"v{Data.Product.CurrentVersion}") notes <SvgIcon Name="arrow-right" Size="15"/></a>
+            </div>
+        </div>
+
+        <aside class="ledger" aria-label="Sample promotion output">
+            <div class="ledger__head">
+                <code class="ledger__cmd">$ plumb promote v@(Data.Product.CurrentVersion)</code>
+                <span class="ledger__badge">1,400 ms</span>
+            </div>
+            <ol class="ledger__rows">
+                @foreach (var step in Data.Product.LedgerSteps)
+                {
+                    <li class="ledger__row">
+                        <span class="ledger__stage">@step.Stage</span>
+                        <span class="ledger__detail">@step.Detail</span>
+                        <span class="ledger__dur">@step.Duration</span>
+                        <span class="ledger__status ledger__status--@step.Status">@step.Status</span>
+                    </li>
+                }
+            </ol>
+            <div class="ledger__foot">
+                <span>Rollback target: <code>rev 893f</code></span>
+                <span>0 errors · checksum verified</span>
+            </div>
+        </aside>
+    </div>
+</section>
+</Editable>
+
+<section id="proof" class="section section--band">
+    <div class="wrap">
+        <div class="split-feature">
+            <div class="split-feature__copy">
+                <h2>Cold builds in 1.4 seconds, rollbacks in one command.</h2>
+                <p>Measured against common deployment stacks on a 12-service web monorepo with Postgres migrations and 14 post-deploy smoke checks.</p>
+
+                <Editable Model="@Data.Benchmarks" Context="benchmarks" Label="Benchmarks">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Stack</th>
+                            <th class="num">Cold build</th>
+                            <th class="num">Warm deploy</th>
+                            <th class="num">Config lines</th>
+                            <th class="num">Rollback</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var row in Data.Benchmarks)
+                        {
+                            <tr class="@(row.IsPlumb ? "is-highlight" : null)">
+                                <td><strong>@row.Tool</strong></td>
+                                <td class="num mono">@($"{row.ColdBuildMs:N0} ms")</td>
+                                <td class="num mono">@($"{row.WarmDeployMs:N0} ms")</td>
+                                <td class="num mono">@row.ConfigLines</td>
+                                <td class="num mono">@row.RollbackTime</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                </Editable>
+            </div>
+
+            <div class="proof-photos">
+                <figure class="photo-frame">
+                    <BevelImage Src="/img/engineering-desk.jpg" Alt="Developer desk with display and keyboard" Sizes="(max-width: 900px) 100vw, 38vw"/>
+                </figure>
+                <figure class="photo-frame photo-frame--offset">
+                    <BevelImage Src="/img/desk-setup.jpg" Alt="Clean laptop workstation in daylight" Sizes="(max-width: 900px) 100vw, 38vw"/>
+                </figure>
+            </div>
+        </div>
+
+        <Editable Model="@Data.Product" Context="quotes" Label="Customer quotes">
+        <div class="quotes">
+            @foreach (var quote in Data.Product.Quotes)
+            {
+                <blockquote class="quote">
+                    <p>“@quote.Quote”</p>
+                    <footer><strong>@quote.Author</strong> · @quote.Role, @quote.Company</footer>
+                </blockquote>
+            }
+        </div>
+        </Editable>
+    </div>
+</section>
+
+<section id="pricing" class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <div>
+                <h2>Pricing</h2>
+                <p class="section-lead">Start with the CLI for free. Switch to annual billing on Team to save @Data.Metrics.AnnualSavingsPercent%.</p>
+            </div>
+
+            <div class="billing-controls" data-billing-controls>
+                <div class="seg-toggle" role="group" aria-label="Billing interval">
+                    <button type="button" class="seg-btn is-active" data-interval="monthly" aria-pressed="true">Monthly</button>
+                    <button type="button" class="seg-btn" data-interval="annual" aria-pressed="false">Annual (−@Data.Metrics.AnnualSavingsPercent%)</button>
+                </div>
+                <label class="seat-control">
+                    <span>Seats</span>
+                    <input type="number" min="1" max="100" value="5" data-seats-input aria-label="Team seat count"/>
+                </label>
+            </div>
+        </div>
+
+        <div class="plan-grid">
+            @foreach (var plan in Data.Plans)
+            {
+                <Editable Model="@plan" Context="planItem" Label="@($"{plan.Name} plan")">
+                <article class="plan @(planItem.Recommended ? "plan--featured" : null)"
+                         data-plan="@planItem.Slug"
+                         data-monthly="@planItem.MonthlyDollars"
+                         data-annual="@planItem.AnnualDollars"
+                         data-per-seat="@(planItem.PerSeat ? "true" : "false")">
+                    <div class="plan__top">
+                        <h3>@planItem.Name</h3>
+                        <p class="plan__price">
+                            <strong class="mono" data-plan-price>$@planItem.MonthlyDollars</strong>
+                            <span>@planItem.PriceUnit</span>
+                        </p>
+                        @if (planItem.PerSeat)
+                        {
+                            <p class="plan__estimate mono" data-seat-estimate>$@(planItem.MonthlyDollars * 5)/mo for 5 seats</p>
+                        }
+                        <p class="plan__summary">@planItem.Summary</p>
+                    </div>
+
+                    <ul class="plan__list">
+                        @foreach (var highlight in planItem.Highlights)
+                        {
+                            <li><SvgIcon Name="check" Size="15"/><span>@highlight</span></li>
+                        }
+                    </ul>
+
+                    <a class="@(planItem.Recommended ? "btn" : "btn-quiet") plan__cta"
+                       href="mailto:@Data.Product.ContactEmail?subject=@Uri.EscapeDataString($"Plumb {planItem.Name} plan inquiry")">@planItem.CtaLabel</a>
+                </article>
+                </Editable>
+            }
+        </div>
+
+        <details class="compare-details">
+            <summary>Compare plan specifications</summary>
+            <Editable Model="@Data.Plans" Context="planSpecs" Label="Plan specifications">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Specification</th>
+                        @foreach (var plan in Data.Plans)
+                        {
+                            <th>@plan.Name</th>
+                        }
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td>Audit retention</td>
+                        @foreach (var plan in Data.Plans)
+                        {
+                            <td>@plan.Retention</td>
+                        }
+                    </tr>
+                    <tr>
+                        <td>Instant rollback</td>
+                        @foreach (var plan in Data.Plans)
+                        {
+                            <td>@plan.Rollback</td>
+                        }
+                    </tr>
+                    <tr>
+                        <td>SAML SSO</td>
+                        @foreach (var plan in Data.Plans)
+                        {
+                            <td>@(plan.SsoIncluded ? "Included" : "—")</td>
+                        }
+                    </tr>
+                    <tr>
+                        <td>Signed audit ledger</td>
+                        @foreach (var plan in Data.Plans)
+                        {
+                            <td>@(plan.AuditLog ? "Included" : "—")</td>
+                        }
+                    </tr>
+                    <tr>
+                        <td>Support</td>
+                        @foreach (var plan in Data.Plans)
+                        {
+                            <td>@plan.Support</td>
+                        }
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            </Editable>
+        </details>
+    </div>
+</section>
+
+<section id="changelog" class="section section--band">
+    <div class="wrap">
+        <div class="section-head">
+            <div>
+                <h2>Recent releases</h2>
+                <p class="section-lead">Follow changes over <a href="@Links.Route("/rss.xml")">RSS</a>, <a href="@Links.Route("/atom.xml")">Atom</a>, or <a href="@Links.Route("/feed.json")">JSON Feed</a>.</p>
+            </div>
+        </div>
+
+        <ul class="changelog-list">
+            @foreach (var entry in Data.Changelog)
+            {
+                <Editable Model="@entry" Context="changelogEntry" Label="@entry.FullTitle">
+                <li class="changelog-row">
+                    <span class="mono changelog-row__date">@changelogEntry.ReleaseDate.ToString("yyyy-MM-dd")</span>
+                    <div class="changelog-row__body">
+                        <a class="changelog-row__title" href="@Links.To(changelogEntry)">@changelogEntry.FullTitle</a>
+                        <p>@changelogEntry.Summary</p>
+                    </div>
+                    <span class="mono changelog-row__area">@changelogEntry.Area</span>
+                </li>
+                </Editable>
+            }
+        </ul>
+    </div>
+</section>
+
+<section id="faq" class="section">
+    <div class="wrap faq-layout">
+        <div>
+            <h2>Common questions</h2>
+            <p class="section-lead">Still comparing options? Write <a href="mailto:@Data.Product.ContactEmail">@Data.Product.ContactEmail</a>.</p>
+        </div>
+        <Editable Model="@Data.Faq" Context="faq" Label="FAQ">
+        <div class="faq-list">
+            @foreach (var item in Data.Faq)
+            {
+                <details class="faq-item">
+                    <summary>@item.Question</summary>
+                    <p>@item.Answer</p>
+                </details>
+            }
+        </div>
+        </Editable>
+    </div>
+</section>

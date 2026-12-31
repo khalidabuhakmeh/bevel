@@ -1,0 +1,8 @@
+- number: 2
+  title: Systems in the Wild
+  year: "2026"
+  description: Search indexes without servers, deterministic builds, and real-world publishing workflows.
+- number: 1
+  title: Foundations
+  year: "2025"
+  description: Why plain HTML, semantic markup, and version-controlled content outlast fragile web stacks.

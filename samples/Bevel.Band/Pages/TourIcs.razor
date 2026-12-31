@@ -1,0 +1,39 @@
+@inject ISiteData Data
+@Block($"""
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Glass Harbor//Tour Dates//EN
+CALSCALE:GREGORIAN
+X-WR-CALNAME:{Escape(Data.Band.Name)} Tour Dates
+""")@foreach (var show in Data.Tour)
+{
+  var uid = $"{show.Date:yyyyMMdd}-{Slug(show.City)}@glassharbor.example";
+  var start = show.Date.ToString("yyyyMMdd");
+  var end = show.Date.AddDays(1).ToString("yyyyMMdd");
+@Block($"""
+BEGIN:VEVENT
+UID:{uid}
+DTSTAMP:{CalendarStampUtc}
+DTSTART;VALUE=DATE:{start}
+DTEND;VALUE=DATE:{end}
+SUMMARY:{Escape($"{Data.Band.Name} at {show.Venue}")}
+LOCATION:{Escape($"{show.Venue}, {show.City}")}
+DESCRIPTION:{Escape($"Doors {show.DoorsTime} · With {show.Support} · {show.Status} ({show.PriceDisplay})")}
+URL:{show.TicketUrl}
+END:VEVENT
+""")
+}@Block("END:VCALENDAR")
+
+@code {
+  // Fixed timestamp keeps exported .ics files deterministic across rebuilds.
+  private const string CalendarStampUtc = "20261201T000000Z";
+
+  private static MarkupString Block(string text) =>
+    new(text.Replace("\r\n", "\n").Replace("\n", "\r\n") + "\r\n");
+
+  private static string Escape(string value) =>
+    value.Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\n", "\\n");
+
+  private static string Slug(string value) =>
+    new(value.ToLowerInvariant().Where(c => char.IsLetterOrDigit(c) || c == '-').ToArray());
+}

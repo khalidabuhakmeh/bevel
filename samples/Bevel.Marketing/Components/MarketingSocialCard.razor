@@ -1,0 +1,38 @@
+@inherits SocialCardComponent
+
+@* Custom Bevel.SocialCards template (IncludeBaseStyles => false): styled solely by wwwroot/cards/card.css *@
+<div class="mk-card" dir="@Dir">
+    <div class="mk-card__bar"></div>
+    <div class="mk-card__head">
+        <div class="mk-card__brand">
+            <img class="mk-card__logo" src="@Asset("img/logo.svg")" alt="" width="40" height="40"/>
+            <span class="mk-card__wordmark">@(Card.SiteName ?? "Plumb")</span>
+        </div>
+        <span class="mk-card__status">PASS · 1.4s</span>
+    </div>
+
+    <div class="mk-card__body">
+        <h1 class="mk-card__title">@Card.Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Card.Description))
+        {
+            <p class="mk-card__desc">@Card.Description</p>
+        }
+    </div>
+
+    <div class="mk-card__footer">
+        <span class="mk-card__cmd">$ plumb promote @(Card.Date is not null ? FormatDate(Card.Date, "yyyy-MM-dd") : "v2.14.0")</span>
+        @if (Card.Tags.Length > 0)
+        {
+            <div class="mk-card__tags">
+                @foreach (var tag in Card.Tags.Take(3))
+                {
+                    <span class="mk-card__tag">@tag</span>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    protected override bool IncludeBaseStyles => false;
+}

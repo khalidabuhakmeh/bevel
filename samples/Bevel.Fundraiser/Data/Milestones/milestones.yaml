@@ -1,0 +1,12 @@
+- thresholdDollars: 15000
+  title: Electrical drop & phase converter
+  description: Three-phase rotary converter and overhead drops wired along the main machine bay.
+- thresholdDollars: 30000
+  title: Dust collection & air filtration
+  description: Cyclone collector, galvanized ducting, and ambient scrubbers so every shift stays clean.
+- thresholdDollars: 48000
+  title: Full opening tool floor
+  description: SawStop cabinet saw, 15-inch planer, 8-inch jointer, bandsaw, and six Roubo benches ready on day one.
+- thresholdDollars: 56000
+  title: Youth Saturday bench program (stretch)
+  description: Scholarships, child-sized hand planes, and materials for free teen woodworking mornings.

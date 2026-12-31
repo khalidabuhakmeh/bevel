@@ -1,0 +1,35 @@
+@inject ISiteLinks Links
+
+<Editable Model="@Study" Context="caseStudy" Label="@Study.Title">
+<article class="case-card @(Featured ? "case-card--featured" : "case-card--quiet")">
+    <div class="case-card__top">
+        <span class="mono-meta">@caseStudy.Year</span>
+        <span class="metric-chip">@caseStudy.Metric</span>
+    </div>
+    @if (UseH2)
+    {
+        <h2 class="case-card__title">
+            <a href="@Links.To(caseStudy)">@caseStudy.Title</a>
+        </h2>
+    }
+    else
+    {
+        <h3 class="case-card__title">
+            <a href="@Links.To(caseStudy)">@caseStudy.Title</a>
+        </h3>
+    }
+    <p class="case-card__summary">@caseStudy.Summary</p>
+    <ul class="tag-list" aria-label="Skills used">
+        @foreach (var skill in caseStudy.Skills.Take(2))
+        {
+            <li class="tag">@skill</li>
+        }
+    </ul>
+</article>
+</Editable>
+
+@code {
+    [Parameter] [EditorRequired] public CaseStudy Study { get; set; } = default!;
+    [Parameter] public bool Featured { get; set; }
+    [Parameter] public bool UseH2 { get; set; }
+}

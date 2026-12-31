@@ -1,0 +1,15 @@
+@* 12-inch vinyl disc emblem matching Glass Harbor's nocturnal vinyl & vermilion palette.
+   Matching standalone assets live at wwwroot/img/logo.svg and wwwroot/img/favicon.svg. *@
+<svg class="brand-mark @Class" width="@Size" height="@Size" viewBox="0 0 34 34" fill="none" aria-hidden="true" focusable="false">
+    <circle cx="17" cy="17" r="15.5" fill="var(--disc-bg)" stroke="var(--disc-ring)" stroke-width="1.5"/>
+    <circle cx="17" cy="17" r="11.5" stroke="var(--disc-groove)" stroke-width="1" opacity="0.5"/>
+    <circle cx="17" cy="17" r="8.8" stroke="var(--disc-groove)" stroke-width="0.75" opacity="0.4"/>
+    <circle cx="17" cy="17" r="6" fill="var(--accent)"/>
+    <circle cx="17" cy="17" r="1.8" fill="var(--disc-bg)"/>
+    <line x1="25" y1="6.5" x2="21.5" y2="12" stroke="var(--disc-ring)" stroke-width="1.6" stroke-linecap="square"/>
+</svg>
+
+@code {
+    [Parameter] public int Size { get; set; } = 34;
+    [Parameter] public string? Class { get; set; }
+}

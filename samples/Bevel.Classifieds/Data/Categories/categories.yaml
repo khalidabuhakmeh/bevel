@@ -1,0 +1,24 @@
+- slug: bicycles
+  name: Bicycles
+  description: Commuters, vintage steel frames, racks, and spare parts.
+- slug: audio
+  name: Audio
+  description: Turntables, amplifiers, bookshelf speakers, and cables.
+- slug: kitchen
+  name: Kitchen
+  description: Espresso hardware, cast iron, and countertop appliances.
+- slug: music
+  name: Music
+  description: Acoustic guitars, keyboards, pedals, and practice amps.
+- slug: cameras
+  name: Cameras
+  description: Film bodies, prime lenses, tripods, and darkroom gear.
+- slug: furniture
+  name: Furniture
+  description: Chairs, desks, shelving, and free curb-alert pieces.
+- slug: tools
+  name: Tools
+  description: Hand planes, clamps, chisels, and workshop hardware.
+- slug: outdoors
+  name: Outdoors
+  description: Tents, packs, camp stoves, and winter hiking gear.

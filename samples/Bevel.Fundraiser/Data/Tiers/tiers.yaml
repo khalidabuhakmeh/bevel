@@ -1,0 +1,53 @@
+- slug: wall-plaque
+  title: Shop Nameplate
+  amountDollars: 100
+  limit: 80
+  deliveryMonth: March 2027
+  includes:
+    - Name stamped on the oak donor board
+    - Invitation to the open-shop sawdust party
+
+- slug: waxed-apron
+  title: Canvas Shop Apron
+  amountDollars: 120
+  limit: 40
+  deliveryMonth: April 2027
+  includes:
+    - Heavyweight waxed canvas apron with cross-back straps
+    - Name stamped on the donor board
+
+- slug: weekend-class
+  title: Weekend Joinery Intensive
+  amountDollars: 350
+  limit: 20
+  deliveryMonth: May 2027
+  includes:
+    - Full 2-day hand-cut dovetail & mortise workshop
+    - All walnut and cherry stock included
+
+- slug: year-key
+  title: Founding Year Keyholder
+  amountDollars: 1200
+  limit: 12
+  deliveryMonth: March 2027
+  includes:
+    - 12 months of unlimited 24/7 bench & machine access
+    - Personal locking cubby and lumber-rack bay
+
+- slug: bench-builder
+  title: Workbench Underwriter
+  amountDollars: 2500
+  limit: 6
+  deliveryMonth: March 2027
+  includes:
+    - Brass dedication plate inlaid on a maple Roubo bench
+    - 18 months of full keyholder access
+
+- slug: founding-guild
+  title: Founding Guild Patron
+  amountDollars: 5000
+  limit: 3
+  deliveryMonth: March 2027
+  includes:
+    - Lifetime keyholder discount & priority class booking
+    - Custom white-oak coffee table built by the founders

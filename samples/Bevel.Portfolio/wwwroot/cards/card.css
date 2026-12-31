@@ -1,0 +1,60 @@
+/* Bevel.Portfolio social card (1200x630): warm linen clay atelier + ceramic vessel photo split. */
+:root {
+  --card-bg: #f4efe7;
+  --card-text: #211b16;
+  --card-muted: #5a5047;
+  --card-accent: #9e472a;
+  --card-accent-bar: 8px;
+  --card-chip-bg: #eae0d2;
+  --card-chip-text: #6e2e19;
+  --card-chip-border: #d5c5b0;
+  --card-chip-radius: 0px;
+  --card-font-weight-title: 600;
+  --card-title-size: 58px;
+  --card-title-line-height: 1.06;
+  --card-desc-size: 25px;
+}
+
+.social-card {
+  background-color: #f4efe7;
+  background-image: linear-gradient(90deg, #f4efe7 0, #f4efe7 570px, rgba(244, 239, 231, 0) 570px), var(--card-bg-image);
+  background-repeat: no-repeat;
+  background-size: 100% 100%, auto 100%;
+  background-position: 0 0, right center;
+}
+.social-card__title {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  width: 458px;
+  letter-spacing: -0.01em;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__description {
+  font-family: "Plus Jakarta Sans", Inter, sans-serif;
+  width: 458px;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__footer {
+  height: auto;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: visible;
+}
+.social-card__site {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 600;
+  font-size: 29px;
+  color: #9e472a;
+}
+.social-card__tags {
+  margin-inline-start: 0;
+  margin-bottom: 18px;
+}
+.social-card__tag {
+  font-family: "Plus Jakarta Sans", Inter, sans-serif;
+  margin-inline-start: 0;
+  margin-inline-end: 10px;
+  font-size: 19px;
+}

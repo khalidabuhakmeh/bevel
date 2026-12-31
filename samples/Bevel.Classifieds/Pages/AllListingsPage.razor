@@ -1,0 +1,43 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>All Listings — Page @Page.PageNumber — @Data.Board.Name</title>
+    <meta name="description" content="@($"Page {Page.PageNumber} of {Page.TotalPages} on {Data.Board.Name}.")"/>
+</SectionContent>
+
+<section class="section section--tight">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="15"/> Back to board</a></p>
+        <div class="page-head">
+            <h1>All active listings</h1>
+            <p class="section-lead">Page @Page.PageNumber of @Page.TotalPages · @Page.TotalItems total listings</p>
+        </div>
+
+        <div class="listing-grid">
+            @foreach (var item in Page.Items)
+            {
+                <ListingCard Item="@item"/>
+            }
+        </div>
+
+        <nav class="pager" aria-label="Pagination">
+            @if (Page.PageNumber > 1)
+            {
+                <a class="btn-quiet" href="@(Links.To<AllListingsPage>(new { PageNumber = Page.PageNumber - 1 }))">Previous</a>
+            }
+            else { <span></span> }
+            <span class="mono">Page @Page.PageNumber / @Page.TotalPages</span>
+            @if (Page.PageNumber < Page.TotalPages)
+            {
+                <a class="btn-quiet" href="@(Links.To<AllListingsPage>(new { PageNumber = Page.PageNumber + 1 }))">Next</a>
+            }
+            else { <span></span> }
+        </nav>
+    </div>
+</section>
+
+@code {
+    [Parameter] [EditorRequired] public BevelPagedResult<Listing> Page { get; set; } = default!;
+}

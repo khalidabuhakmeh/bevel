@@ -1,0 +1,18 @@
+@attribute [MarkdownComponent]
+
+@* Usable directly inside vehicle Markdown: <ServiceStamp Date="2026-08" Shop="..." Work="..." /> *@
+<aside class="service-stamp" aria-label="Verified service record">
+    <div class="service-stamp__head">
+        <SvgIcon Name="wrench" Size="18"/>
+        <span class="service-stamp__meta">Service stamp · @Date</span>
+        <span class="badge-mini badge-mini--mint">Verified</span>
+    </div>
+    <p class="service-stamp__shop">@Shop</p>
+    <p class="service-stamp__work">@Work</p>
+</aside>
+
+@code {
+    [Parameter] [EditorRequired] public string Date { get; set; } = "";
+    [Parameter] [EditorRequired] public string Shop { get; set; } = "";
+    [Parameter] [EditorRequired] public string Work { get; set; } = "";
+}

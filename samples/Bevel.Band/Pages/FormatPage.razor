@@ -1,0 +1,33 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head"><title>@Format.Text Releases — @Data.Band.Name</title></SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<MusicPage>())"><SvgIcon Name="arrow-left" Size="15"/> All music</a></p>
+        <h1>@Format.Text</h1>
+        <p class="lead">@Format.Count @(Format.Count == 1 ? "release" : "releases") in the @Format.Text format.</p>
+        <div class="sleeve-grid sleeve-grid--2 section-gap">
+            @foreach (var rel in Format.Items)
+            {
+                <Editable Model="@rel" Context="release" Label="@rel.Title">
+                <a class="sleeve-card" href="@Links.To(release)">
+                    <div class="sleeve-card__art">
+                        <BevelImage Src="@release.CoverImage" Alt="@($"{release.Title} sleeve")" Sizes="(max-width: 700px) 100vw, 45vw"/>
+                    </div>
+                    <div class="sleeve-card__meta">
+                        <h2>@release.Title</h2>
+                        <span class="mono-meta">@release.CatalogNumber · @release.Year · @release.RuntimeDisplay</span>
+                    </div>
+                </a>
+                </Editable>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] [EditorRequired] public ReleaseGroups.Format Format { get; set; } = default!;
+}

@@ -192,3 +192,4 @@ without a BOM.
 - <xref:pages/route-metadata>
 - <xref:pages/links>
 - <xref:deploy/exporting>
+- <xref:recipes/seo>

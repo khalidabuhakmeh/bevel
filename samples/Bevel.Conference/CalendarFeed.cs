@@ -47,7 +47,6 @@ public static class CalendarFeed
     }
     // #endregion ics-build
 
-    // #region ics-escape
     /// <summary>Escapes the characters that have a meaning inside an iCalendar text value.</summary>
     private static string Escape(string text) => text
         .Replace("\\", "\\\\")
@@ -55,9 +54,7 @@ public static class CalendarFeed
         .Replace(",", "\\,")
         .Replace("\r\n", "\\n")
         .Replace("\n", "\\n");
-    // #endregion ics-escape
 
-    // #region ics-fold
     /// <summary>
     ///     Lines may be at most 75 bytes. A longer line continues on the next line, which starts with one space.
     ///     Counting bytes (not characters) keeps multi-byte letters like "ã" whole.
@@ -82,5 +79,4 @@ public static class CalendarFeed
 
         return result.ToString();
     }
-    // #endregion ics-fold
 }

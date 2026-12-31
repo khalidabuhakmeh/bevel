@@ -43,9 +43,8 @@ builder.Services.AddBevelSocialCards(o =>
 #endregion social-cards
 
 #region pagefind
-// Pagefind indexes the exported product pages (data-pagefind-body). Set Pagefind:Enabled=false to skip the download.
-builder.Services.AddBevelPagefind(o =>
-    o.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
+// Pagefind indexes the exported product pages (data-pagefind-body).
+builder.Services.AddBevelPagefind();
 #endregion pagefind
 
 #region structured-data
@@ -77,10 +76,6 @@ builder.AddBevel(options =>
 #endregion options
 
 var app = builder.Build();
-
-// Bevel never calls UsePathBase itself: when serving live under a sub-path, do it here.
-var pathBase = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<BevelOptions>>().Value.PathBase;
-if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.UseStatusCodePagesWithReExecute("/404.html");

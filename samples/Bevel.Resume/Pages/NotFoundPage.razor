@@ -1,0 +1,18 @@
+@layout MainLayout
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Page not found</title>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap not-found">
+        <p class="mono-meta">404</p>
+        <h1>This page does not exist.</h1>
+        <p class="lead">Head back to the resume overview or browse the case studies.</p>
+        <div class="hero__actions">
+            <a class="btn" href="@(Links.To<HomePage>())">Overview</a>
+            <a class="btn-quiet" href="@(Links.To<WorkPage>())">Case studies</a>
+        </div>
+    </div>
+</section>

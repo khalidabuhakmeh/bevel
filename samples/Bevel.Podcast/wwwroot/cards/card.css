@@ -1,0 +1,19 @@
+/* Bevel.Podcast social card (1200x630): flagship warm Bevel Paper/Ink/Citrine styling. */
+:root {
+  --card-chip-radius: 2px;
+  --card-title-size: 62px;
+  --card-title-line-height: 1.08;
+  --card-desc-size: 27px;
+}
+
+.social-card__title {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__description {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.social-card__tag {
+  font-size: 20px;
+}

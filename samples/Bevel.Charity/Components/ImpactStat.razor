@@ -1,0 +1,12 @@
+@attribute [MarkdownComponent]
+
+@* Usable inside program Markdown: <ImpactStat Figure="3.1°C" Label="..." /> *@
+<aside class="impact-stat">
+    <strong class="impact-stat__figure">@Figure</strong>
+    <span class="impact-stat__label">@Label</span>
+</aside>
+
+@code {
+    [Parameter] [EditorRequired] public string Figure { get; set; } = "";
+    [Parameter] [EditorRequired] public string Label { get; set; } = "";
+}

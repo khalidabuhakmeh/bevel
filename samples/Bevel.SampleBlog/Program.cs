@@ -20,39 +20,31 @@ builder.Services.AddSingleton<IPostTaxonomy>(sp => new PostTaxonomy(
     sp.GetService<IBevelDataChangeNotifier>()));
 
 // Social cards: Open Graph / Twitter share images generated at export time (cards/*.png).
-builder.Services.AddBevelSocialCards(o =>
+builder.Services.AddBevelSocialCards((options, sp) =>
 {
-    o.Style = SocialCardStyles.Mesh;
-    o.SiteName = "The Bevel Dispatch";
+    options.Style = SocialCardStyles.Mesh;
+    options.SiteName = sp.GetRequiredService<ISiteData>().Site.Title;
 });
 
-#region images
 // Images: <BevelImage> renders responsive WebP variants, encoded at export time (cached under obj/bevel-images).
 builder.Services.AddBevelImages();
-#endregion images
 
 #region pagefind
-// Pagefind: indexes the exported HTML at export time (downloads the pagefind binary on first use).
-// Set "Pagefind:Enabled" to false (appsettings or env var Pagefind__Enabled=false) to skip it, e.g. offline or in tests.
-builder.Services.AddBevelPagefind(o =>
-    o.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
+// Pagefind indexes the exported HTML at export time (downloads the pagefind binary on first use).
+builder.Services.AddBevelPagefind();
 #endregion pagefind
 
 #region structured-data
 // JSON-LD (schema.org) per page: WebSite on every page, BlogPosting + BreadcrumbList on posts.
-// No Organization is configured: the sample has no publisher data to describe.
-builder.Services.AddBevelStructuredData(o =>
+builder.Services.AddBevelStructuredData((options, sp) =>
 {
-    o.SiteName = "The Bevel Dispatch";
-    o.Language = "en";
+    options.SiteName = sp.GetRequiredService<ISiteData>().Site.Title;
+    options.Language = "en";
 });
 #endregion structured-data
 
-#region minify
-// Minify: HTML pages, plus CSS from Styles/ served at /css (minified in Production and on export, as written in Development).
-// The source lives outside wwwroot so the export can write the minified file there without overwriting it.
+// Minify HTML and compile Styles/site.css into /css/site.css outside Development.
 builder.Services.AddBevelMinify();
-#endregion minify
 
 builder.Services.AddBevelEditor();
 
@@ -60,18 +52,14 @@ builder.AddBevel(options =>
 {
     options.SiteUrl = "https://bevel-dispatch.example.dev"; // origin only; og:image must be absolute
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
-    // Images next to posts: Data/Posts/<slug>/how-it-works.svg is served and exported at /posts/<slug>/how-it-works.svg.
-    // Only these patterns are published, so index.md is never served.
+    // Publish images next to posts without exposing index.md.
     options.AssetFolders.Add(new("Data/Posts", "/posts", "*.png", "*.jpg", "*.svg", "*.webp"));
-    options.LogStats = true; // log what Bevel processed at startup and after an export
-    // Development renders pages live; other environments serve the files exported into wwwroot.
-    // Override with options.IsDevelopment = true/false.
+    options.LogStats = true;
 });
 
 var app = builder.Build();
 
 app.UseStaticFiles();
-
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");
 
 // Unknown URLs render the Bevel /404.html page and keep the 404 status.
@@ -79,12 +67,9 @@ app.MapMinifiedAssets("Styles", "/css", "**/*.css");
 app.UseStatusCodePagesWithReExecute("/404.html");
 #endregion pages-status-codes
 
-// Routes for Bevel pages live here, like any Minimal API endpoint. Data has no routes;
-// links are derived from these mappings at runtime via ISiteLinks (Links.To<PostPage>(...)).
-
+// Pages
 #region routes
-// 1. Single static Razor pages
-// Home is a paged collection: page 1 is served at "/", the rest at /page/{PageNumber}.
+// Home is paged: page 1 serves at "/", the rest at /page/{PageNumber}.
 #region pages-paged-route
 app.MapStaticPaged<HomePage>("/page/{PageNumber}", (ISiteData data) => data.Posts,
     pageSize: 3, mapFirstPageAtRoot: true);
@@ -93,17 +78,14 @@ app.MapStatic<AboutPage>("/about");
 app.MapStatic<ReleasesPage>("/releases");
 app.MapStatic<NotFoundPage>("/404.html");
 
-// 2. One page per item. The item type comes from the delegate's return type and flows into the page's
-//    typed [Parameter]; route tokens bind to item properties.
+// One page per item: route tokens bind to item properties.
 app.MapStatic<PostPage>("/posts/{Slug}", (ISiteData data) => data.Posts);
 app.MapStatic<TagPage>("/tags/{Slug}", (ISiteData data) => data.Posts.Tags);
 app.MapStatic<CategoryPage>("/categories/{Slug}", (ISiteData data) => data.Posts.Categories);
 app.MapStatic<ArchivePage>("/archive/{Slug}", (ISiteData data) => data.Posts.Archive);
-
 #endregion routes
 
-#region social-cards
-// One card per post (title, summary, date, tags + category). Taxonomy, archive and index pages share /cards/home.png.
+// Social cards
 app.MapSocialCards<BlogPost>("/cards/{Slug}.png", (ISiteData data) => data.Posts,
     post => new SocialCardData
     {
@@ -117,9 +99,8 @@ app.MapSocialCard("/cards/home.png", sp =>
     var site = sp.GetRequiredService<ISiteData>().Site;
     return new SocialCardData { Title = site.Title, Description = site.Subtitle };
 });
-#endregion social-cards
 
-// 3. Non-HTML static endpoints using Minimal API style input -> output handlers
+// Data, feeds & SEO
 app.MapRssFeed("/rss.xml", sp =>
 {
     var data = sp.GetRequiredService<ISiteData>();
@@ -134,7 +115,6 @@ app.MapRssFeed("/rss.xml", sp =>
     };
 });
 
-// Sitemap: core MapSitemap lists exported pages (skips /404.html and non-page routes) using BevelOptions.SiteUrl.
 app.MapSitemap();
 
 #region search-index
@@ -153,7 +133,7 @@ app.MapStatic("/search-index.json", (ISiteData data, ISiteLinks links) =>
     })));
 #endregion search-index
 
-// 4. Hybrid dynamic ASP.NET Core endpoint co-existing seamlessly with static routes
+// Hybrid live endpoint co-existing with static routes
 app.MapGet("/api/search", (string? q, ISiteData data, ISiteLinks links) =>
 {
     var query = q?.Trim();

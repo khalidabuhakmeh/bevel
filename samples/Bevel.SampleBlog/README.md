@@ -14,9 +14,6 @@ dotnet run --launch-profile "SampleBlog (run)"
 
 # Static export into wwwroot/ (git-ignored output), including optimized images, cards and the Pagefind index:
 dotnet run -c Release -- --bevel-build
-
-# Skip the Pagefind binary download (offline, CI without network):
-Pagefind__Enabled=false dotnet run -c Release -- --bevel-build
 ```
 
 `BEVEL_PATH_BASE` and `BEVEL_SITE_URL` are not read by this sample; it is exported for the site root.

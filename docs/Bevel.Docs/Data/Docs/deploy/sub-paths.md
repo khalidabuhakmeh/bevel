@@ -68,6 +68,18 @@ app.MapStatic<HomePage>("/");
 
 Routing and the exported-file server then see unprefixed paths.
 
+If `PathBase` comes from configuration or `BEVEL_PATH_BASE`, read it from `IOptions<BevelOptions>`:
+
+```csharp title="Program.cs" nocompile
+var app = builder.Build();
+var opts = app.Services
+    .GetRequiredService<IOptions<BevelOptions>>();
+if (opts.Value.PathBase.Length > 0)
+    app.UsePathBase(opts.Value.PathBase);
+app.UseStaticFiles();
+app.MapStatic<HomePage>("/");
+```
+
 ## Fix hand-written links
 
 Hand-written `href="/about"` in your markup is **not** rewritten. Pick one:

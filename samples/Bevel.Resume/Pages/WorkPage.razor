@@ -1,0 +1,32 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Case Studies — @Data.Profile.Name</title>
+    <meta name="description" content="@($"Selected engineering case studies by {Data.Profile.Name}.")"/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@($"Case studies — {Data.Profile.Name}")"/>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="16"/> Overview</a></p>
+        <h1>Case studies</h1>
+        <p class="lead">Engineering write-ups with measurable outcomes, constraints, and rollout notes.</p>
+
+        <ul class="chip-bar" aria-label="Filter by skill">
+            <li class="chip-bar__active"><a href="@(Links.To<WorkPage>())">All (@Data.Projects.Count)</a></li>
+            @foreach (var skill in Data.Projects.Skills)
+            {
+                <li><a href="@Links.To(skill)">@skill.Text <span class="chip-count">@skill.Count</span></a></li>
+            }
+        </ul>
+
+        <div class="card-grid card-grid--2">
+            @foreach (var study in Data.Projects)
+            {
+                <CaseStudyCard Study="@study" Featured="@study.Featured" UseH2="true"/>
+            }
+        </div>
+    </div>
+</section>

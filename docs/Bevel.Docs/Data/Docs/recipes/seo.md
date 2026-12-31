@@ -307,3 +307,5 @@ characters render cleanly.
 - <xref:extensions/bevel-images>
 - <xref:extensions/bevel-minify>
 - <xref:deploy/other-hosts>
+- [Blazor SEO and static HTML with Razor components](/blog/blazor-seo-static-html-razor-components/)
+- [Open Graph image size and testing guide](/blog/open-graph-image-size-and-testing-guide/)

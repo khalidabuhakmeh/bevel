@@ -1,0 +1,15 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Listing not found — @Data.Board.Name</title>
+</SectionContent>
+
+<section class="section section--tight">
+    <div class="wrap article-wrap">
+        <h1>Listing not found</h1>
+        <p class="section-lead">This item may have already been picked up or removed.</p>
+        <a class="btn" href="@(Links.To<HomePage>())">Browse active listings</a>
+    </div>
+</section>

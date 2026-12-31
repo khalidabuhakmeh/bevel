@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <clipPath id="capsule-clip">
+      <rect x="236" y="122" width="128" height="216" rx="64"/>
+    </clipPath>
+  </defs>
+
+  <!-- Flat warm Cream canvas: outer bevel lives on the card container -->
+  <rect width="600" height="600" fill="#F2EADC"/>
+
+  <!-- Classic studio condenser capsule with subtle 3-tone Bevel gem shading -->
+  <g clip-path="url(#capsule-clip)">
+    <rect x="236" y="122" width="128" height="216" fill="#FFC21A"/>
+    <rect x="236" y="122" width="34" height="216" fill="#FFEAA6"/>
+    <rect x="330" y="122" width="34" height="216" fill="#C77A00"/>
+  </g>
+
+  <!-- Capsule outline -->
+  <rect x="236" y="122" width="128" height="216" rx="64" stroke="#16161D" stroke-width="14"/>
+
+  <!-- Three clean horizontal grille slots -->
+  <g stroke="#16161D" stroke-width="12" stroke-linecap="round">
+    <line x1="272" y1="184" x2="328" y2="184"/>
+    <line x1="272" y1="216" x2="328" y2="216"/>
+    <line x1="272" y1="248" x2="328" y2="248"/>
+  </g>
+
+  <!-- Subtle Mint live indicator dot -->
+  <circle cx="300" cy="296" r="9" fill="#2FD18B" stroke="#16161D" stroke-width="6"/>
+
+  <!-- Clean rounded U-shaped cradle and horizontal mounting pegs -->
+  <g stroke="#16161D" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M194 246 L194 274 A106 106 0 0 0 406 274 L406 246"/>
+    <line x1="194" y1="262" x2="220" y2="262"/>
+    <line x1="380" y1="262" x2="406" y2="262"/>
+    <!-- Vertical stem -->
+    <line x1="300" y1="380" x2="300" y2="458"/>
+  </g>
+
+  <!-- Solid flat Ink base -->
+  <rect x="218" y="454" width="164" height="24" fill="#16161D"/>
+</svg>

@@ -1,0 +1,29 @@
+@inject ISiteData Data
+@{
+    var profile = Data.Profile;
+    var parts = profile.Name.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+    var first = parts.Length > 0 ? parts[0] : profile.Name;
+    var last = parts.Length > 1 ? parts[1] : "";
+}
+BEGIN:VCARD
+VERSION:3.0
+N:@Raw(Escape(last));@Raw(Escape(first));;;
+FN:@Raw(Escape(profile.Name))
+TITLE:@Raw(Escape(profile.Role))
+ADR;TYPE=WORK:;;@Raw(Escape(profile.Location));;;;
+EMAIL;TYPE=INTERNET:@Raw(Escape(profile.Email))
+URL:@Raw(Escape(profile.Website))
+NOTE:@Raw(Escape(profile.Summary))
+END:VCARD
+
+@code {
+    private static MarkupString Raw(string value) => new(value);
+
+    private static string Escape(string value) =>
+        value
+            .Replace("\\", "\\\\")
+            .Replace("\r\n", "\\n")
+            .Replace("\n", "\\n")
+            .Replace(";", "\\;")
+            .Replace(",", "\\,");
+}

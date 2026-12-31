@@ -1,0 +1,9 @@
+@inject ISiteData Data
+@Line("FiscalYear,TotalRevenueDollars,RestorationDollars,ScienceDollars,AdministrationDollars,FundraisingDollars,ProgramPercent,AcresRestored,TreesPlanted")@foreach (var row in Data.Financials)
+{
+@Line($"{row.FiscalYear},{row.TotalRevenueDollars},{row.RestorationDollars},{row.ScienceDollars},{row.AdministrationDollars},{row.FundraisingDollars},{row.ProgramPercent},{row.AcresRestored},{row.TreesPlanted}")
+}
+
+@code {
+  private static MarkupString Line(string text) => new(text + "\n");
+}

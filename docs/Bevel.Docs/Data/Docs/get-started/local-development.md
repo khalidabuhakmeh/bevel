@@ -144,6 +144,8 @@ See <xref:content/build-environment> and <xref:deploy/exporting>.
 ## Related
 
 - <xref:help/dev-tools>
+- <xref:extensions/bevel-editor>
 - <xref:content/drafts>
 - <xref:deploy/exporting>
 - <xref:deploy/dev-vs-production>
+- [How Bevel's in-process live reload works in .NET](/blog/in-process-live-reload-dotnet/)

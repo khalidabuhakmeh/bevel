@@ -137,3 +137,5 @@ If you host on a default project URL (`https://<user>.github.io/<repo>/`) instea
 - <xref:deploy/sub-paths>
 - <xref:deploy/exporting>
 - <xref:deploy/other-hosts>
+- [How to host a static website for free](/blog/how-to-host-a-static-website-for-free/)
+- [Azure Static Web Apps pricing for .NET teams](/blog/azure-static-web-apps-pricing-dotnet/)

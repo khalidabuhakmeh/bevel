@@ -1,0 +1,4 @@
+Name,Tagline,Code,Url,Order
+Ledgerline,"Fast, local-first release notes generated straight from your Git tags.",FACET20,https://ledgerline.example,1
+Signalpress,"Simple flat-file newsletter hosting with RSS and Atom baked in.",FACET,https://signalpress.example,2
+Copperdesk,"Plain-text project planning built for small engineering teams.",FREQUENCY,https://copperdesk.example,3

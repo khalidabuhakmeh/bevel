@@ -1,0 +1,146 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Data.Artist.Name — @Data.Artist.StudioName</title>
+    <meta name="description" content="@Data.Artist.Headline"/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@Data.Artist.Name"/>
+</SectionContent>
+
+@{
+    var artist = Data.Artist;
+    var heroWork = Data.Works.First(w => w.Slug == "gourd-vessel");
+    var gridWorks = Data.Works.Where(w => w.Slug != heroWork.Slug).Take(4).ToList();
+    var recentExhibitions = Data.Exhibitions.Take(4).ToList();
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+}
+
+<StructuredDataNode Node="@(new PersonNode
+{
+    Id = homeAbs + "#artist",
+    Name = artist.Name,
+    JobTitle = "Ceramic Artist",
+    Description = artist.Bio,
+    Url = homeAbs
+})"/>
+
+<section class="hero">
+    <div class="wrap hero__grid">
+        <Editable Model="@artist" Context="artistBio" Label="Artist profile">
+        <div>
+            <h1 class="display">Stoneware shaped for <em>quiet</em> rooms and slow light.</h1>
+            <p class="lead">@artist.Bio</p>
+            <p class="mono-meta hero__meta">@artist.Location · @Data.Stats.AvailableWorks available works</p>
+            <div class="hero__actions">
+                <a class="btn" href="@(Links.To<WorksPage>())">View all works</a>
+                <a class="btn-quiet" href="#inquire">Commission inquiry</a>
+            </div>
+        </div>
+        </Editable>
+        <Editable Model="@heroWork" Context="heroArtwork" Label="@heroWork.Title">
+        <figure class="hero-plate">
+            <a class="hero-plate__frame" href="@Links.To(heroWork)">
+                <BevelImage Src="@heroWork.Image" Alt="@heroWork.Title" Sizes="(max-width: 900px) 100vw, 420px"/>
+            </a>
+            <figcaption class="hero-plate__cap">
+                <div>
+                    <a href="@Links.To(heroWork)"><strong>@heroWork.Title</strong></a>
+                    <span class="mono-meta">@heroWork.CatalogNumber · @heroWork.Medium · @heroWork.Year</span>
+                </div>
+                <span class="mono-meta">@heroWork.PriceDisplay</span>
+            </figcaption>
+        </figure>
+        </Editable>
+    </div>
+</section>
+
+<section class="section section--alt">
+    <div class="wrap">
+        <div class="section__head">
+            <h2>Selected works</h2>
+            <a class="section__more" href="@(Links.To<WorksPage>())">Full catalog (@Data.Stats.TotalWorks) <SvgIcon Name="arrow-right" Size="15"/></a>
+        </div>
+        <div class="works-grid works-grid--editorial">
+            @foreach (var work in gridWorks)
+            {
+                <WorkCard Work="@work"/>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <div class="section__head">
+            <h2>Bodies of work</h2>
+        </div>
+        <div class="series-ledger">
+            @foreach (var series in Data.Series)
+            {
+                var count = Data.Works.Count(work => work.Series.Slug == series.Slug);
+                <Editable Model="@series" Context="seriesItem" Label="@series.Title">
+                <a class="series-row" href="@Links.To(series)">
+                    <span class="mono-meta">@series.Years</span>
+                    <span class="series-row__title">@series.Title</span>
+                    <span class="series-row__desc">@series.Summary</span>
+                    <span class="mono-meta series-row__count">@count works <SvgIcon Name="arrow-right" Size="14"/></span>
+                </a>
+                </Editable>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section--alt">
+    <div class="wrap split-grid">
+        <Editable Model="@artist" Context="artistStatement" Label="Artist statement">
+        <div>
+            <blockquote class="artist-quote">“@artist.Statement”</blockquote>
+            <p class="mono-meta">@artist.Representation</p>
+        </div>
+        </Editable>
+        <div>
+            <div class="section__head section__head--tight">
+                <h2>Exhibitions</h2>
+                <a class="section__more" href="@(Links.To<ExhibitionsPage>())">Full CV <SvgIcon Name="arrow-right" Size="15"/></a>
+            </div>
+            <Editable Model="@recentExhibitions" Context="exhibitions" Label="Exhibitions">
+            <div class="exhibit-list">
+                @foreach (var exhibition in recentExhibitions)
+                {
+                    <div class="exhibit-row">
+                        <span class="mono-meta">@exhibition.Year</span>
+                        <div>
+                            <strong>@exhibition.Title</strong>
+                            <span class="exhibit-row__meta">@exhibition.Venue, @exhibition.City · @exhibition.Kind</span>
+                        </div>
+                    </div>
+                }
+            </div>
+            </Editable>
+        </div>
+    </div>
+</section>
+
+<section id="inquire" class="section">
+    <Editable Model="@artist" Context="studioContact" Label="Studio contact">
+    <div class="wrap inquire-grid">
+        <div>
+            <h2>Private viewings &amp; commissions</h2>
+            <p class="lead">@artist.StudioHours. @artist.CommissionLeadTime.</p>
+        </div>
+        <div class="inquire-card">
+            <span class="mono-meta">Direct studio email</span>
+            <p class="inquire-card__email">@artist.Email</p>
+            <div class="inquire-card__actions">
+                <button type="button" class="btn" data-copy-email="@artist.Email">
+                    <SvgIcon Name="copy" Size="16"/> <span data-copy-label>Copy email</span>
+                </button>
+                <a class="btn-quiet" href="mailto:@artist.Email?subject=Studio%20Inquiry">Open mail</a>
+            </div>
+            <p class="sr-only" role="status" aria-live="polite" data-copy-status></p>
+        </div>
+    </div>
+    </Editable>
+</section>

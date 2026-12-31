@@ -1,0 +1,34 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Category.Name — @Data.Board.Name</title>
+    <meta name="description" content="@Category.Description"/>
+</SectionContent>
+
+@{
+    var items = Data.Listings.Where(l => l.Category.Slug == Category.Slug).ToList();
+}
+
+<section class="section section--tight">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="15"/> All categories</a></p>
+        <Editable Model="@Category" Context="category" Label="@Category.Name">
+        <div class="page-head">
+            <h1>@category.Name</h1>
+            <p class="section-lead">@category.Description</p>
+        </div>
+        </Editable>
+        <div class="listing-grid">
+            @foreach (var item in items)
+            {
+                <ListingCard Item="@item"/>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] [EditorRequired] public ListingCategory Category { get; set; } = default!;
+}

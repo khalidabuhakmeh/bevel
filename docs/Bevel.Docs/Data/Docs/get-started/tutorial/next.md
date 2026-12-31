@@ -45,12 +45,13 @@ Optional packages that add features with a few lines of setup. Browse the full c
 
 ## Explore the sample sites
 
-All three sample projects live in the repository and build straight from source:
+All 14 sample projects live in the repository and build straight from source with `dotnet run --project samples/<name>`:
 
 ::: cards
 - [Bevel Conf](xref:get-started/tutorial){icon=event} — This tutorial's finished project with speakers, schedule, and calendar feed.
 - [Bevel Dispatch](xref:recipes/blog){icon=article} — A blog with Markdown posts, tags, and a CSV release table.
 - [Bevel & Bottle](xref:recipes/ecommerce){icon=category} — A demo shop with products, collections, and per-item pages.
+- [OpenAPI docs](xref:recipes/openapi-docs){icon=data_object} — A static REST API reference built from `openapi.json`.
 :::
 
-The source is in the repo: [`samples/Bevel.Conference`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Conference), [`samples/Bevel.SampleBlog`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.SampleBlog), and [`samples/Bevel.Ecommerce`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples/Bevel.Ecommerce).
+Browse screenshots and source links for all 14 sites in the [Sample sites gallery](xref:community/samples), or explore [`samples/`](https://github.com/khalidabuhakmeh/bevel/tree/main/samples) and the [Recipes index](xref:recipes).

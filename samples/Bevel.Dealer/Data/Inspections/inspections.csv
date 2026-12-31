@@ -1,0 +1,31 @@
+VehicleSlug,Category,Score,MaxScore,Status,Notes,Order
+1974-bmw-2002tii,Engine & Compression,19,20,Pass,"Kugelfischer pump calibrated; cold compression 165–170 psi across all 4 cylinders.",1
+1974-bmw-2002tii,Drivetrain & Gearbox,18,20,Pass,"Getrag 245 5-speed shifts smoothly; slight weep at output seal documented.",2
+1974-bmw-2002tii,Suspension & Brakes,19,20,Pass,"Bilstein HD dampers and fresh front calipers installed 2,100 miles ago.",3
+1974-bmw-2002tii,Chassis & Paint,18,20,Pass,"Dry rockers and shock towers; older single-stage respray measures 6–8 mils.",4
+1974-bmw-2002tii,Electrical & Cabin,19,20,Pass,"All VDO gauges accurate; dash has no splits and original seat bolsters.",5
+1972-datsun-240z,Engine & Compression,20,20,Pass,"Matching-numbers L24 rebuilt 4,800 mi ago; twin SU carbs balanced.",1
+1972-datsun-240z,Drivetrain & Gearbox,19,20,Pass,"Crisp synchros through fourth; new clutch slave cylinder fitted.",2
+1972-datsun-240z,Suspension & Brakes,18,20,Pass,"Polyurethane bushings throughout; rear drums adjusted and balanced.",3
+1972-datsun-240z,Chassis & Paint,19,20,Pass,"Frame rails straight with intact factory spot welds on radiator support.",4
+1972-datsun-240z,Electrical & Cabin,18,20,Advisory,"Clock runs intermittently; dash cap fitted over clean core.",5
+1988-porsche-944-turbo,Engine & Compression,19,20,Pass,"Belt, water pump, and rollers serviced 11 months ago with receipts.",1
+1988-porsche-944-turbo,Drivetrain & Gearbox,19,20,Pass,"Transaxle mounts replaced; oil sample clean with normal wear metals.",2
+1988-porsche-944-turbo,Suspension & Brakes,20,20,Pass,"M030 Brembo calipers bled with fresh fluid; tires dated 2025.",3
+1988-porsche-944-turbo,Chassis & Paint,19,20,Pass,"Galvanized shell clean; minor stone chips on nose panel touched in.",4
+1988-porsche-944-turbo,Electrical & Cabin,18,20,Pass,"AC converted to R134a and blows 46°F; sunroof gears replaced.",5
+1968-volvo-p1800s,Engine & Compression,18,20,Pass,"B18B pulls strongly; oil pressure steady at 55 psi cruising.",1
+1968-volvo-p1800s,Drivetrain & Gearbox,18,20,Pass,"Laycock J-type overdrive engages smoothly in fourth gear.",2
+1968-volvo-p1800s,Suspension & Brakes,17,20,Advisory,"Rear leaf bushings show minor age checking; replacement kit included.",3
+1968-volvo-p1800s,Chassis & Paint,19,20,Pass,"Straight brightwork; floors solid with documented epoxy undercoat.",4
+1968-volvo-p1800s,Electrical & Cabin,18,20,Pass,"Complete gauge cluster restored; period-look radio with aux input.",5
+1991-land-rover-defender-90,Engine & Compression,19,20,Pass,"200Tdi turbodiesel starts on first glow cycle; no blue smoke.",1
+1991-land-rover-defender-90,Drivetrain & Gearbox,19,20,Pass,"LT77 gearbox and center diff lock engage smoothly on dirt test loop.",2
+1991-land-rover-defender-90,Suspension & Brakes,18,20,Pass,"Old Man Emu springs fitted; steering box free play within spec.",3
+1991-land-rover-defender-90,Chassis & Paint,19,20,Pass,"Galvanized chassis replacement completed in 2021; bulkhead spotless.",4
+1991-land-rover-defender-90,Electrical & Cabin,17,20,Advisory,"Rear wiper park switch sticks occasionally in cold weather.",5
+1984-alfa-romeo-gtv6,Engine & Compression,19,20,Pass,"2.5L Busso V6 timing belt tensioner upgraded; valves recently adjusted.",1
+1984-alfa-romeo-gtv6,Drivetrain & Gearbox,18,20,Pass,"Second-gear synchro responds best to patient double-clutch when cold.",2
+1984-alfa-romeo-gtv6,Suspension & Brakes,19,20,Pass,"Torsion bars indexed; rear inboard rotors replaced.",3
+1984-alfa-romeo-gtv6,Chassis & Paint,18,20,Pass,"California car with dry spare-tire well and crisp body creases.",4
+1984-alfa-romeo-gtv6,Electrical & Cabin,18,20,Pass,"Check panel lamps functional; original fabric Recaros intact.",5

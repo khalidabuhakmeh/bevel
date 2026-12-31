@@ -1,0 +1,273 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>@Data.Profile.Name — @Data.Profile.Role</title>
+    <meta name="description" content="@Data.Profile.Summary"/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@($"{Data.Profile.Name} — {Data.Profile.Role}")"/>
+</SectionContent>
+
+@{
+    var profile = Data.Profile;
+    var homeAbs = Links.AbsoluteUrl(Links.To<HomePage>());
+    var personId = StructuredDataIds.PersonFromUrl(Links, homeAbs);
+    var featured = Data.Projects.Where(p => p.Featured).ToList();
+    var skillRoutes = Data.Projects.Skills.ToDictionary(s => s.Text, s => Links.To(s), StringComparer.OrdinalIgnoreCase);
+}
+
+<StructuredDataNode Node="@(new ProfilePageNode
+{
+    Id = homeAbs + "#profile",
+    Url = homeAbs,
+    Name = $"{profile.Name} — {profile.Role}",
+    MainEntity = new PersonNode
+    {
+        Id = personId,
+        Name = profile.Name,
+        JobTitle = profile.Role,
+        Description = profile.Summary,
+        Image = Links.AbsoluteUrl(Links.Asset(profile.Avatar)),
+        Url = homeAbs,
+        SameAs = [profile.GithubUrl, profile.LinkedInUrl]
+    }
+})"/>
+
+<Editable Model="@profile" Context="heroProfile" Label="Profile">
+<section class="hero">
+    <div class="wrap hero__grid">
+        <div class="hero__copy">
+            <h1 class="display">@profile.Headline</h1>
+            <p class="lead">@profile.Summary</p>
+            <p class="hero__meta mono-meta">@profile.Location · @profile.AvailabilityLabel</p>
+            <div class="hero__actions">
+                <a class="btn" href="#contact">
+                    <SvgIcon Name="mail" Size="18"/> Contact Megan
+                </a>
+                <a class="btn-quiet" href="@Links.Route("/contact.vcf")">
+                    <SvgIcon Name="vcard" Size="18"/> Download vCard
+                </a>
+            </div>
+        </div>
+        <div class="hero__art">
+            <figure class="portrait-card">
+                <div class="portrait-card__frame">
+                    <BevelImage Src="@profile.Avatar"
+                                Alt="@($"{profile.Name} portrait avatar")"
+                                Priority="true"
+                                Sizes="(min-width: 960px) 280px, 240px"/>
+                </div>
+                <figcaption class="portrait-card__caption">
+                    <span class="portrait-card__name">@profile.Name</span>
+                    <span class="portrait-card__role">@profile.Role</span>
+                </figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+</Editable>
+
+<section class="section section--alt" id="experience" aria-labelledby="exp-heading">
+    <div class="wrap">
+        <h2 id="exp-heading">Work history</h2>
+        <ol class="timeline">
+            @foreach (var role in Data.Roles)
+            {
+                var relatedStudies = Data.Projects
+                    .Where(cs => string.Equals(cs.Role?.Slug, role.Slug, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                <li class="timeline__item">
+                    <Editable Model="@role" Context="roleItem" Label="@role.Company">
+                        <div class="timeline__aside">
+                            <span class="mono-meta">@roleItem.Period</span>
+                            <span class="timeline__loc">@roleItem.Location</span>
+                            @if (roleItem.Current)
+                            {
+                                <span class="badge-mini badge-mini--mint">Current</span>
+                            }
+                        </div>
+                        <div class="timeline__main">
+                            <h3>@roleItem.Title <span class="timeline__co">· @roleItem.Company</span></h3>
+                            <p class="timeline__summary">@roleItem.Summary</p>
+                            <ul class="bullet-list">
+                                @foreach (var highlight in roleItem.Highlights)
+                                {
+                                    <li>@highlight</li>
+                                }
+                            </ul>
+                            @if (relatedStudies.Count > 0)
+                            {
+                                <p class="timeline__studies mono-meta">
+                                    Case @(relatedStudies.Count == 1 ? "study" : "studies"):
+                                    @for (var i = 0; i < relatedStudies.Count; i++)
+                                    {
+                                        var cs = relatedStudies[i];
+                                        if (i > 0) { <span> · </span> }
+                                        <a href="@Links.To(cs)">@cs.Title (@cs.Metric)</a>
+                                    }
+                                </p>
+                            }
+                        </div>
+                    </Editable>
+                </li>
+            }
+        </ol>
+    </div>
+</section>
+
+<section class="section" aria-labelledby="work-heading">
+    <div class="wrap">
+        <div class="section__head">
+            <h2 id="work-heading">Selected case studies</h2>
+            <a class="section__more" href="@(Links.To<WorkPage>())">
+                View all @Data.Projects.Count <SvgIcon Name="arrow-right" Size="16"/>
+            </a>
+        </div>
+        <div class="card-grid card-grid--3">
+            @foreach (var study in featured)
+            {
+                <CaseStudyCard Study="@study" Featured="true"/>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section--alt" id="skills" aria-labelledby="skills-heading">
+    <div class="wrap">
+        <h2 id="skills-heading">Skills &amp; education</h2>
+        <Editable Model="@Data.Skills" Context="skills" Label="Skills">
+        <div class="skill-grid">
+            @foreach (var category in Data.Skills.Categories)
+            {
+                <div class="skill-panel">
+                    <h3>@category.Text</h3>
+                    <ul class="skill-list">
+                        @foreach (var skill in category.Items)
+                        {
+                            <li>
+                                <span class="skill-list__name">
+                                    @if (skillRoutes.TryGetValue(skill.Name, out var skillHref))
+                                    {
+                                        <a href="@skillHref">@skill.Name</a>
+                                    }
+                                    else
+                                    {
+                                        @skill.Name
+                                    }
+                                </span>
+                                <span class="skill-list__meta">@skill.Years yr · @skill.Level</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+        </Editable>
+
+        <Editable Model="@profile" Context="educationProfile" Label="Education">
+        <div class="edu-strip">
+            <h3 class="subhead">Education</h3>
+            <ul class="edu-list">
+                @foreach (var edu in profile.Education)
+                {
+                    <li>
+                        <strong>@edu.School</strong>
+                        <span>@edu.Degree</span>
+                        <span class="mono-meta">@edu.Period</span>
+                    </li>
+                }
+            </ul>
+        </div>
+        </Editable>
+
+        <h3 class="subhead">How we can work together</h3>
+        <Editable Model="@profile" Context="servicesProfile" Label="Services">
+        <div class="card-grid card-grid--3">
+            @foreach (var svc in profile.Services)
+            {
+                <div class="quiet-card">
+                    <h4>@svc.Title</h4>
+                    <p class="mono-meta">@svc.Scope</p>
+                    <p>@svc.Description</p>
+                </div>
+            }
+        </div>
+        </Editable>
+    </div>
+</section>
+
+<section class="section" id="speaking" aria-labelledby="talks-heading">
+    <div class="wrap two-col">
+        <div>
+            <h2 id="talks-heading">Talks &amp; workshops</h2>
+            <Editable Model="@Data.Talks" Context="talks" Label="Talks">
+            <ul class="talk-list">
+                @foreach (var talk in Data.Talks)
+                {
+                    <li class="talk-row">
+                        <span class="mono-meta">
+                            <time datetime="@talk.Date.ToString("yyyy-MM-dd")">@talk.Date.ToString("MMM yyyy")</time>
+                        </span>
+                        <div>
+                            <p class="talk-row__title">
+                                <SvgIcon Name="mic" Size="16"/> @talk.Title
+                            </p>
+                            <p class="talk-row__meta">@talk.Event · @talk.Location · <span class="tag tag--inline">@talk.Topic</span></p>
+                        </div>
+                    </li>
+                }
+            </ul>
+            </Editable>
+        </div>
+        <div>
+            <h2>Endorsements</h2>
+            <Editable Model="@Data.Endorsements" Context="endorsements" Label="Endorsements">
+            <div class="endorsement-stack">
+                @foreach (var e in Data.Endorsements.Items)
+                {
+                    <blockquote class="endorsement">
+                        <p>“@e.Quote”</p>
+                        <footer>
+                            <strong>@e.Name</strong>, @e.Role at @e.Company
+                        </footer>
+                    </blockquote>
+                }
+            </div>
+            </Editable>
+        </div>
+    </div>
+</section>
+
+<section class="section section--alt" id="contact" aria-labelledby="contact-heading">
+    <div class="wrap contact-grid">
+        <div>
+            <h2 id="contact-heading">Contact</h2>
+            <p class="lead">
+                Send a short note about your team, timeline, and the bottleneck you want to solve. @profile.ResponseTime.
+            </p>
+            <p class="contact-links">
+                <a href="@profile.GithubUrl">GitHub (@profile.GithubHandle)</a>
+                <a href="@profile.LinkedInUrl">LinkedIn (@profile.LinkedInHandle)</a>
+                <a href="@Links.Route("/resume.json")">JSON Resume v1</a>
+            </p>
+        </div>
+        <Editable Model="@profile" Context="contactDetails" Label="Contact details">
+        <div class="contact-card">
+            <p class="mono-meta">Direct email</p>
+            <p class="contact-card__email">
+                <a href="mailto:@profile.Email">@profile.Email</a>
+            </p>
+            <div class="contact-card__actions">
+                <button type="button" class="btn" data-copy-email="@profile.Email">
+                    <SvgIcon Name="copy" Size="16"/>
+                    <span data-copy-label>Copy email</span>
+                </button>
+                <a class="btn-quiet" href="@Links.Route("/contact.vcf")">
+                    <SvgIcon Name="vcard" Size="16"/> Download vCard
+                </a>
+            </div>
+            <p class="contact-card__note" data-copy-status aria-live="polite">@profile.Location · @profile.Timezone</p>
+        </div>
+        </Editable>
+    </div>
+</section>

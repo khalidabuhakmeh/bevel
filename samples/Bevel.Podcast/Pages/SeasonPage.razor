@@ -1,0 +1,32 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Season @Season.Number: @Season.Title — @Data.Show.Title</title>
+</SectionContent>
+
+@{
+    var eps = Data.Episodes.Where(e => e.Season.Number == Season.Number).ToList();
+}
+
+<section class="section">
+    <div class="wrap">
+        <p class="crumb"><a href="@(Links.To<HomePage>())"><SvgIcon Name="arrow-left" Size="16"/> Show home</a></p>
+        <Editable Model="@Season" Context="season" Label="@($"Season {Season.Number}: {Season.Title}")">
+        <h1>@season.Title</h1>
+        <p class="mono-meta page-meta">Season @season.Number · @season.Year · @eps.Count @(eps.Count == 1 ? "episode" : "episodes")</p>
+        <p class="lead">@season.Description</p>
+        </Editable>
+        <div class="ep-list">
+            @foreach (var ep in eps)
+            {
+                <EpisodeCard Episode="@ep" UseH2="true"/>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] [EditorRequired] public Season Season { get; set; } = default!;
+}

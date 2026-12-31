@@ -1,0 +1,17 @@
+@attribute [MarkdownComponent]
+
+@* Usable directly inside episode Markdown: <PullQuote Quote="..." Attribution="..." /> *@
+<figure class="pull-quote">
+    <blockquote>
+        <p>@Quote</p>
+    </blockquote>
+    @if (!string.IsNullOrWhiteSpace(Attribution))
+    {
+        <figcaption>@Attribution</figcaption>
+    }
+</figure>
+
+@code {
+    [Parameter] [EditorRequired] public string Quote { get; set; } = "";
+    [Parameter] public string? Attribution { get; set; }
+}

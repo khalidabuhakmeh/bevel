@@ -1,0 +1,27 @@
+[[items]]
+name = "Hotel Healdsburg"
+distance = "7 min shuttle"
+rateRange = "$340–$420 / night"
+groupCode = "CM-OCT26"
+bookingNote = "Primary shuttle stop right outside the lobby. Hold expires August 15."
+
+[[items]]
+name = "The Cedar Courtyard Inn"
+distance = "10 min shuttle"
+rateRange = "$220–$285 / night"
+groupCode = "CLARAMATEO"
+bookingNote = "Quiet twelve-room courtyard inn four blocks off the town square."
+
+[[items]]
+name = "Westside Farmhouse Cottages"
+distance = "5 min drive"
+rateRange = "$290–$360 / night"
+groupCode = "ALDER26"
+bookingNote = "Ideal for families or small groups sharing two-bedroom cottages."
+
+[[items]]
+name = "Dry Creek Lodge"
+distance = "14 min drive"
+rateRange = "$180–$235 / night"
+groupCode = "BERGSTROM26"
+bookingNote = "Simple vineyard-side rooms with heated pool and early check-in."

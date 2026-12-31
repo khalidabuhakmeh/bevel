@@ -1,0 +1,12 @@
+@attribute [MarkdownComponent]
+
+@* Usable inside artwork Markdown: <StudioNote Label="Firing note" Detail="..." /> *@
+<aside class="studio-note">
+    <span class="studio-note__label">@Label</span>
+    <p class="studio-note__detail">@Detail</p>
+</aside>
+
+@code {
+    [Parameter] [EditorRequired] public string Label { get; set; } = "";
+    [Parameter] [EditorRequired] public string Detail { get; set; } = "";
+}

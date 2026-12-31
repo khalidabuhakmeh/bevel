@@ -1,0 +1,17 @@
+[[items]]
+quote = "Megan found a tail-latency bottleneck in two days that had plagued our ingestion cluster for a quarter, then left us with a benchmark suite so it never returned."
+name = "Keith Halpern"
+role = "VP of Infrastructure"
+company = "Northstar Labs"
+
+[[items]]
+quote = "Her RFCs read like short engineering specs. You finish reading knowing the tradeoffs, the rollback plan, and what the team is skipping."
+name = "Hannah Kowalski"
+role = "Director of Platform"
+company = "Foundry Cloud"
+
+[[items]]
+quote = "Rare combination of someone who can drop down to span allocations in the morning and run a calm postmortem with executives in the afternoon."
+name = "Vikram Rao"
+role = "Staff Engineer"
+company = "Lattice Data"

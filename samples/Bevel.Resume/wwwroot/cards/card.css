@@ -1,0 +1,36 @@
+/* Bevel.Resume social card (1200x630): Swiss Architectural Cobalt Monograph. */
+:root {
+  --card-bg: #faf9f7;
+  --card-text: #111827;
+  --card-muted: #4b5563;
+  --card-accent: #1d4ed8;
+  --card-accent-bar: 12px;
+  --card-chip-bg: #e0f2f1;
+  --card-chip-text: #0f766e;
+  --card-chip-border: #99d6d0;
+  --card-chip-radius: 2px;
+  --card-font-weight-title: 700;
+  --card-title-size: 62px;
+  --card-title-line-height: 1.08;
+  --card-desc-size: 28px;
+}
+
+.social-card__title {
+  font-family: "Space Grotesk", Inter, sans-serif;
+  letter-spacing: -0.025em;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.social-card__description {
+  font-family: Inter, sans-serif;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.social-card__site {
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+.social-card__tag {
+  font-size: 20px;
+}

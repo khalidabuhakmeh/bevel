@@ -1,0 +1,15 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Page not found — @Data.Campaign.ShortName</title>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap article-wrap">
+        <h1>Page not found</h1>
+        <p class="section-lead">That update does not exist.</p>
+        <a class="btn btn--cta" href="@(Links.To<HomePage>())">Return to campaign</a>
+    </div>
+</section>

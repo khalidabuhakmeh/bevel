@@ -1,0 +1,76 @@
+@layout MainLayout
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+<SectionContent SectionName="head">
+    <title>Financial Transparency — @Data.Org.Name</title>
+    <meta name="description" content="Five-year audited Form 990 allocation table, board of trustees, and downloadable CSV/JSON data."/>
+    <SocialCardMeta Route="/cards/home.png" Alt="@Data.Org.Name"/>
+</SectionContent>
+
+<section class="section">
+    <div class="wrap">
+        <div class="page-head">
+            <h1>Financial transparency</h1>
+            <p class="section-lead">Numbers come from <code>annual-report.csv</code>. Download the raw file for your own review.</p>
+            <div class="hero-editorial__actions">
+                <a class="btn" href="@Links.Route("/annual-report.csv")">Download CSV ledger</a>
+                <a class="btn-quiet" href="@Links.Route("/financials.json")">View financials.json</a>
+            </div>
+        </div>
+
+        <Editable Model="@Data.Financials" Context="financials" Label="Form 990 ledger">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Fiscal year</th>
+                    <th class="num">Total revenue</th>
+                    <th class="num">Restoration</th>
+                    <th class="num">Science</th>
+                    <th class="num">Operations</th>
+                    <th class="num">Fundraising</th>
+                    <th class="num">Program %</th>
+                    <th class="num">Acres</th>
+                    <th class="num">Trees</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var fiscalYear in Data.Financials)
+                {
+                    <tr>
+                        <td class="mono"><strong>FY@(fiscalYear.FiscalYear)</strong></td>
+                        <td class="num mono">$@fiscalYear.TotalRevenueDollars.ToString("N0")</td>
+                        <td class="num mono">$@fiscalYear.RestorationDollars.ToString("N0")</td>
+                        <td class="num mono">$@fiscalYear.ScienceDollars.ToString("N0")</td>
+                        <td class="num mono">$@fiscalYear.AdministrationDollars.ToString("N0")</td>
+                        <td class="num mono">$@fiscalYear.FundraisingDollars.ToString("N0")</td>
+                        <td class="num mono"><strong>@(fiscalYear.ProgramPercent)%</strong></td>
+                        <td class="num mono">@fiscalYear.AcresRestored</td>
+                        <td class="num mono">@fiscalYear.TreesPlanted.ToString("N0")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        </Editable>
+
+        <div class="board-section">
+            <h2>Board of trustees</h2>
+            <Editable Model="@Data.Board" Context="board" Label="Board of trustees">
+            <ul class="board-list">
+                @foreach (var member in Data.Board.Members)
+                {
+                    <li class="board-row">
+                        <div>
+                            <strong>@member.Name</strong>
+                            <span class="board-row__bg">@member.Background</span>
+                        </div>
+                        <span class="mono board-row__role">@member.Role · since @member.TermSince</span>
+                    </li>
+                }
+            </ul>
+            </Editable>
+        </div>
+    </div>
+</section>

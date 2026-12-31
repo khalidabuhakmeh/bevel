@@ -57,3 +57,5 @@ Pick where to go next:
 
 - <xref:reference/templates>
 - <xref:recipes/blog>
+- <xref:recipes/seo>
+- [Open Graph image size and testing guide](/blog/open-graph-image-size-and-testing-guide/)

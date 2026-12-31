@@ -1,0 +1,12 @@
+name = "Bevel Motors"
+tagline = "Classic and enthusiast cars, documented like engineering specs."
+summary = "Every car on our floor arrives with a 100-point mechanical inspection, chassis notes, and transparent service history. Inspect the specs, compare two vehicles side by side, or run a payment estimate directly in your browser."
+city = "Austin, TX"
+address = "418 East 6th Warehouse Row, Austin, TX 78702"
+hours = "Tue–Sat, 10:00 AM – 6:00 PM (by appointment)"
+phone = "(512) 555-0194"
+email = "floor@bevel-motors.example"
+aprPercent = 6.9
+defaultDownPercent = 20
+termMonths = 60
+disclaimer = "Fictional inventory sample built with Bevel. No vehicles are for sale and no personal or financial data is collected."
