@@ -61,7 +61,12 @@
             </p>
             <p class="colophon__muted">@Data.Showroom.Disclaimer</p>
             <p class="colophon__muted">Photos from Wikimedia Commons (Public Domain and CC0); 1971 Datsun 240Z by Calreyn88 (<a href="https://commons.wikimedia.org/wiki/File:1971_Datsun_240Z_bsj25.jpg">CC BY 4.0</a>).</p>
-            <BuildFooter/>
+            @{ var build = Data.Build; }
+            <p class="build-info">
+                Built with Bevel
+                @if (build.Version is not null) { <text> v@(build.Version)</text> }
+                @if (build.Git.ShortHash is { } h) { <text> · <code>@h</code></text> }
+            </p>
         </div>
         <nav class="colophon__links" aria-label="Footer">
             <a href="@(Links.To<InventoryPage>())">Full inventory</a>

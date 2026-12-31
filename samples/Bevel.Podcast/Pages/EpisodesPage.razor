@@ -4,7 +4,7 @@
 
 <SectionContent SectionName="head">
     <title>Episodes (Page @Page.PageNumber) — @Data.Show.Title</title>
-    <PageDescription Text="@($"Browse page {Page.PageNumber} of {Data.Show.Title} episodes.")"/>
+    <meta name="description" content="@($"Browse page {Page.PageNumber} of {Data.Show.Title} episodes.")"/>
     <SocialCardMeta Route="/cards/home.png" Alt="@($"Episodes — {Data.Show.Title}")"/>
 </SectionContent>
 

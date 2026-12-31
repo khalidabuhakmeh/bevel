@@ -64,7 +64,12 @@
                 <span>@Data.Show.Title</span>
             </p>
             <p class="colophon__muted">@Data.Show.Disclaimer</p>
-            <BuildFooter/>
+            @{ var build = Data.Build; }
+            <p class="build-info">
+                Built with Bevel
+                @if (build.Version is not null) { <text> v@(build.Version)</text> }
+                @if (build.Git.ShortHash is { } h) { <text> · <code>@h</code></text> }
+            </p>
         </div>
         <nav class="colophon__links" aria-label="Subscribe feeds">
             <a href="@Links.Route("/rss.xml")">RSS 2.0</a>

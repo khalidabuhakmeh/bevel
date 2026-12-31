@@ -64,7 +64,12 @@
             </p>
             <p class="colophon__muted">@Data.Product.Disclaimer</p>
             <p class="colophon__muted">Desk photography (CC0 via Wikimedia Commons / Unsplash): Norbert Levajsics and Luke Chesser.</p>
-            <BuildFooter/>
+            @{ var build = Data.Build; }
+            <p class="build-info">
+                Built with Bevel
+                @if (build.Version is not null) { <text> v@(build.Version)</text> }
+                @if (build.Git.ShortHash is { } h) { <text> · <code>@h</code></text> }
+            </p>
         </div>
         <nav class="colophon__links" aria-label="Footer">
             <a href="@Links.Route("/pricing.json")">pricing.json</a>

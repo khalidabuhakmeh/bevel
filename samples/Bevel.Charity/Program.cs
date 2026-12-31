@@ -7,7 +7,6 @@ using Bevel.Images;
 using Bevel.Minify;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,21 +21,22 @@ builder.Services.AddBevelImages(options =>
 });
 
 // Social share cards (1200x630 PNG) using the MinimalLight preset with Newsreader and Work Sans.
-builder.Services.AddBevelSocialCards(options =>
+builder.Services.AddBevelSocialCards((options, sp) =>
 {
     options.Style = SocialCardStyles.MinimalLight;
-    options.SiteName = "Cascadia Watershed Trust";
+    options.SiteName = sp.GetRequiredService<ISiteData>().Org.Name;
     options.Stylesheets.Add("cards/card.css"); // web-root relative
     options.Fonts.Add(new SocialCardFont("Newsreader", "wwwroot/fonts/newsreader-latin.woff2", "600"));
     options.Fonts.Add(new SocialCardFont("Work Sans", "wwwroot/fonts/work-sans-latin.woff2", "400"));
 });
 
 // Global Organization + WebSite metadata; Event nodes are emitted for volunteer work parties.
-builder.Services.AddBevelStructuredData(options =>
+builder.Services.AddBevelStructuredData((options, sp) =>
 {
-    options.SiteName = "Cascadia Watershed Trust";
-    options.SiteDescription = "Cold water, shaded banks, and open salmon runs across the Pacific Northwest.";
-    options.OrganizationName = "Cascadia Watershed Trust (fictional)";
+    var org = sp.GetRequiredService<ISiteData>().Org;
+    options.SiteName = org.Name;
+    options.SiteDescription = org.Mission;
+    options.OrganizationName = $"{org.Name} (fictional)";
     options.Language = "en";
 });
 
@@ -49,18 +49,12 @@ builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
-    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
-    options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://cascadia-trust.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
     options.LogStats = true;
 });
 
 var app = builder.Build();
-
-// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
-var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
-if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");
@@ -74,11 +68,11 @@ app.MapStatic<VolunteerPage>("/volunteer");
 app.MapStatic<NotFoundPage>("/404.html");
 
 // Data & feed routes
-app.MapStatic("/workparties.ics", (ISiteData data) =>
-    BevelResults.Text(WorkPartiesIcs.Build(data), "text/calendar; charset=utf-8"));
+app.MapStatic("/workparties.ics", () =>
+    BevelResults.Razor<WorkPartiesIcs>(null, "text/calendar; charset=utf-8"));
 app.MapStatic("/financials.json", (ISiteData data) => BevelResults.Json(data.Financials));
-app.MapStatic("/annual-report.csv", (ISiteData data) =>
-    BevelResults.Text(CharityCsv.BuildAnnualReport(data), "text/csv; charset=utf-8"));
+app.MapStatic("/annual-report.csv", () =>
+    BevelResults.Razor<AnnualReportCsv>(null, "text/csv; charset=utf-8"));
 
 app.MapRssFeed("/rss.xml", CharityFeed.Build);
 app.MapAtomFeed("/atom.xml", CharityFeed.Build);

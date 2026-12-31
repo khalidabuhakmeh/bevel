@@ -8,7 +8,6 @@ using Bevel.Minify;
 using Bevel.Pagefind;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,23 +22,22 @@ builder.Services.AddBevelImages(options =>
 });
 
 // Social share cards (1200x630 PNG) using the dark preset with Oswald and DM Sans.
-builder.Services.AddBevelSocialCards(options =>
+builder.Services.AddBevelSocialCards((options, sp) =>
 {
     options.Style = SocialCardStyles.MinimalDark;
-    options.SiteName = "GLASS HARBOR";
+    options.SiteName = sp.GetRequiredService<ISiteData>().Band.Name;
     options.Stylesheets.Add("cards/card.css"); // web-root relative
     options.Fonts.Add(new SocialCardFont("Oswald", "wwwroot/fonts/oswald-latin.woff2", "700"));
     options.Fonts.Add(new SocialCardFont("DM Sans", "wwwroot/fonts/dm-sans-latin.woff2", "400"));
 });
 
-// Pagefind indexes exported release pages marked data-pagefind-body. Set Pagefind:Enabled=false to skip download.
-builder.Services.AddBevelPagefind(options =>
-    options.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
+// Pagefind indexes exported release pages marked data-pagefind-body.
+builder.Services.AddBevelPagefind();
 
 // Global WebSite metadata; MusicGroup, MusicAlbum, Event, and Breadcrumb nodes are emitted per page.
-builder.Services.AddBevelStructuredData(options =>
+builder.Services.AddBevelStructuredData((options, sp) =>
 {
-    options.SiteName = "GLASS HARBOR";
+    options.SiteName = sp.GetRequiredService<ISiteData>().Band.Name;
     options.Language = "en";
 });
 
@@ -52,18 +50,12 @@ builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
-    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
-    options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://glassharbor.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
     options.LogStats = true;
 });
 
 var app = builder.Build();
-
-// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
-var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
-if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");
@@ -79,8 +71,8 @@ app.MapStatic<PressPage>("/press");
 app.MapStatic<NotFoundPage>("/404.html");
 
 // Data & feed routes
-app.MapStatic("/tour.ics", (ISiteData data) =>
-    BevelResults.Text(TourIcs.Build(data), "text/calendar; charset=utf-8"));
+app.MapStatic("/tour.ics", () =>
+    BevelResults.Razor<TourIcs>(null, "text/calendar; charset=utf-8"));
 app.MapStatic("/discography.json", (ISiteData data, ISiteLinks links) =>
     BevelResults.Json(data.Releases.Select(release => new
     {

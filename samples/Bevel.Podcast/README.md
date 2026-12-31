@@ -12,9 +12,6 @@ dotnet run --launch-profile "Podcast (run)"
 
 # Static export into wwwroot/ (minified HTML/CSS, WebP cover, social cards, feeds, Pagefind index):
 dotnet run -c Release -- --bevel-build
-
-# Skip downloading the Pagefind binary when offline:
-Pagefind__Enabled=false dotnet run -c Release -- --bevel-build
 ```
 
 ## Make this yours in 5 minutes

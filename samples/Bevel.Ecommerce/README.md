@@ -19,9 +19,6 @@ dotnet run -c Release -- --bevel-build
 
 # Export for a sub-path (GitHub Pages project site) and set the absolute origin:
 BEVEL_PATH_BASE=/bevel-and-bottle BEVEL_SITE_URL=https://example.github.io dotnet run -c Release -- --bevel-build
-
-# Skip the Pagefind binary download (offline, CI without network):
-Pagefind__Enabled=false dotnet run -c Release -- --bevel-build
 ```
 
 In your IDE, choose **Ecommerce (run)** or **Ecommerce (watch)**. Both profiles enable Development; port 5187 avoids macOS AirPlay's use of port 5000. The dev toolbar sits at the bottom of the browser viewport. If an IDE configuration still reports Production, remove any `DOTNET_ENVIRONMENT=Production` override.
@@ -95,4 +92,3 @@ Every photograph is by [Supliful - Supplements On Demand](https://unsplash.com/@
 - `Offer.priceValidUntil` is not set (the export reports a `BEVEL121` recommendation) because a fixed date would go stale.
 - Pagefind needs its binary (downloaded on first export). In Development there is no index until you export once; the search trigger shows a short message instead.
 - The category `ItemList` is written with the generic `<JsonLd>` component (the typed nodes have no `ItemList`).
-- Bevel never calls `UsePathBase` itself; `Program.cs` does when `BEVEL_PATH_BASE` is set.

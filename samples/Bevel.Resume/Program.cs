@@ -7,7 +7,6 @@ using Bevel.Resume.Pages;
 using Bevel.Resume.Services;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,18 +21,19 @@ builder.Services.AddBevelImages(options =>
 });
 
 // Social share cards (1200x630 PNG) matching the Swiss Cobalt palette and Space Grotesk headings.
-builder.Services.AddBevelSocialCards(options =>
+builder.Services.AddBevelSocialCards((options, sp) =>
 {
     options.Style = SocialCardStyles.MinimalLight;
-    options.SiteName = "Megan Liu";
+    options.SiteName = sp.GetRequiredService<ISiteData>().Profile.Name;
     options.Stylesheets.Add("cards/card.css"); // web-root relative
     options.Fonts.Add(new SocialCardFont("Space Grotesk", "wwwroot/fonts/space-grotesk-latin.woff2", "700"));
 });
 
 // Global WebSite metadata; ProfilePage/Person and Article/Breadcrumb nodes are emitted per page.
-builder.Services.AddBevelStructuredData(options =>
+builder.Services.AddBevelStructuredData((options, sp) =>
 {
-    options.SiteName = "Megan Liu — Principal Systems Engineer";
+    var profile = sp.GetRequiredService<ISiteData>().Profile;
+    options.SiteName = $"{profile.Name} — {profile.Role}";
     options.Language = "en";
 });
 
@@ -46,18 +46,12 @@ builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
-    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
-    options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://bevel-resume.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
     options.LogStats = true;
 });
 
 var app = builder.Build();
-
-// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
-var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
-if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");
@@ -72,8 +66,8 @@ app.MapStatic<PrintPage>("/print");
 app.MapStatic<NotFoundPage>("/404.html");
 
 // Data routes derived from the same YAML, Markdown, and CSV sources.
-app.MapStatic("/contact.vcf", (ISiteData data) =>
-    BevelResults.Text(VCardBuilder.Build(data.Profile), "text/vcard; charset=utf-8"));
+app.MapStatic("/contact.vcf", () =>
+    BevelResults.Razor<ContactVCard>(null, "text/vcard; charset=utf-8"));
 app.MapStatic("/resume.json", (ISiteData data, ISiteLinks links) =>
     BevelResults.Json(JsonResumeBuilder.Build(data, links)));
 

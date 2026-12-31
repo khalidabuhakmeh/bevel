@@ -62,7 +62,12 @@
             </p>
             <p class="colophon__muted">@Data.Wedding.Disclaimer</p>
             <p class="colophon__muted">Photos via Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Longwood_Gardens_conservatory_in_June_2022.jpg">Longwood Gardens conservatory</a> by Afever (CC BY 4.0); <a href="https://commons.wikimedia.org/wiki/File:Vineyard_in_Caussiniojouls.jpg">Vineyard in Caussiniojouls</a> by Christian Ferrer (CC BY 4.0); <a href="https://commons.wikimedia.org/wiki/File:Decorative_flowers_and_fruits_on_the_wedding_table_with_blurry_background.jpg">Wedding table florals</a> by Shixart1985 (CC BY 2.0); Autumn vineyard by Tojiwiv87 (CC0).</p>
-            <BuildFooter/>
+            @{ var build = Data.Build; }
+            <p class="build-info">
+                Built with Bevel
+                @if (build.Version is not null) { <text> v@(build.Version)</text> }
+                @if (build.Git.ShortHash is { } h) { <text> · <code>@h</code></text> }
+            </p>
         </div>
         <nav class="colophon__links" aria-label="Footer">
             <a href="@Links.Route("/wedding.ics")">Save the date (.ics)</a>

@@ -8,7 +8,6 @@ using Bevel.Minify;
 using Bevel.Pagefind;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,15 +21,14 @@ builder.Services.AddBevelImages(options =>
     options.Quality = 84;
 });
 
-// Pagefind indexes exported listing pages marked data-pagefind-body. Set Pagefind:Enabled=false to skip download.
-builder.Services.AddBevelPagefind(options =>
-    options.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
+// Pagefind indexes exported listing pages marked data-pagefind-body.
+builder.Services.AddBevelPagefind();
 
 // Social share cards (1200x630 PNG) using the MinimalLight preset with board fonts.
-builder.Services.AddBevelSocialCards(options =>
+builder.Services.AddBevelSocialCards((options, sp) =>
 {
     options.Style = SocialCardStyles.MinimalLight;
-    options.SiteName = "Neighborhood Exchange";
+    options.SiteName = sp.GetRequiredService<ISiteData>().Board.Name;
     options.Stylesheets.Add("cards/card.css"); // web-root relative
     options.Fonts.Add(new SocialCardFont("Archivo", "wwwroot/fonts/archivo-latin.woff2", "700"));
     options.Fonts.Add(new SocialCardFont("Figtree", "wwwroot/fonts/figtree-latin.woff2", "400"));
@@ -38,11 +36,12 @@ builder.Services.AddBevelSocialCards(options =>
 });
 
 // Global Organization + WebSite metadata; CollectionPage and Product/Offer nodes are emitted per page.
-builder.Services.AddBevelStructuredData(options =>
+builder.Services.AddBevelStructuredData((options, sp) =>
 {
-    options.SiteName = "Neighborhood Exchange — Portland";
-    options.SiteDescription = "Local bicycles, tools, hi-fi gear, and free household finds across Portland.";
-    options.OrganizationName = "Neighborhood Exchange (fictional)";
+    var board = sp.GetRequiredService<ISiteData>().Board;
+    options.SiteName = $"{board.Name} — {board.City}";
+    options.SiteDescription = board.Subtitle;
+    options.OrganizationName = $"{board.Name} (fictional)";
     options.Language = "en";
 });
 
@@ -55,18 +54,12 @@ builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
-    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
-    options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://pdx-exchange.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
     options.LogStats = true;
 });
 
 var app = builder.Build();
-
-// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
-var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
-if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");

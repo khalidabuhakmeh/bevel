@@ -7,7 +7,6 @@ using Bevel.Images;
 using Bevel.Minify;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,19 +21,21 @@ builder.Services.AddBevelImages(options =>
 });
 
 // Social share cards (1200x630 PNG) using the MinimalLight preset with serif display typography.
-builder.Services.AddBevelSocialCards(options =>
+builder.Services.AddBevelSocialCards((options, sp) =>
 {
+    var wedding = sp.GetRequiredService<ISiteData>().Wedding;
     options.Style = SocialCardStyles.MinimalLight;
-    options.SiteName = "Clara & Mateo";
+    options.SiteName = wedding.CoupleShort;
     options.Stylesheets.Add("cards/card.css"); // web-root relative
     options.Fonts.Add(new SocialCardFont("Playfair Display", "wwwroot/fonts/playfair-display-latin.woff2", "600"));
     options.Fonts.Add(new SocialCardFont("Source Sans 3", "wwwroot/fonts/source-sans-3-latin.woff2", "400"));
 });
 
 // Global WebSite metadata; Event, Place, and Article nodes are emitted per page.
-builder.Services.AddBevelStructuredData(options =>
+builder.Services.AddBevelStructuredData((options, sp) =>
 {
-    options.SiteName = "Clara & Mateo — October 17, 2026";
+    var wedding = sp.GetRequiredService<ISiteData>().Wedding;
+    options.SiteName = $"{wedding.CoupleShort} — {wedding.DateDisplay}";
     options.Language = "en";
 });
 
@@ -47,18 +48,12 @@ builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
-    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
-    options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://clara-and-mateo.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
     options.LogStats = true;
 });
 
 var app = builder.Build();
-
-// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
-var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
-if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");
@@ -72,8 +67,8 @@ app.MapStatic<RegistryPage>("/registry");
 app.MapStatic<NotFoundPage>("/404.html");
 
 // Data & calendar routes
-app.MapStatic("/wedding.ics", (ISiteData data) =>
-    BevelResults.Text(WeddingIcs.Build(data), "text/calendar; charset=utf-8"));
+app.MapStatic("/wedding.ics", () =>
+    BevelResults.Razor<WeddingIcs>(null, "text/calendar; charset=utf-8"));
 app.MapStatic("/schedule.json", (ISiteData data) =>
     BevelResults.Json(data.Schedule));
 

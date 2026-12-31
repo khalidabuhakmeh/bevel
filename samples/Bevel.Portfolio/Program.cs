@@ -7,7 +7,6 @@ using Bevel.Portfolio.Pages;
 using Bevel.Portfolio.Services;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,19 +21,20 @@ builder.Services.AddBevelImages(options =>
 });
 
 // Social share cards (1200x630 PNG) using the MinimalLight preset with studio fonts.
-builder.Services.AddBevelSocialCards(options =>
+builder.Services.AddBevelSocialCards((options, sp) =>
 {
     options.Style = SocialCardStyles.MinimalLight;
-    options.SiteName = "Sora Takahashi";
+    options.SiteName = sp.GetRequiredService<ISiteData>().Artist.Name;
     options.Stylesheets.Add("cards/card.css"); // web-root relative
     options.Fonts.Add(new SocialCardFont("Cormorant Garamond", "wwwroot/fonts/cormorant-garamond-latin.woff2", "600"));
     options.Fonts.Add(new SocialCardFont("Plus Jakarta Sans", "wwwroot/fonts/plus-jakarta-sans-latin.woff2", "400"));
 });
 
 // Global WebSite metadata; Person, VisualArtwork, and Breadcrumb nodes are emitted per page.
-builder.Services.AddBevelStructuredData(options =>
+builder.Services.AddBevelStructuredData((options, sp) =>
 {
-    options.SiteName = "Sora Takahashi — Ceramic Studio";
+    var artist = sp.GetRequiredService<ISiteData>().Artist;
+    options.SiteName = $"{artist.Name} — {artist.StudioName}";
     options.Language = "en";
 });
 
@@ -47,18 +47,12 @@ builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
-    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
-    options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://sora-takahashi.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
     options.LogStats = true;
 });
 
 var app = builder.Build();
-
-// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
-var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
-if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");

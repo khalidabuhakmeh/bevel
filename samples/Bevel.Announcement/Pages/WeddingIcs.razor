@@ -1,0 +1,38 @@
+@inject ISiteData Data
+@{
+  var wedding = Data.Wedding;
+}
+@Block($"""
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Clara and Mateo//Wedding Weekend//EN
+CALSCALE:GREGORIAN
+X-WR-CALNAME:{Escape(wedding.CoupleShort)} Wedding Weekend
+""")@foreach (var item in Data.Schedule)
+{
+  var date = DateOnly.Parse(item.DateIso);
+  var start = TimeOnly.Parse(item.Time);
+  var end = start.AddHours(item.Order == 5 ? 4 : 2);
+@Block($"""
+BEGIN:VEVENT
+UID:cm-{item.Order}-{date:yyyyMMdd}@clara-and-mateo.example
+DTSTAMP:{CalendarStampUtc}
+DTSTART:{date.ToDateTime(start):yyyyMMdd'T'HHmmss}
+DTEND:{date.ToDateTime(end):yyyyMMdd'T'HHmmss}
+SUMMARY:{Escape($"{wedding.CoupleShort}: {item.Title}")}
+LOCATION:{Escape($"{item.Location}, {wedding.CityState}")}
+DESCRIPTION:{Escape($"{item.Attire}. {item.Notes}")}
+END:VEVENT
+""")
+}@Block("END:VCALENDAR")
+
+@code {
+  // Fixed timestamp keeps exported .ics files deterministic across rebuilds.
+  private const string CalendarStampUtc = "20261201T000000Z";
+
+  private static MarkupString Block(string text) =>
+    new(text.Replace("\r\n", "\n").Replace("\n", "\r\n") + "\r\n");
+
+  private static string Escape(string value) =>
+    value.Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\n", "\\n");
+}

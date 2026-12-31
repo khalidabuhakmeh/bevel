@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Bevel.Pagefind;
 using Bevel.SampleBlog;
 using Xunit;
 
@@ -203,7 +204,9 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Sample
     public async Task SampleBlog_InProduction_ServesTheExportedFiles_ThroughTheEndpoints()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var factory = _factory.WithWebHostBuilder(b => b.UseEnvironment("Production"));
+        await using var factory = _factory.WithWebHostBuilder(b => b
+            .UseEnvironment("Production")
+            .ConfigureServices(s => s.PostConfigure<BevelPagefindOptions>(o => o.Enabled = false)));
         using var client = factory.CreateClient();
 
         // The sample exports into its wwwroot (git-ignored output); make sure an export exists, then request a page.
@@ -313,7 +316,11 @@ public sealed class SampleBlogTests : IClassFixture<WebApplicationFactory<Sample
         try
         {
             await using var factory = _factory.WithWebHostBuilder(b =>
-                b.ConfigureServices(s => s.PostConfigure<BevelOptions>(o => o.PathBase = pathBase)));
+                b.ConfigureServices(s =>
+                {
+                    s.PostConfigure<BevelOptions>(o => o.PathBase = pathBase);
+                    s.PostConfigure<BevelPagefindOptions>(o => o.Enabled = false);
+                }));
             using var _ = factory.CreateClient(); // starts the host
             await factory.Services.GetRequiredService<BevelStaticExporter>().ExportAsync(output, ct);
 

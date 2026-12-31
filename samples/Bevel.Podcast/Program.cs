@@ -8,7 +8,6 @@ using Bevel.Podcast.Pages;
 using Bevel.Podcast.Services;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,21 +22,20 @@ builder.Services.AddBevelImages(options =>
 });
 
 // Social share cards (1200x630 PNG) using the Bevel preset with show-specific stylesheet overrides.
-builder.Services.AddBevelSocialCards(options =>
+builder.Services.AddBevelSocialCards((options, sp) =>
 {
     options.Style = SocialCardStyles.Bevel;
-    options.SiteName = "The Facet Frequency";
+    options.SiteName = sp.GetRequiredService<ISiteData>().Show.Title;
     options.Stylesheets.Add("cards/card.css"); // web-root relative
 });
 
-// Pagefind indexes exported episode pages marked data-pagefind-body. Set Pagefind:Enabled=false to skip download.
-builder.Services.AddBevelPagefind(options =>
-    options.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
+// Pagefind indexes exported episode pages marked data-pagefind-body.
+builder.Services.AddBevelPagefind();
 
 // Global WebSite metadata; PodcastSeries, PodcastEpisode, and Person nodes are emitted per page.
-builder.Services.AddBevelStructuredData(options =>
+builder.Services.AddBevelStructuredData((options, sp) =>
 {
-    options.SiteName = "The Facet Frequency";
+    options.SiteName = sp.GetRequiredService<ISiteData>().Show.Title;
     options.Language = "en";
 });
 
@@ -50,18 +48,12 @@ builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
-    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
-    options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://facet-frequency.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
     options.LogStats = true;
 });
 
 var app = builder.Build();
-
-// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
-var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
-if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");

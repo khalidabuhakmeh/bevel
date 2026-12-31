@@ -1,0 +1,35 @@
+@inject ISiteData Data
+@Block($"""
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Cascadia Watershed Trust//Volunteer Work Parties//EN
+CALSCALE:GREGORIAN
+X-WR-CALNAME:{Escape(Data.Org.Name)} Work Parties
+""")@foreach (var workParty in Data.WorkParties)
+{
+  var date = DateOnly.Parse(workParty.DateIso);
+  var start = TimeOnly.Parse(workParty.StartTime);
+  var end = TimeOnly.Parse(workParty.EndTime);
+@Block($"""
+BEGIN:VEVENT
+UID:{workParty.Slug}-{date:yyyyMMdd}@cascadia-trust.example
+DTSTAMP:{CalendarStampUtc}
+DTSTART:{date.ToDateTime(start):yyyyMMdd'T'HHmmss}
+DTEND:{date.ToDateTime(end):yyyyMMdd'T'HHmmss}
+SUMMARY:{Escape(workParty.Title)}
+LOCATION:{Escape(workParty.MeetingPoint)}
+DESCRIPTION:{Escape($"{workParty.Watershed}. {workParty.BringNote}")}
+END:VEVENT
+""")
+}@Block("END:VCALENDAR")
+
+@code {
+  // Fixed timestamp keeps exported .ics files deterministic across rebuilds.
+  private const string CalendarStampUtc = "20261201T000000Z";
+
+  private static MarkupString Block(string text) =>
+    new(text.Replace("\r\n", "\n").Replace("\n", "\r\n") + "\r\n");
+
+  private static string Escape(string value) =>
+    value.Replace("\\", "\\\\").Replace(";", "\\;").Replace(",", "\\,").Replace("\n", "\\n");
+}

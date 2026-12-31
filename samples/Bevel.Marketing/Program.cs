@@ -8,7 +8,6 @@ using Bevel.Marketing.Services;
 using Bevel.Minify;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,9 +22,9 @@ builder.Services.AddBevelImages(options =>
 });
 
 // Custom SocialCardComponent template with self-hosted Bricolage Grotesque, IBM Plex Sans, and JetBrains Mono.
-builder.Services.AddBevelSocialCards(options =>
+builder.Services.AddBevelSocialCards((options, sp) =>
 {
-    options.SiteName = "Plumb";
+    options.SiteName = sp.GetRequiredService<ISiteData>().Product.Name;
     options.UseTemplate<MarketingSocialCard>();
     options.Stylesheets.Add("cards/card.css"); // web-root relative
     options.Fonts.Add(new SocialCardFont("Bricolage Grotesque", "wwwroot/fonts/bricolage-grotesque-latin.woff2", "700"));
@@ -34,11 +33,12 @@ builder.Services.AddBevelSocialCards(options =>
 });
 
 // Global Organization + WebSite metadata; Product/Offer nodes are emitted on the home page.
-builder.Services.AddBevelStructuredData(options =>
+builder.Services.AddBevelStructuredData((options, sp) =>
 {
-    options.SiteName = "Plumb";
-    options.SiteDescription = "Predictable deploys for small engineering teams.";
-    options.OrganizationName = "Plumb (fictional)";
+    var product = sp.GetRequiredService<ISiteData>().Product;
+    options.SiteName = product.Name;
+    options.SiteDescription = product.Tagline;
+    options.OrganizationName = $"{product.Name} (fictional)";
     options.Language = "en";
 });
 
@@ -51,18 +51,12 @@ builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
-    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
-    options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://plumb.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
     options.LogStats = true;
 });
 
 var app = builder.Build();
-
-// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
-var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
-if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");

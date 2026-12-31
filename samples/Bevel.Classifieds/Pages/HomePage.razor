@@ -4,7 +4,7 @@
 
 <SectionContent SectionName="head">
     <title>@Data.Board.Name — @Data.Board.City</title>
-    <PageDescription Text="@Data.Board.Subtitle"/>
+    <meta name="description" content="@Data.Board.Subtitle"/>
     <SocialCardMeta Route="/cards/home.png" Alt="@Data.Board.Name"/>
 </SectionContent>
 
@@ -51,6 +51,7 @@
         {
             <a href="@Links.To(cat)">@cat.Name</a>
         }
+        <span class="cat-strip__sep" aria-hidden="true"></span>
         @foreach (var band in Data.Listings.PriceBands)
         {
             <a class="cat-strip__band" href="@Links.To(band)">@band.Text</a>

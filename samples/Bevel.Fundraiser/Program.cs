@@ -8,7 +8,6 @@ using Bevel.Images;
 using Bevel.Minify;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,9 +22,9 @@ builder.Services.AddBevelImages(options =>
 });
 
 // Strongly typed SocialCardComponent<FundraiserCardData> with a rendered funding meter.
-builder.Services.AddBevelSocialCards(options =>
+builder.Services.AddBevelSocialCards((options, sp) =>
 {
-    options.SiteName = "Alder & Iron Community Woodshop";
+    options.SiteName = sp.GetRequiredService<ISiteData>().Campaign.Title;
     options.UseTemplate<FundraiserSocialCard>();
     options.Stylesheets.Add("cards/card.css"); // web-root relative
     options.Fonts.Add(new SocialCardFont("Zilla Slab", "wwwroot/fonts/zilla-slab-700-latin.woff2", "700"));
@@ -34,11 +33,12 @@ builder.Services.AddBevelSocialCards(options =>
 });
 
 // Global Organization + WebSite metadata.
-builder.Services.AddBevelStructuredData(options =>
+builder.Services.AddBevelStructuredData((options, sp) =>
 {
-    options.SiteName = "Alder & Iron Community Woodshop";
-    options.SiteDescription = "Help outfit Tacoma's member-owned woodworking shop.";
-    options.OrganizationName = "Alder & Iron (fictional)";
+    var campaign = sp.GetRequiredService<ISiteData>().Campaign;
+    options.SiteName = campaign.Title;
+    options.SiteDescription = campaign.Summary;
+    options.OrganizationName = $"{campaign.ShortName} (fictional)";
     options.Language = "en";
 });
 
@@ -51,18 +51,12 @@ builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
-    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
-    options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://alderandiron.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
     options.LogStats = true;
 });
 
 var app = builder.Build();
-
-// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
-var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
-if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");

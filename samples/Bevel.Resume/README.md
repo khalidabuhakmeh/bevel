@@ -12,9 +12,6 @@ dotnet run --launch-profile "Resume (run)"
 
 # Static export into wwwroot/ (minified HTML/CSS, social cards, vCard, JSON Resume, sitemap):
 dotnet run -c Release -- --bevel-build
-
-# Deploy under a sub-path (such as GitHub Pages project sites):
-BEVEL_PATH_BASE=/resume BEVEL_SITE_URL=https://example.github.io dotnet run -c Release -- --bevel-build
 ```
 
 ## Make this yours in 5 minutes
@@ -42,7 +39,7 @@ BEVEL_PATH_BASE=/resume BEVEL_SITE_URL=https://example.github.io dotnet run -c R
 | Grouping | `[GroupBy("Skills")]`, `[GroupBy("Categories")]`, `[GroupByDate("Timeline")]`, `[GroupByFlag("Featured")]` |
 | Build-time validation & loader | `ValidateRole` processor, `ResumeMetricsLoader` (`IBevelDataLoader<ResumeMetrics>`) |
 | Markdown & components | `ExcerptProcessor`, `WordCountProcessor`, `ReadingMinutesProcessor`, `<TableOfContents>`, `<OutcomeBanner />` (`[MarkdownComponent]`) |
-| Non-HTML static endpoints | `/contact.vcf` (`VCardBuilder`) and `/resume.json` (`JsonResumeBuilder`) |
+| Non-HTML static endpoints | `/contact.vcf` (`Pages/ContactVCard.razor`) and `/resume.json` (`JsonResumeBuilder`) |
 | `Bevel.Images` | `<BevelImage>` responsive WebP variants for `wwwroot/img/avatar.png` |
 | Social cards | `SocialCardStyles.MinimalLight` + `wwwroot/cards/card.css` (`Space Grotesk` + per-card photo) |
 | Structured data | `ProfilePageNode`, `PersonNode`, `ArticleNode`, `BreadcrumbNode` |

@@ -82,7 +82,12 @@
             </p>
             <p class="colophon__muted">@Data.Board.Disclaimer</p>
             <p class="colophon__muted">Item photography (CC0 via Wikimedia Commons / Unsplash): Johan Mouchet, Samuel Zeller, Jordan Whitt, Gabriel Gurrola, Chris Lawton, Hanif Mahmad, The Patriot Woodworker, and Sam X.</p>
-            <BuildFooter/>
+            @{ var build = Data.Build; }
+            <p class="build-info">
+                Built with Bevel
+                @if (build.Version is not null) { <text> v@(build.Version)</text> }
+                @if (build.Git.ShortHash is { } h) { <text> · <code>@h</code></text> }
+            </p>
         </div>
         <nav class="colophon__links" aria-label="Footer">
             <a href="@Links.Route("/listings.json")">listings.json</a>

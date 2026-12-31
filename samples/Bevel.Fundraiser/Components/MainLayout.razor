@@ -66,7 +66,12 @@
             <p class="colophon__muted">@Data.Campaign.Address · Organized by @Data.Campaign.Organizer</p>
             <p class="colophon__muted">@Data.Campaign.Disclaimer</p>
             <p class="colophon__muted">Workshop photography (CC0 via Wikimedia Commons / Unsplash): Ian Schneider, Igor Ovsyannykov, Mikael Kristenson, and Alex Jones.</p>
-            <BuildFooter/>
+            @{ var build = Data.Build; }
+            <p class="build-info">
+                Built with Bevel
+                @if (build.Version is not null) { <text> v@(build.Version)</text> }
+                @if (build.Git.ShortHash is { } h) { <text> · <code>@h</code></text> }
+            </p>
         </div>
         <nav class="colophon__links" aria-label="Footer">
             <a href="@Links.Route("/campaign.json")">campaign.json</a>

@@ -8,7 +8,6 @@ using Bevel.Minify;
 using Bevel.Pagefind;
 using Bevel.SocialCards;
 using Bevel.StructuredData;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,24 +22,24 @@ builder.Services.AddBevelImages(options =>
 });
 
 // Social share cards (1200x630 PNG) using the MinimalLight preset with Fraunces display type.
-builder.Services.AddBevelSocialCards(options =>
+builder.Services.AddBevelSocialCards((options, sp) =>
 {
     options.Style = SocialCardStyles.MinimalLight;
-    options.SiteName = "Bevel Motors";
+    options.SiteName = sp.GetRequiredService<ISiteData>().Showroom.Name;
     options.Stylesheets.Add("cards/card.css"); // web-root relative
     options.Fonts.Add(new SocialCardFont("Fraunces", "wwwroot/fonts/fraunces-latin.woff2", "600"));
 });
 
-// Pagefind indexes exported vehicle pages marked data-pagefind-body. Set Pagefind:Enabled=false to skip download.
-builder.Services.AddBevelPagefind(options =>
-    options.Enabled = !string.Equals(builder.Configuration["Pagefind:Enabled"], "false", StringComparison.OrdinalIgnoreCase));
+// Pagefind indexes exported vehicle pages marked data-pagefind-body.
+builder.Services.AddBevelPagefind();
 
 // Global Organization + WebSite metadata; Product/Offer and Breadcrumb nodes are emitted per vehicle page.
-builder.Services.AddBevelStructuredData(options =>
+builder.Services.AddBevelStructuredData((options, sp) =>
 {
-    options.SiteName = "Bevel Motors";
-    options.SiteDescription = "Classic and enthusiast cars documented as a Bevel static-site sample.";
-    options.OrganizationName = "Bevel Motors (fictional)";
+    var showroom = sp.GetRequiredService<ISiteData>().Showroom;
+    options.SiteName = showroom.Name;
+    options.SiteDescription = showroom.Summary;
+    options.OrganizationName = $"{showroom.Name} (fictional)";
     options.Language = "en";
 });
 
@@ -53,18 +52,12 @@ builder.Services.AddBevelEditor();
 
 builder.AddBevel(options =>
 {
-    // Support sub-path hosting (for example GitHub Pages project sites) via environment variables.
-    options.PathBase = Environment.GetEnvironmentVariable("BEVEL_PATH_BASE") ?? "";
     options.SiteUrl = Environment.GetEnvironmentVariable("BEVEL_SITE_URL") ?? "https://bevel-motors.example";
     options.OutputStyle = BevelOutputStyle.DirectoryIndex;
     options.LogStats = true;
 });
 
 var app = builder.Build();
-
-// Bevel never calls UsePathBase itself, so apply it when serving live under a sub-path.
-var pathBase = app.Services.GetRequiredService<IOptions<BevelOptions>>().Value.PathBase;
-if (pathBase.Length > 0) app.UsePathBase(pathBase);
 
 app.UseStaticFiles();
 app.MapMinifiedAssets("Styles", "/css", "**/*.css");
