@@ -1,0 +1,88 @@
+@inject IConfiguration Config
+@inject ISiteLinks Links
+
+<div class="@RootClass" data-pagefind-ignore>
+  <div class="newsletter__copy">
+    <p class="newsletter__eyebrow">
+      <span class="icon" aria-hidden="true">mail</span>
+      <span>Newsletter</span>
+    </p>
+    @if (UseHeading)
+    {
+      <h2 class="newsletter__title" id="@HeadingId">@Title</h2>
+    }
+    else
+    {
+      <p class="newsletter__title" id="@HeadingId">@Title</p>
+    }
+    <p class="newsletter__desc">@Description</p>
+  </div>
+
+  <div class="newsletter__action">
+    <form class="newsletter__form"
+          method="post"
+          action="@Endpoint"
+          data-newsletter-form
+          data-newsletter-placement="@Placement"
+          aria-labelledby="@HeadingId">
+      <input type="hidden" name="userGroup" value="Newsletter" />
+      <input type="hidden" name="source" value="@($"getbevel.dev:{Placement}")" />
+      <input type="hidden" name="mailingLists" value="@MailingListId" />
+
+      <div class="newsletter__hp" aria-hidden="true">
+        <label for="@HoneypotId">Website</label>
+        <input id="@HoneypotId" type="text" name="website" tabindex="-1" autocomplete="off" data-newsletter-hp />
+      </div>
+
+      <div class="newsletter__row">
+        <label class="visually-hidden" for="@InputId">Email address</label>
+        <input id="@InputId"
+               class="newsletter__input"
+               type="email"
+               name="email"
+               autocomplete="email"
+               inputmode="email"
+               placeholder="you@example.com"
+               required />
+        <button type="submit" class="btn newsletter__submit" data-newsletter-submit>
+          <span data-newsletter-btn-label>Subscribe</span>
+          <span class="icon" aria-hidden="true">arrow_forward</span>
+        </button>
+      </div>
+
+      <p class="newsletter__note">
+        No spam. Sent via Loops; read the <a href="@Links.Asset("/help/privacy/")">privacy notice</a>.
+      </p>
+    </form>
+
+    <p class="newsletter__status newsletter__status--ok" role="status" aria-live="polite" tabindex="-1" hidden data-newsletter-ok>
+      <span class="icon" aria-hidden="true">check</span>
+      <span data-newsletter-ok-text>Check your inbox to confirm your subscription.</span>
+    </p>
+    <p class="newsletter__status newsletter__status--err" role="alert" aria-live="assertive" hidden data-newsletter-err>
+      <span class="icon" aria-hidden="true">error</span>
+      <span data-newsletter-err-text>Something went wrong. Please try again.</span>
+    </p>
+  </div>
+</div>
+
+@code {
+  public const string DefaultEndpoint = "https://app.loops.so/api/newsletter-form/cmy9iz1f10zji0k6updfwnnul";
+  public const string DefaultMailingListId = "cmydetzbd4o0o0kwx66rh4198";
+
+  [Parameter, EditorRequired] public string Placement { get; set; } = "";
+  [Parameter] public string Variant { get; set; } = "band";
+  [Parameter] public string Title { get; set; } = "Bevel monthly newsletter";
+  [Parameter] public string Description { get; set; } = "One email a month with Bevel updates and releases. Unsubscribe anytime.";
+  [Parameter] public bool UseHeading { get; set; } = true;
+
+  private string Endpoint => Config["Docs:Newsletter:Endpoint"] is { Length: > 0 } e ? e : DefaultEndpoint;
+  private string MailingListId => Config["Docs:Newsletter:MailingListId"] is { Length: > 0 } id ? id : DefaultMailingListId;
+
+  private bool IsBevel => Variant is "band" or "inline";
+  private string RootClass => $"newsletter newsletter--{Variant}" + (IsBevel ? " bevel" : "");
+
+  private string HeadingId => $"newsletter-heading-{Placement}";
+  private string InputId => $"newsletter-email-{Placement}";
+  private string HoneypotId => $"newsletter-website-{Placement}";
+}

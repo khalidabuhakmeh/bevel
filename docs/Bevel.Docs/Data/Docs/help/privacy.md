@@ -23,9 +23,13 @@ Your light or dark theme preference is stored solely in your browser's `localSto
 
 Site search runs entirely inside your browser using Pagefind. Search queries are matched against a static index downloaded from this site and are never transmitted to an external search service.
 
-## No forms or accounts
+## Newsletter
 
-`getbevel.dev` does not have user accounts, logins, comments, or contact forms. It does not ask you to submit personal information.
+Subscribing to the Bevel newsletter is optional. When you submit your email address, the form sends it directly to [Loops](https://loops.so/privacy) along with the section of the site where you signed up.
+
+Loops sends a confirmation email (double opt-in) before adding you to the list. Every newsletter includes an unsubscribe link you can use at any time.
+
+`getbevel.dev` does not have user accounts, logins, or comments.
 
 ## Contact
 

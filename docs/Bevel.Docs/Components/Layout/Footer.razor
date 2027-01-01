@@ -1,55 +1,70 @@
 @inject ISiteLinks Links
 
-<footer class="site-footer">
-  <div class="site-footer__inner">
-    <div class="site-footer__brand">
-      <img src="@Links.Asset("/img/bevel-gem.svg")" alt="" width="24" height="32"/>
-      <div>
-        <p class="site-footer__name">Bevel docs</p>
-        <p class="site-footer__tag">Razor in. Plain HTML out. Built with Bevel.</p>
-        <p class="site-footer__tag">Created by <a href="https://khalidabuhakmeh.com" rel="noopener">Khalid Abuhakmeh</a>.</p>
-        <BuildInfoLine />
+<div class="site-bottom">
+  @if (ShowNewsletter)
+  {
+    <section class="site-newsletter" aria-labelledby="@($"newsletter-heading-{NewsletterPlacement}")" data-pagefind-ignore>
+      <div class="site-newsletter__inner">
+        <NewsletterSignup Placement="@NewsletterPlacement" Variant="band" />
       </div>
+    </section>
+  }
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <div class="site-footer__brand">
+        <img src="@Links.Asset("/img/bevel-gem.svg")" alt="" width="24" height="32"/>
+        <div>
+          <p class="site-footer__name">Bevel docs</p>
+          <p class="site-footer__tag">Razor in. Plain HTML out. Built with Bevel.</p>
+          <p class="site-footer__tag">Created by <a href="https://khalidabuhakmeh.com" rel="noopener">Khalid Abuhakmeh</a>.</p>
+          <BuildInfoLine />
+        </div>
+      </div>
+      <nav class="site-footer__cols" aria-label="Footer">
+        <div class="site-footer__col">
+          <p class="site-footer__col-title" id="footer-col-product">Product</p>
+          <ul aria-labelledby="footer-col-product">
+            <li><a href="@Links.Asset("/get-started/quickstart/")">Quickstart</a></li>
+            <li><a href="@Links.Asset("/extensions/")">Extensions</a></li>
+            <li><a href="@Links.Asset("/recipes/")">Recipes</a></li>
+            <li><a href="@Links.Asset("/extensions/bevel-socialcards/builder/")">OG image generator</a></li>
+            <li><a href="@Links.Asset("/extensions/bevel-structureddata/visualizer/")">JSON-LD visualizer</a></li>
+          </ul>
+        </div>
+        <div class="site-footer__col">
+          <p class="site-footer__col-title" id="footer-col-guides">Guides</p>
+          <ul aria-labelledby="footer-col-guides">
+            <li><a href="@Links.Asset("/blog/docfx-alternatives-dotnet-static-sites/")">DocFX alternatives</a></li>
+            <li><a href="@Links.Asset("/blog/dotnet-cms-alternatives-static-sites/")">.NET CMS alternatives</a></li>
+            <li><a href="@Links.Asset("/blog/azure-static-web-apps-pricing-dotnet/")">Azure SWA pricing</a></li>
+            <li><a href="@Links.Asset("/blog/static-vs-dynamic-website-dotnet/")">Static vs. dynamic .NET</a></li>
+            <li><a href="@Links.Asset("/blog/")">All blog posts</a></li>
+          </ul>
+        </div>
+        <div class="site-footer__col">
+          <p class="site-footer__col-title" id="footer-col-community">Community</p>
+          <ul aria-labelledby="footer-col-community">
+            <li><a href="@Links.Asset("/services/")">Services</a></li>
+            <li><a href="https://github.com/khalidabuhakmeh/bevel/discussions" rel="noopener">GitHub Discussions</a></li>
+            <li><a href="https://github.com/khalidabuhakmeh/bevel" rel="noopener">GitHub</a></li>
+            <li><a href="@Links.Asset("/help/changelog/")">Changelog</a></li>
+            <li><a class="site-footer__sponsor" href="https://github.com/sponsors/khalidabuhakmeh" rel="noopener"><span class="icon" aria-hidden="true">favorite</span>Sponsor</a></li>
+          </ul>
+        </div>
+      </nav>
     </div>
-    <nav class="site-footer__cols" aria-label="Footer">
-      <div class="site-footer__col">
-        <p class="site-footer__col-title" id="footer-col-product">Product</p>
-        <ul aria-labelledby="footer-col-product">
-          <li><a href="@Links.Asset("/get-started/quickstart/")">Quickstart</a></li>
-          <li><a href="@Links.Asset("/extensions/")">Extensions</a></li>
-          <li><a href="@Links.Asset("/recipes/")">Recipes</a></li>
-          <li><a href="@Links.Asset("/extensions/bevel-socialcards/builder/")">OG image generator</a></li>
-          <li><a href="@Links.Asset("/extensions/bevel-structureddata/visualizer/")">JSON-LD visualizer</a></li>
-        </ul>
-      </div>
-      <div class="site-footer__col">
-        <p class="site-footer__col-title" id="footer-col-guides">Guides</p>
-        <ul aria-labelledby="footer-col-guides">
-          <li><a href="@Links.Asset("/blog/docfx-alternatives-dotnet-static-sites/")">DocFX alternatives</a></li>
-          <li><a href="@Links.Asset("/blog/dotnet-cms-alternatives-static-sites/")">.NET CMS alternatives</a></li>
-          <li><a href="@Links.Asset("/blog/azure-static-web-apps-pricing-dotnet/")">Azure SWA pricing</a></li>
-          <li><a href="@Links.Asset("/blog/static-vs-dynamic-website-dotnet/")">Static vs. dynamic .NET</a></li>
-          <li><a href="@Links.Asset("/blog/")">All blog posts</a></li>
-        </ul>
-      </div>
-      <div class="site-footer__col">
-        <p class="site-footer__col-title" id="footer-col-community">Community</p>
-        <ul aria-labelledby="footer-col-community">
-          <li><a href="@Links.Asset("/services/")">Services</a></li>
-          <li><a href="https://github.com/khalidabuhakmeh/bevel/discussions" rel="noopener">GitHub Discussions</a></li>
-          <li><a href="https://github.com/khalidabuhakmeh/bevel" rel="noopener">GitHub</a></li>
-          <li><a href="@Links.Asset("/help/changelog/")">Changelog</a></li>
-          <li><a class="site-footer__sponsor" href="https://github.com/sponsors/khalidabuhakmeh" rel="noopener"><span class="icon" aria-hidden="true">favorite</span>Sponsor</a></li>
-        </ul>
-      </div>
-    </nav>
-  </div>
-  <div class="site-footer__bottom">
-    <nav class="site-footer__legal" aria-label="Legal and feeds">
-      <a href="https://github.com/khalidabuhakmeh/bevel/blob/main/LICENSE" rel="noopener">MIT license</a>
-      <a href="@Links.Asset("/help/privacy/")">Privacy</a>
-      <a href="@Links.Asset("/help/accessibility/")">Accessibility</a>
-      <a href="@Links.Asset("/blog/rss.xml")">RSS</a>
-    </nav>
-  </div>
-</footer>
+    <div class="site-footer__bottom">
+      <nav class="site-footer__legal" aria-label="Legal and feeds">
+        <a href="https://github.com/khalidabuhakmeh/bevel/blob/main/LICENSE" rel="noopener">MIT license</a>
+        <a href="@Links.Asset("/help/privacy/")">Privacy</a>
+        <a href="@Links.Asset("/help/accessibility/")">Accessibility</a>
+        <a href="@Links.Asset("/blog/rss.xml")">RSS</a>
+      </nav>
+    </div>
+  </footer>
+</div>
+
+@code {
+  [Parameter] public bool ShowNewsletter { get; set; } = true;
+  [Parameter] public string NewsletterPlacement { get; set; } = "footer";
+}
