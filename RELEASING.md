@@ -51,7 +51,7 @@ Bevel publishes with [NuGet trusted publishing](https://learn.microsoft.com/nuge
 
 ## Cutting a release
 
-The latest release is `v0.17.1` (fixes `Bevel.Minify` decoding escaped characters inside JSON-LD / `*+json` `<script>` blocks when paired with `Bevel.StructuredData`, plus docs SEO, security, accessibility, and asset minification updates). Patch releases for an older minor line are cut from a `release/<major>.<minor>.x` branch (for example `v0.8.2` from `release/0.8.x`). For a later release, use the next version in the commands below.
+The latest release is `v0.17.1` (adds live-serving fallback for `Bevel.Images` outside `Development`, reloads on `<picture>` asset changes in `Bevel` DevTools live reload, preserves JSON-LD / `*+json` `<script>` blocks in `Bevel.Minify`, and ships the JSON-LD `@graph` visualizer plus docs SEO, security, accessibility, and asset minification updates). Patch releases for an older minor line are cut from a `release/<major>.<minor>.x` branch (for example `v0.8.2` from `release/0.8.x`). For a later release, use the next version in the commands below.
 
 ```sh
 git tag v0.17.1

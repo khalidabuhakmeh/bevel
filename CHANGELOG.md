@@ -1,12 +1,17 @@
 # Changelog
 
-## 0.17.1 (2026-12-25)
+## 0.17.1 (2026-12-31)
 
 ### Fixed
 
+- `Bevel.Images`: serve live-rendered image variants outside `Development` (and when `BevelOptions.IsDevelopment` is `true`) as a fallback after `UseStaticFiles` and authorization, add `BevelImageVariantMatcherPolicy` so unguarded Bevel parameter routes do not shadow live variant URLs, and log a one-time warning when serving variants from cache outside `Development`.
+- `Bevel`: reload the page in Development live reload (`toolbar.js`) when `<picture><source srcset>` image assets change.
 - `Bevel.Minify`: preserve `<script type="application/ld+json">`, `application/json`, and `*+json` blocks verbatim during HTML minification so NUglify no longer decodes escaped characters (such as `\u003C` into a raw `<`) inside JSON-LD scripts and triggers `BEVEL123` when paired with `Bevel.StructuredData`. Added regression unit tests covering single and multiple JSON script blocks across `<head>` and `<body>`.
 
 ### Docs
+
+- Added the interactive browser JSON-LD `@graph` visualizer and validator at `/extensions/bevel-structureddata/visualizer/`, synced directly with `Bevel.StructuredData` Google guidance.
+- Updated `Bevel.Images` setup and troubleshooting docs for live-rendered variants outside `Development`, and added sample `launchSettings.json` profiles.
 
 - Enabled `Bevel.Minify` on `docs/Bevel.Docs` to minify exported HTML, CSS, and JavaScript assets.
 - Added `<lastmod>` dates to every entry in `/sitemap.xml` using git dates, blog publish/update dates, and a fallback date for `/` and `/blog/`.
