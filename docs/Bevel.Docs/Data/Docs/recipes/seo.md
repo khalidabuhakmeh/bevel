@@ -91,7 +91,9 @@ feeds and other exported files.
 Use <xref:extensions/bevel-structureddata> for typed schema.org
 JSON-LD that validates every exported HTML page, and
 <xref:extensions/bevel-socialcards> for build-time 1200 × 630 Open
-Graph PNG images.
+Graph PNG images. Before you ship, preview your cards in the
+<xref:extensions/bevel-socialcards/builder> and inspect your entity
+graph in the <xref:extensions/bevel-structureddata/visualizer>.
 
 ```bash title="Terminal"
 dotnet add package Bevel.StructuredData
@@ -303,7 +305,9 @@ characters render cleanly.
 
 - <xref:pages/other-files>
 - <xref:extensions/bevel-structureddata>
+- <xref:extensions/bevel-structureddata/visualizer>
 - <xref:extensions/bevel-socialcards>
+- <xref:extensions/bevel-socialcards/builder>
 - <xref:extensions/bevel-images>
 - <xref:extensions/bevel-minify>
 - <xref:deploy/other-hosts>

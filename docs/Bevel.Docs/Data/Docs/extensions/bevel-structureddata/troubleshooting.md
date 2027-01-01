@@ -8,6 +8,9 @@ since: "0.7"
 
 Start with an export to trigger full JSON-LD validation and inspect every `BEVEL1xx` diagnostic:
 
+> [!TIP]
+> Paste broken HTML or JSON-LD into the [JSON-LD visualizer](/extensions/bevel-structureddata/visualizer/#v=1&p=broken-example) to see [[BEVEL120]] to [[BEVEL123]] findings and missing `@id` links right in your browser.
+
 ```bash title="Terminal"
 dotnet run -c Release -- --bevel-build \
   --bevel-out obj/bevel/site-preview
@@ -141,5 +144,6 @@ guidance, pinned on [a known date](xref:extensions/bevel-structureddata/validati
 ## Related
 
 - <xref:extensions/bevel-structureddata/validation>
+- <xref:extensions/bevel-structureddata/visualizer>
 - <xref:extensions/bevel-structureddata/setup>
 - <xref:reference/diagnostics>

@@ -89,7 +89,7 @@ Nodes on a page become one script:
 ```
 
 In JSON-LD, `@id` names a node and `@graph` holds several nodes ([JSON-LD 1.1](https://www.w3.org/TR/json-ld11/)).
-Giving nodes absolute ids lets one node point at another with `{ "@id": "..." }` instead of repeating it.
+Giving nodes absolute ids lets one node point at another with `{ "@id": "..." }` instead of repeating it. Paste your rendered output into the <xref:extensions/bevel-structureddata/visualizer> to inspect those `@id` links visually.
 
 ### Id conventions
 
@@ -395,3 +395,4 @@ var post = new ArticleNode
 - <xref:extensions/bevel-structureddata/setup>
 - <xref:extensions/bevel-structureddata/commerce>
 - <xref:extensions/bevel-structureddata/validation>
+- <xref:extensions/bevel-structureddata/visualizer>

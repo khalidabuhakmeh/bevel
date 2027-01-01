@@ -350,6 +350,7 @@ Only these components are allowed. Put each on its own line, outside code fences
 | `<Screenshot Src="/img/a.png" Alt="..." Caption="..." Dark="/img/a-dark.png" />` | `Src`, `Alt` (required); `Caption`, `Dark`, `Priority` | A screenshot with an optional dark-mode image. Rendered through `Bevel.Images` (see below). Set `Priority="true"` on an image above the fold so it loads eagerly with a high fetch priority; it is ignored when `Dark` is set. |
 | `<TemplatePicker />` | none | A `dotnet new` command builder with a copy button. |
 | `<SocialCardBuilder />` | none | The social card builder (`wwwroot/js/social-card-builder.js`). Only on `extensions/bevel-socialcards/builder`. |
+| `<JsonLdVisualizer />` | none | The JSON-LD `@graph` visualizer (`wwwroot/js/jsonld-visualizer.js`). Only on `extensions/bevel-structureddata/visualizer`. |
 
 Any other tag, an unknown parameter, a missing required parameter or a bad value fails the build (BEVELMD003, BEVELMD004, BEVELMD005) with the file and line. An unknown tag lists the allowed names. Syntax problems fail while the pages are prebuilt; unknown names and parameters fail when the page is rendered or exported. To add a component, create the Razor file in `Components/Docs/` with `@attribute [MarkdownComponent]` (the Bevel.Markdown registry discovers it in this assembly); use `[Parameter, EditorRequired]` for required parameters and an enum for a fixed set of values.
 

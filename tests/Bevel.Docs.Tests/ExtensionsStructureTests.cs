@@ -64,9 +64,22 @@ public sealed class ExtensionsStructureTests
         if (!string.Equals(title, expected, StringComparison.OrdinalIgnoreCase))
             errors.Add($"extensions/{name}/_index.md title is '{title}'; use the package name '{expected}'.");
         var subpages = Directory.EnumerateFiles(dir, "*.md", SearchOption.AllDirectories)
-            .Count(f => Path.GetFileName(f) != "_index.md");
+            .Count(f => Path.GetFileName(f) != "_index.md" && !IsHiddenStub(f));
         if (subpages > MaxSubpages)
             errors.Add($"extensions/{name}/ has {subpages} subpages; merge them into at most {MaxSubpages}.");
+    }
+
+    private static bool IsHiddenStub(string path)
+    {
+        var lines = File.ReadLines(path).Take(20).ToList();
+        if (lines.Count == 0 || lines[0].Trim() != "---") return false;
+        for (var i = 1; i < lines.Count; i++)
+        {
+            var line = lines[i].Trim();
+            if (line == "---") break;
+            if (line.Equals("nav: false", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
     }
 
     [Fact]
@@ -105,6 +118,28 @@ public sealed class ExtensionsStructureTests
             Assert.Contains(errors, e => e.Contains("bevel-foo-styles.md is not a package slug"));
             Assert.Contains(errors, e => e.Contains("both claim 'bevel-bar'"));
             Assert.Contains(errors, e => e.Contains("recipes/bevel-foo-blog.md"));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Hidden_nav_false_stubs_do_not_count_toward_subpage_limit()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "bevel-ext-stub-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var dir = Path.Combine(root, "extensions", "bevel-foo");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "_index.md"), "---\ntitle: Bevel.Foo\n---\n");
+            foreach (var name in new[] { "a.md", "b.md", "c.md", "d.md", "e.md", "f.md" })
+                File.WriteAllText(Path.Combine(dir, name), "---\ntitle: Page\n---\n");
+            File.WriteAllText(Path.Combine(dir, "moved.md"), "---\ntitle: Moved\nnav: false\n---\n");
+
+            Assert.Empty(Check(root, ["bevel-foo"]));
+
+            File.WriteAllText(Path.Combine(dir, "g.md"), "---\ntitle: Extra\n---\n");
+            var errors = Check(root, ["bevel-foo"]);
+            Assert.Contains(errors, e => e.Contains("bevel-foo/ has 7 subpages"));
         }
         finally { Directory.Delete(root, true); }
     }

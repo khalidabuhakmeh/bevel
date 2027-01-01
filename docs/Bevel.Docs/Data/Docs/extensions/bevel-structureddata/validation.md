@@ -138,6 +138,7 @@ compare it with [Google's updates page](https://developers.google.com/search/upd
 The package checks structure. Only a search engine's own tools can tell you whether a page is eligible.
 
 ::: cards
+- [JSON-LD visualizer](xref:extensions/bevel-structureddata/visualizer){icon=account_tree} — Inspect `@graph` links, script safety, and Google properties locally in your browser.
 - [Rich Results Test](https://search.google.com/test/rich-results){icon=rule} — Check Google rich-result eligibility (does not check site names).
 - [Schema Markup Validator](https://validator.schema.org/){icon=rule} — Validate against the schema.org vocabulary (not search feature eligibility).
 - [Google structured data overview](https://developers.google.com/search/docs/appearance/structured-data){icon=search} — Overview and Search Console reporting after indexing.

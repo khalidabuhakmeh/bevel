@@ -74,6 +74,7 @@ type or when keeping the facts in sync is not worth the effort.
 - [Use it](xref:extensions/bevel-structureddata/usage){icon=article} — `JsonLd`, the graph model, dates, and one section per type.
 - [Commerce](xref:extensions/bevel-structureddata/commerce){icon=sell} — Products, offers, brands, reviews, and ratings.
 - [Check it](xref:extensions/bevel-structureddata/validation){icon=rule} — The export validator, report files, and external testing tools.
+- [JSON-LD visualizer](xref:extensions/bevel-structureddata/visualizer){icon=account_tree} — Inspect `@graph` links, check Google rules, and export C#.
 - [Troubleshooting](xref:extensions/bevel-structureddata/troubleshooting){icon=bug_report} — [[BEVEL118]] to [[BEVEL124]], and common surprises.
 :::
 

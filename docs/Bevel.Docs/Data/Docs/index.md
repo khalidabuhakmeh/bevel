@@ -64,6 +64,8 @@ Already working with a Bevel site, or adding Bevel to an existing ASP.NET Core a
 - [Content and data](/content/){icon=menu_book} — Learn to load any data, including Markdown, JSON and YAML.
 - [Open Graph image generator](/extensions/bevel-socialcards/builder/){icon=image} — Design 1200×630 preview cards in
   your browser and export Razor and CSS.
+- [JSON-LD visualizer](/extensions/bevel-structureddata/visualizer/){icon=account_tree} — Inspect schema.org `@graph`
+  links, check Google rules, and export C#.
 - [Starter kits](/community/starters/){icon=rocket_launch} — Fork and deploy a Bevel blog to GitHub Pages, GitLab Pages,
   Netlify, or Cloudflare.
   :::

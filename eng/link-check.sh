@@ -14,5 +14,5 @@ ASSET="lychee-${TARGET}.tar.gz"
 BIN="$(fetch_tool lychee "$ASSET" "https://github.com/lycheeverse/lychee/releases/download/lychee-v${LYCHEE_VERSION}/${ASSET}" "$LYCHEE_VERSION")"
 
 cd "$SITE"
-# Builder links carry app state in the fragment ("#v=1&s=..."), not an element id; SocialCardBuilderLinksTests checks them.
-"$BIN" --offline --exclude '#v=1&s=' --no-progress --root-dir "$SITE" --include-fragments --index-files index.html --exclude-path 'pagefind' '**/*.html' '*.html'
+# Builder and visualizer links carry app state in the fragment ("#v=1&s=...", "#v=1&p=..."), not an element id.
+"$BIN" --offline --exclude '#v=1&s=' --exclude '#v=1&p=' --no-progress --root-dir "$SITE" --include-fragments --index-files index.html --exclude-path 'pagefind' '**/*.html' '*.html'

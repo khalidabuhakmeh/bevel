@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Bevel.StructuredData.Tests" />
+    <InternalsVisibleTo Include="Bevel.Docs.Tests" />
   </ItemGroup>
 
   <ItemGroup>

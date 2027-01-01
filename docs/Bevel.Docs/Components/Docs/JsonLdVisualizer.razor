@@ -1,0 +1,78 @@
+@attribute [MarkdownComponent]
+@using System.Text.Json
+@inject ISiteData Data
+@inject ISiteLinks Links
+
+@* Interactive JSON-LD @graph visualizer and validator. Without JavaScript, the fallback shows a valid connected
+   BlogPosting @graph and the equivalent Bevel.StructuredData C# and Razor code. jsonld-visualizer.js reads the
+   build-time bundle below (synced directly from GoogleGuidance.cs), unhides the app, and hides the fallback. *@
+<div class="jlv" data-jlv data-base="@Links.Asset("/")">
+  <script type="application/json" id="jsonld-visualizer-data">@((MarkupString)BundleJson)</script>
+
+  <div class="jlv__app" data-jlv-app hidden></div>
+
+  <div class="jlv__fallback" data-jlv-fallback>
+    <p>Turn on JavaScript to paste JSON-LD or HTML, inspect the connected <code>@@graph</code> diagram, check Google rich-result properties, and export safe JSON-LD or C#. Here is the starter blog post example:</p>
+    @Block("page.html (JSON-LD)", "json", DefaultPresetInput)
+    @Block("Program.cs", "csharp", ProgramExample)
+    @Block("Pages/PostPage.razor", "razor", RazorExample)
+  </div>
+  <script type="module" src="@Links.Asset("/js/jsonld-visualizer.js")"></script>
+</div>
+
+@code {
+  private JsonLdVisualizerBundle Bundle => Data.JsonLdVisualizer;
+
+  private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+  // System.Text.Json's default encoder escapes < > & ' so embedded JSON cannot close the script element.
+  private string BundleJson => JsonSerializer.Serialize(Bundle, Json);
+
+  private string DefaultPresetInput =>
+    Bundle.Presets.FirstOrDefault()?.Input ?? "{}";
+
+  private const string ProgramExample =
+    """
+    using Bevel.StructuredData;
+
+    builder.AddBevel(options =>
+        options.SiteUrl = "https://example.com");
+
+    builder.Services.AddBevelStructuredData(o =>
+    {
+        o.SiteName = "Bevel Dispatch";
+        o.OrganizationName = "Bevel Studio";
+        o.OrganizationLogo = "/img/logo-512.png";
+        o.Language = "en";
+    });
+    """;
+
+  private const string RazorExample =
+    """
+    <StructuredDataNode Node="@@(new ArticleNode
+      {
+        Id = StructuredDataIds.Article(Links, Post.Url),
+        Type = ArticleType.BlogPosting,
+        Headline = Post.Title,
+        Description = Post.Description,
+        Url = Links.AbsoluteUrl(Links.Asset(Post.Url)),
+        Images = [Links.AbsoluteUrl(Links.Asset(Post.Image))],
+        DatePublished = Post.Date,
+        DateModified = Post.Updated,
+        Authors = [new NodeRef("https://example.com/authors/megan/#author")],
+        Publisher = new NodeRef(StructuredDataIds.Organization(Links)),
+        IsPartOf = new NodeRef(StructuredDataIds.WebSite(Links)),
+      })" />
+    """;
+
+  private RenderFragment Block(string title, string lang, string text) => __builder =>
+  {
+    <figure class="code-block" data-lang="@lang">
+      <figcaption class="code-block__header">
+        <span class="code-block__title">@title</span>
+        <span class="code-block__lang">@lang</span>
+      </figcaption>
+      <pre class="code-block__pre"><code class="language-@lang">@text</code></pre>
+    </figure>
+  };
+}

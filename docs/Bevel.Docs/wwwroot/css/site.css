@@ -3058,7 +3058,7 @@ a[aria-current="page"] > .nav-label--accent {
     }
 }
 
-.docs-shell--wide .docs-main .prose > :not(.scb):not(h2):not(h1) {
+.docs-shell--wide .docs-main .prose > :not(.scb):not(.jlv):not(h2):not(h1) {
     max-width: var(--measure);
 }
 
@@ -3217,7 +3217,7 @@ a[aria-current="page"] > .nav-label--accent {
  * Square, a 1px --line border, no hard shadow. Code blocks, alerts, file trees and prev/next links are always quiet; cards
  * are quiet on article pages (article.doc--article), full bevel on the home page and section landings. The doubled class
  * lifts these over the component rules above without touching the shared recipe's inputs. */
-.bevel.bevel--quiet, .alert.alert, .file-tree.file-tree, .code-block.code-block, .scb__viewer.scb__viewer, .prev-next__link.prev-next__link,
+.bevel.bevel--quiet, .alert.alert, .file-tree.file-tree, .code-block.code-block, .scb__viewer.scb__viewer, .jlv__viewer.jlv__viewer, .prev-next__link.prev-next__link,
 .doc--article .cards > .card, .btn.btn--plain, .btn.btn--ink {
     --cut: 0px;
     --bw: 1px;
@@ -3228,7 +3228,7 @@ a[aria-current="page"] > .nav-label--accent {
     background: var(--fill);
 }
 
-:is(.bevel.bevel--quiet, .alert.alert, .file-tree.file-tree, .code-block.code-block, .scb__viewer.scb__viewer, .prev-next__link.prev-next__link, .doc--article .cards > .card, .btn.btn--plain, .btn.btn--ink)::after {
+:is(.bevel.bevel--quiet, .alert.alert, .file-tree.file-tree, .code-block.code-block, .scb__viewer.scb__viewer, .jlv__viewer.jlv__viewer, .prev-next__link.prev-next__link, .doc--article .cards > .card, .btn.btn--plain, .btn.btn--ink)::after {
     content: none;
 }
 
@@ -3256,7 +3256,7 @@ a[aria-current="page"] > .nav-label--accent {
     margin-right: 0;
 }
 
-.scb__viewer.scb__viewer {
+.scb__viewer.scb__viewer, .jlv__viewer.jlv__viewer {
     margin-right: 0;
 }
 

@@ -19,6 +19,7 @@ public static class DocsSiteOptions
             // JS-imported ES modules, builder assets, and card templates keep stable paths.
             options.Fingerprinting.Exclude.Add("vendor/**");
             options.Fingerprinting.Exclude.Add("js/social-card-builder-core.js");
+            options.Fingerprinting.Exclude.Add("js/jsonld-visualizer-core.js");
             options.Fingerprinting.Exclude.Add("social-card-builder/**");
             options.Fingerprinting.Exclude.Add("fonts/social-card-examples/**");
             options.Fingerprinting.Exclude.Add("cards/**");

@@ -11,8 +11,8 @@ namespace Bevel.Docs.Tests;
 
 public sealed class DocsComponentsTests
 {
-    private static readonly string[] Six =
-        ["Since", "DiagnosticTable", "OptionsTable", "Screenshot", "TemplatePicker", "SocialCardBuilder"];
+    private static readonly string[] Seven =
+        ["Since", "DiagnosticTable", "OptionsTable", "Screenshot", "TemplatePicker", "SocialCardBuilder", "JsonLdVisualizer"];
 
     [Fact]
     public void Always_mode_segments_round_trip_through_the_doc_page_snapshot()
@@ -50,9 +50,9 @@ public sealed class DocsComponentsTests
     }
 
     [Fact]
-    public void Each_of_the_six_components_is_registered()
+    public void Each_of_the_components_is_registered()
     {
-        foreach (var name in Six)
+        foreach (var name in Seven)
         {
             var type = typeof(Since).Assembly.GetType("Bevel.Docs.Components.Docs." + name);
             Assert.NotNull(type);

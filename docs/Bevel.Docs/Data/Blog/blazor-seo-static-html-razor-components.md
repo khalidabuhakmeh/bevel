@@ -101,7 +101,7 @@ Exporting renders every route once and writes plain HTML to disk:
 dotnet run -c Release -- --bevel-build ./dist
 ```
 
-Every crawler, browser, and social preview bot gets finished HTML, canonical tags, generated Open Graph cards ([Bevel.SocialCards](xref:extensions/bevel-socialcards) and the browser [Open Graph image generator](xref:extensions/bevel-socialcards/builder)), and validated schema.org JSON-LD straight from a CDN.
+Every crawler, browser, and social preview bot gets finished HTML, canonical tags, generated Open Graph cards ([Bevel.SocialCards](xref:extensions/bevel-socialcards) and the browser [Open Graph image generator](xref:extensions/bevel-socialcards/builder)), and validated schema.org JSON-LD ([Bevel.StructuredData](xref:extensions/bevel-structureddata) and the browser [JSON-LD visualizer](xref:extensions/bevel-structureddata/visualizer)) straight from a CDN.
 
 ## Keep interactivity where it belongs
 
@@ -121,7 +121,7 @@ Host your checkout, customer portal, or authenticated Blazor app under `/app` or
 ## Next steps
 
 - Create a site in five minutes with the [Bevel quickstart](xref:get-started/quickstart).
-- Add validated schema.org JSON-LD with [Bevel.StructuredData](xref:extensions/bevel-structureddata).
+- Add validated schema.org JSON-LD with [Bevel.StructuredData](xref:extensions/bevel-structureddata), or inspect `@graph` links in the [JSON-LD visualizer](xref:extensions/bevel-structureddata/visualizer).
 - Follow [Technical SEO for Bevel sites](xref:recipes/seo) for canonicals, sitemaps, `robots.txt`, and static host redirects.
 - Read [Open Graph image size, meta tags, and testing guide](/blog/open-graph-image-size-and-testing-guide/) for 1200×630 card specs and testing.
 - Comparing .NET static site tools? Read [DocFX alternatives and C# static site generators in 2027](/blog/docfx-alternatives-dotnet-static-sites/).

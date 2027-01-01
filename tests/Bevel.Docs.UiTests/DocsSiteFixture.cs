@@ -23,10 +23,13 @@ public sealed class DocsSiteFixture : IAsyncLifetime
         ("docs/Bevel.Docs/DocsSiteOptions.cs", "index.html"),
         ("docs/Bevel.Docs/Pages/HomePage.razor", "index.html"),
         ("docs/Bevel.Docs/Components/Docs/SocialCardBuilder.razor", "extensions/bevel-socialcards/builder/index.html"),
+        ("docs/Bevel.Docs/Components/Docs/JsonLdVisualizer.razor", "extensions/bevel-structureddata/visualizer/index.html"),
         ("docs/Bevel.Docs/Components/Docs/DiagnosticTable.razor", "reference/diagnostics/index.html"),
         ("docs/Bevel.Docs/Data/Markdown/Extensions/TableScrollExtension.cs", "get-started/quickstart/index.html"),
         ("docs/Bevel.Docs/wwwroot/js/social-card-builder.js", "js/social-card-builder.js"),
         ("docs/Bevel.Docs/wwwroot/js/social-card-builder-core.js", "js/social-card-builder-core.js"),
+        ("docs/Bevel.Docs/wwwroot/js/jsonld-visualizer.js", "js/jsonld-visualizer.js"),
+        ("docs/Bevel.Docs/wwwroot/js/jsonld-visualizer-core.js", "js/jsonld-visualizer-core.js"),
         ("docs/Bevel.Docs/wwwroot/js/home-hero.js", "js/home-hero.js"),
         ("docs/Bevel.Docs/wwwroot/js/site.js", "js/site.js"),
         ("docs/Bevel.Docs/wwwroot/css/home-hero.css", "css/home-hero.css"),
@@ -39,6 +42,7 @@ public sealed class DocsSiteFixture : IAsyncLifetime
     public string BaseUrl { get; private set; } = "";
     public string SiteDirectory { get; private set; } = "";
     public string BuilderUrl => BaseUrl + "/extensions/bevel-socialcards/builder/";
+    public string VisualizerUrl => BaseUrl + "/extensions/bevel-structureddata/visualizer/";
 
     public static string RepoRoot { get; } = FindRoot();
 

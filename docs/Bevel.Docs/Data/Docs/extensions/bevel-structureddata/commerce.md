@@ -51,7 +51,7 @@ Google uses `Product` markup for two different experiences. Pick the one that ma
 | `AggregateOffer`      | Allowed                                                                                                 | Not allowed                                                                                               |
 | Guide                 | [Product snippet](https://developers.google.com/search/docs/appearance/structured-data/product-snippet) | [Merchant listing](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing) |
 
-The product must be the one focus of the page. Category and list pages do not qualify for the product snippet.
+The product must be the one focus of the page. Category and list pages do not qualify for the product snippet. To test snippet and merchant rules side by side, [inspect the Product preset in the JSON-LD visualizer](/extensions/bevel-structureddata/visualizer/#v=1&p=product-commerce).
 
 Bevel never decides this for you. A product that has an offer is not automatically a merchant listing, because the JSON
 alone cannot show whether you sell it. You opt in:
@@ -230,3 +230,4 @@ Bevel does not write a feed.
 
 - <xref:extensions/bevel-structureddata/usage>
 - <xref:extensions/bevel-structureddata/validation>
+- <xref:extensions/bevel-structureddata/visualizer>

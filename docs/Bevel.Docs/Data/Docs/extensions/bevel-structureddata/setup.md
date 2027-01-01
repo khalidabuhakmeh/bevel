@@ -146,4 +146,5 @@ the WebSite `url` should differ.
 
 - <xref:extensions/bevel-structureddata>
 - <xref:extensions/bevel-structureddata/usage>
+- <xref:extensions/bevel-structureddata/visualizer>
 - <xref:extensions/bevel-structureddata/troubleshooting>
