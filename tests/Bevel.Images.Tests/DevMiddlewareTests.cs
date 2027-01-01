@@ -1,10 +1,17 @@
+using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
 using Bevel.Images.Internal;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Options;
 
 namespace Bevel.Images.Tests;
 
@@ -83,7 +90,7 @@ public sealed class DevMiddlewareTests : IDisposable
         public T Get<T>() where T : notnull => Host.Services.GetRequiredService<T>();
     }
 
-    private async Task<Started> Start(string environment = "Development", bool export = false, string pathBase = "", bool usePathBase = false, bool prefixLinks = false)
+    private async Task<Started> Start(string environment = "Development", bool export = false, string pathBase = "", bool usePathBase = false, bool prefixLinks = false, bool? isDevelopment = null)
     {
         var encoder = new FlakyEncoder();
         var log = new ListLogger();
@@ -96,7 +103,7 @@ public sealed class DevMiddlewareTests : IDisposable
             web.ConfigureServices(s =>
             {
                 s.AddSingleton<ILoggerProvider>(log);
-                s.Configure<BevelOptions>(o => { o.PathBase = pathBase; o.ExportOnStart = export; });
+                s.Configure<BevelOptions>(o => { o.PathBase = pathBase; o.ExportOnStart = export; o.IsDevelopment = isDevelopment; });
                 s.AddSingleton<IImageEncoder>(encoder);
                 s.AddBevelImages();
                 if (prefixLinks) s.AddScoped<ISiteLinks>(_ => new PrefixLinks(pathBase));
@@ -259,12 +266,233 @@ public sealed class DevMiddlewareTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Production", false)]
-    [InlineData("Development", true)] // export mode
-    public async Task MiddlewareIsAbsentInProductionAndDuringExport(string environment, bool export)
+    [InlineData("Development")]
+    [InlineData("Production")]
+    public async Task MiddlewareIsAbsentDuringExport(string environment)
     {
-        using var s = await Start(environment, export);
+        using var s = await Start(environment, export: true);
         var (url, _) = await Register(s, Source);
         Assert.Equal(418, (int)(await s.Client.GetAsync(url, TestContext.Current.CancellationToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task IsDevelopmentOptionActivatesOutermostServingInProductionWithoutWarning()
+    {
+        using var s = await Start("Production", export: false, isDevelopment: true);
+        var (url, _) = await Register(s, Source);
+        var resp = await s.Client.GetAsync(url, TestContext.Current.CancellationToken);
+        Assert.Equal(200, (int)resp.StatusCode);
+        Assert.Equal("image/webp", resp.Content.Headers.ContentType?.MediaType);
+        Assert.DoesNotContain(s.Log.Snapshot(), m => m.Contains("serving live-rendered image variant", StringComparison.Ordinal));
+    }
+
+    private sealed class ImageHomePage : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder b)
+        {
+            b.OpenComponent<BevelImage>(0);
+            b.AddComponentParameter(1, nameof(BevelImage.Src), "/pics/baseline.jpg");
+            b.AddComponentParameter(2, nameof(BevelImage.Alt), "sample");
+            b.CloseComponent();
+        }
+    }
+
+    private sealed class NotFoundPage : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder b)
+        {
+            b.OpenElement(0, "h1");
+            b.AddContent(1, "custom-404-page");
+            b.CloseElement();
+        }
+    }
+
+    private sealed record TwoSegItem(string Section, string Slug);
+
+    private sealed class TwoSegPage : ComponentBase
+    {
+        [Parameter] public TwoSegItem Model { get; set; } = default!;
+
+        protected override void BuildRenderTree(RenderTreeBuilder b)
+        {
+            b.OpenElement(0, "p");
+            b.AddContent(1, $"{Model.Section}/{Model.Slug}");
+            b.CloseElement();
+        }
+    }
+
+    private sealed class TestAuthHandler(
+        IOptionsMonitor<AuthenticationSchemeOptions> options,
+        ILoggerFactory logger,
+        UrlEncoder encoder)
+        : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync() =>
+            Task.FromResult(AuthenticateResult.NoResult());
+    }
+
+    private static string[] ExtractSrcsetUrls(string html) =>
+        Regex.Match(html, "srcset=\"([^\"]+)\"").Groups[1].Value
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(static c => c.Split(' ', 2)[0])
+            .ToArray();
+
+    private async Task<(WebApplication App, HttpClient Client, ListLogger Log)> StartAppAsync(
+        Action<BevelOptions>? configureBevel = null,
+        Action<IServiceCollection>? configureServices = null,
+        Action<WebApplication>? configureApp = null,
+        string environment = "Production")
+    {
+        var log = new ListLogger();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            ContentRootPath = _root,
+            EnvironmentName = environment,
+            WebRootPath = "wwwroot",
+        });
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        builder.Services.AddSingleton<ILoggerProvider>(log);
+        builder.Services.AddBevel(o =>
+        {
+            o.ExportOnStart = false;
+            configureBevel?.Invoke(o);
+        });
+        builder.Services.AddBevelImages();
+        configureServices?.Invoke(builder.Services);
+        var app = builder.Build();
+        configureApp?.Invoke(app);
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        return (app, app.GetTestClient(), log);
+    }
+
+    [Fact]
+    public async Task ProductionLiveRenderWithoutExportServesVariantsAndWarnsOnce()
+    {
+        var (app, client, log) = await StartAppAsync(configureApp: a =>
+        {
+            a.UseStaticFiles();
+            a.MapStatic<ImageHomePage>("/");
+        });
+        await using var _ = app;
+
+        var html = await client.GetStringAsync("/", TestContext.Current.CancellationToken);
+        var urls = ExtractSrcsetUrls(html);
+        Assert.True(urls.Length >= 2, $"Expected multiple srcset variants in: {html}");
+
+        foreach (var url in urls)
+        {
+            var resp = await client.GetAsync(url, TestContext.Current.CancellationToken);
+            Assert.Equal(200, (int)resp.StatusCode);
+            Assert.Equal("image/webp", resp.Content.Headers.ContentType?.MediaType);
+            Assert.Equal("no-cache", resp.Headers.CacheControl?.ToString());
+            Assert.NotEmpty(await resp.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        }
+
+        Assert.Single(log.Snapshot(), m => m.Contains("serving live-rendered image variant", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ProductionStaticVariantFileInWwwrootTakesPrecedenceWithoutWarning()
+    {
+        var (app, client, log) = await StartAppAsync(configureApp: a =>
+        {
+            a.UseStaticFiles();
+            a.MapStatic<ImageHomePage>("/");
+        });
+        await using var _ = app;
+
+        var html = await client.GetStringAsync("/", TestContext.Current.CancellationToken);
+        var firstUrl = ExtractSrcsetUrls(html)[0];
+        var diskPath = Path.Combine(_web, firstUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(diskPath)!);
+        var marker = "exported-webp-marker"u8.ToArray();
+        await File.WriteAllBytesAsync(diskPath, marker, TestContext.Current.CancellationToken);
+
+        var resp = await client.GetAsync(firstUrl, TestContext.Current.CancellationToken);
+        Assert.Equal(200, (int)resp.StatusCode);
+        Assert.Equal(marker, await resp.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        Assert.DoesNotContain(log.Snapshot(), m => m.Contains("serving live-rendered image variant", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ProductionStatusCodePagesAndParameterRouteServeRegisteredVariantAnd404Unregistered()
+    {
+        var (app, client, _) = await StartAppAsync(configureApp: a =>
+        {
+            a.UseStatusCodePagesWithReExecute("/404.html");
+            a.UseStaticFiles();
+            a.MapStatic<ImageHomePage>("/");
+            a.MapStatic<NotFoundPage>("/404.html");
+            a.MapStatic<TwoSegPage>("/{Section}/{Slug}", () => new[] { new TwoSegItem("docs", "intro") });
+        });
+        await using var _ = app;
+
+        var html = await client.GetStringAsync("/", TestContext.Current.CancellationToken);
+        var firstUrl = ExtractSrcsetUrls(html)[0];
+        var ok = await client.GetAsync(firstUrl, TestContext.Current.CancellationToken);
+        Assert.Equal(200, (int)ok.StatusCode);
+        Assert.Equal("image/webp", ok.Content.Headers.ContentType?.MediaType);
+
+        var cache = app.Services.GetRequiredService<ImageVariantCache>();
+        var encodesBefore = cache.EncodeCount;
+        var missing = await client.GetAsync("/pics/baseline.480w.00000000.webp", TestContext.Current.CancellationToken);
+        Assert.Equal(404, (int)missing.StatusCode);
+        Assert.Contains("custom-404-page", await missing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(encodesBefore, cache.EncodeCount);
+    }
+
+    [Fact]
+    public async Task ProductionFallbackPolicyEnforcedBeforeLiveVariantServing()
+    {
+        var (app, client, _) = await StartAppAsync(
+            configureServices: s =>
+            {
+                s.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
+                s.AddAuthorization(o => o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+            },
+            configureApp: a =>
+            {
+                a.UseStaticFiles();
+                a.UseAuthentication();
+                a.UseAuthorization();
+                a.MapStatic<ImageHomePage>("/").AllowAnonymous();
+            });
+        await using var _ = app;
+
+        var html = await client.GetStringAsync("/", TestContext.Current.CancellationToken);
+        var firstUrl = ExtractSrcsetUrls(html)[0];
+        var resp = await client.GetAsync(firstUrl, TestContext.Current.CancellationToken);
+        Assert.True((int)resp.StatusCode is 401 or 403, $"Expected 401 or 403, got {(int)resp.StatusCode}");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ProductionWithPathBaseAndParameterRouteServesLiveVariants(bool usePathBase)
+    {
+        var (app, client, _) = await StartAppAsync(
+            configureBevel: o => o.PathBase = "/repo",
+            configureApp: a =>
+            {
+                if (usePathBase) a.UsePathBase("/repo");
+                a.UseStaticFiles();
+                a.MapStatic<ImageHomePage>("/");
+                a.MapStatic<TwoSegPage>("/{Section}/{Slug}", () => new[] { new TwoSegItem("docs", "intro") });
+            });
+        await using var _ = app;
+
+        var pageUrl = usePathBase ? "/repo/" : "/";
+        var html = await client.GetStringAsync(pageUrl, TestContext.Current.CancellationToken);
+        var urls = ExtractSrcsetUrls(html);
+        Assert.NotEmpty(urls);
+        Assert.All(urls, u => Assert.StartsWith("/repo/pics/", u, StringComparison.Ordinal));
+
+        foreach (var url in urls)
+        {
+            var resp = await client.GetAsync(url, TestContext.Current.CancellationToken);
+            Assert.Equal(200, (int)resp.StatusCode);
+            Assert.Equal("image/webp", resp.Content.Headers.ContentType?.MediaType);
+        }
     }
 }

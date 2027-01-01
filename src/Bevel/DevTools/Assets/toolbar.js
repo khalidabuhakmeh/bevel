@@ -622,23 +622,37 @@ class BevelDevTools extends HTMLElement {
       }
     };
 
+    const urlMatchesTarget = (rawUrl, target) => {
+      let pathname = "";
+      try { pathname = new URL(rawUrl, location.href).pathname.toLowerCase(); } catch { return false; }
+      return pathname === target || pathname.endsWith(target);
+    };
+
     const bustAssets = urls => {
       const ts = String(Date.now());
-      let needReload = false;
+      let reloadReason = null;
       for (const raw of urls || []) {
         const target = String(raw).split("?")[0].toLowerCase();
-        if (target.endsWith(".js") || target.endsWith(".mjs")) { needReload = true; continue; }
-        for (const img of document.querySelectorAll("img[src]")) {
-          let pathname = "";
-          try { pathname = new URL(img.src, location.href).pathname.toLowerCase(); } catch { continue; }
-          if (pathname === target || pathname.endsWith(target)) {
-            const u = new URL(img.src, location.href);
-            u.searchParams.set("__bevel_t", ts);
-            img.src = u.toString();
+        if (target.endsWith(".js") || target.endsWith(".mjs")) { reloadReason = "js"; continue; }
+        for (const source of document.querySelectorAll("picture source[srcset]")) {
+          const candidates = (source.getAttribute("srcset") || "").split(",");
+          if (candidates.some(c => urlMatchesTarget(c.trim().split(/\s+/)[0], target))) {
+            reloadReason = reloadReason || "image";
           }
         }
+        for (const img of document.querySelectorAll("img[src]")) {
+          if (!urlMatchesTarget(img.src, target)) continue;
+          const picture = img.closest("picture");
+          if (picture && picture.querySelector("source[srcset]")) {
+            reloadReason = reloadReason || "image";
+            continue;
+          }
+          const u = new URL(img.src, location.href);
+          u.searchParams.set("__bevel_t", ts);
+          img.src = u.toString();
+        }
       }
-      if (needReload) reloadNow({ type: "reload", reason: "js" });
+      if (reloadReason) reloadNow({ type: "reload", reason: reloadReason });
     };
 
     const reloadNow = msg => {

@@ -41,6 +41,7 @@ public static class BevelImagesServiceCollectionExtensions
         services.TryAddSingleton<DevVariantRegistry>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IBevelExportFileContributor, ImagesExportContributor>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupFilter, ImagesDevStartupFilter>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.AspNetCore.Routing.MatcherPolicy, BevelImageVariantMatcherPolicy>());
         return services;
     }
 }

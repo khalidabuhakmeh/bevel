@@ -16,6 +16,8 @@ internal sealed class DevVariantRegistry
 
     public int Count => _variants.Count;
 
+    public bool IsEmpty => _variants.IsEmpty;
+
     /// <summary>Registers (or replaces) a variant. The hash in the path covers source and settings, so a repeat is identical.</summary>
     public void Register(string variantRelPath, string sourcePath, VariantSpec spec, string cacheKey, string sourceUrl)
     {

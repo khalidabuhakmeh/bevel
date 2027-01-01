@@ -360,12 +360,17 @@ The hash makes both rare.
 
 ## In development
 
-Under `dotnet watch` (the Development environment), nothing is written to your output folder. The first time a page
-renders `<BevelImage>`, Bevel encodes the variants through the cache and serves them at the URLs the page uses.
+When a page renders `<BevelImage>` live outside an export (`--bevel-build`), nothing is written to your output folder.
+The first time a page renders `<BevelImage>`, Bevel encodes the variants through the cache and serves them at the URLs
+the page uses. This works in `Development`, when `BevelOptions.IsDevelopment` is `true`, and as a fallback when a page
+renders live in another environment (for example, before running `--bevel-build` or for routes excluded from export).
 
 - Only URLs that a rendered `<BevelImage>` registered are answered. Other `.webp` and `.avif` requests fall through to
   static files or a normal 404, and the URL never picks the source file.
 - Variants are sent with `Cache-Control: no-cache`.
+- Outside `Development` (unless `BevelOptions.IsDevelopment` is `true`), `UseStaticFiles` and authorization middleware
+  run first, exported variant files in `wwwroot` take precedence, and Bevel logs one warning when it falls back to
+  serving a variant from the cache.
 - If you change the image after a page is rendered, the old URL returns `404`. Reload the page to render the new URL.
 - If a variant cannot be encoded, Bevel logs [[BEVEL133]] and redirects the request to the original image.
 - A `Src` that cannot be used logs a [[BEVEL131]] warning and renders a plain `<img>`. In an export, it is an error.

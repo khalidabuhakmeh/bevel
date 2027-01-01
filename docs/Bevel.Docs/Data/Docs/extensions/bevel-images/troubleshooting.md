@@ -113,7 +113,8 @@ a [rule](xref:extensions/bevel-images/setup#rules) with `Skip = true` for one im
 
 ## A variant URL returns 404 in development
 
-The page registered a variant, and then the source image changed. Reload the page to render a new URL.
+The page registered a variant, and then the source image changed or the server restarted. Reload the page to render a
+new URL.
 
 ## Variants look stale
 

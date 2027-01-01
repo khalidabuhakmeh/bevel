@@ -79,6 +79,15 @@ public sealed class DevToolsAssetsTests
     }
 
     [Fact]
+    public void Toolbar_js_reloads_on_picture_image_asset_changes()
+    {
+        var js = ReadResource("Bevel.DevTools.toolbar.js");
+        Assert.Contains("picture source[srcset]", js);
+        Assert.Contains("img.closest(\"picture\")", js);
+        Assert.Contains("reloadReason = reloadReason || \"image\"", js);
+    }
+
+    [Fact]
     public void Css_ships_no_fonts_or_remote_urls()
     {
         var css = ReadResource("Bevel.DevTools.devtools.css");
